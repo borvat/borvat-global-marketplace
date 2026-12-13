@@ -7,9 +7,12 @@ export type { BuyerCountry } from "../../../../../packages/markets/index.mjs";
 export type Catalog = ReturnType<typeof buyerCatalog>;
 // Read-only projection seam. The demo adapter remains the sole local command store.
 export type CatalogReader = (snapshot: DemoSnapshot, signal: AbortSignal) => Promise<Catalog>;
+export function projectCatalog(snapshot: DemoSnapshot): Catalog {
+  return buyerCatalog(rehearsalCatalog(snapshot));
+}
 export const readDemoCatalog: CatalogReader = async (snapshot, signal) => {
   signal.throwIfAborted();
-  const catalog = buyerCatalog(rehearsalCatalog(snapshot));
+  const catalog = projectCatalog(snapshot);
   signal.throwIfAborted();
   return catalog;
 };

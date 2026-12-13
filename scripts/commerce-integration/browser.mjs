@@ -4,6 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
+import { measureLayouts } from './layout.mjs';
 
 const out = resolve(process.env.BROWSER_EVIDENCE_DIR || '/tmp/borvat-browser-evidence');
 await mkdir(out,{recursive:true});
@@ -26,7 +27,9 @@ try {
     try { const r=await fetch(origin+'/discover?country=BE');
       if(r.status===200) {const html=await r.text();
         assert.match(html,/lang="nl-BE"/);assert.match(html,/TESTOMGEVING/);
-        assert.match(html,/data-testid="catalog-loading"/);
+        assert.match(html,/data-testid="discovery-product"/);
+        assert.doesNotMatch(html,/data-testid="catalog-loading"/);
+        assert.doesNotMatch(html,/product-link-prd_003/);
         await writeFile(out+'/ssr-discover.html',html);ready=true;break;}
     } catch { /* bounded loopback readiness probe */ }
     await new Promise(r=>setTimeout(r,100));
@@ -50,11 +53,29 @@ try {
   const staticExternal=[];
   await staticPage.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():(staticExternal.push(route.request().url()),route.abort()));
   await staticPage.goto(origin+'/discover?country=BE');
-  await staticPage.getByTestId('catalog-loading').waitFor();
+  assert.equal(await staticPage.getByTestId('discovery-product').count(),12);
+  assert.equal(await staticPage.getByTestId('product-link-prd_003').count(),0);
   assert.equal(await staticPage.getByRole('main').count(),1);
   assert.equal(await staticPage.locator('html').getAttribute('lang'),'nl-BE');
   assert.deepEqual(staticExternal,[]);
-  await staticPage.screenshot({path:out+'/ssr-no-javascript.png',fullPage:true});await noJs.close();
+  await staticPage.screenshot({path:out+'/ssr-no-javascript.png',fullPage:true});
+  await staticPage.goto(origin+'/product/prd_001?country=FR');
+  assert.match(await staticPage.getByTestId('product-title').innerText(),/Table en chêne/);
+  assert.equal(await staticPage.getByTestId('add-to-cart-button').isDisabled(),true);
+  assert.equal(await staticPage.locator('html').getAttribute('lang'),'fr-FR');
+  await staticPage.goto(origin+'/?country=DE');
+  assert.equal(await staticPage.locator('html').getAttribute('lang'),'de-DE');
+  assert.ok(await staticPage.getByTestId('discovery-product').count()>12);
+  await staticPage.getByTestId('search-input').fill('Esstisch');
+  await staticPage.getByTestId('search-submit').click();
+  await staticPage.waitForURL(u=>u.pathname==='/discover'&&u.searchParams.get('q')==='Esstisch');
+  assert.equal(await staticPage.locator('html').getAttribute('lang'),'de-DE');
+  assert.equal(await staticPage.getByTestId('product-link-prd_001').count(),1);
+  await staticPage.goto(origin+'/discover?view=saved');
+  await staticPage.getByTestId('catalog-loading').waitFor();
+  assert.equal(await staticPage.getByTestId('discovery-product').count(),0);
+  assert.deepEqual(staticExternal,[]);
+  await noJs.close();
   results.push({case:'SSR without JavaScript',status:'PASS'});
 
   for(const width of [1440,390,320]) {
@@ -131,6 +152,8 @@ try {
     results.push({width,status:'PASS',pageErrors:errors,hydrationErrors:hydration,externalRequests:external,failedRequests});
     await context.close();
   }
+  phase='layout';
+  results.push(await measureLayouts(browser,origin));
 } catch(error) {
   const blocked=phase==='browser-launch';
   results.push({status:blocked?'BLOCKED':'FAIL',phase,error:error.message});process.exitCode=blocked?2:1;

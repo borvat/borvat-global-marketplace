@@ -98,6 +98,8 @@ function SearchBar() {
     <form
       className="bv-search"
       role="search"
+      action="/discover"
+      method="get"
       data-testid="header-search-form"
       onSubmit={submit}
       onBlur={(e) => {
@@ -107,9 +109,12 @@ function SearchBar() {
         }
       }}
     >
+      <input type="hidden" name="country" value={route.country} />
+      <input type="hidden" name="lang" value={route.language} />
       <div className="bv-search-field">
         <input
           type="search"
+          name="q"
           role="combobox"
           aria-label={t.searchLabel}
           autoComplete="off"

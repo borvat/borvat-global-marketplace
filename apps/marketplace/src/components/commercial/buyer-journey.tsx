@@ -1,9 +1,10 @@
 import { LocalLink } from "./shop/local-link";
-import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { CommercialDemoAdapter } from "../../lib/commercial/demo-adapter";
 import {
   buyerHref,
   buyerLocation,
+  projectCatalog,
   readDemoCatalog,
   type CatalogReader,
 } from "../../lib/commercial/buyer-discovery";
@@ -98,10 +99,27 @@ function BuyerJourneyView({
     adapter.getSnapshot,
     adapter.getServerSnapshot,
   );
-  const [load, setLoad] = useState<LoadState>({ status: "loading" });
+  const [asyncLoad, setLoad] = useState<LoadState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const reader = route.simulateCatalogError && attempt === 0 ? failingReader : readCatalog;
+  // Public synthetic products are known at render time. Keep private browser state out
+  // of SSR, and never substitute fixture products for the connected service's result.
+  const instant = useMemo<LoadState | null>(() => {
+    if (
+      CONNECTED_TEST_COMMERCE ||
+      snapshot.mode !== "synthetic-memory-only" ||
+      reader !== readDemoCatalog
+    )
+      return null;
+    try {
+      return { status: "ready", catalog: projectCatalog(snapshot) };
+    } catch {
+      return { status: "error" };
+    }
+  }, [reader, snapshot]);
+  const load = instant ?? asyncLoad;
   useEffect(() => {
+    if (instant) return;
     const controller = new AbortController();
     setLoad((previous) => (previous.status === "ready" ? previous : { status: "loading" }));
     Promise.resolve()
@@ -116,7 +134,7 @@ function BuyerJourneyView({
         if (!controller.signal.aborted) setLoad({ status: "error" });
       });
     return () => controller.abort();
-  }, [snapshot, reader, attempt]);
+  }, [snapshot, reader, attempt, instant]);
   const catalog = load.status === "ready" ? load.catalog : { offers: [], skus: [], products: [] };
   const pageProduct = catalog.products.find(
     (product) =>
