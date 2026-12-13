@@ -31,7 +31,7 @@ export function readRecentBuyerOrders(client: OrderReader | ReadOrders, userId: 
 export function buyerOrderStatus(status: string): { label: string; tone: "neutral" | "success" | "danger" } {
   switch (status) {
     case "pending": return { label: "In afwachting", tone: "neutral" };
-    case "new":
+    case "new": return { label: "Ontvangen", tone: "neutral" };
     case "paid": return { label: "Betaald", tone: "neutral" };
     case "processing": return { label: "In verwerking", tone: "neutral" };
     case "shipped": return { label: "Verzonden", tone: "neutral" };

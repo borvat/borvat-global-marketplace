@@ -55,7 +55,7 @@ function fmtDate(d: string | null) {
   });
 }
 
-function Timeline({ item, paidAt }: { item: Item; paidAt: string }) {
+function Timeline({ item, createdAt }: { item: Item; createdAt: string }) {
   if (item.status === "cancelled") {
     return (
       <div className="text-xs text-destructive">
@@ -64,7 +64,7 @@ function Timeline({ item, paidAt }: { item: Item; paidAt: string }) {
     );
   }
   const stamps: Record<string, string | null> = {
-    new: paidAt,
+    new: createdAt,
     processing: item.processing_at,
     shipped: item.shipped_at,
     delivered: item.delivered_at,
@@ -162,7 +162,7 @@ function Orders() {
                         {STATUS_LABEL[i.status]}
                       </span>
                     </div>
-                    <Timeline item={i} paidAt={o.created_at} />
+                    <Timeline item={i} createdAt={o.created_at} />
                     {(i.tracking_code || i.tracking_url) && (
                       <div className="mt-2 text-xs bg-muted rounded px-2 py-1.5">
                         <span className="text-muted-foreground">Track & trace: </span>

@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { isolatedCommerceRequestStatus } from "../src/lib/commercial/runtime-mode";
-import { readRecentBuyerOrders } from "../src/lib/buyer-account";
+import { readRecentBuyerOrders, buyerOrderStatus } from "../src/lib/buyer-account";
+import { STATUS_LABEL } from "../src/lib/order-status";
 import { createRootRoute, createRouter, createMemoryHistory } from "@tanstack/react-router";
 import { createTanStackBuyerNavigation } from "../src/lib/commercial/tanstack-navigation";
 
@@ -69,4 +70,11 @@ test("narrow buyer reader preserves verified identity, limit and original result
       throw Error("must not query");
     }, " "),
   );
+});
+
+test("creation is an order receipt, never evidence of payment", () => {
+  assert.equal(buyerOrderStatus("new").label, "Ontvangen");
+  assert.equal(STATUS_LABEL.new, "Ontvangen");
+  assert.equal(buyerOrderStatus("paid").label, "Betaald");
+  assert.notEqual(buyerOrderStatus("pending").label, "Betaald");
 });

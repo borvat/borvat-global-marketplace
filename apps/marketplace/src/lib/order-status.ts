@@ -2,7 +2,7 @@ export const ORDER_STATUS_FLOW = ["new", "processing", "shipped", "delivered"] a
 export type OrderStatus = "new" | "processing" | "shipped" | "delivered" | "cancelled";
 
 export const STATUS_LABEL: Record<OrderStatus, string> = {
-  new: "Betaald",
+  new: "Ontvangen",
   processing: "In verwerking",
   shipped: "Verzonden",
   delivered: "Geleverd",
