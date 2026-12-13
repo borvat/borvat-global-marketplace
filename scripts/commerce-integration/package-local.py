@@ -1,0 +1,94 @@
+"""Create and boot-test the loopback storefront for internal, offline review."""
+from hashlib import sha256
+from pathlib import Path
+import os
+import subprocess
+import tempfile
+import zipfile
+
+
+HERE = Path(__file__).resolve().parent
+APP = HERE.parents[1] / "apps/marketplace"
+OUTPUT = APP / ".output"
+ARCHIVE = APP / "dist/BORVAT-Local-Shop.zip"
+HELP = """BORVAT · Europese testwinkel · Testshop · Boutique de test
+
+Pak de volledige map uit. Gebruik Node.js 24.
+Extract the folder first. Run with Node.js 24. No package install is needed.
+Windows: Start-Windows.cmd
+macOS / Linux / Windows terminal: node start.mjs
+Open http://127.0.0.1:4173/ in your browser and keep the terminal open.
+Ctrl+C stops the local server. No network service or account is required.
+
+Nederland       http://127.0.0.1:4173/
+Deutschland     http://127.0.0.1:4173/?country=DE
+België          http://127.0.0.1:4173/?country=BE
+Belgique        http://127.0.0.1:4173/?country=BE&lang=fr
+France          http://127.0.0.1:4173/?country=FR
+Seller / admin  http://127.0.0.1:4173/workbench
+
+Only use the example form details. Data is stored in this browser.
+These roles are demonstrations. No purchases, payments, shipments or external writes.
+Use the workbench to reset the test store. A private window starts a separate session.
+This archive is for private review only. Do not host it publicly.
+
+فكّ الضغط أولاً. تحتاج إلى Node.js 24 فقط.
+على ويندوز شغّل Start-Windows.cmd أو نفّذ الأمر التالي من داخل المجلد على أي نظام.
+node start.mjs
+افتح أول رابط بالأعلى واترك النافذة شغالة خلال التجربة. لإيقافها اضغط Ctrl+C.
+جرّب البحث عن gsm أو koptelefoon ثم أضف منتجاً للسلة.
+عند إتمام الطلب استخدم زر تعبئة البيانات التجريبية. لا تدخل معلومات حقيقية.
+تعمل التجربة على جهازك وتحتفظ بالبيانات في المتصفح. جميع الطلبات والأدوار تجريبية.
+"""
+
+
+def notices():
+    # Keep notices for the entire installed dependency set, including build tools.
+    root = APP / "node_modules"
+    result = ["BORVAT review build. Installed dependency notices including build tools.\n"]
+    for path in sorted(root.rglob("*")):
+        name = path.name.lower().split(".")[0]
+        if name not in ("license", "licence", "notice", "copyright"):
+            continue
+        if not path.is_file() or path.is_symlink() or not (path.parent / "package.json").is_file():
+            continue
+        result.extend([str(path.relative_to(root)), path.read_text(encoding="utf-8", errors="replace")])
+    return "\n\n".join(result)
+
+
+def package():
+    if not (OUTPUT / "server/index.mjs").exists():
+        raise SystemExit("Run npm run commerce:build:isolated first")
+    ARCHIVE.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="BORVAT review ", dir=ARCHIVE.parent) as tmp:
+        folder = Path(tmp)
+        packed = folder / ARCHIVE.name
+        with zipfile.ZipFile(packed, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=8) as archive:
+            for part in ["server", "public"]:
+                for path in sorted((OUTPUT / part).rglob("*")):
+                    if path.is_symlink() or path.name.startswith(".") or path.suffix in (".map", ".log", ".db", ".sqlite"):
+                        raise SystemExit("Unexpected file in test build: " + path.name)
+                    if path.is_file():
+                        body = path.read_bytes()
+                        if path.name.startswith("_tanstack-start-manifest_"):
+                            # Drop build-machine prefixes from server-only route metadata.
+                            body = body.replace((APP.as_posix()+"/").encode(), b"")
+                        archive.writestr("BORVAT/" + path.relative_to(OUTPUT).as_posix(), body)
+            archive.write(HERE / "start-local.mjs", "BORVAT/start.mjs")
+            archive.write(HERE.parent / "foundation/no-external-network.mjs", "BORVAT/no-external-network.mjs")
+            archive.writestr("BORVAT/Start-Windows.cmd", '@echo off\r\ncd /d "%~dp0"\r\nnode start.mjs\r\npause\r\n')
+            archive.writestr("BORVAT/START.txt", HELP)
+            archive.writestr("BORVAT/NOTICES.txt", notices())
+        with zipfile.ZipFile(packed) as check:
+            if check.testzip() is not None:
+                raise RuntimeError("Archive verification failed")
+            check.extractall(folder)
+        subprocess.run(["node", "--import", "./no-external-network.mjs", "start.mjs", "--verify"],
+                       cwd=folder / "BORVAT", timeout=40, check=True,
+                       env={k: os.environ[k] for k in ("PATH","HOME","TMPDIR","TEMP","SYSTEMROOT") if k in os.environ})
+        packed.replace(ARCHIVE)
+        print(ARCHIVE.name, ARCHIVE.stat().st_size, sha256(ARCHIVE.read_bytes()).hexdigest())
+
+
+if __name__ == "__main__":
+    package()

@@ -9,6 +9,7 @@
     "commerce:build:isolated": "node scripts/commerce-integration/build.mjs isolated",
     "commerce:build:connected-test": "node scripts/commerce-integration/build.mjs connected-test",
     "commerce:build:portable": "node --import ./scripts/foundation/no-external-network.mjs apps/marketplace/scripts/build-portable.mjs apps/marketplace/dist/BORVAT-Demo.html",
+    "commerce:package:local": "python3 scripts/commerce-integration/package-local.py",
     "commerce:build:default": "node scripts/commerce-integration/build.mjs default",
     "commerce:test:unit": "npm --prefix apps/marketplace run test:commerce",
     "commerce:test:browser": "node scripts/commerce-integration/browser.mjs",
