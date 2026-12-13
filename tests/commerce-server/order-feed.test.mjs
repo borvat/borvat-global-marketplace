@@ -1,0 +1,145 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { cart, checkout, paymentHarness } from "./_payments-support.mjs";
+import { orderWindow } from "../../packages/commerce-server/order-feed.mjs";
+import { updateCase } from "../../packages/commerce-server/support.mjs";
+const offerId = "demo-offer-1";
+const question = {
+  offerId,
+  topic: "delivery",
+  language: "nl",
+  action: "open",
+  version: 0,
+  message: "Waar is mijn pakket gebleven?",
+};
+test("an older dispute can be reached beyond the 100-order legacy window with stable tie ordering", async (t) => {
+  const h = paymentHarness(t),
+    s = h.store;
+  const { id } = await h.reservedOrder("earliest");
+  h.tick(1);
+  const items = [id];
+  for (let i = 0; i < 101; i++) {
+    const q = await s.quote(h.guest, cart);
+    items.push(
+      s.place(h.guest, {
+        quoteId: q.id,
+        checkout,
+        idempotencyKey: "page-order-" + i,
+      }).id,
+    );
+  }
+  updateCase(s, h.guest, id, question);
+  const get = async (token, params, admin = false) => {
+    const path = admin ? "/api/commerce/admin" : "/api/commerce/orders";
+    const r = await h.handler(
+      h.request(path + "?" + new URLSearchParams(params), {
+        cookie: token,
+        method: "GET",
+      }),
+    );
+    assert.equal(r.status, 200);
+    return r.json();
+  };
+  const seen = [];
+  for (let n = 1; n <= 11; n++) {
+    const result = await get(h.guest, { orderPage: n });
+    assert.deepEqual(result.orderPage, {
+      page: n,
+      pages: 11,
+      total: 102,
+      number: "",
+      queue: "all",
+    });
+    assert.ok(result.orders.length <= 10);
+    seen.push(...result.orders.map((o) => o.id));
+  }
+  assert.deepEqual(seen, [...items.slice(1).sort().reverse(), id]);
+  assert.equal((await get(h.seller, { orderPage: 100 })).orderPage.page, 11);
+  assert.equal((await get(h.seller, { orderQueue: "reply" })).orders[0].id, id);
+  assert.equal(
+    (await get(h.admin, { orderQueue: "reply" }, true)).orderPage.total,
+    0,
+  );
+  assert.equal(
+    (await get(h.admin, { orderQueue: "support" }, true)).orders[0].id,
+    id,
+  );
+  assert.equal(
+    (await get(h.guest, { orderNumber: id.toLowerCase() })).orderPage.total,
+    1,
+  );
+  assert.equal(
+    (await get(s.createSession().token, { orderNumber: id })).orderPage.total,
+    0,
+  );
+  for (const q of [
+    "orderPage=0",
+    "orderPage=abc",
+    "orderQueue=stale",
+    "orderNumber=%2F",
+  ]) {
+    const r = await h.handler(
+      h.request("/api/commerce/orders?" + q, {
+        method: "GET",
+        cookie: h.guest,
+      }),
+    );
+    assert.equal(r.status, 422);
+  }
+});
+test("case and return filters count only a participating seller and follow the latest action", async (t) => {
+  const h = paymentHarness(t),
+    s = h.store;
+  const order = await h.reservedOrder(),
+    id = order.id;
+  const count = (token, queue) =>
+    orderWindow(s, token, { queue }).orderPage.total;
+  const send = (token, input) =>
+    updateCase(s, token, id, { ...question, ...input });
+  send(h.guest, { offerId: "demo-offer-alternative" });
+  assert.equal(count(h.seller, "support"), 0);
+  assert.equal(count(h.admin, "support"), 1);
+  send(h.guest, {});
+  assert.equal(count(h.seller, "reply"), 1);
+  send(h.seller, {
+    action: "reply",
+    version: 1,
+    message: "Wij vragen de vervoerder om uitleg.",
+  });
+  assert.equal(count(h.guest, "reply"), 1);
+  assert.equal(count(h.seller, "reply"), 0);
+  send(h.guest, {
+    action: "escalate",
+    version: 2,
+    message: "Er is nog geen bericht ontvangen.",
+  });
+  assert.equal(count(h.admin, "reply"), 1);
+  assert.equal(count(h.guest, "reply"), 0);
+  s.simulatePayment(h.admin, id, {
+    status: "succeeded",
+    eventId: "test-search",
+    reference: "SIM-SEARCH",
+  });
+  s.requestReturn(h.guest, id, "demo-offer-alternative", 1);
+  assert.equal(count(h.seller, "returns"), 0);
+  assert.equal(count(h.guest, "returns"), 1);
+  assert.equal(count(h.admin, "returns"), 1);
+});
+
+test("test operators use a separate buyer session for shopping", async (t) => {
+  const h = paymentHarness(t);
+  const quote = await h.store.quote(h.guest, cart);
+  for (const token of [h.seller, h.admin]) {
+    await assert.rejects(h.store.quote(token, cart), /FORBIDDEN/);
+    assert.throws(
+      () =>
+        h.store.place(token, {
+          quoteId: quote.id,
+          checkout,
+          idempotencyKey: "operator",
+        }),
+      /FORBIDDEN/,
+    );
+  }
+  assert.equal(h.store.list(h.admin).length, 0);
+});

@@ -5,6 +5,7 @@ import {
 } from "./product-reviews.mjs";
 import { recallProduct, acknowledgeRecall } from "./product-safety.mjs";
 import { CommerceError } from "./commerce-errors.mjs";
+import { orderQuery, orderWindow } from "./order-feed.mjs";
 import { updateCase } from "./support.mjs";
 import { reviewPayment } from "./payment-review.mjs";
 
@@ -170,13 +171,14 @@ export function createCommerceHandler({ store, origin, payments = null }) {
         return response(await store.reserveOrder(token, saved.id), 201);
       }
       if (path === "/api/commerce/orders" && request.method === "GET")
-        return response({ orders: store.list(token) });
+        return response(orderWindow(store, token, orderQuery(request.url)));
       if (path === "/api/commerce/admin" && request.method === "GET")
         return response({
           ...store.admin(
             token,
             Number(new URL(request.url).searchParams.get("reviewPage") ?? 1),
             Number(new URL(request.url).searchParams.get("feedbackPage") ?? 1),
+            orderQuery(request.url),
           ),
           providerConfigured: Boolean(payments?.provider),
         });

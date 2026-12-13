@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { localOrderPage, initialOrders } from "../src/lib/commercial/order-feed";
 import assert from "node:assert/strict";
 import {
   createCommercialDemoAdapter,
@@ -917,4 +918,42 @@ test("support keeps a scoped message history and cannot change order amounts or 
   malformed.restore(memoryTestStorage(JSON.stringify(stored)));
   assert.deepEqual(malformed.getSnapshot().cases, []);
   assert.deepEqual(malformed.getSnapshot().orders[0], order);
+});
+
+test("browser order filters find older receipts and follow the current support participant", () => {
+  const a = createCommercialDemoAdapter(undefined, ids());
+  const offer = "demo-offer-1";
+  const idsPlaced: string[] = [];
+  for (let n = 0; n < 12; n++) {
+    a.setQuantity(offer, 1);
+    idsPlaced.push(a.placeTestOrder(valid, "filter-" + n));
+  }
+  const id = idsPlaced[0];
+  assert.equal(localOrderPage(a.getSnapshot(), initialOrders).orders.length, 10);
+  assert.deepEqual(
+    localOrderPage(a.getSnapshot(), { ...initialOrders, page: 2 }).orders.map((o) => o.id),
+    idsPlaced.slice(0, 2).reverse(),
+  );
+  const open = {
+    action: "open",
+    version: 0,
+    topic: "wrongItem",
+    message: "Er ontbreekt een onderdeel aan het product.",
+    language: "nl",
+  } as const;
+  a.updateCase!(id, offer, "buyer", open);
+  const query = { ...initialOrders, queue: "reply" as const };
+  assert.equal(localOrderPage(a.getSnapshot(), query).orderPage.total, 0);
+  a.updateCase!(id, offer, "seller", {
+    ...open,
+    action: "reply",
+    version: 1,
+    message: "Is de doos onbeschadigd aangekomen?",
+  });
+  assert.equal(
+    localOrderPage(a.getSnapshot(), { ...query, number: id.toLowerCase() }).orders[0].id,
+    id,
+  );
+  assert.equal(localOrderPage(a.getSnapshot(), { ...query, number: "other" }).orderPage.total, 0);
+  assert.equal(localOrderPage(a.getSnapshot(), { ...query, queue: "returns" }).orderPage.total, 0);
 });

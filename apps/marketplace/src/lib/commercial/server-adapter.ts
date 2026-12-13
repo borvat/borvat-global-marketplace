@@ -95,6 +95,7 @@ export async function commerceApi<T>(path: string, body?: unknown): Promise<T> {
   });
   if (!r.ok) {
     const errors: Record<string, string> = {
+      INVALID_ORDER_FILTER: "Controleer het bestelnummer.",
       INVALID_CASE: "Schrijf 10 tot 750 tekens zonder contactgegevens of links.",
       CASE_ACTION_UNAVAILABLE: "Controleer het laatste bericht en probeer opnieuw.",
       STALE_CASE: "Controleer het laatste bericht en probeer opnieuw.",
@@ -223,8 +224,9 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
   }
   const refresh = async () => {
     try {
-      await commerceApi("session", {});
-      if (!checkoutBusy) await recoverInterrupted();
+      const session = await commerceApi<{ role: "guest" | "seller" | "admin" }>("session", {});
+      const operator = session.role === "guest" ? undefined : session.role;
+      if (!checkoutBusy && !operator) await recoverInterrupted();
       const { offers, checkoutPolicy, reviews } = await commerceApi<{
         offers: ServerOffer[];
         checkoutPolicy: CheckoutPolicy;
@@ -236,6 +238,7 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
         restored: true,
         connectionError: undefined,
         checkoutPolicy,
+        operator,
         publicFeedback: reviews,
         productSheets: Object.fromEntries(offers.map((o) => [o.product, o.productInfo])),
         products: [

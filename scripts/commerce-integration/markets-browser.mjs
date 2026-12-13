@@ -315,7 +315,9 @@ async function visit([country, lang, width, term, expectedMethod]) {
     );
     await page.goto(origin + "/workbench" + params);
     await test("ops-seller").waitFor();
+    await checkImagesOn(page);
     await test("ops-seller").selectOption("demo-b");
+    await checkImagesOn(page);
     await test("prepare-" + orderId).waitFor();
     const requestText = await test("order").innerText();
     assert.ok(requestText.includes(orderId));
@@ -324,7 +326,9 @@ async function visit([country, lang, width, term, expectedMethod]) {
     await shot("seller");
     await test("prepare-" + orderId).click();
     assert.equal(await test("prepare-" + orderId).count(), 0);
+    await checkImagesOn(page);
     await test("ops-seller").selectOption("demo-a");
+    await checkImagesOn(page);
     assert.equal(await test("order").count(), 0);
     await test("ops-search").fill("sku-prd_001");
     const price = test("price-demo-offer-1");
@@ -334,17 +338,27 @@ async function visit([country, lang, width, term, expectedMethod]) {
     await price.fill("623,50");
     await test("draft-demo-offer-1").click();
     await test("review-demo-offer-1").click();
+    await test("ops-role-Beheer").waitFor();
+    await checkImagesOn(page);
     await test("ops-role-Beheer").click();
+    await checkImagesOn(page);
     await test("publish-demo-offer-1").waitFor();
     await shot("admin");
     await test("return-demo-offer-1").click();
+    await test("ops-role-Beheer").waitFor();
+    await checkImagesOn(page);
     await test("ops-role-Verkoper").click();
+    await checkImagesOn(page);
     await test("ops-filter").selectOption("draft");
     await test("review-demo-offer-1").click();
     await page.reload();
+    await test("ops-role-Beheer").waitFor();
+    await checkImagesOn(page);
     await test("ops-role-Beheer").click();
+    await checkImagesOn(page);
     await test("publish-demo-offer-1").click();
     assert.equal(await test("ops-history").locator("li").count(), 5);
+    await checkImagesOn(page);
     await page.goto(origin + "/cart" + params);
     await test("accept-price-demo-offer-1").waitFor();
     assert.equal(await test("cart-checkout-button").isDisabled(), true);
@@ -368,7 +382,9 @@ async function visit([country, lang, width, term, expectedMethod]) {
     await test("footer-workbench").click();
     await test("ops-seller").waitFor();
     assert.equal(await test("see-return-demo-b").count(), 0);
+    await checkImagesOn(page);
     await test("ops-seller").selectOption("demo-b");
+    await checkImagesOn(page);
     await test("see-return-demo-b").click();
     await test("seen-demo-b").waitFor();
     await page.goto(origin + "/bestelling/" + orderId + params);
@@ -415,7 +431,9 @@ async function visit([country, lang, width, term, expectedMethod]) {
     await page.goto(origin + "/workbench" + params);
     await test("ops-seller").waitFor();
     assert.equal(await thread.count(), 0);
+    await checkImagesOn(page);
     await test("ops-seller").selectOption("demo-b");
+    await checkImagesOn(page);
     await thread.locator("summary").click();
     await test("case-action").selectOption("reply");
     await test("case-message").fill(messages[1]);
@@ -452,7 +470,10 @@ async function visit([country, lang, width, term, expectedMethod]) {
     await status.waitFor();
     assert.equal(await status.getAttribute("data-state"), "pending");
     await page.goto(origin + "/workbench" + params);
+    await test("ops-role-Beheer").waitFor();
+    await checkImagesOn(page);
     await test("ops-role-Beheer").click();
+    await checkImagesOn(page);
     await test("moderation-panel").locator("summary").click();
     const decision = test("moderate-" + reviewOffer);
     await decision.getByTestId("review-decision").selectOption("publish");
@@ -522,10 +543,27 @@ async function visit([country, lang, width, term, expectedMethod]) {
     assert.equal(await test("request-return-demo-a").count(), 0);
     await test("footer-workbench").click();
     await test("ops-seller").waitFor();
+    await checkImagesOn(page);
     assert.equal(
       await test("ops-orders").locator('[data-testid^="prepare-"]').count(),
       0,
     );
+    await page.goto(origin + "/requests" + params);
+    await test("order-filters").waitFor();
+    assert.equal(await page.locator('[data-testid^="order-row-"]').count(), 2);
+    await test("order-queue").selectOption("support");
+    await test("filter-orders").click();
+    assert.equal(await page.locator('[data-testid^="order-row-"]').count(), 1);
+    await test("order-row-" + orderId).waitFor();
+    await test("order-number").fill("NOT-AN-ORDER");
+    await test("filter-orders").click();
+    assert.equal(await page.locator('[data-testid^="order-row-"]').count(), 0);
+    await test("reset-orders").click();
+    await test("order-number").fill(orderId.toLowerCase());
+    await test("order-queue").selectOption("returns");
+    await test("filter-orders").click();
+    await test("order-row-" + orderId).waitFor();
+    await shot("history");
     report.navigation = await checkShopNavigation(
       page,
       origin,

@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { initialOrders, localOrderPage } from "../../../lib/commercial/order-feed";
+import { OrderFilters } from "./order-filters";
 import { LocalLink } from "./local-link";
 import { useShopDate, usePaymentCopy, countryNames } from "./i18n";
 import { useShopCopy, useShopMoney } from "./i18n";
@@ -201,8 +204,9 @@ export function OrdersView() {
   const formatEur = useShopMoney();
   const nl = useShopText();
   const { snapshot, link } = useShop();
+  const [query, filter] = useState(initialOrders);
   if (!snapshot.restored) return <RestoringState />;
-  const orders = [...snapshot.orders].reverse();
+  const { orders, orderPage, attention } = localOrderPage(snapshot, query);
   return (
     <div className="space-y-6">
       <h1 tabIndex={-1} className="text-2xl font-bold sm:text-3xl">
@@ -211,7 +215,8 @@ export function OrdersView() {
       <p className="text-sm text-muted-foreground">
         {copy("Alleen opgeslagen in deze browser. Er is niets betaald of verzonden.")}{" "}
       </p>
-      {!orders.length && (
+      {snapshot.orders.length > 0 && <OrderFilters value={orderPage} onChange={filter} />}
+      {!snapshot.orders.length && (
         <div
           data-testid="orders-empty"
           className="flex flex-col items-center rounded-xl border border-dashed border-border p-10 text-center"
@@ -230,7 +235,10 @@ export function OrdersView() {
             data-testid={`order-row-${o.id}`}
             className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4"
           >
-            <div>
+            <div className="min-w-0 [overflow-wrap:anywhere]">
+              {attention.has(o.id) && (
+                <p className="font-bold text-primary">{copy("Actie nodig in gesprek")}</p>
+              )}
               <LocalLink
                 href={link(`/bestelling/${encodeURIComponent(o.id)}`)}
                 className="font-mono font-semibold underline-offset-4 hover:underline"

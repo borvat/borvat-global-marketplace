@@ -17,6 +17,7 @@ import { CommercialWorkspace } from "./workspace";
 import {
   NavigationContext,
   ShopContext,
+  useShop,
   type LoadState,
   type ShopValue,
 } from "./shop/shop-context";
@@ -62,7 +63,34 @@ export function BuyerJourney({ navigation = browserBuyerNavigation, ...props }: 
 const lastPage = new WeakMap<CommercialDemoAdapter, string>();
 
 function ShopRoute({ path }: { path: string }) {
-  const nl = useShopText();
+  const nl = useShopText(),
+    copy = useShopCopy();
+  const { snapshot, link } = useShop();
+  if (
+    CONNECTED_TEST_COMMERCE &&
+    (path === "/requests" || path === "/afrekenen" || path.startsWith("/bestelling/"))
+  ) {
+    if (!snapshot.restored) return <p role="status">{nl.loading}</p>;
+    if (snapshot.operator)
+      return (
+        <section
+          className="my-12 max-w-xl space-y-4 rounded-xl border p-5"
+          data-testid="staff-shopping-info"
+        >
+          <h1 tabIndex={-1} className="text-xl font-bold">
+            {nl.orders}
+          </h1>
+          <p>
+            {copy(
+              "Je gebruikt de werkruimte. Open de winkel in een apart browserprofiel voor een testbestelling.",
+            )}
+          </p>
+          <LocalLink className="bv-link" href={link("/workbench")}>
+            {copy("Naar de werkruimte")}
+          </LocalLink>
+        </section>
+      );
+  }
   if (path === "/" || path === "/discover") return <DiscoveryView />;
   if (path.startsWith("/product/")) return <ProductView />;
   if (path === "/cart") return <CartView />;

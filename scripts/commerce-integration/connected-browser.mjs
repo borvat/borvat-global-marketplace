@@ -624,7 +624,7 @@ try {
   check(
     "The buyer acknowledges receipt. A different browser sees only an approved product review. Removal withdraws the rating and preserves the original in the order.",
   );
-  const beforeCase = commands.length;
+  const beforeCase = commands.length; // A support conversation must not dispatch any order command.
   const question = tid(guest, "ask-about-order");
   await question.locator("summary").click();
   await tid(question, "case-line").selectOption("a-mat");
@@ -655,6 +655,12 @@ try {
   };
   await ticketState(guest, "waitingSeller");
   await refresh(seller);
+  await tid(seller, "order-queue").selectOption("reply");
+  await tid(seller, "filter-orders").click();
+  await idle(seller);
+  await display(seller, "waitingSeller");
+  await tid(seller, "reset-orders").click();
+  await idle(seller);
   await display(seller, "waitingSeller");
   await submit(
     seller,
@@ -713,6 +719,27 @@ try {
   await shot(guest, "fr-BE-support");
   await ticket(guest).locator("summary").click();
   assert.equal(commands.length, beforeCase);
+  await tid(guest, "nav-orders").click();
+  await tid(guest, "order-filters").waitFor();
+  await tid(guest, "order-number").fill("BVT-TEST-unrelated");
+  await tid(guest, "filter-orders").click();
+  await tid(guest, "order-count").filter({ hasText: /0$/ }).waitFor();
+  assert.equal(await tid(guest, "server-order").count(), 0);
+  await tid(guest, "order-number").fill(orderId.slice(-12).toLowerCase());
+  await tid(guest, "order-queue").selectOption("support");
+  await tid(guest, "filter-orders").click();
+  await tid(guest, "server-order-id").waitFor();
+  assert.equal(await tid(guest, "server-order-id").innerText(), orderId);
+  await shot(guest, "fr-BE-history");
+  await visit(guest, "/bestelling/" + orderId);
+  await expectPortion(guest, "seller-a", "receipted");
+  await visit(reviewer, "/requests", "country=NL");
+  await tid(reviewer, "staff-shopping-info").waitFor();
+  assert.equal(await tid(reviewer, "server-order").count(), 0);
+  active = guest;
+  check(
+    "The buyer can filter order history by number and conversation. Staff views stay in their workbench.",
+  );
   check(
     "A private case crosses buyer, seller, first decision and an appeal requiring a different administrator without any financial or warehouse instruction.",
   );

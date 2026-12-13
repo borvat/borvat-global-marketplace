@@ -39,6 +39,7 @@ import {
   buyerFeedback,
   reviewQueue,
 } from "./product-reviews.mjs";
+import { orderIndexes, orderWindow } from "./order-feed.mjs";
 import { supportTables, casesForOrder } from "./support.mjs";
 import { paymentQueue, reviewTables } from "./payment-review.mjs";
 import {
@@ -123,6 +124,7 @@ export class CommerceStore {
       ${safetyTables}
       ${feedbackTables}
       ${supportTables}
+      ${orderIndexes}
       CREATE TABLE IF NOT EXISTS order_lifecycle(order_id TEXT PRIMARY KEY REFERENCES orders(id),cancel_requested INTEGER NOT NULL DEFAULT 0,expires INTEGER NOT NULL,reason TEXT);
       INSERT OR IGNORE INTO order_lifecycle(order_id,expires) SELECT id,created+900000 FROM orders;
       CREATE TABLE IF NOT EXISTS audit(seq INTEGER PRIMARY KEY AUTOINCREMENT,actor TEXT NOT NULL,action TEXT NOT NULL,resource TEXT NOT NULL,at INTEGER NOT NULL,change TEXT NOT NULL);
@@ -465,7 +467,7 @@ export class CommerceStore {
       }));
   }
   async quote(token, { lines, shippingMethod = "standaard", country = "NL" }) {
-    const p = this.require(token);
+    const p = this.require(token, "guest");
     if (
       !Array.isArray(lines) ||
       !isCountry(country) ||
@@ -545,7 +547,7 @@ export class CommerceStore {
     return quote;
   }
   place(token, { quoteId, checkout, idempotencyKey }) {
-    const p = this.require(token);
+    const p = this.require(token, "guest");
     id(idempotencyKey);
     id(quoteId);
     if (!checkout || typeof checkout !== "object" || Array.isArray(checkout))
@@ -881,24 +883,7 @@ export class CommerceStore {
     };
   }
   list(token) {
-    const p = this.require(token);
-    const rows =
-      p.role === "admin"
-        ? this.db
-            .prepare("SELECT id FROM orders ORDER BY created DESC LIMIT 100")
-            .all()
-        : p.role === "seller"
-          ? this.db
-              .prepare(
-                "SELECT o.id FROM orders o JOIN portions p ON p.order_id=o.id WHERE p.seller=? ORDER BY o.created DESC LIMIT 100",
-              )
-              .all(p.seller)
-          : this.db
-              .prepare(
-                "SELECT id FROM orders WHERE owner=? ORDER BY created DESC LIMIT 100",
-              )
-              .all(p.owner);
-    return rows.map((row) => this.order(token, row.id));
+    return orderWindow(this, token).orders;
   }
   async reserveOrder(token, orderId) {
     const principal = this.require(token),
@@ -1811,7 +1796,7 @@ export class CommerceStore {
     }
     return report;
   }
-  admin(token, reviewPage = 1, feedbackPage = 1) {
+  admin(token, reviewPage = 1, feedbackPage = 1, orderQuery) {
     const operator = this.require(token, "admin");
     return {
       sellers: this.db.prepare("SELECT * FROM sellers ORDER BY id").all(),
@@ -1824,7 +1809,7 @@ export class CommerceStore {
         .map((x) => ({ ...x, change: parse(x.change) })),
       source:
         "marketplace-order-projections; financial balances unavailable; native documents referenced only",
-      orders: this.list(token),
+      ...orderWindow(this, token, orderQuery),
     };
   }
 }

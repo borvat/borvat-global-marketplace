@@ -2459,4 +2459,61 @@ export const storefrontCopy: Translations = {
     "Write in the selected language. Messages are not translated.",
     "اكتب باللغة المختارة. لا تُترجم الرسائل تلقائيًا.",
   ],
+  "Alle bestellingen": ["Alle Bestellungen", "Toutes les commandes", "All orders", "كل الطلبات"],
+  "Met een gesprek": [
+    "Mit Nachrichten",
+    "Avec une conversation",
+    "With a conversation",
+    "طلبات فيها محادثات",
+  ],
+  "Actie nodig in gesprek": [
+    "Antwort erforderlich",
+    "Réponse attendue",
+    "Needs your reply",
+    "بانتظار ردّك",
+  ],
+  "Met retourmelding": [
+    "Mit Rücksendeanfrage",
+    "Avec demande de retour",
+    "With a return request",
+    "طلبات فيها إرجاع",
+  ],
+  "Bestellingen filteren": [
+    "Bestellungen filtern",
+    "Filtrer les commandes",
+    "Filter orders",
+    "تصفية الطلبات",
+  ],
+  "Zoek op bestelnummer": [
+    "Nach Bestellnummer suchen",
+    "Rechercher par numéro de commande",
+    "Search by order number",
+    "البحث برقم الطلب",
+  ],
+  "Alles tonen": ["Alle anzeigen", "Tout afficher", "Show all", "عرض الكل"],
+  "Controleer het bestelnummer.": [
+    "Prüfe die Bestellnummer.",
+    "Vérifiez le numéro de commande.",
+    "Check the order number.",
+    "تحقّق من رقم الطلب.",
+  ],
+  "Geen bestellingen met deze filters.": [
+    "Keine Bestellungen für diese Filter.",
+    "Aucune commande ne correspond à ces filtres.",
+    "No orders match these filters.",
+    "ما في طلبات بتطابق هالفلاتر.",
+  ],
+  "Je gebruikt de werkruimte. Open de winkel in een apart browserprofiel voor een testbestelling.":
+    [
+      "Du nutzt den Arbeitsbereich. Öffne den Shop für eine Testbestellung in einem anderen Browserprofil.",
+      "Vous utilisez l’espace de gestion. Ouvrez la boutique dans un autre profil de navigateur pour passer une commande test.",
+      "You are signed in to the workspace. Open the shop in a separate browser profile to place a test order.",
+      "أنت ضمن لوحة العمل. افتح المتجر بملفّ متصفّح منفصل لتجربة طلب.",
+    ],
+  "Naar de werkruimte": [
+    "Zum Arbeitsbereich",
+    "Accéder à l’espace de gestion",
+    "Go to workspace",
+    "فتح لوحة العمل",
+  ],
 };

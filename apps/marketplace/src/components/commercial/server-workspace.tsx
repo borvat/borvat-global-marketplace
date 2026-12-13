@@ -2,7 +2,15 @@ import { ReviewPanel } from "./operations/review-panel";
 import { OrderSupport } from "./shop/support";
 import { BuyerReviews } from "./shop/product-reviews";
 import type { ModerationQueue } from "../../../../../packages/markets/reviews.mjs";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { OrderFilters } from "./shop/order-filters";
+import {
+  initialOrders,
+  orderParams,
+  type OrderPage,
+  type OrderResponse,
+  type OrderQuery,
+} from "../../lib/commercial/order-feed";
+import { useCallback, useEffect, useState, useRef, type FormEvent } from "react";
 import { commerceApi, type ServerOrder } from "../../lib/commercial/server-adapter";
 import { useShopCopy, useShopDate, useShopMoney, useShopText } from "./shop/i18n";
 import { primaryButton } from "./shop/shop-parts";
@@ -265,24 +273,35 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true),
     [busy, setBusy] = useState(false);
-  const reload = useCallback(async () => {
-    const result = orderId
-      ? [await commerceApi<ServerOrder>(`orders/${orderId}`)]
-      : (await commerceApi<{ orders: ServerOrder[] }>("orders")).orders;
-    setOrders(result);
-  }, [orderId]);
+  const [windowPage, setWindowPage] = useState<OrderPage | null>(null);
+  const read = useCallback(
+    async (query: OrderQuery) => {
+      if (orderId)
+        return { orders: [await commerceApi<ServerOrder>("orders/" + orderId)], orderPage: null };
+      return commerceApi<OrderResponse>("orders?" + orderParams(query));
+    },
+    [orderId],
+  );
+  const reload = useCallback(
+    async (query: OrderQuery = windowPage ?? initialOrders) => {
+      const result = await read(query);
+      setOrders(result.orders);
+      setWindowPage(result.orderPage);
+    },
+    [read, windowPage],
+  );
   useEffect(() => {
     let active = true;
     setOrders([]);
+    setWindowPage(null);
     setLoading(true);
     setError("");
-    void (
-      orderId
-        ? commerceApi<ServerOrder>(`orders/${orderId}`).then((o) => [o])
-        : commerceApi<{ orders: ServerOrder[] }>("orders").then((r) => r.orders)
-    )
-      .then((value) => {
-        if (active) setOrders(value);
+    void read(initialOrders)
+      .then((result) => {
+        if (active) {
+          setOrders(result.orders);
+          setWindowPage(result.orderPage);
+        }
       })
       .catch((e) => {
         if (active) setError(e.message);
@@ -293,7 +312,7 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
     return () => {
       active = false;
     };
-  }, [orderId]);
+  }, [read]);
   const run = async (fn: () => Promise<unknown>) => {
     if (busy) return;
     setBusy(true);
@@ -327,11 +346,17 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
           {copy(error)}
         </p>
       )}
-      {!loading && !error && orders.length === 0 && (
-        <p className="rounded-xl border border-dashed p-8">
-          {copy("Nog geen bestellingen voor deze sessie.")}
-        </p>
+      {windowPage && (!!windowPage.total || !!windowPage.number || windowPage.queue !== "all") && (
+        <OrderFilters value={windowPage} onChange={(query) => void run(() => reload(query))} />
       )}
+      {!loading &&
+        !error &&
+        orders.length === 0 &&
+        (!windowPage || (!windowPage.number && windowPage.queue === "all")) && (
+          <p className="rounded-xl border border-dashed p-8">
+            {copy("Nog geen bestellingen voor deze sessie.")}
+          </p>
+        )}
       {orders.map((order) => (
         <OrderCard key={order.id} order={order} run={run} reload={reload} />
       ))}
@@ -355,43 +380,59 @@ export function ServerWorkspace() {
     >([]);
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
-  const reload = useCallback(async (reviewPage = 1, feedbackPage = 1) => {
-    const s = await commerceApi<Session>("session");
-    if (s.role === "guest") {
+  const currentOrders = useRef<OrderQuery>(initialOrders);
+  const [windowPage, setWindowPage] = useState<OrderPage | null>(null);
+  const reload = useCallback(
+    async (reviewPage = 1, feedbackPage = 1, query: OrderQuery = currentOrders.current) => {
+      const s = await commerceApi<Session>("session");
+      if (s.role === "guest") {
+        setSession(s);
+        setOrders([]);
+        setWindowPage(null);
+        currentOrders.current = initialOrders;
+        setSellers([]);
+        setAudit([]);
+        setOffers([]);
+        setProducts([]);
+        setModeration(null);
+        setQueue(null);
+        return;
+      }
+      const [list, inventory, admin] = await Promise.all([
+        s.role === "admin" ? null : commerceApi<OrderResponse>("orders?" + orderParams(query)),
+        commerceApi<{ offers: OperatorOffer[] }>("offers"),
+        s.role === "admin"
+          ? commerceApi<
+              ReviewQueue & {
+                moderation: ModerationQueue;
+                products: ProductControl[];
+                sellers: typeof sellers;
+                audit: typeof audit;
+              } & OrderResponse
+            >(
+              "admin?reviewPage=" +
+                reviewPage +
+                "&feedbackPage=" +
+                feedbackPage +
+                "&" +
+                orderParams(query),
+            )
+          : null,
+      ]);
       setSession(s);
-      setOrders([]);
-      setSellers([]);
-      setAudit([]);
-      setOffers([]);
-      setProducts([]);
-      setModeration(null);
-      setQueue(null);
-      return;
-    }
-    const [list, inventory, admin] = await Promise.all([
-      s.role === "admin" ? null : commerceApi<{ orders: ServerOrder[] }>("orders"),
-      commerceApi<{ offers: OperatorOffer[] }>("offers"),
-      s.role === "admin"
-        ? commerceApi<
-            ReviewQueue & {
-              moderation: ModerationQueue;
-              products: ProductControl[];
-              sellers: typeof sellers;
-              audit: typeof audit;
-              orders: ServerOrder[];
-            }
-          >("admin?reviewPage=" + reviewPage + "&feedbackPage=" + feedbackPage)
-        : null,
-    ]);
-    setSession(s);
-    setOrders(admin?.orders ?? list?.orders ?? []);
-    setQueue(admin);
-    setOffers(inventory.offers);
-    setProducts(admin?.products ?? []);
-    setModeration(admin?.moderation ?? null);
-    setSellers(admin?.sellers ?? []);
-    setAudit(admin?.audit ?? []);
-  }, []);
+      const page = admin?.orderPage ?? list?.orderPage ?? null;
+      setWindowPage(page);
+      currentOrders.current = page ?? initialOrders;
+      setOrders(admin?.orders ?? list?.orders ?? []);
+      setQueue(admin);
+      setOffers(inventory.offers);
+      setProducts(admin?.products ?? []);
+      setModeration(admin?.moderation ?? null);
+      setSellers(admin?.sellers ?? []);
+      setAudit(admin?.audit ?? []);
+    },
+    [],
+  );
   const run = async (fn: () => Promise<unknown>) => {
     if (busy) return;
     setBusy(true);
@@ -582,9 +623,18 @@ export function ServerWorkspace() {
               />
               <section className="space-y-4">
                 <h2 className="text-xl font-bold">
-                  {copy("Mijn bestellingen")} · {orders.length}
+                  {copy("Mijn bestellingen")} · {windowPage?.total ?? orders.length}
                 </h2>
-                {!orders.length && (
+                {windowPage &&
+                  (!!windowPage.total || !!windowPage.number || windowPage.queue !== "all") && (
+                    <OrderFilters
+                      value={windowPage}
+                      onChange={(query) =>
+                        void run(() => reload(queue?.reviewPage, moderation?.page, query))
+                      }
+                    />
+                  )}
+                {!orders.length && !windowPage?.number && windowPage?.queue === "all" && (
                   <p className="rounded-xl border border-dashed p-8 text-sm text-muted-foreground">
                     {copy("Nog geen orders binnen je bevoegdheid.")}
                   </p>

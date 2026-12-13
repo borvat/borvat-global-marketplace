@@ -1,0 +1,97 @@
+/** Always restrict the search before counting, filtering or loading individual records. */
+import { fail } from "./commerce-errors.mjs";
+export const orderIndexes = `
+ CREATE INDEX IF NOT EXISTS order_feed ON orders(created DESC,id DESC);
+ CREATE INDEX IF NOT EXISTS own_order_feed ON orders(owner,created DESC,id DESC);
+ CREATE INDEX IF NOT EXISTS seller_order_feed ON portions(seller,order_id);
+`;
+export function orderQuery(url) {
+  const q = new URL(url).searchParams;
+  if (!["orderPage", "orderQueue", "orderNumber"].some((key) => q.has(key)))
+    return undefined;
+  return {
+    page: Number(q.get("orderPage") ?? 1),
+    queue: q.get("orderQueue") ?? "all",
+    number: (q.get("orderNumber") ?? "").trim(),
+  };
+}
+export function orderWindow(store, token, query) {
+  const principal = store.require(token);
+  const { page = 1, queue = "all", number = "" } = query ?? {};
+  if (
+    !Number.isSafeInteger(page) ||
+    page < 1 ||
+    !["all", "support", "reply", "returns"].includes(queue) ||
+    typeof number !== "string" ||
+    !/^[a-zA-Z0-9._:-]{0,128}$/.test(number)
+  )
+    fail("INVALID_ORDER_FILTER", 422);
+  // Older internal readers use the original 100-item window. The browser requests pages of ten.
+  const size = query ? 10 : 100;
+  const where = [],
+    args = [];
+  const merchant = principal.role === "seller";
+  if (merchant) {
+    where.push(
+      "EXISTS(SELECT 1 FROM portions p WHERE p.order_id=o.id AND p.seller=?)",
+    );
+    args.push(principal.seller);
+  } else if (principal.role !== "admin") {
+    where.push("o.owner=?");
+    args.push(principal.owner);
+  }
+  if (number) {
+    where.push("instr(upper(o.id), upper(?))>0");
+    args.push(number);
+  }
+  if (queue === "returns") {
+    where.push(
+      "EXISTS(SELECT 1 FROM return_notices r WHERE r.order_id=o.id" +
+        (merchant ? " AND r.seller=?" : "") +
+        ")",
+    );
+    if (merchant) args.push(principal.seller);
+  }
+  if (queue === "reply" || queue === "support") {
+    const conditions = ["e.order_id=o.id"];
+    if (merchant) {
+      conditions.push("e.seller=?");
+      args.push(principal.seller);
+    }
+    if (queue === "reply") {
+      conditions.push(
+        "e.version=(SELECT max(last.version) FROM support_events last WHERE last.order_id=e.order_id AND last.offer_id=e.offer_id)",
+      );
+      conditions.push(
+        merchant
+          ? "e.state='waitingSeller'"
+          : principal.role === "admin"
+            ? "e.state IN ('review','appealed')"
+            : "e.state='waitingBuyer'",
+      );
+    }
+    where.push(
+      "EXISTS(SELECT 1 FROM support_events e WHERE " +
+        conditions.join(" AND ") +
+        ")",
+    );
+  }
+  const from =
+    " FROM orders o" + (where.length ? " WHERE " + where.join(" AND ") : "");
+  const total = store.db
+    .prepare("SELECT count(*) AS total" + from)
+    .get(...args).total;
+  const pages = Math.max(1, Math.ceil(total / size));
+  const active = Math.min(pages, page);
+  const rows = store.db
+    .prepare(
+      "SELECT o.id" +
+        from +
+        " ORDER BY o.created DESC, o.id DESC LIMIT ? OFFSET ?",
+    )
+    .all(...args, size, (active - 1) * size);
+  return {
+    orderPage: { page: active, total, pages, queue, number },
+    orders: rows.map((row) => store.order(token, row.id)),
+  };
+}
