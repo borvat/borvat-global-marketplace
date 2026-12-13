@@ -1,5 +1,72 @@
 import type { Translations } from "../../../lib/commercial/catalog-locale";
 export const storefrontCopy: Translations = {
+  "Goedkoper met dezelfde artikelen": [
+    "Dieselben Artikel für weniger Geld",
+    "Les mêmes articles, moins chers",
+    "The same items for less",
+    "نفس المنتجات بكلفة أقل",
+  ],
+  "Je bespaart": ["Du sparst", "Vous économisez", "You save", "توفّر"],
+  "Vergelijk met verzending": [
+    "Mit Versand vergleichen",
+    "Comparer avec les frais de port",
+    "Compare including delivery",
+    "قارن مع الشحن",
+  ],
+  "We vergelijken één artikel bij een andere verkoper. Uitvoering, verpakking en aantal blijven gelijk.":
+    [
+      "Wir vergleichen einen Artikel bei einem anderen Verkäufer. Variante, Packungsgröße und Menge bleiben gleich.",
+      "Nous comparons un article chez un autre vendeur. La variante, le conditionnement et la quantité restent identiques.",
+      "We compare one item from a different seller. The variant, pack size and quantity stay the same.",
+      "نقارن منتجًا واحدًا لدى بائع آخر مع الحفاظ على المواصفات وحجم العبوة والكمية.",
+    ],
+  "Hele mandje met standaardverzending per verkoper": [
+    "Gesamter Warenkorb mit Standardversand je Verkäufer",
+    "Panier complet, avec livraison standard par vendeur",
+    "Whole basket with standard delivery per seller",
+    "السلة كاملة مع الشحن العادي لكل بائع",
+  ],
+  "Hele mandje met één standaardverzending": [
+    "Gesamter Warenkorb mit einmaligen Standardversandkosten",
+    "Panier complet avec frais de livraison standard groupés",
+    "Whole basket with one standard delivery fee",
+    "السلة كاملة مع رسم شحن عادي واحد",
+  ],
+  "Huidige keuze": ["Deine Auswahl", "Choix actuel", "Current choice", "اختيارك الحالي"],
+  "Andere keuze": ["Alternative", "Autre choix", "Alternative", "خيار آخر"],
+  "Prijs per verpakking": ["Preis je Packung", "Prix par lot", "Price per pack", "سعر العبوة"],
+  "Prijs per stuk": ["Stückpreis", "Prix unitaire", "Unit price", "سعر القطعة"],
+  "Deze verkoper kiezen": [
+    "Diesen Verkäufer wählen",
+    "Choisir ce vendeur",
+    "Choose this seller",
+    "اختر هذا البائع",
+  ],
+  "Mijn keuze houden": ["Auswahl behalten", "Garder mon choix", "Keep my choice", "احتفظ باختياري"],
+  "Verkoper gewijzigd. Controleer je mandje.": [
+    "Verkäufer geändert. Prüfe deinen Warenkorb.",
+    "Vendeur modifié. Vérifiez votre panier.",
+    "Seller changed. Check your basket.",
+    "تمّ تغيير البائع. راجع سلّتك.",
+  ],
+  "Je mandje of de aanbieding is gewijzigd. Vergelijk opnieuw.": [
+    "Der Warenkorb oder das Angebot hat sich geändert. Vergleiche erneut.",
+    "Votre panier ou l’offre a changé. Relancez la comparaison.",
+    "Your basket or the offer has changed. Compare again.",
+    "تغيّرت سلّتك أو العرض. أعد المقارنة.",
+  ],
+  "Het artikel is hier duurder. Je bespaart op de verzending.": [
+    "Dieser Artikel ist hier teurer. Du sparst bei den Versandkosten.",
+    "Cet article est plus cher ici. Vous économisez sur la livraison.",
+    "This item costs more here. You save on delivery.",
+    "سعر المنتج أعلى هنا، والتوفير يأتي من الشحن.",
+  ],
+  "De prijs wordt bij het afrekenen gecontroleerd.": [
+    "Der Preis wird an der Kasse geprüft.",
+    "Le prix sera vérifié lors de la commande.",
+    "The price is checked at checkout.",
+    "نتحقّق من السعر عند إتمام الطلب.",
+  ],
   "Zoekresultaten voor": [
     "Suchergebnisse für",
     "Résultats pour",

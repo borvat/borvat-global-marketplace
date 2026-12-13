@@ -130,13 +130,13 @@ try {
   assert.match(await home.text(), /lang="nl-NL"/);
   const catalog = await (await fetch(origin + "/api/commerce/catalog")).json();
   assert.equal(catalog.checkoutPolicy, "separate");
-  assert.equal(catalog.offers.length, 34);
+  assert.equal(catalog.offers.length, 35);
   assert.equal(new Set(catalog.offers.map((o) => o.product)).size, 29);
   const mail = await fetch(origin + "/api/email", { method: "POST" });
   assert.equal(mail.status, 405);
   if (process.argv.includes("--verify")) {
     console.log(
-      "BORVAT lab boot passed. Two test stores, 34 published offers, 29 products.",
+      "BORVAT lab boot passed. Two test stores, 35 published offers, 29 products.",
     );
   } else {
     if (process.send) process.send({ ready: true, origin, users: lab.users });

@@ -1,3 +1,4 @@
+import { BasketCheck } from "./basket-check";
 import { LocalLink } from "./local-link";
 import { useShopCopy, useShopMoney } from "./i18n";
 import { useShopText } from "./i18n";
@@ -82,6 +83,7 @@ export function CartView() {
 
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_350px]">
         <div className="space-y-4">
+          <BasketCheck />
           {groupList.map((group) => (
             <section
               key={group.sellerId}

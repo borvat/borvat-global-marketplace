@@ -26,6 +26,7 @@ import {
   type ReturnNotice,
 } from "./after-sales";
 import { changeOffer, replayOffers, type OfferChange } from "./offer-history";
+import { checkedSwitch } from "./basket-check";
 import { cartSelection, remainingCart } from "./basket";
 import { assortment } from "./assortment";
 import { demoProducts } from "../../demo/products";
@@ -118,6 +119,7 @@ export interface CommercialDemoAdapter {
   subscribe(listener: () => void): () => void;
   quote(sellerId?: string | null): DemoQuote;
   setQuantity(offerId: string, quantity: number): void;
+  acceptBasketOption(country: BuyerCountry, key: string): void;
   submitDemoRequest(): string;
   placeTestOrder(input: CheckoutInput, idempotencyKey: string, sellerId?: string | null): string;
   previewQuote?(agreement: PriceAgreement): Promise<ServerQuote>;
@@ -243,6 +245,16 @@ function initialSnapshot(): DemoSnapshot {
     sellerName: "Voorbeeldwinkel B",
     priceCents: 7295,
     availabilityExample: 4,
+  });
+  // A second offer for the same bottle. Combining it with a pot can reduce the
+  // final amount for a customer even when this particular item costs more.
+  offers.push({
+    ...offers[24],
+    id: "demo-offer-bottle-b",
+    sellerId: "demo-b",
+    sellerName: "Voorbeeldwinkel B",
+    priceCents: 2095,
+    availabilityExample: 12,
   });
   // Clearly synthetic pack fixture: one two-item pack for exercising SKU selection.
   offers.push({
@@ -569,6 +581,9 @@ export function createCommercialDemoAdapter(
       };
     },
     quote,
+    acceptBasketOption(country, key) {
+      commit({ ...snapshot, cart: checkedSwitch(snapshot, country, key) });
+    },
     setQuantity(offerId, quantity) {
       const offer = findOffer(offerId);
       if (!Number.isInteger(quantity) || quantity < 0)

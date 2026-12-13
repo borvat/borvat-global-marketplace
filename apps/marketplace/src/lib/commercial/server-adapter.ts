@@ -13,6 +13,7 @@ import {
 import { normalizeCheckout, validateCheckout, type CheckoutInput } from "./checkout-validation";
 import type { ReturnNotice } from "./after-sales";
 import type { BuyerCountry } from "./buyer-discovery";
+import { checkedSwitch } from "./basket-check";
 import { cartLines, remainingCart, priceAgreement, matchesQuote, type ServerQuote } from "./basket";
 import type { ShopStorage } from "./test-storage";
 import {
@@ -224,13 +225,26 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
   let lastReceipt: string | undefined,
     checkoutBusy = false,
     restoring = false;
-  const persistCart = () => {
+  let lastRead: string | null = null;
+  function persistCart(cart: DemoSnapshot["cart"]) {
+    if (!storage) return;
+    if (storage.read() !== lastRead)
+      throw new Error("Deze winkel is in een ander tabblad gewijzigd. Vernieuw de pagina.");
+    const raw = JSON.stringify({ version: 2, cart, lastReceipt });
     try {
-      storage?.write(JSON.stringify({ version: 2, cart: snapshot.cart, lastReceipt }));
+      storage.write(raw);
     } catch {
-      /* Cart preferences cannot invalidate a durably saved server order. */
+      throw new Error("Browseropslag is niet beschikbaar. Er is geen testbestelling bevestigd.");
     }
-  };
+    lastRead = raw;
+  }
+  function changeCart(cart: DemoSnapshot["cart"]) {
+    if (checkoutBusy)
+      throw new Error("Controleer eerst je bestellingen voordat je opnieuw probeert.");
+    persistCart(cart);
+    snapshot = { ...snapshot, cart };
+    emit();
+  }
   function acknowledge(key: string, id: string, lines: DemoSnapshot["cart"], recovered = false) {
     if (lastReceipt !== id) {
       lastReceipt = id;
@@ -239,7 +253,11 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
         cart: remainingCart(snapshot.cart, lines),
         recoveredOrder: recovered ? id : undefined,
       };
-      persistCart();
+      try {
+        persistCart(snapshot.cart);
+      } catch {
+        // The server receipt remains authoritative. Never overwrite another tab.
+      }
     }
     clearAttempt(key);
     emit();
@@ -332,7 +350,8 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
       restoring = true;
       storage = next;
       try {
-        const saved = JSON.parse(next?.read() ?? "null");
+        lastRead = next?.read() ?? null;
+        const saved = JSON.parse(lastRead ?? "null");
         if (saved?.version === 2 && Array.isArray(saved.cart)) {
           const distinct = new Map<string, DemoSnapshot["cart"][number]>();
           for (const row of saved.cart.slice(0, 30)) {
@@ -349,6 +368,16 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
       void refresh();
     },
     refresh,
+    acceptBasketOption(country, key) {
+      const cart = checkedSwitch(snapshot, country, key);
+      const byId = new Map(snapshot.offers.map((o) => [o.id, o]));
+      changeCart(
+        cart.map((l) => ({
+          ...l,
+          previousCents: l.previousCents ?? byId.get(l.offerId)?.priceCents,
+        })),
+      );
+    },
     setQuantity(offerId, quantity) {
       if (!Number.isInteger(quantity) || quantity < 0 || quantity > 10)
         throw new Error("Ongeldig aantal.");
@@ -358,10 +387,8 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
       const cart = snapshot.cart.filter((l) => l.offerId !== offerId);
       if (quantity && cart.length >= 30)
         throw new Error("Maximaal 30 verschillende aanbiedingen per bestelling.");
-      if (quantity) cart.push({ offerId, quantity });
-      snapshot = { ...snapshot, cart };
-      persistCart();
-      emit();
+      if (quantity) cart.push({ offerId, quantity, previousCents: offer?.priceCents });
+      changeCart(cart);
     },
     async previewQuote(agreement) {
       const quote = await commerceApi<ServerQuote>("quote", {

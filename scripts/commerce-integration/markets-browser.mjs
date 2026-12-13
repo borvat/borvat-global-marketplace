@@ -1,5 +1,6 @@
 /** End-to-end smoke checks against the isolated Nitro app. Synthetic details only. */
 import assert from "node:assert/strict";
+import { compareBasket } from "./basket-browser.mjs";
 import { assertSummary } from "./summary-browser.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -120,6 +121,7 @@ async function visit([country, lang, width, term, expectedMethod]) {
     });
   };
   try {
+    report.saving = await compareBasket({ page, origin, params, shot });
     const response = await page.goto(origin + "/" + params);
     assert.ok(response.ok());
     const html = await response.text();

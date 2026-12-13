@@ -39,7 +39,9 @@ test("canonical fixture separates products, SKU, companies, stores and competing
   assert.equal(c.skus.filter((sku) => original.has(sku.productId)).length, 17);
   assert.equal(c.products.length, 30);
   assert.equal(c.skus.length, 33);
-  assert.equal(c.offers.length, 35);
+  assert.equal(c.offers.filter((o) => o.id !== "demo-offer-bottle-b").length, 35);
+  assert.equal(c.offers.length, 36);
+  assert.equal(c.offers.filter((o) => o.skuId === "sku-prd_025").length, 2);
   assert.ok(c.skus.some((sku) => sku.packQuantity === 2));
   assert.equal(c.companies.length, 2);
   const competitors = c.offers.filter((o) => o.skuId === c.skus[0].id);

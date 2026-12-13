@@ -11,16 +11,19 @@ const attemptSchema = z.strictObject({
   quoteId: localId.nullable(),
 });
 export type Attempt = z.infer<typeof attemptSchema>;
-export const savedCartLine = z.object({
+const orderedLine = z.object({
   offerId: localId,
   quantity: z.number().int().min(1).max(10),
+});
+export const savedCartLine = orderedLine.extend({
+  previousCents: z.number().int().min(1).max(100_000_000).optional(),
 });
 export const checkoutResult = z.strictObject({
   order: z
     .strictObject({
       id: receiptId,
       lines: z
-        .array(savedCartLine)
+        .array(orderedLine)
         .min(1)
         .max(30)
         .refine((lines) => new Set(lines.map((l) => l.offerId)).size === lines.length),

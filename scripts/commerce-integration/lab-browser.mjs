@@ -1,5 +1,6 @@
 /** Exercise the exported, disposable team shop with separate browser profiles. */
 import assert from "node:assert/strict";
+import { compareBasket } from "./basket-browser.mjs";
 import { assertSummary } from "./summary-browser.mjs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -133,7 +134,7 @@ try {
   });
   const buyer = await tab(390);
   const data = await (await fetch(origin + "/api/commerce/catalog")).json();
-  assert.equal(data.offers.length, 34);
+  assert.equal(data.offers.length, 35);
   assert.equal(data.offers.filter((o) => o.product === "prd_003").length, 0);
   assert.equal(data.checkoutPolicy, "separate");
   const pot = "demo-offer-6-medium";
@@ -142,6 +143,18 @@ try {
       (o) => o.id === pot,
     ).available;
   assert.equal(await stock(), 20);
+  active = buyer;
+  evidence.saving = await compareBasket({
+    page: buyer,
+    origin,
+    params: "?country=BE&lang=fr",
+    shot: (name) => shot(buyer, "fr-BE-lab-" + name),
+    separate: true,
+  });
+  assert.equal(await stock(), 20);
+  pass(
+    "The buyer explicitly switches seller on the same bottle. Two delivery fees disappear and the server quotes 50.90 instead of 59.80. No reservation yet.",
+  );
   await buyer.goto(origin + "/?country=BE&lang=fr");
   await tid(buyer, "gift-campaign").waitFor();
   assert.equal(
@@ -349,6 +362,15 @@ try {
   pass(
     "The buyer keeps the original order total after simulated credit and refund. A notice and an acknowledgment do not change stock.",
   );
+  const watching = await tab(390);
+  active = watching;
+  await watching.goto(
+    origin + "/product/prd_006?country=BE&lang=fr&offer=" + pot,
+  );
+  await tid(watching, "add-to-cart-button").click();
+  await tid(watching, "add-to-cart-notice").waitFor();
+  await tid(watching, "nav-cart").click();
+  assert.match(await tid(watching, "cart-total").innerText(), /34[,.]90/);
   active = seller;
   await tid(seller, "server-offers").getByRole("searchbox").fill(pot);
   const input = tid(seller, "server-price-" + pot);
@@ -362,6 +384,21 @@ try {
   await tid(admin, "operator-refresh").click();
   await tid(admin, "server-publish-" + pot).click();
   await tid(admin, "server-publish-" + pot).waitFor({ state: "detached" });
+  active = watching;
+  await watching.reload();
+  await tid(watching, "accept-price-" + pot).waitFor();
+  assert.ok(await tid(watching, "cart-checkout-button").isDisabled());
+  await shot(watching, "fr-BE-lab-price");
+  await tid(watching, "accept-price-" + pot).click();
+  assert.ok(await tid(watching, "cart-checkout-button").isEnabled());
+  assert.match(await tid(watching, "cart-total").innerText(), /33[,.]45/);
+  await tid(watching, "cart-checkout-button").click();
+  await tid(watching, "quote-ready").waitFor();
+  assert.match(await tid(watching, "checkout-total").innerText(), /33[,.]45/);
+  assert.equal(await stock(), 20);
+  pass(
+    "A price revision in a saved cart needs new consent, even for a decrease. The replacement server quote holds no stock.",
+  );
   active = buyer;
   await buyer.goto(origin + "/product/prd_006?country=BE&lang=fr&offer=" + pot);
   await tid(buyer, "product-price").waitFor();
