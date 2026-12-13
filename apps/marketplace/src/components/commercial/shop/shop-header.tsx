@@ -37,6 +37,7 @@ import {
 import { ProductImage } from "./shop-parts";
 import { visibleDepartments } from "./demo-media";
 
+import { PreferenceControls } from "./preference-controls";
 import { BorvatMark } from "./brand";
 export function Wordmark() {
   const { link } = useShop(),
@@ -405,10 +406,17 @@ export function HelpPanel({ close, topic }: { close: () => void; topic: string }
         <p>{copy("De melding zelf verandert de voorraad niet en start geen terugbetaling.")}</p>
       </>
     ),
-    "Je gegevens": copy(
-      CONNECTED_TEST_COMMERCE
-        ? "Testbestellingen staan op de testserver. Dit apparaat bewaart je mandje en favorieten."
-        : "Je mandje, favorieten en testbestellingen staan in deze browser. Je kijkgeschiedenis blijft in dit tabblad.",
+    "Je gegevens": (
+      <>
+        <p>
+          {copy(
+            CONNECTED_TEST_COMMERCE
+              ? "Testbestellingen staan op de testserver. Dit apparaat bewaart je mandje en favorieten."
+              : "Je mandje, favorieten en testbestellingen staan in deze browser. Je kijkgeschiedenis blijft in dit tabblad.",
+          )}
+        </p>
+        <PreferenceControls />
+      </>
     ),
   };
   return (
@@ -607,7 +615,11 @@ export function ShopFooter() {
             <section key={title}>
               <h2>{copy(title)}</h2>
               {items.map((k) => (
-                <button key={k} onClick={() => setTopic(k)}>
+                <button
+                  key={k}
+                  data-testid={k === "Je gegevens" ? "footer-privacy" : undefined}
+                  onClick={() => setTopic(k)}
+                >
                   {copy(k)}
                 </button>
               ))}

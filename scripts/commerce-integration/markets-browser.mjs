@@ -199,6 +199,17 @@ async function visit([country, lang, width, term, expectedMethod]) {
     );
     assert.match(await test("product-price").innerText(), /29[,.]95/);
     await shot("variant");
+    const recent = () =>
+      page.evaluate(() => sessionStorage.getItem("borvat.isolated.recent.v2"));
+    const saved = () =>
+      page.evaluate(() => localStorage.getItem("borvat.isolated.saved.v1"));
+    assert.equal(await recent(), null, "viewing a product is not an opt-in");
+    assert.equal(await test("history-opt-in").isChecked(), false);
+    await test("history-opt-in").check();
+    await page.waitForFunction(
+      () => sessionStorage.getItem("borvat.isolated.recent.v2") !== null,
+    );
+    assert.deepEqual(JSON.parse(await recent()), ["prd_006"]);
     await test("add-to-cart-button").click();
     await test("add-to-cart-notice").waitFor();
     await test("search-input").fill("eettafel");
@@ -243,6 +254,25 @@ async function visit([country, lang, width, term, expectedMethod]) {
       ),
     );
     await shot("order", true);
+    assert.deepEqual(JSON.parse(await recent()), ["prd_001", "prd_006"]);
+    await test("footer-privacy").click();
+    await page.getByRole("dialog").waitFor();
+    assert.equal(await test("history-opt-in").isChecked(), true);
+    await test("history-opt-in").uncheck();
+    assert.equal(await recent(), null);
+    await test("clear-saved").click();
+    await test("keep-saved").click();
+    assert.deepEqual(JSON.parse(await saved()), ["prd_006"]);
+    await test("clear-saved").click();
+    await shot("preferences");
+    await test("confirm-clear-saved").click();
+    assert.equal(await saved(), null);
+    await page.keyboard.press("Escape");
+    await page.reload();
+    await test("order-confirmation").waitFor();
+    assert.equal(await test("order-id").innerText(), orderId);
+    report.preferences =
+      "opt-in per tab, clear history and favorites independently, keep orders and basket";
     report.summary = await assertSummary({
       page,
       out,
@@ -255,6 +285,7 @@ async function visit([country, lang, width, term, expectedMethod]) {
     await again.click();
     await test("product-price").waitFor();
     assert.match(await test("product-price").innerText(), /29[,.]95/);
+    assert.equal(await recent(), null, "revisit after opting out");
     await page.goBack();
     await test("order-confirmation").waitFor();
     await test("cancel-test-order").click();

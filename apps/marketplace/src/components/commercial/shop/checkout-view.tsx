@@ -310,7 +310,7 @@ export function CheckoutView() {
             </div>
             <p className="text-xs text-muted-foreground">
               {copy(
-                "Vul gerust fictieve gegevens in. Er wordt geen e-mail of bericht verstuurd.",
+                "Gebruik alleen fictieve gegevens. Er wordt geen e-mail of bericht verstuurd.",
               )}{" "}
             </p>
           </fieldset>

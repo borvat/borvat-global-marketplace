@@ -27,6 +27,7 @@ import {
   SaveButton,
   SellerCount,
 } from "./shop-parts";
+import { HistoryChoice } from "./preference-controls";
 import { ProductReviews } from "./product-reviews";
 import { ProductInformation } from "./product-sheet";
 import { ProductRail } from "./home";
@@ -357,6 +358,7 @@ function Product({ row, related }: { row: ProductListing; related: ProductListin
         </section>
       </div>
       <ProductRail title={copy("Bekijk ook")} items={related} />
+      <HistoryChoice />
     </article>
   );
 }

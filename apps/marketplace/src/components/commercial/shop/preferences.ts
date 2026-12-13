@@ -3,9 +3,22 @@ import { CONNECTED_TEST_COMMERCE } from "../../../lib/commercial/runtime-mode";
 
 const scope = CONNECTED_TEST_COMMERCE ? "connected" : "isolated";
 const favoritesKey = "borvat." + scope + ".saved.v1";
-const recentKey = "borvat." + scope + ".recent.v1";
-type Preferences = { ready: boolean; saved: string[]; recent: string[]; temporary: boolean };
-const empty: Preferences = { ready: false, saved: [], recent: [], temporary: false };
+const recentKey = "borvat." + scope + ".recent.v2";
+const historyConsent = recentKey + ".enabled";
+type Preferences = {
+  ready: boolean;
+  remember: boolean;
+  saved: string[];
+  recent: string[];
+  temporary: boolean;
+};
+const empty: Preferences = {
+  ready: false,
+  remember: false,
+  saved: [],
+  recent: [],
+  temporary: false,
+};
 function readIds(value: string | null, limit: number) {
   try {
     const data: unknown = JSON.parse(value ?? "[]");
@@ -29,10 +42,12 @@ export function useShopPreferences(owner: object, productId: string | null) {
     function read() {
       let next: Preferences;
       try {
+        const remember = sessionStorage.getItem(historyConsent) === "yes";
         next = {
           ready: true,
+          remember,
           saved: readIds(localStorage.getItem(favoritesKey), 500),
-          recent: readIds(sessionStorage.getItem(recentKey), 12),
+          recent: remember ? readIds(sessionStorage.getItem(recentKey), 12) : [],
           temporary: false,
         };
       } catch {
@@ -50,11 +65,21 @@ export function useShopPreferences(owner: object, productId: string | null) {
     return () => window.removeEventListener("storage", sync);
   }, [owner]);
   const update = useCallback(
-    (key: "saved" | "recent", ids: string[]) => {
+    (key: "saved" | "recent", ids: string[], enabled?: boolean) => {
       const next = { ...(tab.get(owner) ?? empty), [key]: ids };
       try {
-        if (key === "saved") localStorage.setItem(favoritesKey, JSON.stringify(ids));
-        else sessionStorage.setItem(recentKey, JSON.stringify(ids));
+        if (key === "saved") {
+          if (ids.length) localStorage.setItem(favoritesKey, JSON.stringify(ids));
+          else localStorage.removeItem(favoritesKey);
+        } else {
+          if (enabled !== undefined) {
+            next.remember = enabled;
+            if (enabled) sessionStorage.setItem(historyConsent, "yes");
+            else sessionStorage.removeItem(historyConsent);
+          }
+          if (ids.length && next.remember) sessionStorage.setItem(recentKey, JSON.stringify(ids));
+          else sessionStorage.removeItem(recentKey);
+        }
       } catch {
         next.temporary = true;
       }
@@ -64,12 +89,14 @@ export function useShopPreferences(owner: object, productId: string | null) {
     [owner],
   );
   useEffect(() => {
-    if (!productId || !prefs.ready || prefs.recent[0] === productId) return;
+    if (!productId || !prefs.ready || !prefs.remember || prefs.recent[0] === productId) return;
     update("recent", [productId, ...prefs.recent.filter((id) => id !== productId)].slice(0, 12));
-  }, [productId, prefs.ready, prefs.recent, update]);
+  }, [productId, prefs.ready, prefs.remember, prefs.recent, update]);
   return {
     ...prefs,
+    rememberProducts: (enabled: boolean) => update("recent", [], enabled),
     clearHistory: () => update("recent", []),
+    clearSaved: () => update("saved", []),
     toggleSaved: (id: string) => {
       const current = tab.get(owner)?.saved ?? [];
       update(

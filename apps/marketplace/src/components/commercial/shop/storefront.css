@@ -1444,3 +1444,42 @@
     scroll-behavior: auto !important;
   }
 }
+.bv-history-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 700px;
+  margin-block: 16px;
+  padding: 16px;
+  color: var(--foreground);
+  background: #f6f7fc;
+  border-radius: 12px;
+  text-align: start;
+  font-size: 14px;
+  line-height: 1.55;
+  cursor: pointer;
+}
+.bv-history-choice input {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  accent-color: var(--bv-blue);
+}
+.bv-history-choice small {
+  display: block;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.bv-preferences button {
+  min-height: 44px;
+  text-align: start;
+}
+.bv-preference-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+}
+.bv-preference-actions > button.bv-link:last-child {
+  color: #b30038;
+}

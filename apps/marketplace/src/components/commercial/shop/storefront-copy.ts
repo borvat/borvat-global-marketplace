@@ -408,12 +408,6 @@ export const storefrontCopy: Translations = {
       "Compare sellers, choose your variant and try checkout without paying.",
       "قارن البائعين واختر الخيار المناسب وجرّب إتمام الطلب دون دفع.",
     ],
-  "Vul gerust fictieve gegevens in. Er wordt geen e-mail of bericht verstuurd.": [
-    "Gib fiktive Daten ein. Es werden keine E-Mails oder Nachrichten versendet.",
-    "Utilisez des coordonnées fictives. Aucun e-mail ou message ne sera envoyé.",
-    "Use synthetic details. No email or message will be sent.",
-    "استخدم بيانات مصطنعة. لن يُرسل بريد أو أي رسالة.",
-  ],
   "Er wordt niets afgeschreven.": [
     "Es erfolgt keine Abbuchung.",
     "Aucun montant ne sera débité.",
@@ -2875,4 +2869,35 @@ export const storefrontCopy: Translations = {
     "تعذّر التنزيل. حاول مجددًا.",
   ],
   "Niet uitgevoerd": ["Nicht ausgeführt", "Non effectué", "Not processed", "لم تُنفّذ"],
+  "Gebruik alleen fictieve gegevens. Er wordt geen e-mail of bericht verstuurd.": [
+    "Verwende nur erfundene Daten. Es werden keine E-Mails oder Nachrichten versendet.",
+    "Utilisez uniquement des coordonnées fictives. Aucun e-mail ou message ne sera envoyé.",
+    "Use fictional details only. No email or message will be sent.",
+    "استخدم بيانات وهمية فقط. لن نرسل أي بريد إلكتروني أو رسالة.",
+  ],
+  "Laatst bekeken producten onthouden": [
+    "Zuletzt angesehene Produkte merken",
+    "Mémoriser les produits consultés récemment",
+    "Remember recently viewed products",
+    "حفظ المنتجات التي شاهدتها مؤخراً",
+  ],
+  "Maximaal 12 producten in dit tabblad. Als je dit uitzet, wissen we de lijst.": [
+    "Bis zu 12 Produkte in diesem Tab. Beim Ausschalten wird die Liste gelöscht.",
+    "Jusqu’à 12 produits dans cet onglet. Désactiver cette option efface la liste.",
+    "Up to 12 products in this tab. Turning this off clears the list.",
+    "نحفظ حتى ١٢ منتجاً في علامة التبويب هذه. إيقاف الخيار يمسح القائمة.",
+  ],
+  "Alle favorieten wissen? Je mandje en bestellingen blijven bewaard.": [
+    "Alle Favoriten löschen? Dein Warenkorb und deine Bestellungen bleiben erhalten.",
+    "Effacer tous vos favoris ? Votre panier et vos commandes seront conservés.",
+    "Clear all saved items? Your basket and orders will stay intact.",
+    "هل تريد مسح كل المفضلة؟ سنحتفظ بالسلة والطلبات.",
+  ],
+  "Alles wissen": ["Alle löschen", "Tout effacer", "Clear all", "مسح الكل"],
+  "Favorieten wissen": [
+    "Favoriten löschen",
+    "Effacer les favoris",
+    "Clear saved items",
+    "مسح المفضلة",
+  ],
 };
