@@ -132,19 +132,24 @@ const phases = [
 /** Display completed logistics only. No fictional tracking number, arrival date or bank confirmation. */
 export function OrderRoute({ portion }: { portion: Portion }) {
   const copy = useShopCopy();
-  const position =
+  const phase =
     portion.refund?.state === "confirmed"
       ? phases.length - 1
       : phases.findIndex(([, states]) => states.some((state) => state === portion.state));
-  if (position < 0) return null;
-  const steps = phases.slice(0, position >= 4 ? 6 : 4);
+  if (phase < 0) return null;
+  const delivered = portion.shipment?.stage === "delivered";
+  // A return can be received without a parcel delivery scan. Never invent that scan.
+  const includeDelivery = !!portion.shipment && (phase === 3 || delivered);
+  const steps: string[] = phases.slice(0, phase >= 4 ? 6 : 4).map(([label]) => label);
+  if (includeDelivery) steps.splice(4, 0, "Pakket bezorgd");
+  const position = phase + (includeDelivery && delivered ? 1 : 0);
   return (
     <ol
       aria-label={copy("Voortgang per verkoper")}
       className="@container flex items-start pt-1 pb-2"
       data-testid={"route-" + portion.sellerId}
     >
-      {steps.map(([label], i) => (
+      {steps.map((label, i) => (
         <li
           key={label}
           aria-current={position === i ? "step" : undefined}
