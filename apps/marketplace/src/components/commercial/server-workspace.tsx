@@ -4,6 +4,7 @@ import { useShopCopy, useShopDate, useShopMoney, useShopText } from "./shop/i18n
 import { primaryButton } from "./shop/shop-parts";
 
 import { ServerOffers, type OperatorOffer } from "./operations/server-offers";
+import { ReturnAction, NoticeStatus } from "./shop/order-service";
 import { ServerStep } from "./operations/server-step";
 import { OperationsHeader } from "./workspace";
 import { useShop } from "./shop/shop-context";
@@ -123,6 +124,36 @@ function OrderCard({
             <p className="text-sm" data-testid="server-portion-state">
               {copy("Status:")} <strong>{copy(p.state)}</strong>
             </p>
+            {p.returnNotice ? (
+              <NoticeStatus
+                notice={p.returnNotice}
+                lines={order.lines}
+                see={
+                  operator?.role === "seller"
+                    ? () =>
+                        void run(async () => {
+                          await commerceApi(`orders/${order.id}/return-seen`, {
+                            sellerId: p.sellerId,
+                          });
+                          await reload();
+                        })
+                    : undefined
+                }
+              />
+            ) : (
+              !operator &&
+              p.canRequestReturn && (
+                <ReturnAction
+                  lines={order.lines.filter((l) => l.sellerId === p.sellerId)}
+                  submit={(offerId, units) =>
+                    run(async () => {
+                      await commerceApi(`orders/${order.id}/return-notice`, { offerId, units });
+                      await reload();
+                    })
+                  }
+                />
+              )
+            )}
             {operator && Object.keys(p.references).length > 0 && (
               <details>
                 <summary className="text-xs font-bold">{copy("Referenties")}</summary>
@@ -141,7 +172,13 @@ function OrderCard({
               </details>
             )}
             {operator && operator.role !== "guest" && (
-              <ServerStep order={order} portion={p} run={run} reload={reload} />
+              <ServerStep
+                key={p.returnNotice?.offerId ?? ""}
+                order={order}
+                portion={p}
+                run={run}
+                reload={reload}
+              />
             )}
           </section>
         ))}

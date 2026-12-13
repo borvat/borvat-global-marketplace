@@ -264,6 +264,8 @@ const dutchStatuses: Record<string, string> = {
   "seller-review": "Winkel beoordeeld",
   "order-created": "Bestelling aangemaakt",
   "simulator-payment": "Betaling gesimuleerd",
+  "return-notice": "Retour gemeld",
+  "return-notice-seen": "Retourmelding bekeken",
   login: "Aangemeld",
   initialize: "Ingesteld",
 };

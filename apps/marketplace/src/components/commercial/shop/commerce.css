@@ -1466,3 +1466,126 @@ a.bv-option[aria-current="page"]:before {
     transform: none;
   }
 }
+
+/* Order service actions also appear in narrower merchant panels. */
+.bv .bv-return,
+.bv-cancel {
+  margin-top: 16px;
+  max-width: 100%;
+  min-width: 0;
+  border-radius: 12px;
+  border: 1px solid var(--bv-line, #d6d8e2);
+  padding: 14px;
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.bv-return > summary {
+  cursor: pointer;
+  color: var(--bv-blue);
+  font-weight: 750;
+}
+.bv-return > summary svg {
+  display: inline;
+  margin-inline-end: 5px;
+}
+.bv-return form,
+.bv-return label,
+.bv-return-status,
+.bv-cancel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.bv-return form {
+  margin-top: 14px;
+}
+.bv-return label {
+  font-weight: 700;
+  gap: 4px;
+}
+.bv-return :is(select, input) {
+  display: block;
+  font: inherit;
+  font-weight: 450;
+  min-width: 0;
+  max-width: 100%;
+  background: white;
+  color: #191c30;
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid #797b84;
+  min-height: 44px;
+}
+.bv-return input {
+  width: 7rem;
+}
+.bv .bv-return-status {
+  background: #f1f5ff;
+  border-color: #dbe5fd;
+  gap: 7px;
+}
+.bv-return-status p {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.bv-return-status p:first-child {
+  color: #0a2987;
+}
+.bv-return-status svg {
+  flex-shrink: 0;
+}
+.bv-return small {
+  display: block;
+  color: #444b5e;
+  line-height: 1.5;
+  font-size: 12px;
+}
+.bv-return :is(.brv-cta, .brv-cta-quiet) {
+  justify-self: start;
+  max-width: 100%;
+  white-space: normal;
+}
+.bv-return [role="alert"],
+.bv-cancel [role="alert"] {
+  color: #a5162e;
+}
+.bv .bv-cancel {
+  margin: 0;
+  padding: 16px;
+  border: 0;
+}
+.bv .bv-order-item {
+  display: grid;
+  grid-template-columns: 66px minmax(0, 1fr) max-content;
+  gap: 12px;
+  align-items: center;
+  padding-block: 16px;
+  font-size: 14px;
+}
+.bv-order-item .bv-photo {
+  width: 66px;
+  height: 66px;
+}
+.bv-order-item small {
+  display: block;
+  margin-top: 3px;
+  color: #424454;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+@media (max-width: 540px) {
+  .bv .bv-order-item {
+    grid-template-columns: 52px minmax(0, 1fr);
+    gap: 8px;
+  }
+  .bv-order-item .bv-photo {
+    grid-row: span 2;
+    width: 52px;
+    height: 52px;
+  }
+  .bv-order-item > bdi {
+    grid-column: 2;
+  }
+}

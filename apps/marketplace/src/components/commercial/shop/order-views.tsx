@@ -7,20 +7,25 @@ import { streetLine } from "../../../../../../packages/markets/index.mjs";
 import type { DemoOrder } from "../../../lib/commercial/demo-adapter";
 import { useShop } from "./shop-context";
 import { RestoringState } from "./cart-view";
-import { TestNotice, primaryButton } from "./shop-parts";
+import { TestOrderService } from "./order-service";
+import { TestNotice, primaryButton, ProductMedia } from "./shop-parts";
 const itemCount = (o: DemoOrder) => o.lines.reduce((s, l) => s + l.quantity, 0);
 function OrderDetails({ order }: { order: DemoOrder }) {
   const copy = useShopCopy();
   const formatEur = useShopMoney();
   const c = order.checkout;
+  const { snapshot } = useShop();
   const nl = useShopText(c?.country);
   const payments = usePaymentCopy();
-  const status =
-    order.status === "voorbereid"
-      ? "Klaar voor overdracht"
-      : order.preparedSellerIds.length
-        ? "In voorbereiding"
-        : "Testorder ontvangen";
+  const status = order.cancelledAt
+    ? "Testbestelling geannuleerd"
+    : order.returnNotices?.length
+      ? "Retour gemeld"
+      : order.status === "voorbereid"
+        ? "Klaar voor overdracht"
+        : order.preparedSellerIds.length
+          ? "In voorbereiding"
+          : "Testorder ontvangen";
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
       <section
@@ -34,7 +39,13 @@ function OrderDetails({ order }: { order: DemoOrder }) {
         <h2 className="mb-3 text-lg font-bold">{copy("Artikelen")}</h2>
         <ul className="divide-y divide-border" data-testid="order-lines">
           {order.lines.map((l) => (
-            <li key={l.offerId} className="flex justify-between gap-3 py-3 text-sm">
+            <li key={l.offerId} className="bv-order-item">
+              <ProductMedia
+                seed={snapshot.offers.find((o) => o.id === l.offerId)?.productId ?? ""}
+                sku={l.skuId}
+                title=""
+                size="sm"
+              />
               <span className="min-w-0">
                 <span className="font-medium">
                   {l.quantity} × {copy(l.title)}
@@ -45,12 +56,11 @@ function OrderDetails({ order }: { order: DemoOrder }) {
                   {nl.perPack(l.packQuantity)}{" "}
                 </span>
               </span>
-              <span className="shrink-0 font-semibold">
-                {formatEur(l.unitPriceCents * l.quantity)}
-              </span>
+              <bdi className="font-semibold">{formatEur(l.unitPriceCents * l.quantity)}</bdi>
             </li>
           ))}
         </ul>
+        <TestOrderService key={order.id} order={order} />
       </section>
       <aside className="space-y-4 rounded-xl border border-border bg-card p-5">
         <dl className="space-y-2 text-sm">
@@ -71,7 +81,7 @@ function OrderDetails({ order }: { order: DemoOrder }) {
             </>
           )}
           <div className="flex justify-between border-t border-border pt-3 text-base font-bold">
-            <dt>{nl.total}</dt>
+            <dt>{order.cancelledAt ? copy("Oorspronkelijk totaal") : nl.total}</dt>
             <dd data-testid="order-total">{formatEur(order.totalCents)}</dd>
           </div>
           {c && (
@@ -130,7 +140,11 @@ export function ConfirmationView() {
         <CheckCircle2 aria-hidden className="h-8 w-8 shrink-0 text-emerald-600" />
         <div>
           <h1 tabIndex={-1} className="text-2xl font-bold">
-            {order.checkout ? nl.confirmationTitle : copy("Demo-aanvraag")}
+            {order.cancelledAt
+              ? copy("Testbestelling geannuleerd")
+              : order.checkout
+                ? nl.confirmationTitle
+                : copy("Demo-aanvraag")}
           </h1>
           <p className="mt-1">
             {nl.orderNumber}:{" "}
@@ -206,10 +220,20 @@ export function OrdersView() {
               <p className="text-sm text-muted-foreground">
                 {dateFormat.format(new Date(o.createdAt))} · {itemCount(o)}{" "}
                 {copy(itemCount(o) === 1 ? "artikel" : "artikelen")} ·{" "}
-                {copy(o.checkout ? "Testbestelling" : "Demo-aanvraag")}
+                {copy(
+                  o.cancelledAt
+                    ? "Testbestelling geannuleerd"
+                    : o.returnNotices?.length
+                      ? "Retour gemeld"
+                      : o.checkout
+                        ? "Testbestelling"
+                        : "Demo-aanvraag",
+                )}
               </p>
             </div>
-            <p className="font-bold">{formatEur(o.totalCents)}</p>
+            <p className="font-bold">
+              {o.cancelledAt ? <s>{formatEur(o.totalCents)}</s> : formatEur(o.totalCents)}
+            </p>
           </li>
         ))}
       </ul>

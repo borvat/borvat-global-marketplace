@@ -233,6 +233,9 @@ async function visit([country, lang, width, term, expectedMethod]) {
       ),
     );
     await shot("order", true);
+    await test("cancel-test-order").click();
+    await test("keep-test-order").click();
+    assert.equal(await test("cancelled-at").count(), 0);
     await test("remaining-cart").click();
     await test("cart-line-demo-offer-1").waitFor();
     assert.equal(await test("cart-line-demo-offer-6-medium").count(), 0);
@@ -340,6 +343,26 @@ async function visit([country, lang, width, term, expectedMethod]) {
     await page.goto(origin + "/bestelling/" + orderId + params);
     await test("order-status").waitFor();
     assert.match(await test("order-total").innerText(), /34[,.]90/);
+    assert.equal(await test("cancel-test-order").count(), 0);
+    await test("request-return-demo-b").locator("summary").click();
+    await test("notice-units-demo-b").fill("2");
+    assert.ok(await test("notice-send-demo-b").isDisabled());
+    await test("notice-units-demo-b").fill("1");
+    await shot("return-form", true);
+    await test("notice-send-demo-b").click();
+    await test("notice-demo-b").waitFor();
+    await page.reload();
+    await test("notice-demo-b").waitFor();
+    await test("footer-workbench").click();
+    await test("ops-seller").waitFor();
+    assert.equal(await test("see-return-demo-b").count(), 0);
+    await test("ops-seller").selectOption("demo-b");
+    await test("see-return-demo-b").click();
+    await test("seen-demo-b").waitFor();
+    await page.goto(origin + "/bestelling/" + orderId + params);
+    await test("seen-demo-b").waitFor();
+    assert.match(await test("order-total").innerText(), /34[,.]90/);
+    await shot("return-status", true);
     await page.goto(origin + "/afrekenen" + params);
     await test("fill-example").click();
     await test("checkout-acceptTest").check();
@@ -371,6 +394,30 @@ async function visit([country, lang, width, term, expectedMethod]) {
       document.documentElement.lang.startsWith("fr-"),
     );
     assert.equal(await test("checkout-country").inputValue(), country);
+    await test("language-select").selectOption(locale.split("-")[0]);
+    await page.waitForFunction(
+      (l) => document.documentElement.lang === l,
+      locale,
+    );
+    await test("fill-example").click();
+    await test("checkout-acceptTest").check();
+    await test("place-order-button").click();
+    await test("order-confirmation").waitFor();
+    assert.notEqual(await test("order-id").innerText(), orderId);
+    await test("cancel-test-order").click();
+    await shot("cancel-dialog");
+    await test("confirm-cancel").click();
+    await test("cancelled-at").waitFor();
+    await page.reload();
+    await test("cancelled-at").waitFor();
+    assert.equal(await test("cancel-test-order").count(), 0);
+    assert.equal(await test("request-return-demo-a").count(), 0);
+    await test("footer-workbench").click();
+    await test("ops-seller").waitFor();
+    assert.equal(
+      await test("ops-orders").locator('[data-testid^="prepare-"]').count(),
+      0,
+    );
     report.navigation = await checkShopNavigation(
       page,
       origin,

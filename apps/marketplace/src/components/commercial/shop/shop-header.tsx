@@ -395,6 +395,18 @@ export function HelpPanel({ close, topic }: { close: () => void; topic: string }
         ))}
       </>
     ),
+    "Annuleren en retourneren": (
+      <>
+        <p>
+          {copy(
+            CONNECTED_TEST_COMMERCE
+              ? "Open je testbestelling. Een onbetaalde bestelling kun je annuleren. Na de gesimuleerde betaling kun je per verkoper één artikel voor retour aanmelden."
+              : "Open je testbestelling. Annuleren kan tot de verkoper begint met voorbereiden. Daarna kun je per verkoper één artikel voor retour aanmelden.",
+          )}
+        </p>
+        <p>{copy("De melding zelf verandert de voorraad niet en start geen terugbetaling.")}</p>
+      </>
+    ),
     "Je gegevens": copy(
       CONNECTED_TEST_COMMERCE
         ? "Testbestellingen staan op de testserver. Dit apparaat bewaart je mandje en favorieten."
@@ -551,7 +563,7 @@ export function ShopFooter() {
     [topic, setTopic] = useState("");
   const menu: Record<string, string[]> = {
     Klantenservice: ["Over deze winkel", "Winkels vergelijken", "Je gegevens"],
-    "Verzending en betaling": ["Bezorging", "Betalen"],
+    "Verzending en betaling": ["Bezorging", "Betalen", "Annuleren en retourneren"],
   };
   return (
     <footer className="bv-footer">

@@ -689,3 +689,80 @@ test("seller projection contains only scoped line snapshots and counts pack unit
   a.prepareOrder(id, "demo-b");
   assert.equal(operations(a.getSnapshot(), null).totals.open, 0);
 });
+
+test("cancel once before preparation, keep the receipt, exclude cancelled units and stop seller work", () => {
+  const storage = memoryTestStorage(),
+    a = createCommercialDemoAdapter();
+  a.restore(storage);
+  a.setQuantity("demo-offer-1", 1);
+  a.setQuantity("demo-offer-6-medium", 2);
+  const id = a.placeTestOrder(valid, "cancel-order");
+  const receipt = a.getSnapshot().orders[0];
+  a.cancelTestOrder(id);
+  const cancelled = storage.read();
+  a.cancelTestOrder(id);
+  assert.equal(storage.read(), cancelled);
+  const b = createCommercialDemoAdapter();
+  b.restore(storage);
+  const restored = b.getSnapshot().orders[0];
+  assert.ok(restored.cancelledAt);
+  assert.equal(restored.totalCents, receipt.totalCents);
+  assert.deepEqual(restored.lines, receipt.lines);
+  assert.equal(b.placeTestOrder(valid, "cancel-order"), id);
+  assert.throws(() => b.prepareOrder(id, "demo-a"), /geannuleerd/);
+  assert.throws(() => b.requestTestReturn(id, "demo-offer-1", 1), /status/);
+  for (const scope of [null, "demo-a", "demo-b"]) {
+    const data = operations(b.getSnapshot(), scope);
+    assert.equal(data.orders.length, 1);
+    assert.equal(data.totals.open, 0);
+    assert.equal(data.totals.units, 0);
+    assert.equal(data.totals.cents, 0);
+  }
+});
+
+test("return notices follow the purchased seller, offer and physical pack units across reloads", () => {
+  const storage = memoryTestStorage(),
+    a = createCommercialDemoAdapter();
+  a.restore(storage);
+  a.setQuantity("demo-offer-1", 1);
+  a.setQuantity("demo-offer-pack-2", 1);
+  a.setQuantity("demo-offer-6-medium", 2);
+  const id = a.placeTestOrder(valid, "return-order");
+  const receipt = a.getSnapshot().orders[0];
+  assert.throws(() => a.requestTestReturn(id, "demo-offer-pack-2", 1), /status/);
+  a.prepareOrder(id, "demo-a");
+  assert.throws(() => a.cancelTestOrder(id), /mogelijk/);
+  for (const units of [0, -1, 1.5, 3, NaN])
+    assert.throws(() => a.requestTestReturn(id, "demo-offer-pack-2", units), /aantal/);
+  a.requestTestReturn(id, "demo-offer-pack-2", 2);
+  const first = storage.read();
+  a.requestTestReturn(id, "demo-offer-pack-2", 2);
+  assert.equal(storage.read(), first);
+  assert.throws(() => a.requestTestReturn(id, "demo-offer-1", 1), /retour/);
+  assert.throws(() => a.seeTestReturn(id, "demo-b"), /status/);
+  assert.equal(operations(a.getSnapshot(), "demo-b").orders[0].notices.length, 0);
+  assert.equal(operations(a.getSnapshot(), "demo-a").totals.open, 1);
+  const b = createCommercialDemoAdapter();
+  b.restore(storage);
+  b.seeTestReturn(id, "demo-a");
+  const seen = storage.read();
+  b.seeTestReturn(id, "demo-a");
+  assert.equal(storage.read(), seen);
+  assert.equal(operations(b.getSnapshot(), "demo-a").totals.open, 0);
+  b.prepareOrder(id, "demo-b");
+  b.requestTestReturn(id, "demo-offer-6-medium", 1);
+  const c = createCommercialDemoAdapter();
+  c.restore(storage);
+  const order = c.getSnapshot().orders[0];
+  assert.equal(order.returnNotices?.length, 2);
+  assert.ok(order.returnNotices?.[0].seenAt);
+  assert.equal(order.returnNotices?.[1].seenAt, undefined);
+  assert.equal(order.totalCents, receipt.totalCents);
+  assert.deepEqual(order.checkout, receipt.checkout);
+  assert.deepEqual(order.lines, receipt.lines);
+  const data = JSON.parse(storage.read()!);
+  data.orders[0].returnNotices[0].units = 200;
+  const d = createCommercialDemoAdapter();
+  d.restore(memoryTestStorage(JSON.stringify(data)));
+  assert.equal(d.getSnapshot().orders.length, 0);
+});

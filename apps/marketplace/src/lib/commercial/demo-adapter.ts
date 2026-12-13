@@ -1,5 +1,13 @@
 import { COUNTRIES, type BuyerCountry } from "../../../../../packages/markets/index.mjs";
 import { z } from "zod";
+import {
+  noticeSchema,
+  validServiceState,
+  cancelBeforePreparation,
+  requestReturn,
+  acknowledgeNotice,
+  type ReturnNotice,
+} from "./after-sales";
 import { changeOffer, replayOffers, type OfferChange } from "./offer-history";
 import { cartSelection, remainingCart } from "./basket";
 import { assortment } from "./assortment";
@@ -53,6 +61,8 @@ export type DemoOrder = {
   createdAt: string;
   payment: "disabled" | TestPaymentMethod;
   preparedSellerIds: string[];
+  cancelledAt?: string;
+  returnNotices?: ReturnNotice[];
   /** Present only on TEST- checkout orders: no payment, shipment or stock movement occurred. */
   checkout?: TestCheckoutDetails;
   idempotencyKey?: string;
@@ -97,6 +107,9 @@ export interface CommercialDemoAdapter {
   requestReview(offerId: string): void;
   moderate(offerId: string, decision: "publish" | "draft"): void;
   prepareOrder(orderId: string, sellerId: string): void;
+  cancelTestOrder(orderId: string): void;
+  requestTestReturn(orderId: string, offerId: string, units: number): void;
+  seeTestReturn(orderId: string, sellerId: string): void;
   reset(): void;
 }
 
@@ -300,6 +313,8 @@ const orderSchema = z
     createdAt: z.iso.datetime(),
     payment: z.enum(["disabled", ...PAYMENT_METHODS]),
     preparedSellerIds: z.array(textValue).max(100),
+    cancelledAt: z.iso.datetime().optional(),
+    returnNotices: z.array(noticeSchema).max(100).optional(),
     checkout: checkoutSchema.optional(),
     idempotencyKey: textValue.optional(),
     sellerScope: textValue.optional(),
@@ -309,6 +324,7 @@ const orderSchema = z
     const unique = (values: string[]) => new Set(values).size === values.length;
     if (!unique(order.lines.map((l) => l.offerId)) || !unique(order.preparedSellerIds)) fail();
     if (order.preparedSellerIds.some((id) => !order.lines.some((l) => l.sellerId === id))) fail();
+    if (!validServiceState(order)) fail();
     const prepared = order.lines.every((l) => order.preparedSellerIds.includes(l.sellerId));
     if ((order.status === "voorbereid") !== prepared) fail();
     if (order.checkout) {
@@ -428,6 +444,18 @@ export function createCommercialDemoAdapter(
     snapshot = { ...next, storageStatus: storage ? "saved" : (snapshot.storageStatus ?? "memory") };
     listeners.forEach((listener) => listener());
   };
+  function updateService(id: string, next: (order: DemoOrder, at: string) => DemoOrder) {
+    const order = snapshot.orders.find((item) => item.id === id);
+    if (!order || snapshot.storageStatus === "unavailable")
+      throw Error("Controleer de status van deze bestelling.");
+    const updated = next(order, now());
+    if (updated === order) return;
+    if (!validServiceState(updated)) throw Error("Controleer de status van deze bestelling.");
+    commit({
+      ...snapshot,
+      orders: snapshot.orders.map((item) => (item === order ? updated : item)),
+    });
+  }
   const findOffer = (id: string) => {
     const offer = snapshot.offers.find((item) => item.id === id);
     if (!offer) throw new Error("Dit voorbeeldaanbod bestaat niet.");
@@ -572,7 +600,12 @@ export function createCommercialDemoAdapter(
         preparedSellerIds: [],
         totalCents: totals.totalCents,
         lines,
-        checkout: { ...customer, ...totals, shippingCents: totals.shippingCents },
+        checkout: {
+          ...customer,
+          subtotalCents: totals.subtotalCents,
+          shippingCents: totals.shippingCents,
+          vatIncludedCents: totals.vatIncludedCents,
+        },
         idempotencyKey,
         ...(sellerId !== null ? { sellerScope: sellerId } : {}),
       };
@@ -628,9 +661,19 @@ export function createCommercialDemoAdapter(
     moderate(id, decision) {
       updateOffer(id, decision === "publish" ? "publish" : "return");
     },
+    cancelTestOrder(id) {
+      updateService(id, cancelBeforePreparation);
+    },
+    requestTestReturn(id, offerId, units) {
+      updateService(id, (order, at) => requestReturn(order, offerId, units, at));
+    },
+    seeTestReturn(id, sellerId) {
+      updateService(id, (order, at) => acknowledgeNotice(order, sellerId, at));
+    },
     prepareOrder(id, sellerId) {
       const order = snapshot.orders.find((item) => item.id === id);
       if (!order) throw new Error("Deze demo-aanvraag bestaat niet.");
+      if (order.cancelledAt) throw Error("Deze bestelling is geannuleerd.");
       if (!order.lines.some((line) => line.sellerId === sellerId))
         throw new Error("Deze winkel heeft geen regels in deze demo-aanvraag.");
       const preparedSellerIds = [...new Set([...order.preparedSellerIds, sellerId])];

@@ -4,6 +4,7 @@ import {
   type DemoSnapshot,
 } from "./demo-adapter";
 import { normalizeCheckout, validateCheckout, type CheckoutInput } from "./checkout-validation";
+import type { ReturnNotice } from "./after-sales";
 import type { BuyerCountry } from "./buyer-discovery";
 import { cartLines, remainingCart, priceAgreement, matchesQuote, type ServerQuote } from "./basket";
 import type { ShopStorage } from "./test-storage";
@@ -45,6 +46,8 @@ export type ServerOrder = {
     sellerId: string;
     company: string;
     state: string;
+    canRequestReturn?: boolean;
+    returnNotice?: ReturnNotice;
     references: Record<string, Record<string, string | number>>;
   }[];
 };
@@ -75,6 +78,8 @@ export async function commerceApi<T>(path: string, body?: unknown): Promise<T> {
   });
   if (!r.ok) {
     const errors: Record<string, string> = {
+      RETURN_NOTICE_MISMATCH: "Controleer het artikel en aantal op de retourmelding.",
+      RETURN_NOTICE_CONFLICT: "Voor deze verkoper is al een retour aangemeld.",
       INVALID_RETURN_QUANTITY: "Kies een geleverd artikel en een geldig aantal.",
       STALE_OFFER: "De prijs of het aanbod is gewijzigd. Controleer je mandje opnieuw.",
       OFFER_BINDING_REQUIRED:
@@ -415,6 +420,9 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
     requestReview: denied,
     moderate: denied,
     prepareOrder: denied,
+    cancelTestOrder: denied,
+    requestTestReturn: denied,
+    seeTestReturn: denied,
     reset: denied,
   };
 }

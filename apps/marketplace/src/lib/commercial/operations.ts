@@ -22,25 +22,31 @@ export function operations(data: DemoSnapshot, sellerId: string | null) {
         .filter(included)
         .map((line) => ({ ...line, prepared: order.preparedSellerIds.includes(line.sellerId) }));
       if (!lines.length) return [];
+      const notices = (order.returnNotices ?? []).filter(included);
+      const prepared = lines.every((l) => l.prepared);
       return [
         {
           id: order.id,
           createdAt: order.createdAt,
           lines,
           cents: lines.reduce((sum, line) => sum + line.quantity * line.unitPriceCents, 0),
-          prepared: lines.every((line) => line.prepared),
+          cancelledAt: order.cancelledAt,
+          notices,
+          prepared,
+          needsAttention: !order.cancelledAt && (!prepared || notices.some((n) => !n.seenAt)),
           units: lines.reduce((sum, line) => sum + line.quantity * line.packQuantity, 0),
         },
       ];
     });
+  const activeOrders = orders.filter((order) => !order.cancelledAt);
   const totals = {
     listed: offers.filter((o) => o.state === "published").length,
     skus: new Set(offers.map((o) => o.skuId)).size,
     review: offers.filter((o) => o.state === "review").length,
     soldOut: offers.filter((o) => o.availabilityExample === 0).length,
-    open: orders.filter((o) => !o.prepared).length,
-    units: orders.reduce((sum, o) => sum + o.units, 0),
-    cents: orders.reduce((sum, o) => sum + o.cents, 0),
+    open: orders.filter((o) => o.needsAttention).length,
+    units: activeOrders.reduce((sum, o) => sum + o.units, 0),
+    cents: activeOrders.reduce((sum, o) => sum + o.cents, 0),
   };
   return { offers, events, orders, totals };
 }

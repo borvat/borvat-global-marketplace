@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { NoticeStatus } from "../shop/order-service";
 import { Check, PackageCheck, ReceiptText } from "lucide-react";
 import type { Activity } from "../../../lib/commercial/operations";
 import type { CommercialDemoAdapter } from "../../../lib/commercial/demo-adapter";
@@ -24,7 +25,7 @@ export function RequestList({
     t = useShopText();
   const [openOnly, setOpenOnly] = useState(false),
     [size, setSize] = useState(4);
-  const visible = orders.filter((order) => !openOnly || !order.prepared);
+  const visible = orders.filter((order) => !openOnly || order.needsAttention);
   return (
     <section className="op-panel" aria-label={title} data-testid="ops-orders">
       <header className="op-section">
@@ -43,7 +44,7 @@ export function RequestList({
       {!visible.length && (
         <div className="op-empty">
           <ReceiptText aria-hidden size={24} />
-          {copy(openOnly ? "Alle aanvragen zijn voorbereid." : "Nog geen demo-aanvragen.")}
+          {copy(openOnly ? "Nog geen openstaande aanvragen." : "Nog geen demo-aanvragen.")}
         </div>
       )}
       {visible.slice(0, size).map((order) => (
@@ -52,9 +53,20 @@ export function RequestList({
             <h3>
               <bdi>{order.id}</bdi>
             </h3>
-            <span className={"op-state " + (order.prepared ? "published" : "review")}>
+            <span
+              className={
+                "op-state " +
+                (order.cancelledAt ? "draft" : order.prepared ? "published" : "review")
+              }
+            >
               {order.prepared && <Check size={14} aria-hidden />}
-              {copy(order.prepared ? "Demo voorbereid" : "Demo-aanvraag ontvangen")}
+              {copy(
+                order.cancelledAt
+                  ? "Testbestelling geannuleerd"
+                  : order.prepared
+                    ? "Demo voorbereid"
+                    : "Demo-aanvraag ontvangen",
+              )}
             </span>
           </header>
           <time dateTime={order.createdAt}>{date.format(new Date(order.createdAt))}</time>
@@ -67,6 +79,7 @@ export function RequestList({
                     {line.variant !== "Voorbeeldvariant" && copy(line.variant) + " · "}
                     {t.perPack(line.packQuantity)} · {copy(line.sellerName)}
                     {!sellerId &&
+                      !order.cancelledAt &&
                       " · " + copy(line.prepared ? "Demo voorbereid" : "Nog te verwerken")}
                   </small>
                   <small>
@@ -77,11 +90,25 @@ export function RequestList({
               </li>
             ))}
           </ul>
+          {order.notices.map((n) => (
+            <NoticeStatus
+              key={n.sellerId}
+              notice={n}
+              lines={order.lines}
+              see={
+                sellerId
+                  ? () =>
+                      act("Retourmelding bekeken", () => adapter.seeTestReturn(order.id, sellerId))
+                  : undefined
+              }
+            />
+          ))}
           <div className="op-row">
             <b>
-              {t.subtotal} · <bdi>{money(order.cents)}</bdi>
+              {t.subtotal} ·{" "}
+              <bdi>{order.cancelledAt ? <s>{money(order.cents)}</s> : money(order.cents)}</bdi>
             </b>
-            {sellerId && !order.prepared && (
+            {sellerId && !order.cancelledAt && !order.prepared && (
               <button
                 type="button"
                 className="brv-cta"

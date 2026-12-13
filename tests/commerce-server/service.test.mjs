@@ -852,3 +852,105 @@ test("a receiver's commercial binding and current seller approval are required b
     "published",
   );
 });
+
+test("a buyer notice survives restart and stays separate from a seller's physical return", async (t) => {
+  const h = harness(t);
+  const quote = await h.store.quote(h.guest, cart);
+  const { id } = h.store.place(h.guest, {
+    quoteId: quote.id,
+    checkout,
+    idempotencyKey: "return-test",
+  });
+  await h.store.reserveOrder(h.guest, id);
+  const request = (offerId = "demo-offer-1", units = 1) =>
+    h.store.requestReturn(h.guest, id, offerId, units);
+  assert.throws(() => request(), /INVALID_TRANSITION/);
+  h.store.simulatePayment(h.admin, id, {
+    eventId: "notice-payment",
+    reference: "FAKE-payment",
+    status: "succeeded",
+  });
+  for (const qty of [NaN, 0, -1, 0.5, 3, "1"])
+    assert.throws(
+      () => request("demo-offer-1", qty),
+      /INVALID_RETURN_QUANTITY/,
+    );
+  assert.throws(
+    () =>
+      h.store.requestReturn(
+        h.store.createSession().token,
+        id,
+        "demo-offer-1",
+        1,
+      ),
+    /NOT_FOUND/,
+  );
+  assert.throws(
+    () => h.store.requestReturn(h.a, id, "demo-offer-1", 1),
+    /FORBIDDEN/,
+  );
+  const original = request(),
+    notice = original.portions.find(
+      (p) => p.sellerId === "seller-a",
+    ).returnNotice;
+  assert.equal(notice.units, 1);
+  assert.equal(notice.seenAt, undefined);
+  assert.equal(h.store.order(h.b, id).portions[0].returnNotice, undefined);
+  assert.equal(h.store.order(h.a, id).portions[0].state, "reserved");
+  assert.throws(() => h.store.seeReturn(h.b, id, "seller-a"), /FORBIDDEN/);
+  assert.throws(() => h.store.seeReturn(h.admin, id, "seller-a"), /FORBIDDEN/);
+  assert.throws(() => request("demo-offer-1", 2), /RETURN_NOTICE_CONFLICT/);
+  h.tick(2000);
+  assert.deepEqual(request(), original);
+  const seen = h.store.seeReturn(h.a, id, "seller-a").portions[0];
+  assert.ok(
+    Date.parse(seen.returnNotice.seenAt) > Date.parse(notice.requestedAt),
+  );
+  h.tick(2000);
+  assert.deepEqual(h.store.seeReturn(h.a, id, "seller-a").portions[0], seen);
+  assert.equal(
+    h.store
+      .admin(h.admin)
+      .audit.filter((r) => r.action.startsWith("return-notice")).length,
+    2,
+  );
+  const reopened = new CommerceStore({ path: join(h.dir, "orders.sqlite") });
+  try {
+    const replay = reopened.requestReturn(h.guest, id, "demo-offer-1", 1);
+    assert.deepEqual(
+      replay.portions.find((p) => p.sellerId === "seller-a").returnNotice,
+      seen.returnNotice,
+    );
+    assert.equal(replay.totalCents, 8000);
+    assert.equal(replay.payment.status, "succeeded");
+  } finally {
+    reopened.close();
+  }
+  for (const op of ["pick", "pack", "ship", "invoice", "receipt"])
+    await h.store.executePortion(h.a, id, "seller-a", op);
+  await assert.rejects(
+    h.store.executePortion(h.a, id, "seller-a", "return", {
+      lineId: "TEST-C1",
+      quantity: 2,
+    }),
+    /RETURN_NOTICE_MISMATCH/,
+  );
+  assert.equal(h.store.order(h.a, id).portions[0].state, "receipted");
+  await h.store.executePortion(h.a, id, "seller-a", "return", {
+    lineId: "TEST-C1",
+    quantity: 1,
+  });
+  assert.equal(h.store.order(h.a, id).portions[0].state, "returned");
+  assert.equal(h.store.order(h.b, id).portions[0].state, "reserved");
+  assert.equal(
+    request().portions.find((p) => p.sellerId === "seller-a").returnNotice
+      .units,
+    1,
+  );
+  assert.equal(
+    request("demo-offer-alternative", 2).portions.find(
+      (p) => p.sellerId === "seller-b",
+    ).returnNotice.units,
+    2,
+  );
+});

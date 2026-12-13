@@ -81,6 +81,12 @@ export class CommerceStore {
       CREATE TABLE IF NOT EXISTS quotes(id TEXT PRIMARY KEY,owner TEXT NOT NULL,body TEXT NOT NULL,expires INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY,owner TEXT NOT NULL,external_key TEXT NOT NULL,body_hash TEXT NOT NULL,quote_id TEXT NOT NULL UNIQUE REFERENCES quotes(id),body TEXT NOT NULL,created INTEGER NOT NULL,UNIQUE(owner,external_key));
       CREATE TABLE IF NOT EXISTS portions(order_id TEXT NOT NULL REFERENCES orders(id),seller TEXT NOT NULL REFERENCES sellers(id),company TEXT NOT NULL,state TEXT NOT NULL,refs TEXT NOT NULL,PRIMARY KEY(order_id,seller));
+      CREATE TABLE IF NOT EXISTS return_notices(
+        order_id TEXT NOT NULL, seller TEXT NOT NULL, offer_id TEXT NOT NULL,
+        units INTEGER NOT NULL CHECK(units>0),requested_at INTEGER NOT NULL,
+        seen_at INTEGER,seen_by TEXT REFERENCES users(id),
+        PRIMARY KEY(order_id,seller), FOREIGN KEY(order_id,seller) REFERENCES portions(order_id,seller)
+      );
       CREATE TABLE IF NOT EXISTS payment_events(event_id TEXT PRIMARY KEY,order_id TEXT NOT NULL REFERENCES orders(id),body_hash TEXT NOT NULL,status TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS payments(order_id TEXT PRIMARY KEY REFERENCES orders(id),status TEXT NOT NULL CHECK(status IN ('not_started','pending','failed','cancelled','succeeded','refund_pending','refunded')),reference TEXT,provider TEXT);
       CREATE TABLE IF NOT EXISTS payment_exceptions(event_id TEXT PRIMARY KEY,order_id TEXT,kind TEXT NOT NULL,status TEXT,reference TEXT,amount INTEGER,provider TEXT,at INTEGER NOT NULL,resolved INTEGER NOT NULL DEFAULT 0 CHECK(resolved IN (0,1)));
@@ -619,6 +625,75 @@ export class CommerceStore {
       },
     };
   }
+  /** One explicit notice per seller, matching the test receiver's single return step.
+   * Neither the notice nor reading it records returned stock, a credit or a refund.
+   */
+  requestReturn(token, orderId, offerId, units) {
+    const principal = this.require(token, "guest");
+    this.tx(() => {
+      const order = this.order(token, orderId);
+      const line = order.lines.find((l) => l.offerId === id(offerId));
+      if (
+        !line ||
+        !Number.isSafeInteger(units) ||
+        units < 1 ||
+        units > line.quantity * line.packQuantity
+      )
+        fail("INVALID_RETURN_QUANTITY");
+      const part = order.portions.find((p) => p.sellerId === line.sellerId);
+      const previous = part?.returnNotice;
+      if (previous) {
+        if (previous.offerId === line.offerId && previous.units === units)
+          return;
+        fail("RETURN_NOTICE_CONFLICT", 409);
+      }
+      if (!part?.canRequestReturn) fail("INVALID_TRANSITION", 409);
+      const started = this.db
+        .prepare(
+          `SELECT 1 FROM channel_commands WHERE company=? AND source='borvat-test' AND operation='return'
+        AND json_extract(envelope, '$.payload.orderId')=? AND json_extract(envelope, '$.payload.sellerId')=?`,
+        )
+        .get(part.company, orderId, part.sellerId);
+      if (started) fail("INVALID_TRANSITION", 409);
+      this.db
+        .prepare(
+          "INSERT INTO return_notices(order_id,seller,offer_id,units,requested_at) VALUES (?,?,?,?,?)",
+        )
+        .run(orderId, part.sellerId, line.offerId, units, this.now());
+      this.audit(principal.role, "return-notice", orderId, {
+        seller: part.sellerId,
+        offerId: line.offerId,
+        units,
+      });
+    });
+    return this.order(token, orderId);
+  }
+  seeReturn(token, orderId, sellerId) {
+    const principal = this.require(token, "seller");
+    if (principal.seller !== id(sellerId)) fail("FORBIDDEN", 403);
+    this.tx(() => {
+      if (
+        this.db.prepare("SELECT state FROM sellers WHERE id=?").get(sellerId)
+          ?.state !== "approved"
+      )
+        fail("SELLER_SUSPENDED", 403);
+      const order = this.order(token, orderId);
+      const notice = order.portions.find(
+        (p) => p.sellerId === sellerId,
+      )?.returnNotice;
+      if (!notice) fail("NOT_FOUND", 404);
+      if (notice.seenAt) return;
+      this.db
+        .prepare(
+          "UPDATE return_notices SET seen_at=?,seen_by=? WHERE order_id=? AND seller=? AND seen_at IS NULL",
+        )
+        .run(this.now(), principal.user, orderId, sellerId);
+      this.audit(principal.user, "return-notice-seen", orderId, {
+        seller: sellerId,
+      });
+    });
+    return this.order(token, orderId);
+  }
   order(token, orderId) {
     const p = this.require(token);
     const row = this.db
@@ -632,6 +707,23 @@ export class CommerceStore {
       (p.role === "seller" && body.lines.some((l) => l.sellerId === p.seller));
     if (!allowed) fail("NOT_FOUND", 404);
     const sellerView = p.role === "seller";
+    const notices = new Map(
+      this.db
+        .prepare("SELECT * FROM return_notices WHERE order_id=?")
+        .all(orderId)
+        .map((row) => [
+          row.seller,
+          {
+            sellerId: row.seller,
+            offerId: row.offer_id,
+            units: row.units,
+            requestedAt: new Date(row.requested_at).toISOString(),
+            ...(row.seen_at == null
+              ? {}
+              : { seenAt: new Date(row.seen_at).toISOString() }),
+          },
+        ]),
+    );
     const portions = this.db
       .prepare("SELECT * FROM portions WHERE order_id=?")
       .all(orderId)
@@ -641,6 +733,9 @@ export class CommerceStore {
         company: x.company,
         state: x.state,
         references: parse(x.refs),
+        ...(notices.has(x.seller)
+          ? { returnNotice: notices.get(x.seller) }
+          : {}),
       }));
     const lines = body.lines.filter(
       (l) => !sellerView || l.sellerId === p.seller,
@@ -663,7 +758,21 @@ export class CommerceStore {
       reservationExpiresAt: new Date(lifecycle.expires).toISOString(),
       createdAt: new Date(row.created).toISOString(),
       lines,
-      portions,
+      portions: portions.map((part) => ({
+        ...part,
+        ...(p.role === "guest" &&
+          !lifecycle.cancel_requested &&
+          payment.status === "succeeded" &&
+          !part.returnNotice &&
+          [
+            "reserved",
+            "picked",
+            "packed",
+            "shipped",
+            "invoiced",
+            "receipted",
+          ].includes(part.state) && { canRequestReturn: true }),
+      })),
       subtotalCents: subtotal,
       shippingCents: sellerView ? null : body.shippingCents,
       totalCents: sellerView ? subtotal : body.totalCents,
@@ -1082,6 +1191,22 @@ export class CommerceStore {
         "SELECT id,state,envelope FROM channel_commands WHERE company=? AND source=? AND operation=? AND external_key=?",
       )
       .get(portion.company, "borvat-test", action, commandKey);
+    if (action === "return" && !oldCommand) {
+      const notice = this.db
+        .prepare(
+          "SELECT offer_id,units FROM return_notices WHERE order_id=? AND seller=?",
+        )
+        .get(orderId, sellerId);
+      if (
+        notice &&
+        (notice.units !== payload.quantity ||
+          !commandPayload.lines.some(
+            (line) =>
+              line.offerId === notice.offer_id && line.skuId === payload.lineId,
+          ))
+      )
+        fail("RETURN_NOTICE_MISMATCH", 409);
+    }
     if (portion.state !== transition[0] && !oldCommand)
       fail("INVALID_TRANSITION", 409);
     if (

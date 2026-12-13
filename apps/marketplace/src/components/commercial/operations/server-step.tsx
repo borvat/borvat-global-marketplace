@@ -39,8 +39,8 @@ export function ServerStep({
 }) {
   const copy = useShopCopy();
   const lines = order.lines.filter((line) => line.sellerId === portion.sellerId);
-  const [selected, setSelected] = useState(lines[0]?.offerId),
-    [quantity, setQuantity] = useState(1);
+  const [selected, setSelected] = useState(portion.returnNotice?.offerId ?? lines[0]?.offerId),
+    [quantity, setQuantity] = useState(portion.returnNotice?.units ?? 1);
   const item = lines.find((line) => line.offerId === selected);
   const limit = item ? item.quantity * item.packQuantity : 0;
   const action = nextAction[portion.state];
@@ -55,10 +55,14 @@ export function ServerStep({
       </p>
     );
   }
+  const matchesNotice =
+    !portion.returnNotice ||
+    (selected === portion.returnNotice.offerId && quantity === portion.returnNotice.units);
   const valid =
     action !== "return" ||
     (item &&
       lines.filter((l) => l.skuId === item.skuId).length === 1 &&
+      matchesNotice &&
       Number.isInteger(quantity) &&
       quantity > 0 &&
       quantity <= limit);
@@ -114,7 +118,15 @@ export function ServerStep({
               onChange={(e) => setQuantity(Number(e.target.value))}
             />
           </label>
-          {!valid && <p role="alert">{copy("Kies een geleverd artikel en een geldig aantal.")}</p>}
+          {!valid && (
+            <p role="alert">
+              {copy(
+                matchesNotice
+                  ? "Kies een geleverd artikel en een geldig aantal."
+                  : "Controleer het artikel en aantal op de retourmelding.",
+              )}
+            </p>
+          )}
         </>
       )}
       <button

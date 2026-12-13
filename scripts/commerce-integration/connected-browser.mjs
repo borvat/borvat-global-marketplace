@@ -489,6 +489,45 @@ try {
       await step(management, id, action, state);
     }
   }
+  // A buyer notice is independent of the physical return, stock and financial commands.
+  active = guest;
+  await tid(guest, "buyer-refresh").click();
+  await expectPortion(guest, "seller-a", "receipted");
+  await tid(guest, "request-return-seller-a").locator("summary").click();
+  await tid(guest, "notice-item-seller-a").selectOption("a-mat");
+  await tid(guest, "notice-units-seller-a").fill("3");
+  assert.ok(await tid(guest, "notice-send-seller-a").isDisabled());
+  await tid(guest, "notice-units-seller-a").fill("1");
+  await shot(guest, "fr-BE-return-form");
+  await tid(guest, "notice-send-seller-a").click();
+  await tid(guest, "notice-seller-a").waitFor();
+  assert.equal(await tid(guest, "notice-seller-b").count(), 0);
+  assert.equal(commands.filter((c) => c.operation === "return").length, 0);
+  await guest.reload();
+  await tid(guest, "notice-seller-a").waitFor();
+  await expectPortion(guest, "seller-a", "receipted");
+  active = seller;
+  await refresh(seller);
+  await tid(sellerOrder, "see-return-seller-a").click();
+  await tid(sellerOrder, "seen-seller-a").waitFor();
+  await shot(seller, "nl-NL-merchant-return");
+  assert.equal(commands.filter((c) => c.operation === "return").length, 0);
+  active = admin;
+  await refresh(admin);
+  await tid(management, "seen-seller-a").waitFor();
+  assert.equal(
+    await tid(management, "return-line-seller-a").inputValue(),
+    "a-mat",
+  );
+  assert.equal(
+    await tid(management, "return-count-seller-a").inputValue(),
+    "1",
+  );
+  await tid(management, "return-line-seller-a").selectOption("a-bottle");
+  assert.ok(await tid(management, "step-seller-a-return").isDisabled());
+  check(
+    "Buyer notice persists through reload. Only the matching seller acknowledges it. No inventory or payment command is sent.",
+  );
   await tid(management, "return-line-seller-a").selectOption("a-mat");
   await tid(management, "return-count-seller-a").fill("3");
   assert.equal(

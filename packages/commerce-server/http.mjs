@@ -216,7 +216,7 @@ export function createCommerceHandler({ store, origin, payments = null }) {
           store.setPrice(token, body.offerId, body.price, body.version),
         );
       const match = path.match(
-        /^\/api\/commerce\/orders\/([A-Za-z0-9._:-]+)(?:\/(action|payment-simulator|cancel|pay))?$/,
+        /^\/api\/commerce\/orders\/([A-Za-z0-9._:-]+)(?:\/(action|payment-simulator|cancel|pay|return-notice|return-seen))?$/,
       );
       if (match && request.method === "GET" && !match[2])
         return response(store.order(token, match[1]));
@@ -231,6 +231,12 @@ export function createCommerceHandler({ store, origin, payments = null }) {
             body.key,
           ),
         );
+      if (match && request.method === "POST" && match[2] === "return-notice")
+        return response(
+          store.requestReturn(token, match[1], body.offerId, body.units),
+        );
+      if (match && request.method === "POST" && match[2] === "return-seen")
+        return response(store.seeReturn(token, match[1], body.sellerId));
       if (match && request.method === "POST" && match[2] === "pay") {
         if (!payments?.provider)
           throw new CommerceError("PAYMENT_PROVIDER_NOT_CONFIGURED", 503);
