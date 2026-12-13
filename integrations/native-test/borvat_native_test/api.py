@@ -3,13 +3,14 @@
 Uses the existing Surooh JWT/current-role guard and command metadata. Every stock,
 reservation, invoice and credit mutation goes through native ERPNext documents.
 No alternate stock/financial ledger is created. Test catalogue prices are EUR20,
-tax is zero, no shipping invoice mapping is silently invented.
+tax is zero. Only the local, explicitly provisioned service lines may carry delivery.
 """
 import hashlib
 import json
 import re
 
 import frappe
+from . import delivery as charges
 from surooh_accounting.native_lab import api as wms
 
 
@@ -73,7 +74,7 @@ def command(envelope):
     try:
         try:
             result = dispatch(e["operation"], e["payload"], e["company"])
-        except frappe.ValidationError:
+        except (frappe.ValidationError, charges.DeliveryMismatch):
             # Only transaction-local native validation: roll back every document/stock effect
             # before persisting a definite rejection. Transport/deadlock errors stay uncertain.
             frappe.db.rollback(save_point="borvat_native_operation")
@@ -114,11 +115,11 @@ def dispatch(operation, payload, company):
     if operation == "invoice":
         from erpnext.stock.doctype.delivery_note.delivery_note import make_sales_invoice
         doc = make_sales_invoice(delivery.name)
+        merchandise, services = charges.append_delivery(doc, lines, payload.get("deliveryCharge"))
         doc.insert()
         doc.submit()
-        if doc.update_stock:
-            frappe.throw("Delivery already owns stock movement")
-        return {"invoice": doc.name, "delivery_note": delivery.name, "gross_minor": int(round(doc.grand_total * 100))}
+        amounts = charges.document_amounts(doc, merchandise, services)
+        return {"invoice": doc.name, "delivery_note": delivery.name, **amounts}
     invoice = wms._document("Sales Invoice", refs.get("invoice", {}).get("invoice"), company)
     if invoice.docstatus != 1 or invoice.is_return:
         frappe.throw("Submitted original invoice required")
@@ -161,24 +162,24 @@ def dispatch(operation, payload, company):
         doc.remarks = "BORVAT synthetic partial return; quarantine pending inspection; actor: " + frappe.local.surooh_actor
         doc.insert()
         doc.submit()
-        return {"return_note": doc.name, "delivery_note": delivery.name, "warehouse": quarantine}
+        return {"return_note": doc.name, "delivery_note": delivery.name, "warehouse": quarantine,
+                "reference": doc.name, "lineId": sku, "quantity": qty, "disposition": "quarantine"}
     if operation == "credit":
         from erpnext.accounts.doctype.sales_invoice.sales_invoice import make_sales_return
         returned = wms._document("Delivery Note", refs.get("return", {}).get("return_note"), company)
         if returned.return_against != delivery.name or returned.docstatus != 1:
             frappe.throw("Native return evidence mismatch")
         doc = make_sales_return(invoice.name)
-        quantities = {x.item_code: x.qty for x in returned.items}
-        selected = [x for x in doc.items if x.item_code in quantities]
-        for item in selected:
-            item.qty = quantities[item.item_code]
-            item.delivery_note = returned.name
-            item.dn_detail = next(x.name for x in returned.items if x.item_code == item.item_code)
-        doc.set("items", selected)
-        doc.update_stock = 0
+        merchandise, services = charges.credit_rows(doc, invoice, returned)
         doc.insert()
         doc.submit()
-        return {"credit_note": doc.name, "invoice": invoice.name, "return_note": returned.name, "gross_minor": int(round(abs(doc.grand_total) * 100))}
+        amounts = charges.document_amounts(doc, merchandise, services)
+        return {
+            "credit_note": doc.name, "invoice": invoice.name, "return_note": returned.name,
+            "invoiceReference": invoice.name, "returnReference": returned.name,
+            "rule": charges.CREDIT_RULE, "lineId": returned.items[0].item_code,
+            "quantity": int(-returned.items[0].qty), **amounts,
+        }
     frappe.throw("Unsupported native action")
 
 
@@ -209,10 +210,15 @@ def inspect_order(company, sales_order):
     if names:
         invoices = frappe.db.sql("SELECT DISTINCT s.name,s.is_return,s.return_against,s.grand_total,s.outstanding_amount FROM `tabSales Invoice` s JOIN `tabSales Invoice Item` i ON i.parent=s.name WHERE i.delivery_note IN %(names)s AND s.company=%(company)s AND s.docstatus=1",dict(names=names,company=company),as_dict=True)
     documents = [s.name for s in invoices]
+    services = frappe.get_all(
+        "Sales Invoice Item",
+        filters={"parent": ["in", documents], "item_code": ["in", charges.SERVICES]},
+        fields=["parent", "item_code", "qty", "amount", "delivery_note"],
+    ) if documents else []
     payments = []
     if documents:
         payments = frappe.db.sql("SELECT DISTINCT p.name,p.payment_type,p.paid_amount FROM `tabPayment Entry` p JOIN `tabPayment Entry Reference` r ON r.parent=p.name WHERE r.reference_doctype='Sales Invoice' AND r.reference_name IN %(names)s AND p.company=%(company)s AND p.docstatus=1",dict(names=documents,company=company),as_dict=True)
     vouchers = names+documents+[p.name for p in payments]
     gl = frappe.get_all("GL Entry",filters={"company":company,"voucher_no":["in",vouchers],"is_cancelled":0},fields=["voucher_no","debit","credit"]) if vouchers else []
     stock = frappe.get_all("Stock Ledger Entry",filters={"company":company,"voucher_no":["in",names],"is_cancelled":0},fields=["voucher_no","item_code","warehouse","actual_qty"]) if names else []
-    return {"company":company,"sales_order":order.name,"reservations":frappe.get_all("Stock Reservation Entry",filters={"voucher_no":order.name,"docstatus":1},pluck="name"),"deliveries":[dict(x)for x in deliveries],"invoices":[dict(x)for x in invoices],"payments":[dict(x)for x in payments],"general_ledger":[dict(x)for x in gl],"stock_ledger":[dict(x)for x in stock],"source":"native ERPNext submitted documents, SRE, SLE, GL; no marketplace ledger"}
+    return {"company":company,"sales_order":order.name,"reservations":frappe.get_all("Stock Reservation Entry",filters={"voucher_no":order.name,"docstatus":1},pluck="name"),"deliveries":[dict(x)for x in deliveries],"invoices":[dict(x)for x in invoices],"service_lines":[dict(x)for x in services],"payments":[dict(x)for x in payments],"general_ledger":[dict(x)for x in gl],"stock_ledger":[dict(x)for x in stock],"source":"native ERPNext submitted documents, SRE, SLE, GL; no marketplace ledger"}

@@ -1,0 +1,123 @@
+"""Test-only, zero-tax EUR delivery lines for a single seller's native documents.
+
+Stock items always flow through the WMS delivery. These two explicit service
+items carry the delivery amount on Sales Invoices only, with no stock movement.
+"""
+from decimal import Decimal
+
+STANDARD = "BORVAT-TEST-STANDARD"
+UPGRADE = "BORVAT-TEST-EXPRESS"
+SERVICES = (STANDARD, UPGRADE)
+CREDIT_RULE = "borvat-demo-credit-eur-v1"
+
+
+class DeliveryMismatch(ValueError):
+    """Abort the entire native operation before acknowledging a mismatched charge."""
+
+
+def cents(amount):
+    value = Decimal(str(amount)) * 100
+    if not value.is_finite() or value != value.to_integral_value():
+        raise DeliveryMismatch("Non-integral amount in the EUR test catalogue")
+    return int(value)
+
+
+def split_delivery(subtotal, charge):
+    """Independent check of the order server's single-seller allocation."""
+    if type(subtotal) is not int or subtotal <= 0:
+        raise DeliveryMismatch("Positive item subtotal required")
+    if charge is None:
+        # A combined order can legitimately have no fee allocated to either portion.
+        return {}
+    if (
+        not isinstance(charge, dict)
+        or set(charge) != {"currency", "shippingCents", "totalCents"}
+        or charge["currency"] != "EUR"
+        or type(charge["shippingCents"]) is not int
+        or type(charge["totalCents"]) is not int
+    ):
+        raise DeliveryMismatch("Explicit EUR delivery binding required")
+    shipping = charge["shippingCents"]
+    basic = 495 if subtotal < 5000 else 0
+    if shipping <= 0 or shipping not in (basic, 795) or charge["totalCents"] != subtotal + shipping:
+        raise DeliveryMismatch("Mismatch with the synthetic delivery tariff")
+    return {sku: cost for sku, cost in ((STANDARD, basic), (UPGRADE, shipping - basic)) if cost}
+
+
+def service_rows(doc):
+    values = {}
+    for item in doc.items:
+        if item.item_code not in SERVICES:
+            continue
+        if (
+            item.item_code in values
+            or item.qty != (-1 if doc.is_return else 1)
+            or item.delivery_note
+            or cents(item.amount) != cents(item.net_amount)
+        ):
+            raise DeliveryMismatch("Unexpected service item on native document")
+        values[item.item_code] = abs(cents(item.amount))
+    return values
+
+
+def append_delivery(doc, lines, charge):
+    subtotal = sum(x["unitPriceCents"] * x["quantity"] for x in lines)
+    if service_rows(doc) or doc.currency != "EUR" or cents(doc.grand_total) != subtotal:
+        raise DeliveryMismatch("Native merchandise differs from the frozen order")
+    services = split_delivery(subtotal, charge)
+    for code, amount in services.items():
+        doc.append("items", {
+            "item_code": code, "qty": 1, "uom": "Nos", "stock_uom": "Nos",
+            "conversion_factor": 1, "price_list_rate": amount / 100, "rate": amount / 100,
+        })
+    if services:
+        doc.set_missing_values()
+        doc.calculate_taxes_and_totals()
+    return subtotal, services
+
+
+def credit_rows(doc, invoice, returned):
+    """Select the returned SKU. Only a full return carries standard delivery."""
+    returned_items = returned.items
+    if len(returned_items) != 1 or returned_items[0].qty >= 0:
+        raise DeliveryMismatch("One native return SKU required")
+    row = returned_items[0]
+    sku = row.item_code
+    goods = [x for x in invoice.items if x.item_code not in SERVICES]
+    matches = [x for x in goods if x.item_code == sku]
+    if len(matches) != 1 or -row.qty > matches[0].qty or cents(matches[0].rate) != 2000:
+        raise DeliveryMismatch("Credit quantity or price does not match the invoice")
+    selected = [x for x in doc.items if x.item_code == sku]
+    if len(selected) != 1:
+        raise DeliveryMismatch("Credit must identify exactly one merchandise line")
+    selected[0].qty = row.qty
+    selected[0].delivery_note = returned.name
+    selected[0].dn_detail = row.name
+    services = service_rows(invoice)
+    expected = {}
+    if len(goods) == 1 and -row.qty == matches[0].qty and STANDARD in services:
+        basic = [x for x in doc.items if x.item_code == STANDARD]
+        if len(basic) != 1 or services[STANDARD] != 495:
+            raise DeliveryMismatch("Original standard delivery missing")
+        selected.append(basic[0])
+        expected[STANDARD] = services[STANDARD]
+    doc.set("items", selected)
+    doc.update_stock = 0
+    return cents(-row.qty * matches[0].rate), expected
+
+
+def document_amounts(doc, merchandise, expected_services):
+    """Confirm totals and links from the posted native document in the same transaction."""
+    doc.reload()
+    delivery = sum(expected_services.values())
+    gross = merchandise + delivery
+    if (
+        doc.docstatus != 1 or doc.update_stock or doc.currency != "EUR"
+        or cents(doc.grand_total) != (-gross if doc.is_return else gross)
+        or service_rows(doc) != expected_services
+    ):
+        raise DeliveryMismatch("Native invoice or credit does not match the order")
+    return {
+        "reference": doc.name, "currency": doc.currency, "gross_minor": gross,
+        "itemsCents": merchandise, "shippingCents": delivery, "totalCents": gross,
+    }

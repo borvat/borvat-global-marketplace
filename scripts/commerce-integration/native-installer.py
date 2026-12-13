@@ -63,6 +63,13 @@ def commerce_then_browser(browser_config, output):
         for code in ("TEST-C1","TEST-C2","BORVAT-LAST"):
             if not frappe.db.exists("Item",code):
                 frappe.get_doc(dict(doctype="Item",item_code=code,item_name=code,item_group="TEST-ITEMS",stock_uom="Nos",is_stock_item=1)).insert()
+        from borvat_native_test.delivery import SERVICES
+        for code in SERVICES:
+            if not frappe.db.exists("Item", code):
+                frappe.get_doc(dict(doctype="Item",item_code=code,item_name=code,item_group="TEST-ITEMS",
+                                    stock_uom="Nos",is_stock_item=0,is_sales_item=1)).insert()
+            if frappe.db.get_value("Item", code, "is_stock_item") != 0:
+                raise RuntimeError("Demo delivery must not use a stock item")
         frappe.defaults.set_global_default("company",company)
         frappe.defaults.set_global_default("currency","EUR")
         frappe.db.set_single_value("System Settings","setup_complete",1)
@@ -79,7 +86,7 @@ def commerce_then_browser(browser_config, output):
         frappe.db.commit()
         frappe.clear_cache()
         cfg=json.loads(Path(site,"site_config.json").read_text())
-        bindings[company]={"url":"http://127.0.0.1:18080/","site":site,"company":company,"actor":actor,"signingKey":cfg["surooh_lab_jwt_key"]}
+        bindings[company]={"url":"http://127.0.0.1:18080/","site":site,"company":company,"actor":actor,"deliveryContract":"borvat-local-invoice-v1","signingKey":cfg["surooh_lab_jwt_key"]}
         frappe.local.surooh_native_command = False
         frappe.destroy()
     result = subprocess.run(

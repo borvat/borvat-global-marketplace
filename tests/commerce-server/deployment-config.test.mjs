@@ -168,3 +168,24 @@ test("remote native transport is explicit TLS synthetic-only and preserves local
     nativeReceiver({ ...binding, actor: "real@business.com" }),
   );
 });
+
+test("delivery service items are opt-in only on a provisioned disposable native site", () => {
+  assert.equal(nativeReceiver(binding).shippingContract, undefined);
+  assert.equal(
+    nativeReceiver({ ...binding, deliveryContract: "legacy" }).shippingContract,
+    undefined,
+  );
+  const local = { ...binding, deliveryContract: "borvat-local-invoice-v1" };
+  assert.equal(nativeReceiver(local).shippingContract, "single-seller-test-v1");
+  assert.equal(
+    nativeReceiver(local).creditContract,
+    "borvat-demo-credit-eur-v1",
+  );
+  const hosted = nativeReceiver({
+    ...local,
+    hosted: true,
+    url: "https://surooh-native-test-a.onrender.com/",
+  });
+  assert.equal(hosted.shippingContract, undefined);
+  assert.equal(hosted.creditContract, undefined);
+});

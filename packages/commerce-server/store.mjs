@@ -86,7 +86,7 @@ const secret = () => randomBytes(32).toString("base64url");
 const parse = (text) => JSON.parse(text);
 
 /** Only an explicitly compatible test document receiver can carry a whole-order delivery fee.
- * Mixed-seller allocation and the native test adapter remain unbound. */
+ * Mixed-seller allocation and receivers without an explicit binding stay blocked. */
 function deliveryCharge(receiver, order, sellerId) {
   if (
     !order.shippingCents ||

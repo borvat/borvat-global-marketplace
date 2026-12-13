@@ -1,4 +1,5 @@
 /** Disposable native WMS, compiled Nitro and an explicit Playwright profile. No PSP. */
+import { nativeDeliveryChecks } from "./native-delivery.mjs";
 import { nativeBuyerCycle } from "./native-browser.mjs";
 import { nativeReceiver } from "../../packages/commerce-server/native-receiver.mjs";
 import { fileURLToPath } from "node:url";
@@ -275,6 +276,15 @@ try {
       "Explicit local browser settings are required for rendered native acceptance",
     );
   }
+  save();
+  await nativeDeliveryChecks({
+    ok,
+    admin,
+    checkout,
+    receiver: nativeReceiver(config.bindings["TEST-A"]),
+    cases: report.cases,
+    save,
+  });
   report.status = "PASS";
   save();
   console.log(JSON.stringify({ status: "PASS", cases: report.cases.length }));
@@ -284,9 +294,12 @@ try {
   report.cases.push({
     name: "compiled-server-acceptance",
     status: report.status,
-    error: report.browser
-      ? "Native browser halted during " + (report.browser.stage ?? "launch")
-      : error.message,
+    error:
+      report.browser?.status === "PASS"
+        ? "Native delivery check failed"
+        : report.browser
+          ? "Native browser halted during " + (report.browser.stage ?? "launch")
+          : error.message,
   });
   save();
   console.log(

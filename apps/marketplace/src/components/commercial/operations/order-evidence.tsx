@@ -77,6 +77,16 @@ export function OrderEvidence({ portion }: { portion: Portion }) {
             </h4>
             <dl className="space-y-1">
               {Object.entries(fields)
+                .filter(([key, value]) => {
+                  if (key === "gross_minor") return value !== fields.totalCents;
+                  if (key === "invoiceReference") return value !== fields.invoice;
+                  if (key === "returnReference") return value !== fields.return_note;
+                  if (key === "reference")
+                    return ![fields.credit_note, fields.return_note, fields.invoice].includes(
+                      value,
+                    );
+                  return true;
+                })
                 .sort(([a], [b]) => Number(b in amountNames) - Number(a in amountNames))
                 .map(([kind, value]) => {
                   const money =

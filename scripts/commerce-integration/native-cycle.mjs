@@ -150,6 +150,8 @@ const sourceFiles = [
   "packages/commerce-server/native-receiver.mjs",
   "packages/loyalty-authority/journal.mjs",
   "integrations/native-test/borvat_native_test/api.py",
+  "integrations/native-test/borvat_native_test/delivery.py",
+  "scripts/commerce-integration/native-delivery.mjs",
   "scripts/commerce-integration/native-cycle.mjs",
   "scripts/commerce-integration/native-installer.py",
   "scripts/commerce-integration/compiled-native-http.mjs",
