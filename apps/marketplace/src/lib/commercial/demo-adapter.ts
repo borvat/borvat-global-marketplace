@@ -1,3 +1,5 @@
+import type { CheckoutPolicy } from "../../../../../packages/markets/delivery.mjs";
+import type { PriceAgreement, ServerQuote } from "./basket";
 import type { ProductSheet } from "../../../../../packages/markets/demo-product.mjs";
 import { COUNTRIES, type BuyerCountry } from "../../../../../packages/markets/index.mjs";
 import { z } from "zod";
@@ -72,6 +74,7 @@ export type DemoOrder = {
 export type DemoSnapshot = {
   mode: "synthetic-memory-only" | "connected-test";
   products: DemoProduct[];
+  checkoutPolicy?: CheckoutPolicy;
   productSheets?: Record<string, ProductSheet>;
   offers: DemoOffer[];
   cart: DemoCartLine[];
@@ -98,10 +101,12 @@ export interface CommercialDemoAdapter {
   setQuantity(offerId: string, quantity: number): void;
   submitDemoRequest(): string;
   placeTestOrder(input: CheckoutInput, idempotencyKey: string, sellerId?: string | null): string;
+  previewQuote?(agreement: PriceAgreement): Promise<ServerQuote>;
   placeServerOrder?(
     input: CheckoutInput,
     idempotencyKey: string,
-    sellerId?: string | null,
+    sellerId: string | null,
+    acceptedQuote?: ServerQuote,
   ): Promise<string>;
   refresh?(): Promise<void>;
   restore(storage: ShopStorage | null): void;

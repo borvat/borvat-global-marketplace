@@ -507,6 +507,8 @@ test("quoted totals, selected merchant, variant, packs and destination cannot ch
   for (const change of [
     { country: "NL" as const },
     { currency: "USD" },
+    { checkoutPolicy: "separate" as const },
+    { shippingPolicy: "another-tariff" },
     { tax: "other" },
     { shippingMethod: "standaard" as const },
     { totalCents: 0 },

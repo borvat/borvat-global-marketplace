@@ -145,6 +145,7 @@ export function createCommerceHandler({ store, origin, payments = null }) {
           availability[company] = await receiver.availability();
         }
         return response({
+          checkoutPolicy: store.checkoutPolicy,
           offers: offers.map((o) => ({
             ...o,
             available: Math.floor(

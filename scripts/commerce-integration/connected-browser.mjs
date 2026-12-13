@@ -56,7 +56,7 @@ const stop = async () => {
   child.kill("SIGTERM");
   await exit;
 };
-const start = async () => {
+const start = async (policy = "combined") => {
   child = spawn(process.execPath, [".output/server/index.mjs"], {
     cwd: app,
     env: {
@@ -65,6 +65,7 @@ const start = async () => {
       TMPDIR: dir,
       NITRO_HOST: host,
       NITRO_PORT: String(port),
+      BORVAT_TEST_CART_POLICY: policy,
       BORVAT_TEST_DATA_DIR: dir,
       BORVAT_TEST_ORIGIN: origin,
       BORVAT_NATIVE_BINDINGS_FILE: join(dir, "fixtures.json"),
@@ -409,14 +410,26 @@ try {
   await enterDetails(guest);
   assert.equal(await tid(guest, "payment-test-bancontact").isChecked(), true);
   assert.match(await tid(guest, "checkout-total").innerText(), /100[,.]00/);
+  await tid(guest, "quote-ready").waitFor();
   await shot(guest, "fr-BE-server-checkout");
+  await tid(guest, "quote-ready").evaluate((el) =>
+    el.scrollIntoView({ block: "center" }),
+  );
+  await shot(guest, "fr-BE-quote");
 
   let posts = 0,
     quotes = 0;
   guest.on("request", (r) => {
     if (r.method() === "POST" && r.url() === origin + "/api/commerce/orders")
       posts++;
-    if (r.url() === origin + "/api/commerce/quote") quotes++;
+    if (r.url() === origin + "/api/commerce/quote") {
+      quotes++;
+      assert.deepEqual(Object.keys(r.postDataJSON()).sort(), [
+        "country",
+        "lines",
+        "shippingMethod",
+      ]);
+    }
   });
   // A simulated response that does not agree with the basket must never reach placement.
   await guest.route(
@@ -435,14 +448,31 @@ try {
     },
     { times: 1 },
   );
-  await tid(guest, "place-order-button").click();
-  await tid(guest, "checkout-submit-error").waitFor();
+  await tid(guest, "shipping-express").check();
+  await tid(guest, "quote-error").waitFor();
+  assert.ok(await tid(guest, "checkout-acceptTest").isDisabled());
+  assert.ok(await tid(guest, "place-order-button").isDisabled());
   assert.equal(posts, 0);
   assert.equal(await tid(guest, "checkout-acceptTest").isChecked(), false);
   check(
     "Unexpected new shipping quote requires fresh consent and produces zero order posts",
   );
 
+  await tid(guest, "quote-retry").click();
+  await guest
+    .locator('[data-testid="quote-ready"][data-method="express"]')
+    .waitFor();
+  assert.match(await tid(guest, "checkout-total").innerText(), /107[,.]95/);
+  await tid(guest, "checkout-acceptTest").check();
+  await tid(guest, "shipping-standaard").check();
+  await guest
+    .locator('[data-testid="quote-ready"][data-method="standaard"]')
+    .waitFor();
+  assert.equal(await tid(guest, "checkout-acceptTest").isChecked(), false);
+  assert.match(await tid(guest, "checkout-total").innerText(), /100[,.]00/);
+  check(
+    "Shipping changes request a new quote before consent without submitting contact details",
+  );
   // Simulate a connection drop after the server has already committed.
   await tid(guest, "checkout-acceptTest").check();
   let savedOrder;
@@ -458,7 +488,7 @@ try {
   await tid(guest, "place-order-button").click();
   await tid(guest, "checkout-submit-error").waitFor();
   assert.equal(posts, 1);
-  assert.equal(quotes, 2);
+  assert.equal(quotes, 3);
   assert.match(savedOrder.id, /^BVT-TEST-/);
   assert.equal(savedOrder.country, "BE");
   assert.equal(savedOrder.totalCents, 10000);
@@ -638,6 +668,37 @@ try {
   await shot(rejected, "fr-FR-unavailable");
   check(
     "One failed seller reservation compensates the other without a payment",
+  );
+  await stop();
+  await start("separate");
+  const separate = await newPage(390);
+  await add(separate, "prd_024", "a-mat");
+  await add(separate, "prd_025", "b-bottle");
+  await tid(separate, "nav-cart").click();
+  await tid(separate, "cart-separate").waitFor();
+  assert.equal(await tid(separate, "cart-checkout-button").count(), 0);
+  assert.match(
+    await tid(separate, "cart-separate-total").innerText(),
+    /49[,.]90/,
+  );
+  await shot(separate, "fr-BE-separate");
+  await visit(separate, "/afrekenen");
+  await tid(separate, "checkout-separate").waitFor();
+  assert.equal(await tid(separate, "place-order-button").count(), 0);
+  await tid(separate, "nav-cart").click();
+  await tid(separate, "checkout-seller-seller-a").click();
+  await enterDetails(separate);
+  assert.match(await tid(separate, "checkout-total").innerText(), /24[,.]95/);
+  await tid(separate, "place-order-button").click();
+  await expectPortion(separate, "seller-a", "reserved");
+  assert.equal(await tid(separate, "portion-seller-b").count(), 0);
+  await tid(separate, "server-cancel").click();
+  await expectPortion(separate, "seller-a", "cancelled");
+  await tid(separate, "nav-cart").click();
+  await tid(separate, "cart-seller-seller-b").waitFor();
+  assert.equal(await tid(separate, "cart-seller-seller-a").count(), 0);
+  check(
+    "Separate checkout enforces one seller per order and preserves the second store in the basket across a policy restart",
   );
   active = admin;
   await refresh(admin);

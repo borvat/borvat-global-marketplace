@@ -1,3 +1,7 @@
+import {
+  isCheckoutPolicy,
+  type CheckoutPolicy,
+} from "../../../../../packages/markets/delivery.mjs";
 import type { ProductSheet } from "../../../../../packages/markets/demo-product.mjs";
 import {
   createCommercialDemoAdapter,
@@ -26,6 +30,8 @@ export type ServerOrder = {
   subtotalCents: number;
   shippingCents: number | null;
   country: BuyerCountry;
+  checkoutPolicy: CheckoutPolicy | null;
+  shippingPolicy: string | null;
   shippingMethod: ShippingMethodId;
   tax: string;
   currency: string;
@@ -85,6 +91,7 @@ export async function commerceApi<T>(path: string, body?: unknown): Promise<T> {
   });
   if (!r.ok) {
     const errors: Record<string, string> = {
+      SEPARATE_CHECKOUT_REQUIRED: "Reken in deze testwinkel per verkoper af.",
       INDEPENDENT_REVIEW_REQUIRED: "Een andere beheerder moet dit beoordelen.",
       PRODUCT_RECALLED: "Verkoop gestopt voor dit product.",
       PRODUCT_INFO_REQUIRED: "Onvolledige productgegevens",
@@ -206,11 +213,16 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
     try {
       await commerceApi("session", {});
       if (!checkoutBusy) await recoverInterrupted();
-      const { offers } = await commerceApi<{ offers: ServerOffer[] }>("catalog");
+      const { offers, checkoutPolicy } = await commerceApi<{
+        offers: ServerOffer[];
+        checkoutPolicy: CheckoutPolicy;
+      }>("catalog");
+      if (!isCheckoutPolicy(checkoutPolicy)) throw new Error("Onbekende bestelwijze.");
       snapshot = {
         ...snapshot,
         restored: true,
         connectionError: undefined,
+        checkoutPolicy,
         productSheets: Object.fromEntries(offers.map((o) => [o.product, o.productInfo])),
         products: [
           ...new Map(
@@ -297,7 +309,25 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
       persistCart();
       emit();
     },
-    async placeServerOrder(raw: CheckoutInput, key: string, sellerId = null) {
+    async previewQuote(agreement) {
+      const quote = await commerceApi<ServerQuote>("quote", {
+        lines: agreement.lines.map(({ offerId, quantity }) => ({ offerId, quantity })),
+        shippingMethod: agreement.shippingMethod,
+        country: agreement.country,
+      });
+      if (!matchesQuote(quote, agreement))
+        throw new CommerceApiError(
+          "QUOTE_CHANGED",
+          "De prijs of het aanbod is gewijzigd. Controleer je mandje opnieuw.",
+        );
+      if (quote.expiresAt <= Date.now())
+        throw new CommerceApiError(
+          "QUOTE_EXPIRED",
+          "Je prijsopgave is verlopen. Controleer je mandje opnieuw.",
+        );
+      return quote;
+    },
+    async placeServerOrder(raw: CheckoutInput, key: string, sellerId = null, acceptedQuote) {
       if (checkoutBusy || !snapshot.restored || snapshot.connectionError)
         throw new Error("Controleer eerst je bestellingen voordat je opnieuw probeert.");
       checkoutBusy = true;
@@ -314,8 +344,18 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
           cartLines(selection, input.country, sellerId),
           input.shippingMethod,
           input.country,
+          selection.checkoutPolicy,
         );
-        const lines = accepted.lines.map(({ offerId, quantity }) => ({ offerId, quantity }));
+        if (!acceptedQuote || !matchesQuote(acceptedQuote, accepted))
+          throw new CommerceApiError(
+            "QUOTE_CHANGED",
+            "De prijs of het aanbod is gewijzigd. Controleer je mandje opnieuw.",
+          );
+        if (acceptedQuote.expiresAt <= Date.now())
+          throw new CommerceApiError(
+            "QUOTE_EXPIRED",
+            "Je prijsopgave is verlopen. Controleer je mandje opnieuw.",
+          );
         // Reuse the server quote on a lost POST response, including after a browser document reload.
         const fingerprint = Array.from(
           new Uint8Array(
@@ -329,31 +369,8 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
           .join("");
         let attempt = readAttempt();
         if (!attempt || attempt.fingerprint !== fingerprint || !attempt.quoteId) {
-          let quote: ServerQuote;
-          try {
-            quote = await commerceApi<ServerQuote>("quote", {
-              lines,
-              shippingMethod: input.shippingMethod,
-              country: input.country,
-            });
-          } catch (error) {
-            if (
-              error instanceof CommerceApiError &&
-              ["INSUFFICIENT_STOCK", "OFFER_UNAVAILABLE"].includes(error.code)
-            )
-              await refresh();
-            throw error;
-          }
-          // Refuse to confirm a new price, pack, merchant or fee without a fresh buyer action.
-          if (!matchesQuote(quote, accepted)) {
-            await refresh();
-            throw new CommerceApiError(
-              "QUOTE_CHANGED",
-              "De prijs of het aanbod is gewijzigd. Controleer je mandje opnieuw.",
-            );
-          }
-          // A document reload or address edit must NOT discard an unresolved order's key.
-          attempt = { key: attempt?.key ?? key, fingerprint, quoteId: quote.id };
+          // Preserve an unresolved order's key even if the form or quote changed.
+          attempt = { key: attempt?.key ?? key, fingerprint, quoteId: acceptedQuote.id };
           saveAttempt(attempt);
         }
         const {
@@ -370,6 +387,7 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
               cartLines(snapshot, input.country, sellerId),
               input.shippingMethod,
               input.country,
+              snapshot.checkoutPolicy,
             ),
           ) !== JSON.stringify(accepted)
         )
@@ -402,6 +420,8 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
           !receiptId.safeParse(order.id).success ||
           order.country !== accepted.country ||
           order.shippingMethod !== accepted.shippingMethod ||
+          order.shippingPolicy !== accepted.shippingPolicy ||
+          order.checkoutPolicy !== accepted.checkoutPolicy ||
           order.currency !== "EUR" ||
           order.tax !== "synthetic-native-zero-v1" ||
           !Array.isArray(order.lines) ||
@@ -431,7 +451,7 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
             "Het antwoord van de testserver is onvolledig. Controleer je bestaande bestellingen; er is geen nieuwe bevestiging ontvangen.",
           );
         }
-        return acknowledge(attempt.key, order.id, lines);
+        return acknowledge(attempt.key, order.id, accepted.lines);
       } finally {
         checkoutBusy = false;
       }

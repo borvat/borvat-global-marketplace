@@ -4,7 +4,7 @@ import { useShopText, countryNames, usePaymentCopy } from "./i18n";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Loader2, Lock } from "lucide-react";
 import { COUNTRIES, MARKETS } from "../../../../../../packages/markets/index.mjs";
-import { cartLines } from "../../../lib/commercial/basket";
+import { useCheckoutQuote, QuoteNotice } from "./checkout-quote";
 import {
   validateCheckout,
   type CheckoutErrors,
@@ -101,7 +101,9 @@ export function CheckoutView() {
   });
   const [sampleUsed, setSampleUsed] = useState(false);
   const [consent, setConsent] = useState("");
+  const offer = useCheckoutQuote(values.shippingMethod);
   const priceKey = JSON.stringify([
+    offer.quote?.id,
     route.country,
     route.checkoutSeller,
     values.shippingMethod,
@@ -141,7 +143,18 @@ export function CheckoutView() {
         {nl.placing}
       </p>
     );
-  const lines = cartLines(snapshot, form.country, route.checkoutSeller);
+  const { lines, split, blocked } = offer;
+  if (split)
+    return (
+      <div className="space-y-3 py-10" data-testid="checkout-separate">
+        <h1 tabIndex={-1} className="text-2xl font-bold">
+          {copy("Reken in deze testwinkel per verkoper af.")}
+        </h1>
+        <LocalLink href={link("/cart")} className="bv-link">
+          {copy("Naar mandje")}
+        </LocalLink>
+      </div>
+    );
   if (!lines.length)
     return (
       <div data-testid="checkout-empty" className="space-y-3 py-10 text-center">
@@ -153,7 +166,7 @@ export function CheckoutView() {
         <LocalLink href={link("/cart")}>{copy("Retour naar mandje")}</LocalLink>
       </div>
     );
-  const blocked = lines.some((l) => l.issue) || !!snapshot.connectionError;
+  const unavailable = blocked || offer.waiting;
   const set = <K extends CheckoutField>(field: K, value: CheckoutInput[K]) => {
     if (field === "acceptTest") setConsent(value ? priceKey : "");
     if (field === "paymentMethod" || field === "shippingMethod") setConsent("");
@@ -188,7 +201,7 @@ export function CheckoutView() {
   );
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (busy.current || blocked) return;
+    if (busy.current || unavailable) return;
     setSubmitError("");
     const found = validateCheckout(form);
     if (adapter.placeServerOrder && !form.email.trim().toLowerCase().endsWith(".test"))
@@ -205,7 +218,7 @@ export function CheckoutView() {
     setSubmitting(true);
     try {
       const id = adapter.placeServerOrder
-        ? await adapter.placeServerOrder(form, key.current!, route.checkoutSeller)
+        ? await adapter.placeServerOrder(form, key.current!, route.checkoutSeller, offer.quote)
         : adapter.placeTestOrder(form, key.current!, route.checkoutSeller);
       setPlacedId(id);
       navigate(link(`/bestelling/${encodeURIComponent(id)}`));
@@ -419,12 +432,13 @@ export function CheckoutView() {
               prefix="checkout"
             />
           </div>
+          <QuoteNotice offer={offer} />
           <label className="flex cursor-pointer items-start gap-3 text-sm">
             <input
               type="checkbox"
               id="checkout-acceptTest"
               data-testid="checkout-acceptTest"
-              disabled={submitting}
+              disabled={submitting || unavailable}
               checked={form.acceptTest}
               aria-invalid={!!errors.acceptTest}
               aria-describedby={errors.acceptTest ? "checkout-acceptTest-error" : undefined}
@@ -466,8 +480,8 @@ export function CheckoutView() {
             type="submit"
             data-testid="place-order-button"
             className={`${primaryButton} w-full`}
-            disabled={submitting || blocked}
-            aria-disabled={submitting || blocked}
+            disabled={submitting || unavailable}
+            aria-disabled={submitting || unavailable}
           >
             {submitting ? (
               <>

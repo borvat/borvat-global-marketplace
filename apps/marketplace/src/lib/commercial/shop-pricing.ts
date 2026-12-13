@@ -1,15 +1,8 @@
 /** Test-only shipping and money rules. All amounts are integer euro cents (VAT included). */
 import { MARKETS, type BuyerCountry } from "../../../../../packages/markets/index.mjs";
 import { CONNECTED_TEST_COMMERCE } from "./runtime-mode";
-export const SHIPPING_METHODS = {
-  standaard: {
-    id: "standaard",
-    priceCents: 495,
-    freeFromCents: 5000,
-    deliveryDays: "2–3 werkdagen",
-  },
-  express: { id: "express", priceCents: 795, freeFromCents: null, deliveryDays: "1 werkdag" },
-} as const;
+import { SHIPPING_METHODS, shippingCents } from "../../../../../packages/markets/delivery.mjs";
+export { SHIPPING_METHODS, shippingCents };
 export type ShippingMethodId = keyof typeof SHIPPING_METHODS;
 export const PAYMENT_METHODS = [
   "test-ideal",
@@ -30,12 +23,6 @@ export const vatRate = (country: BuyerCountry) =>
 
 export function isShippingMethod(value: unknown): value is ShippingMethodId {
   return value === "standaard" || value === "express";
-}
-
-export function shippingCents(method: ShippingMethodId, subtotalCents: number) {
-  if (subtotalCents <= 0) return 0;
-  const rule = SHIPPING_METHODS[method];
-  return rule.freeFromCents !== null && subtotalCents >= rule.freeFromCents ? 0 : rule.priceCents;
 }
 
 export function lineTotalCents(unitPriceCents: number, quantity: number) {

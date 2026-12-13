@@ -4,6 +4,11 @@ import {
   acceptsPhone,
   isCountry,
 } from "../markets/index.mjs";
+import {
+  SHIPPING_POLICY,
+  shippingCents,
+  isCheckoutPolicy,
+} from "../markets/delivery.mjs";
 import { DatabaseSync } from "node:sqlite";
 import {
   createHash,
@@ -66,7 +71,15 @@ const secret = () => randomBytes(32).toString("base64url");
 const parse = (text) => JSON.parse(text);
 
 export class CommerceStore {
-  constructor({ path, now = Date.now, receivers = {} }) {
+  constructor({
+    path,
+    now = Date.now,
+    receivers = {},
+    checkoutPolicy = "combined",
+  }) {
+    if (!isCheckoutPolicy(checkoutPolicy))
+      throw new Error("INVALID_CHECKOUT_POLICY");
+    this.checkoutPolicy = checkoutPolicy;
     // Deliberate local/test deployment opt-in. Refuse an arbitrary existing cloud DB or repository path.
     if (
       !isAbsolute(path) ||
@@ -476,6 +489,11 @@ export class CommerceStore {
         version: o.version,
       };
     });
+    if (
+      this.checkoutPolicy === "separate" &&
+      new Set(accepted.map((l) => l.sellerId)).size > 1
+    )
+      fail("SEPARATE_CHECKOUT_REQUIRED", 422);
     // Availability is read from WMS, never a local quantity/reservation table. Receiver rechecks atomically at reserve.
     for (const company of new Set(accepted.map((l) => l.company))) {
       const receiver = this.receivers[company];
@@ -498,11 +516,12 @@ export class CommerceStore {
       (s, l) => s + l.unitPriceCents * l.quantity,
       0,
     );
-    const shipping =
-      shippingMethod === "express" ? 795 : subtotal >= 5000 ? 0 : 495;
+    const shipping = shippingCents(shippingMethod, subtotal);
     const quote = {
       id: "quote-" + randomUUID(),
       lines: accepted,
+      checkoutPolicy: this.checkoutPolicy,
+      shippingPolicy: SHIPPING_POLICY,
       country,
       subtotalCents: subtotal,
       shippingCents: shipping,
@@ -590,7 +609,14 @@ export class CommerceStore {
       if (this.db.prepare("SELECT 1 FROM orders WHERE quote_id=?").get(quoteId))
         fail("QUOTE_ALREADY_USED", 409);
       const quote = parse(q.body);
-      if ((quote.country ?? "NL") !== checkout.country)
+      if (
+        quote.country !== checkout.country ||
+        quote.checkoutPolicy !== this.checkoutPolicy ||
+        quote.shippingPolicy !== SHIPPING_POLICY ||
+        quote.shippingCents !==
+          shippingCents(quote.shippingMethod, quote.subtotalCents) ||
+        quote.totalCents !== quote.subtotalCents + quote.shippingCents
+      )
         fail("QUOTE_CHANGED", 409);
       for (const l of quote.lines) {
         const offer = this.db
@@ -818,6 +844,8 @@ export class CommerceStore {
       tax: body.tax,
       country: body.country ?? body.checkout.country,
       shippingMethod: body.shippingMethod,
+      shippingPolicy: body.shippingPolicy ?? null,
+      checkoutPolicy: body.checkoutPolicy ?? null,
       payment: {
         ...payment,
         mode: paymentProvider

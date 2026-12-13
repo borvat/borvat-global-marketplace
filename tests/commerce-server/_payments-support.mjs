@@ -97,7 +97,7 @@ function fakeReceiver(company) {
   };
 }
 
-export function paymentHarness(t, { withProvider = true, products = fixtures.products, offers=fixtures.offers } = {}) {
+export function paymentHarness(t, { withProvider = true, products = fixtures.products, offers=fixtures.offers, checkoutPolicy } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "borvat-pay-"));
   writeFileSync(join(dir, ".borvat-synthetic-only"), "");
   let now = Date.now();
@@ -105,6 +105,7 @@ export function paymentHarness(t, { withProvider = true, products = fixtures.pro
   const store = new CommerceStore({
     path: join(dir, "orders.sqlite"),
     now: clock,
+    checkoutPolicy,
     receivers: { "TEST-A": fakeReceiver("TEST-A"), "TEST-B": fakeReceiver("TEST-B") },
   });
   store.bootstrap({...fixtures, products, offers});

@@ -1,3 +1,4 @@
+import { SHIPPING_POLICY, type CheckoutPolicy } from "../../../../../packages/markets/delivery.mjs";
 import type { DemoCartLine, DemoSnapshot } from "./demo-adapter";
 import { lineTotalCents, maxOrderable, orderTotals, type ShippingMethodId } from "./shop-pricing";
 import { soldIn } from "./product-listing";
@@ -83,6 +84,7 @@ export function priceAgreement(
   lines: BasketLine[],
   shippingMethod: ShippingMethodId,
   country: BuyerCountry,
+  checkoutPolicy: CheckoutPolicy = "combined",
 ) {
   if (!lines.length || lines.some((l) => l.issue))
     throw new Error("Een artikel in je mandje is niet meer beschikbaar.");
@@ -90,6 +92,8 @@ export function priceAgreement(
   return {
     country,
     shippingMethod,
+    shippingPolicy: SHIPPING_POLICY,
+    checkoutPolicy,
     subtotalCents: totals.subtotalCents,
     shippingCents: totals.shippingCents,
     totalCents: totals.totalCents,
@@ -122,6 +126,8 @@ export function matchesQuote(quote: ServerQuote, agreement: PriceAgreement) {
     !Array.isArray(quote.lines) ||
     quote.lines.some((line) => !line || typeof line.offerId !== "string") ||
     quote.country !== agreement.country ||
+    quote.shippingPolicy !== agreement.shippingPolicy ||
+    quote.checkoutPolicy !== agreement.checkoutPolicy ||
     quote.shippingMethod !== agreement.shippingMethod ||
     quote.subtotalCents !== agreement.subtotalCents ||
     quote.totalCents !== agreement.totalCents ||

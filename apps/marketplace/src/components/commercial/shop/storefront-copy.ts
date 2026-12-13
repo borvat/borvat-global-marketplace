@@ -2097,4 +2097,40 @@ export const storefrontCopy: Translations = {
     "Recall acknowledged",
     "قراءة إشعار الاستدعاء",
   ],
+  "Reken in deze testwinkel per verkoper af.": [
+    "Bestelle in diesem Testshop bei jedem Händler einzeln.",
+    "Dans cette boutique de test, passez une commande par vendeur.",
+    "Place one order per seller in this test shop.",
+    "أتمم طلباً منفصلاً لكل بائع في هذا المتجر التجريبي.",
+  ],
+  "Prijs en beschikbaarheid worden gecontroleerd…": [
+    "Preis und Verfügbarkeit werden geprüft…",
+    "Vérification du prix et de la disponibilité…",
+    "Checking price and availability…",
+    "جارٍ التحقق من السعر والتوفّر…",
+  ],
+  "Prijs gecontroleerd tot": [
+    "Preis bestätigt bis",
+    "Prix confirmé jusqu’au",
+    "Price confirmed until",
+    "السعر مؤكّد حتى",
+  ],
+  "De voorraad wordt pas gereserveerd na je bestelling.": [
+    "Der Bestand wird erst nach der Bestellung reserviert.",
+    "Le stock est réservé une fois la commande passée.",
+    "Stock is reserved after you place the order.",
+    "يُطلب حجز المخزون بعد تقديم الطلب.",
+  ],
+  "Totaal bij apart bestellen": [
+    "Gesamt bei getrennten Bestellungen",
+    "Total en commandes séparées",
+    "Total if ordered separately",
+    "المجموع عند الطلب بشكل منفصل",
+  ],
+  "minder standaardverzendkosten bij samen bestellen.": [
+    "weniger für Standardversand, wenn du zusammen bestellst.",
+    "d’économie sur la livraison standard en regroupant vos achats.",
+    "less for standard delivery when ordering together.",
+    "توفير في الشحن العادي عند جمع الطلبات.",
+  ],
 };

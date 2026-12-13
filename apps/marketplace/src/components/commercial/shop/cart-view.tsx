@@ -63,6 +63,9 @@ export function CartView() {
   const count = lines.reduce((s, l) => s + l.quantity, 0);
 
   const groupList = sellerGroups(lines, route.country);
+  const split = snapshot.checkoutPolicy === "separate" && groupList.length > 1;
+  const separateShipping = groupList.reduce((sum, g) => sum + g.totals.shippingCents, 0);
+  const savedShipping = separateShipping - totals.shippingCents;
   const groupedSum = groupList.reduce((sum, group) => sum + group.totals.subtotalCents, 0);
 
   return (
@@ -222,7 +225,11 @@ export function CartView() {
 
           {groupList.length > 1 && (
             <p className="text-[12.5px] text-muted-foreground">
-              {copy("Je kunt alles tegelijk bestellen of per winkel afrekenen.")}{" "}
+              {copy(
+                split
+                  ? "Reken in deze testwinkel per verkoper af."
+                  : "Je kunt alles tegelijk bestellen of per winkel afrekenen.",
+              )}{" "}
               {copy(
                 "De overige artikelen blijven in je mandje. Verzendkosten gelden per bestelling.",
               )}
@@ -235,30 +242,71 @@ export function CartView() {
           className="space-y-3 rounded-md border border-border bg-card p-4 lg:sticky lg:top-4"
         >
           <h2 className="text-[16px] font-bold">{nl.overview}</h2>
-          <TotalsBlock lines={lines} method="standaard" prefix="cart" />
-          {groupedSum !== totals.subtotalCents && (
-            <p
-              role="alert"
-              className="text-[12px] text-destructive"
-              data-testid="cart-reconcile-warning"
-            >
-              {copy("De artikelsom wijkt af van het ordertotaal.")}
-            </p>
+          {split ? (
+            <div data-testid="cart-separate" className="space-y-3 text-sm">
+              <p>{copy("Reken in deze testwinkel per verkoper af.")}</p>
+              {!blocked && (
+                <>
+                  <p className="flex justify-between gap-2">
+                    {nl.standard} <bdi>{formatEur(separateShipping)}</bdi>
+                  </p>
+                  <p className="flex flex-wrap justify-between gap-2 border-t pt-3 font-bold">
+                    {copy("Totaal bij apart bestellen")}{" "}
+                    <bdi data-testid="cart-separate-total">
+                      {formatEur(groupedSum + separateShipping)}
+                    </bdi>
+                  </p>
+                </>
+              )}
+            </div>
+          ) : (
+            <>
+              <TotalsBlock lines={lines} method="standaard" prefix="cart" />
+              {!blocked && groupList.length > 1 && savedShipping > 0 && (
+                <div
+                  data-testid="cart-fee-comparison"
+                  className="space-y-1 rounded-lg bg-emerald-50 p-3 text-[13px] text-emerald-950"
+                >
+                  <p>
+                    {copy("Totaal bij apart bestellen")}{" "}
+                    <bdi>{formatEur(groupedSum + separateShipping)}</bdi>
+                  </p>
+                  <p>
+                    <strong>{formatEur(savedShipping)}</strong>{" "}
+                    {copy("minder standaardverzendkosten bij samen bestellen.")}
+                  </p>
+                </div>
+              )}
+              {groupedSum !== totals.subtotalCents && (
+                <p
+                  role="alert"
+                  className="text-[12px] text-destructive"
+                  data-testid="cart-reconcile-warning"
+                >
+                  {copy("De artikelsom wijkt af van het ordertotaal.")}
+                </p>
+              )}
+              <p
+                className="border-t border-border pt-3 text-[12.5px]"
+                data-testid="free-shipping-hint"
+              >
+                {totals.subtotalCents >= free
+                  ? nl.freeShippingReached
+                  : nl.freeShippingLeft(formatEur(free - totals.subtotalCents))}
+              </p>
+              <button
+                type="button"
+                data-testid="cart-checkout-button"
+                className="brv-cta w-full"
+                disabled={
+                  blocked || groupedSum !== totals.subtotalCents || !!snapshot.connectionError
+                }
+                onClick={() => navigate(link("/afrekenen"))}
+              >
+                {nl.toCheckout} <ArrowRight aria-hidden className="h-4 w-4 bv-forward" />
+              </button>
+            </>
           )}
-          <p className="border-t border-border pt-3 text-[12.5px]" data-testid="free-shipping-hint">
-            {totals.subtotalCents >= free
-              ? nl.freeShippingReached
-              : nl.freeShippingLeft(formatEur(free - totals.subtotalCents))}
-          </p>
-          <button
-            type="button"
-            data-testid="cart-checkout-button"
-            className="brv-cta w-full"
-            disabled={blocked || groupedSum !== totals.subtotalCents || !!snapshot.connectionError}
-            onClick={() => navigate(link("/afrekenen"))}
-          >
-            {nl.toCheckout} <ArrowRight aria-hidden className="h-4 w-4 bv-forward" />
-          </button>
           {blocked && (
             <p className="text-[12.5px] text-destructive" data-testid="cart-blocked">
               {copy("Los eerst de meldingen bij je artikelen op.")}
