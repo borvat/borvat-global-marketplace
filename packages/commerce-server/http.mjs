@@ -1,4 +1,5 @@
 import { writeReview, decideReview } from "./product-reviews.mjs";
+import { applications, changeApplication } from "./seller-applications.mjs";
 import { publicCatalog } from "./catalog.mjs";
 import { recallProduct, acknowledgeRecall } from "./product-safety.mjs";
 import { CommerceError } from "./commerce-errors.mjs";
@@ -237,7 +238,20 @@ export function createCommerceHandler({
         return response({ saved: true });
       }
       if (path === "/api/commerce/offers" && request.method === "GET")
-        return response({ offers: store.operatorOffers(token) });
+        return response({
+          offers: store.operatorOffers(token),
+          applications: applications(store, token),
+        });
+      if (
+        path === "/api/commerce/applications/submit" &&
+        request.method === "POST"
+      )
+        return response(changeApplication(store, token, body));
+      if (
+        path === "/api/commerce/applications/review" &&
+        request.method === "POST"
+      )
+        return response(changeApplication(store, token, body, true));
       if (path === "/api/commerce/offers/submit" && request.method === "POST")
         return response(store.submitOffer(token, body.offerId, body.version));
       if (path === "/api/commerce/offers/review" && request.method === "POST")

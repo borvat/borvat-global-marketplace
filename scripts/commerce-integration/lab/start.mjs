@@ -20,6 +20,7 @@ if (process.platform === "win32")
 const root = new URL("../../../", import.meta.url);
 const lab = setupLab(
   JSON.parse(readFileSync(new URL("catalog.json", root), "utf8")),
+  { inviteThird: true },
 );
 const host = "127.0.0.1";
 const origin = "http://" + host + ":4175";
@@ -136,7 +137,7 @@ try {
   assert.equal(mail.status, 405);
   if (process.argv.includes("--verify")) {
     console.log(
-      "BORVAT lab boot passed. Two test stores, 35 published offers, 29 products.",
+      "BORVAT lab boot passed. Two active test shops and one invited shop, 35 published offers, 29 products.",
     );
   } else {
     if (process.send) process.send({ ready: true, origin, users: lab.users });

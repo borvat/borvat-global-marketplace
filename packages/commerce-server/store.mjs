@@ -15,6 +15,10 @@ import {
   SHIPMENT_CONTRACT,
   announceParcel,
 } from "./test-shipments.mjs";
+import {
+  applicationTables,
+  enrollmentRequired,
+} from "./seller-applications.mjs";
 import { feeTerms, sellerStatement } from "./seller-statement.mjs";
 import { matchesCredit, CREDIT_RULE } from "../markets/test-credit.mjs";
 import { refundView, fullyRefunded } from "./refunds.mjs";
@@ -157,6 +161,7 @@ export class CommerceStore {
       CREATE TABLE IF NOT EXISTS payment_events(event_id TEXT PRIMARY KEY,order_id TEXT NOT NULL REFERENCES orders(id),body_hash TEXT NOT NULL,status TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS payments(order_id TEXT PRIMARY KEY REFERENCES orders(id),status TEXT NOT NULL CHECK(status IN ('not_started','pending','failed','cancelled','succeeded','refund_pending','refunded')),reference TEXT,provider TEXT);
       CREATE TABLE IF NOT EXISTS payment_exceptions(event_id TEXT PRIMARY KEY,order_id TEXT,kind TEXT NOT NULL,status TEXT,reference TEXT,amount INTEGER,provider TEXT,at INTEGER NOT NULL,resolved INTEGER NOT NULL DEFAULT 0 CHECK(resolved IN (0,1)));
+      ${applicationTables}
       ${reviewTables}
       ${safetyTables}
       ${feedbackTables}
@@ -216,6 +221,13 @@ export class CommerceStore {
         this.db
           .prepare("INSERT INTO sellers VALUES (?,?,?,?)")
           .run(id(s.id), id(s.company), s.name, "review");
+      const invited = new Set(
+        sellers.filter((s) => s.invitation === true).map((s) => s.id),
+      );
+      for (const seller of invited)
+        this.db
+          .prepare("INSERT INTO shop_invitations VALUES(?,?)")
+          .run(seller, this.now());
       for (const u of users) {
         if (
           !["admin", "seller"].includes(u.role) ||
@@ -248,7 +260,9 @@ export class CommerceStore {
             id(o.seller),
             integer(o.price, 1, 100_000_000),
             integer(o.pack, 1, 100),
-            productBlock(this.db, o.product) ? "draft" : "published",
+            invited.has(o.seller) || productBlock(this.db, o.product)
+              ? "draft"
+              : "published",
             canonical(o.info),
           );
       this.audit("local-bootstrap", "initialize", "synthetic-test", {
@@ -340,6 +354,8 @@ export class CommerceStore {
         .prepare("SELECT * FROM sellers WHERE id=?")
         .get(id(seller));
       if (!old) fail("NOT_FOUND", 404);
+      if (enrollmentRequired(this.db, seller))
+        fail("APPLICATION_REQUIRED", 409);
       this.db
         .prepare("UPDATE sellers SET state=? WHERE id=?")
         .run(state, seller);

@@ -68,7 +68,11 @@ function OfferEditor({ offer: o, admin, busy, run, reload }: Props & { offer: Op
       )}
       {o.seller_state !== "approved" && (
         <p className="my-2 text-sm text-destructive">
-          {copy("Dit verkopersaccount is opgeschort.")}
+          {copy(
+            o.seller_state === "review"
+              ? "Deze winkel is nog niet goedgekeurd."
+              : "Dit verkopersaccount is opgeschort.",
+          )}
         </p>
       )}
       {!o.supported && (

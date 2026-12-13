@@ -109,6 +109,7 @@ export const catalogLabels: Translations = {
     "قدر من الحديد الزهر 28 سم",
   ],
   "Voorbeeldwinkel A": ["Testshop A", "Boutique test A", "Demo shop A", "متجر تجريبي A"],
+  "Voorbeeldwinkel C": ["Testshop C", "Boutique test C", "Demo shop C", "متجر تجريبي C"],
   "Voorbeeldwinkel B": ["Testshop B", "Boutique test B", "Demo shop B", "متجر تجريبي B"],
   Voorbeeldvariant: ["Standard", "Standard", "Standard", "قياسي"],
   Antraciet: ["Anthrazit", "Anthracite", "Anthracite", "رمادي فحمي"],

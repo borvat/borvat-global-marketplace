@@ -24,6 +24,7 @@ import { RecallPanel, ProductNotices, type ProductControl } from "./operations/r
 import { ServerOffers, type OperatorOffer } from "./operations/server-offers";
 import { ReturnAction, NoticeStatus } from "./shop/order-service";
 import { PaymentReviewPanel, type ReviewQueue } from "./operations/payment-review";
+import { ApplicationPanel, type Application } from "./operations/application-panel";
 import { SellerCalculation } from "./operations/seller-calculation";
 import { ServerStep } from "./operations/server-step";
 import { OperationsHeader } from "./workspace";
@@ -430,6 +431,7 @@ export function ServerWorkspace() {
   const [queue, setQueue] = useState<ReviewQueue | null>(null);
   const [moderation, setModeration] = useState<ModerationQueue | null>(null);
   const [products, setProducts] = useState<ProductControl[]>([]);
+  const [applications, setApplications] = useState<Application[]>([]);
   const [offers, setOffers] = useState<OperatorOffer[]>([]);
   const [session, setSession] = useState<Session | null>(null),
     [orders, setOrders] = useState<ServerOrder[]>([]);
@@ -452,6 +454,7 @@ export function ServerWorkspace() {
         setSellers([]);
         setAudit([]);
         setOffers([]);
+        setApplications([]);
         setProducts([]);
         setModeration(null);
         setQueue(null);
@@ -459,7 +462,7 @@ export function ServerWorkspace() {
       }
       const [list, inventory, admin] = await Promise.all([
         s.role === "admin" ? null : commerceApi<OrderResponse>("orders?" + orderParams(query)),
-        commerceApi<{ offers: OperatorOffer[] }>("offers"),
+        commerceApi<{ offers: OperatorOffer[]; applications?: Application[] }>("offers"),
         s.role === "admin"
           ? commerceApi<
               ReviewQueue & {
@@ -485,6 +488,7 @@ export function ServerWorkspace() {
       setOrders(admin?.orders ?? list?.orders ?? []);
       setQueue(admin);
       setOffers(inventory.offers);
+      setApplications(inventory.applications ?? []);
       setProducts(admin?.products ?? []);
       setModeration(admin?.moderation ?? null);
       setSellers(admin?.sellers ?? []);
@@ -607,6 +611,15 @@ export function ServerWorkspace() {
                   {copy("Vernieuwen")}
                 </button>
               </div>
+              {applications.map((row) => (
+                <ApplicationPanel
+                  key={row.seller + "-" + row.version}
+                  row={row}
+                  admin={session.role === "admin"}
+                  run={run}
+                  reload={reload}
+                />
+              ))}
               {session.role === "admin" && (
                 <section className="space-y-3 rounded-xl border bg-card p-5">
                   <h2 className="text-lg font-bold">{copy("Verkopers beoordelen")}</h2>
@@ -622,32 +635,39 @@ export function ServerWorkspace() {
                   >
                     {copy("Verlopen onbetaalde testreserveringen vrijgeven")}
                   </button>
-                  {sellers.map((s) => (
-                    <div
-                      key={s.id}
-                      className="flex flex-wrap items-center justify-between gap-3 border-t py-3"
-                    >
-                      <span className="text-sm">
-                        {copy(s.name)} · {copy(s.state)}
-                      </span>
-                      <button
-                        disabled={busy}
-                        data-testid={"seller-review-" + s.id}
-                        className="rounded-md border px-3 py-2 text-sm"
-                        onClick={() =>
-                          void run(async () => {
-                            await commerceApi("admin/sellers", {
-                              seller: s.id,
-                              state: s.state === "approved" ? "suspended" : "approved",
-                            });
-                            await reload();
-                          })
-                        }
+                  {sellers
+                    .filter(
+                      (s) =>
+                        !applications.some(
+                          (row) => row.seller === s.id && row.state !== "accepted",
+                        ),
+                    )
+                    .map((s) => (
+                      <div
+                        key={s.id}
+                        className="flex flex-wrap items-center justify-between gap-3 border-t py-3"
                       >
-                        {copy(s.state === "approved" ? "Opschorten" : "Goedkeuren")}
-                      </button>
-                    </div>
-                  ))}
+                        <span className="text-sm">
+                          {copy(s.name)} · {copy(s.state)}
+                        </span>
+                        <button
+                          disabled={busy}
+                          data-testid={"seller-review-" + s.id}
+                          className="rounded-md border px-3 py-2 text-sm"
+                          onClick={() =>
+                            void run(async () => {
+                              await commerceApi("admin/sellers", {
+                                seller: s.id,
+                                state: s.state === "approved" ? "suspended" : "approved",
+                              });
+                              await reload();
+                            })
+                          }
+                        >
+                          {copy(s.state === "approved" ? "Opschorten" : "Goedkeuren")}
+                        </button>
+                      </div>
+                    ))}
                 </section>
               )}
               {session.role === "admin" && queue && (

@@ -14,7 +14,18 @@ OUTPUT = APP / ".output"
 ROOT = HERE.parents[1]
 HELP = """BORVAT · Europese testwinkel · Testshop · Boutique de test
 
-Pak de volledige map uit. Gebruik Node.js 24.
+NL · Pak de volledige map uit. Start vanuit de map BORVAT met Node.js 24.
+Open de link voor je land. Gebruik de testgegevens bij het afrekenen.
+De testwinkel bewaart je winkelmandje in deze browser. Stop met Ctrl+C.
+
+DE · Entpacke die Datei. Starte im Ordner BORVAT mit Node.js 24.
+Öffne den Link für Deutschland. Verwende an der Kasse die Testdaten.
+Der Warenkorb bleibt in diesem Browser. Beende die Sitzung mit Strg+C.
+
+FR · Décompressez le fichier. Utilisez Node.js 24 depuis le dossier BORVAT.
+Ouvrez le lien de votre pays. Utilisez les données de test à la caisse.
+Le panier est enregistré dans ce navigateur. Arrêtez avec Ctrl+C.
+
 Extract the folder first. Run with Node.js 24. No package install is needed.
 Windows: Start-Windows.cmd
 macOS / Linux / Windows terminal: node start.mjs
@@ -74,7 +85,7 @@ def add_lab(archive):
     lab += ["packages/markets/" + name + ".mjs" for name in
             ("index", "delivery", "demo-product", "reviews", "support", "test-credit")]
     lab += ["packages/commerce-server/" + name + ".mjs" for name in
-            ("store", "http", "catalog", "seller-statement", "commerce-errors", "order-feed", "product-reviews", "support",
+            ("store", "http", "catalog", "seller-applications", "seller-statement", "commerce-errors", "order-feed", "product-reviews", "support",
              "payment-provider", "provider-events", "payment-review", "product-safety", "refunds", "test-shipments")]
     for item in lab:
         archive.write(ROOT / item, "BORVAT/" + item)

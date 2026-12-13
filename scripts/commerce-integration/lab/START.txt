@@ -1,4 +1,23 @@
-BORVAT  |  Local team lab  |  Alleen testgegevens  |  Données fictives
+BORVAT  |  Teamtest  |  Testumgebung  |  Atelier de test  |  Local team lab
+
+NL · Pak het bestand volledig uit. Open de map BORVAT op Linux, macOS of WSL2.
+Start met Node.js 24 via node start.mjs en open http://127.0.0.1:4175/.
+Gebruik per rol een apart browserprofiel. De tijdelijke accounts staan in de terminal.
+Probeer als demo-c een winkel te openen. Een beheerder beoordeelt eerst de aanvraag
+en later het aanbod. Gebruik alleen de testgegevens. Stop met Ctrl+C.
+
+DE · Entpacke die Datei unter Linux, macOS oder WSL2. Führe im Ordner BORVAT
+mit Node.js 24 den Befehl node start.mjs aus. Öffne http://127.0.0.1:4175/?country=DE.
+Verwende für jede Rolle ein eigenes Browserprofil. Die Testkonten stehen im Terminal.
+Beantrage mit demo-c einen Shop. Die Verwaltung prüft den Antrag und das Angebot
+getrennt. Nutze nur die Testdaten. Mit Strg+C beendest du die Sitzung.
+
+FR · Décompressez le fichier sous Linux, macOS ou WSL2. Dans le dossier BORVAT,
+lancez node start.mjs avec Node.js 24. Ouvrez http://127.0.0.1:4175/?country=FR.
+Utilisez un profil de navigateur distinct par rôle et les comptes temporaires du terminal.
+Avec demo-c, demandez l’ouverture d’une boutique. La validation de la boutique
+et celle de l’offre sont séparées. Utilisez les données fictives. Arrêtez avec Ctrl+C.
+
 
 Requirements
 Linux, macOS or WSL2. Use Node.js 24 and a private machine.
@@ -8,7 +27,7 @@ The lab listens only on 127.0.0.1. Ports 4175 and 4176 must be free.
 Do not publish the package. Do not enter real names, addresses or passwords.
 
 Open a different browser profile for each participant. Tabs in the same profile share a session.
-Use the four temporary staff accounts printed in the terminal for this run.
+Use the five temporary staff accounts printed in the terminal for this run.
 The buyer is a separate guest. Never sign in to a staff account from the buyer window.
 
 Buyer NL        http://127.0.0.1:4175/
@@ -17,6 +36,9 @@ België          http://127.0.0.1:4175/?country=BE
 Belgique        http://127.0.0.1:4175/?country=BE&lang=fr
 France          http://127.0.0.1:4175/?country=FR
 Staff           http://127.0.0.1:4175/workbench
+DE Team         http://127.0.0.1:4175/workbench?country=DE
+Équipe FR       http://127.0.0.1:4175/workbench?country=FR
+Équipe BE       http://127.0.0.1:4175/workbench?country=BE&lang=fr
 English UI      http://127.0.0.1:4175/workbench?lang=en
 
 Try the ceramic plant pot in size M (30 cm). Use the sample address.
@@ -35,6 +57,14 @@ Open a service request, reply as the seller, ask BORVAT for help and test an app
 Only the other administrator can decide the appeal.
 An approved price edit affects future quotes. Historical order totals stay fixed.
 
+Try an independent seller application
+Open demo-c in a fresh profile. Confirm its simulated returns and service arrangements.
+Use admin to request a change, then resubmit from demo-c with the requested adjustment.
+An administrator accepts the new version after checking the exercise. No identity or legal
+status is verified. The shop still has no published product. Submit its draft headphones
+from demo-c. Publish from admin. Refresh the buyer page and compare the three shops.
+Only the new shop has three units at €68.50. The others keep their own stock and prices.
+
 All inventory, documents, payment status, product notices, buyer contacts and roles are synthetic.
 No real delivery, payment, financial record, email, supplier or published storefront exists here.
 The two approved sellers and one waiting offer are initial test fixtures. No identity check is implied.
@@ -50,4 +80,6 @@ A new run starts a fresh store. A browser may remember its own basket and favori
 عند الإرجاع تبقى القطعة معزولة. من حساب البائع سجّل نتيجة الفحص إما بإبقاء القطعة معزولة أو بإتاحتها للبيع بعد الفحص.
 بعد تسجيل الإشعار الدائن، حدّث شاشة الإدارة وراجع المبلغ. نفّذ الاسترداد التجريبي، ثم حدّث شاشة البائع ليسجّل المرجع المحاسبي.
 افتح شكوى من شاشة المشتري وردّ عليها من حساب البائع. الاعتراض يتطلّب مراجعاً مختلفاً.
+لتجربة انضمام المتجر الثالث افتح حساب demo-c، وقدّم الطلب. بحساب الإدارة اطلب تعديل اللغة، ثم أعد التقديم من حساب المتجر.
+بعد قبول المتجر قدّم عرض السماعة للمراجعة. انشر العرض من حساب الإدارة وقارن الأسعار الثلاثة من نافذة المشتري.
 جميع الحركات محاكاة محلية. أوقف التشغيل باستخدام Ctrl+C لحذف قواعد الاختبار المؤقّتة.

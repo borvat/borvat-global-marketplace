@@ -127,7 +127,8 @@ try {
   assert.equal(hello?.ready, true);
   assert.equal(hello.origin, origin);
   users = hello.users;
-  assert.equal(users.length, 4);
+  assert.equal(users.length, 5);
+  assert.ok(users.some((u) => u.id === "demo-c" && u.role === "seller"));
   browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
     headless: true,
@@ -484,6 +485,7 @@ try {
   pass(
     "A buyer prints and downloads a redacted historical statement. Buy again opens the exact current offer without changing the historical price or refund.",
   );
+  await inviteCycle(admin, other);
   assert.deepEqual(evidence.outbound, []);
   assert.deepEqual(evidence.errors, []);
   assert.deepEqual(
@@ -506,5 +508,104 @@ try {
   await writeFile(
     join(out, "lab-result.json"),
     JSON.stringify(evidence, null, 2) + "\n",
+  );
+}
+
+async function inviteCycle(admin, other) {
+  const offer = "demo-offer-headphones-c";
+  const candidate = await signIn("demo-c", 390);
+  const sellerRow = tid(candidate, "application-demo-c");
+  const adminRow = tid(admin, "application-demo-c");
+  const status = (page, version) =>
+    page
+      .locator(
+        '[data-testid="application-demo-c"][data-version="' + version + '"]',
+      )
+      .waitFor();
+  const recheck = async (page, v) => {
+    active = page;
+    await tid(page, "operator-refresh").click();
+    await status(page, v);
+  };
+  const publicOffers = async () =>
+    (
+      await (await fetch(origin + "/api/commerce/catalog")).json()
+    ).offers.filter((o) => o.product === "prd_015");
+  const before = await publicOffers();
+  assert.equal(before.length, 2);
+  assert.equal(await tid(other, "application-demo-c").count(), 0);
+  assert.equal(await tid(admin, "seller-review-demo-c").count(), 0);
+  assert.equal(await tid(candidate, "server-order").count(), 0);
+  assert.ok(await tid(candidate, "server-submit-" + offer).isDisabled());
+  const submit = async (language) => {
+    await tid(candidate, "application-country").selectOption("BE");
+    await tid(candidate, "application-language").selectOption(language);
+    await tid(candidate, "application-returns").check();
+    await tid(candidate, "application-terms").check();
+    await tid(candidate, "application-submit").click();
+  };
+  await submit("fr");
+  await status(candidate, 1);
+  await recheck(admin, 1);
+  await adminRow.locator("details summary").first().click();
+  await tid(admin, "application-revise-support-demo-c").click();
+  await status(admin, 2);
+  await recheck(candidate, 2);
+  await tid(candidate, "change-reason-demo-c").waitFor();
+  assert.equal(await tid(candidate, "application-language").inputValue(), "fr");
+  await sellerRow.evaluate((el) => el.scrollIntoView({ block: "start" }));
+  await shot(candidate, "nl-NL-lab-revise");
+  await submit("nl");
+  await status(candidate, 3);
+  await recheck(admin, 3);
+  await tid(admin, "application-check-demo-c").check();
+  await adminRow.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await shot(admin, "nl-NL-lab-accept");
+  await tid(admin, "application-accept-demo-c").click();
+  await status(admin, 4);
+  await recheck(candidate, 4);
+  assert.equal(await sellerRow.getAttribute("data-state"), "accepted");
+  const history = tid(candidate, "application-history-demo-c");
+  await history.locator("summary").click();
+  assert.equal(await history.locator("li").count(), 4);
+  await sellerRow.evaluate((el) => el.scrollIntoView({ block: "start" }));
+  await shot(candidate, "nl-NL-lab-history");
+  assert.deepEqual(await publicOffers(), before);
+  pass(
+    "An invited shop corrects the support language. An independent admin accepts the revised application. The draft remains private and other shops keep their listings.",
+  );
+  await tid(candidate, "server-submit-" + offer).click();
+  await tid(candidate, "server-offer-state-" + offer)
+    .filter({ hasText: "Ter beoordeling" })
+    .waitFor();
+  assert.deepEqual(await publicOffers(), before);
+  await recheck(admin, 4);
+  await tid(admin, "server-publish-" + offer).click();
+  await tid(admin, "server-publish-" + offer).waitFor({ state: "detached" });
+  const after = await publicOffers();
+  assert.deepEqual(
+    after.filter((o) => o.id !== offer),
+    before,
+  );
+  assert.equal(after.find((o) => o.id === offer)?.available, 3);
+  assert.equal(after.find((o) => o.id === offer)?.price, 6850);
+  const shop = await tab(390);
+  await shop.goto(origin + "/product/prd_015?country=BE&lang=fr");
+  await tid(shop, "product-seller").waitFor();
+  assert.equal(await shop.locator("input[name=buyer-offer]").count(), 3);
+  assert.ok(await tid(shop, "offer-radio-" + offer).isChecked());
+  assert.match(
+    await tid(shop, "product-seller").innerText(),
+    /Boutique test C/,
+  );
+  await tid(shop, "product-price").evaluate((el) =>
+    el.scrollIntoView({ block: "start" }),
+  );
+  await shot(shop, "fr-BE-lab-third");
+  await tid(shop, "product-seller").getByRole("link").click();
+  await tid(shop, "merchant-store").waitFor();
+  assert.equal(await tid(shop, "discovery-product").count(), 1);
+  pass(
+    "Independent offer review adds a third seller, three units at 68.50 on one existing SKU. A buyer in Belgium compares all three and opens the shop in French.",
   );
 }

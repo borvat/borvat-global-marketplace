@@ -580,3 +580,77 @@
     max-width: calc(100% - 135px);
   }
 }
+
+.op-enrollment {
+  border-top: 4px solid var(--bv-blue);
+  padding-bottom: 22px;
+  overflow-wrap: anywhere;
+}
+.op-enrollment > * + *,
+.op-enrollment form > * + *,
+.op-enrollment form,
+.op-enrollment details {
+  margin-block-start: 15px;
+}
+.op-enrollment-id {
+  color: var(--bv-blue);
+  font-size: 16px;
+}
+.op-enrollment .op-enrollment-id + small {
+  margin-top: 5px;
+}
+.op-enrollment .op-fields,
+.op-enrollment .op-change-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.op-enrollment .op-fields label {
+  flex: 1 1 210px;
+  font-weight: 700;
+}
+.op-enrollment select {
+  width: 100%;
+  height: 44px;
+  border: 1px solid var(--input);
+  border-radius: 8px;
+  padding-inline: 12px;
+  background: white;
+  margin-top: 6px;
+  font-weight: 500;
+}
+.op-enrollment .op-consent {
+  display: flex;
+  align-items: start;
+  gap: 12px;
+}
+.op-enrollment input[type="checkbox"] {
+  appearance: auto;
+  accent-color: var(--bv-action);
+  width: 19px;
+  height: 19px;
+  flex: none;
+  margin-top: 2px;
+}
+.op-enrollment details {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.op-enrollment summary {
+  cursor: pointer;
+  color: var(--bv-blue);
+  font-weight: 800;
+  padding-block: 6px;
+  display: list-item;
+}
+.op-enrollment details li {
+  padding-block: 8px;
+}
+.op-enrollment .op-change-reasons {
+  margin-top: 8px;
+}
+.op-enrollment .op-proposal {
+  font-weight: 800;
+  color: var(--bv-blue);
+  margin-block: 10px;
+}

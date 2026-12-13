@@ -8,7 +8,7 @@ import { demoProduct } from "../../../packages/markets/demo-product.mjs";
 import { simulatedBank } from "./bank.mjs";
 import { simulatedWarehouse } from "./warehouse.mjs";
 
-export function setupLab(catalog) {
+export function setupLab(catalog, { inviteThird = false } = {}) {
   if (
     catalog.mode !== "synthetic-memory-only" ||
     catalog.version !== "borvat.catalog.v1" ||
@@ -47,6 +47,13 @@ export function setupLab(catalog) {
       company: s.companyId,
       name: s.name,
     }));
+    const invited = {
+      id: "demo-c",
+      company: "company-demo-c",
+      name: "Voorbeeldwinkel C",
+      invitation: true,
+    };
+    if (inviteThird) sellers.push(invited);
     const users = [
       { id: "admin", role: "admin" },
       { id: "appeals", role: "admin" },
@@ -82,6 +89,26 @@ export function setupLab(catalog) {
         },
       };
     });
+    if (inviteThird) {
+      // A distinct company may list the existing master SKU. Its stock is never
+      // copied from another shop. The new sale offer starts as an unpublished draft.
+      const sample = offers.find(
+        (o) => o.product === "prd_015" && o.pack === 1,
+      );
+      if (!sample) throw Error("Missing headphones rehearsal product");
+      stock.push({
+        company: invited.company,
+        sku: sample.sku,
+        pack: 1,
+        units: 3,
+      });
+      offers.push({
+        ...sample,
+        id: "demo-offer-headphones-c",
+        seller: invited.id,
+        price: 6850,
+      });
+    }
     warehouse = simulatedWarehouse(dir, stock);
     bank = simulatedBank(dir);
     store = new CommerceStore({
@@ -104,7 +131,8 @@ export function setupLab(catalog) {
     });
     // Populate only this disposable test shop. Every decision is made through, and logged by, the ordinary store operations.
     const manager = store.createSession("admin").token;
-    for (const s of sellers) store.approve(manager, s.id, "approved");
+    for (const s of sellers)
+      if (s !== invited) store.approve(manager, s.id, "approved");
     store.logout(manager);
     for (const o of catalog.offers.filter((o) => o.state !== "published")) {
       const user = store.createSession(o.storeId).token;
