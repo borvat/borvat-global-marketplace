@@ -205,8 +205,14 @@ export function chooseOffer(offers: DemoOffer[], skuId: string | null, offerId: 
     (offer) => offer.id === offerId && (!skuId || offer.skuId === skuId),
   );
   const active = requested ?? ranked.find((offer) => offer.skuId === skuId) ?? ranked[0];
+  // An SKU can be sold at several prices. Its selected option must show exactly
+  // the offer being purchased, including when the buyer chose a different seller.
+  const bySku = new Map<string, DemoOffer>();
+  for (const offer of ranked) if (!bySku.has(offer.skuId)) bySku.set(offer.skuId, offer);
+  if (active) bySku.set(active.skuId, active);
   return {
     active,
+    variants: [...bySku.values()],
     options: ranked.filter((offer) => offer.skuId === active?.skuId),
     changed: Boolean((offerId && !requested) || (skuId && skuId !== active?.skuId)),
   };
@@ -215,4 +221,30 @@ export function chooseOffer(offers: DemoOffer[], skuId: string | null, offerId: 
 export function orderedItems(items: ProductListing[], ids: string[]) {
   const byId = new Map(items.map((item) => [item.product.id, item]));
   return ids.flatMap((id) => byId.get(id) ?? []);
+}
+
+// Small editorial sets for the synthetic range, independent of the shopper,
+// language, popularity and commission. Do not fill empty slots with unrelated goods.
+const assortments = [
+  ["prd_001", "prd_011", "prd_014", "prd_010", "prd_005", "prd_003"], // Set the table
+  ["prd_002", "prd_013", "prd_005", "prd_004", "prd_010", "prd_012"], // Reading corner
+  ["prd_007", "prd_008", "prd_006", "prd_009", "prd_013", "prd_011"], // Garden table
+  ["prd_028", "prd_030", "prd_011", "prd_025"], // Coffee break
+  ["prd_029", "prd_014", "prd_011"], // Cooking
+  ["prd_015", "prd_016", "prd_017", "prd_026"], // Music on the go
+  ["prd_018", "prd_026", "prd_027", "prd_016"], // A weekend away
+  ["prd_019", "prd_020", "prd_027"], // Travel essentials
+  ["prd_021", "prd_022", "prd_012"], // Play and tidy
+  ["prd_023", "prd_024", "prd_025", "prd_026", "prd_015"], // Gym bag
+];
+
+export function relatedItems(rows: ProductListing[], current: ProductListing) {
+  const { id, category } = current.product;
+  const selected = new Set(assortments.filter((set) => set.includes(id)).flat());
+  const eligible = rows.filter((row) => row.product.id !== id && row.offer.availabilityExample > 0);
+  const matches = orderedItems(eligible, [...selected]);
+  const sameCategory = eligible.filter(
+    (row) => !selected.has(row.product.id) && row.product.category === category,
+  );
+  return [...matches, ...sameCategory].slice(0, 8);
 }

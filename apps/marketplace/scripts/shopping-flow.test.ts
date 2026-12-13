@@ -311,7 +311,7 @@ test("hydration boot snapshot remains empty and stable while browser storage is 
   assert.equal(createCommercialDemoAdapter().getServerSnapshot().restored, false);
 });
 
-import { chooseOffer, listProducts } from "../src/lib/commercial/product-listing";
+import { chooseOffer, listProducts, relatedItems } from "../src/lib/commercial/product-listing";
 import { collectionKeys } from "../src/lib/commercial/catalog-locale";
 import { buyerCatalog, rehearsalCatalog } from "../src/lib/commercial/catalog-rehearsal";
 
@@ -1122,4 +1122,46 @@ test("an explicit switch is one cart mutation and cannot overwrite a change from
   assert.throws(() => adapter.acceptBasketOption("NL", option.key), /ander tabblad/);
   assert.equal(store.value, saved);
   assert.equal(adapter.getSnapshot(), original);
+});
+
+test("selected pack price follows the exact seller, without changing other variants", () => {
+  const [table] = listProducts(createCommercialDemoAdapter().getSnapshot(), {
+    ...listing,
+    query: "eettafel",
+  });
+  const selected = chooseOffer(table.offers, table.offer.skuId, "demo-offer-alternative");
+  assert.equal(selected.active.priceCents, 75900);
+  assert.equal(selected.variants.length, 2);
+  assert.equal(
+    selected.variants.find((o) => o.skuId === selected.active.skuId),
+    selected.active,
+  );
+  assert.equal(selected.variants.find((o) => o.packQuantity === 2)?.id, "demo-offer-pack-2");
+  assert.equal(table.offer.priceCents, 74900);
+  assert.equal(selected.options[0], table.offer);
+});
+
+test("related products form useful sets, excluding withdrawn and unavailable stock across languages", () => {
+  const snapshot = createCommercialDemoAdapter().getSnapshot();
+  for (const language of ["nl", "de", "fr", "en", "ar"] as const) {
+    const rows = listProducts(snapshot, { ...listing, language, sort: "title" });
+    for (const row of rows) {
+      const related = relatedItems(rows, row);
+      const ids = related.map((x) => x.product.id);
+      assert.ok(ids.length >= 1 && ids.length <= 8);
+      assert.equal(new Set(ids).size, ids.length);
+      assert.ok(!ids.includes(row.product.id));
+      assert.ok(!ids.includes("prd_003"));
+      assert.ok(related.every((x) => x.offer.availabilityExample > 0));
+      if (row.product.id === "prd_001") {
+        assert.equal(ids[0], "prd_011");
+        assert.ok(!ids.includes("prd_019"));
+      }
+    }
+  }
+  snapshot.offers.find((o) => o.productId === "prd_011")!.availabilityExample = 0;
+  const filtered = listProducts(snapshot, listing);
+  const table = filtered.find((row) => row.product.id === "prd_001")!;
+  assert.ok(!relatedItems(filtered, table).some((row) => row.product.id === "prd_011"));
+  assert.deepEqual(relatedItems([table], table), []);
 });

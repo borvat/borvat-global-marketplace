@@ -127,6 +127,9 @@ try {
     await page.locator('input[value="demo-offer-alternative"]').check();
     assert.equal(await page.getByTestId('offer-radio-demo-offer-alternative').isChecked(),true);
     assert.match(await page.getByTestId('product-price').innerText(),/759/);
+    assert.match(await page.getByTestId('buyer-sku-select').locator('option:checked').innerText(),/759/);
+    assert.equal(await page.locator('.bv-detail .bv-section').getByTestId('product-link-prd_011').count(),1);
+    assert.equal(await page.locator('.bv-detail .bv-section').getByTestId('product-link-prd_019').count(),0);
     await shot('product');
     await page.getByTestId('add-to-cart-button').click();await page.getByTestId('nav-cart').click();
     await page.getByTestId('cart-line-demo-offer-alternative').waitFor();

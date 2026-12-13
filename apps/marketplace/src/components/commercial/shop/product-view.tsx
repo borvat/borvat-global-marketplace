@@ -14,6 +14,7 @@ import {
 import { productDetails } from "../../../lib/commercial/demo-product-details";
 import {
   chooseOffer,
+  relatedItems,
   listProducts,
   type ProductListing,
 } from "../../../lib/commercial/product-listing";
@@ -185,13 +186,10 @@ function Product({ row, related }: { row: ProductListing; related: ProductListin
   const routeKey = JSON.stringify([route.offerId, route.skuId]);
   if (pending && pending.from !== routeKey) setPending(null);
   const desired = pending?.from === routeKey ? pending.to : route.offerId;
-  const { active, options, changed } = chooseOffer(
+  const { active, variants, options, changed } = chooseOffer(
     offers,
     pending?.from === routeKey ? null : route.skuId,
     desired,
-  );
-  const variants = [...new Set(offers.map((o) => o.skuId))].map(
-    (id) => offers.find((o) => o.skuId === id)!,
   );
   const details = productDetails(product.id);
   const specs = details.specs.slice();
@@ -250,6 +248,7 @@ function Product({ row, related }: { row: ProductListing; related: ProductListin
                 {variants.map((o) => (
                   <option key={o.skuId} value={o.skuId}>
                     {variantName(o)} · {money(o.priceCents)}
+                    {o.sellerId !== active.sellerId ? " · " + copy(o.sellerName) : ""}
                     {o.availabilityExample < 1 ? " · " + t.outOfStock : ""}
                   </option>
                 ))}
@@ -388,10 +387,5 @@ export function ProductView() {
         <LocalLink href={link("/discover", cleanSearch)}>{t.backToShop}</LocalLink>
       </div>
     );
-  const others = items.filter((r) => r !== row && r.offer.availabilityExample > 0);
-  const related = [
-    ...others.filter((r) => r.product.category === row.product.category),
-    ...others.filter((r) => r.product.category !== row.product.category),
-  ].slice(0, 8);
-  return <Product key={row.product.id} row={row} related={related} />;
+  return <Product key={row.product.id} row={row} related={relatedItems(items, row)} />;
 }

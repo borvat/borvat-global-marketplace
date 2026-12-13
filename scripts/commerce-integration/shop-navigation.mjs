@@ -119,8 +119,15 @@ export async function checkShopNavigation(page, origin, params, width, locale) {
         await test("product-price").locator("bdi").textContent(),
         card.price,
       );
-      if (await test("buyer-sku-select").count())
-        assert.equal(await test("buyer-sku-select").inputValue(), card.sku);
+      if (await test("buyer-sku-select").count()) {
+        const select = test("buyer-sku-select");
+        assert.equal(await select.inputValue(), card.sku);
+        assert.ok(
+          (await select.locator("option:checked").textContent()).includes(
+            card.price,
+          ),
+        );
+      }
       if (await page.locator(".bv-offers").count())
         assert.equal(await test("offer-radio-" + card.offer).isChecked(), true);
       assert.equal(await test("no-offer").count(), 0);
