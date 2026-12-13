@@ -9,20 +9,28 @@ const file = resolve(
   process.argv[2] || "apps/marketplace/dist/BORVAT-Demo.html",
 );
 // Managed Chromium can disallow file: navigation. Fulfil just the document
-// from a byte buffer at a loopback URL. All network access stays offline.
+// from a byte buffer at a loopback URL. Every other request is aborted.
+// Firefox and WebKit can reject even a fulfilled top-level navigation when the offline flag is set.
 const html = await readFile(file);
 const url = "http://127.0.0.1:4122/BORVAT-Demo.html";
 const out = resolve(process.env.BROWSER_EVIDENCE_DIR || "/tmp/borvat-portable");
 await mkdir(out, { recursive: true });
 if (!process.env.PLAYWRIGHT_MODULE)
   throw Error("Set PLAYWRIGHT_MODULE to the installed Playwright module");
-const { chromium } = await import(
+const engine = process.env.BORVAT_TEST_BROWSER || "chromium";
+if (!["chromium", "firefox", "webkit"].includes(engine))
+  throw Error("Unsupported test browser");
+const browsers = await import(
   pathToFileURL(resolve(process.env.PLAYWRIGHT_MODULE))
 );
-const browser = await chromium.launch({
-  executablePath: process.env.CHROMIUM_PATH,
+const browser = await browsers[engine].launch({
+  executablePath:
+    engine === "chromium"
+      ? process.env.CHROMIUM_PATH
+      : process.env.BORVAT_TEST_EXECUTABLE,
   headless: true,
 });
+const version = browser.version();
 const results = [];
 try {
   for (const [country, lang, width, term] of [
@@ -41,11 +49,19 @@ try {
     };
     results.push(report);
     const context = await browser.newContext({
-      offline: true,
+      offline: engine === "chromium",
       viewport: { width, height: 900 },
       reducedMotion: "reduce",
     });
     const page = await context.newPage();
+    const documentLoad = async (action) => {
+      if (engine !== "chromium") await context.setOffline(false);
+      try {
+        await action();
+      } finally {
+        if (engine !== "chromium") await context.setOffline(true);
+      }
+    };
     page.setDefaultTimeout(6500);
     await context.route("**/*", (route) => {
       const request = route.request();
@@ -98,7 +114,7 @@ try {
       report.screens.push(name);
     };
     try {
-      await page.goto(url);
+      await documentLoad(() => page.goto(url));
       await test("gift-campaign").waitFor();
       assert.equal(await test("country-select").inputValue(), "NL");
       assert.equal(await test("language-select").inputValue(), "nl");
@@ -131,7 +147,7 @@ try {
       await test("add-to-cart-button").click();
       await test("nav-cart").click();
       await test("cart-line-demo-offer-6-medium").waitFor();
-      await page.reload();
+      await documentLoad(() => page.reload());
       await test("cart-line-demo-offer-6-medium").waitFor();
       await shot("cart");
       await test("cart-checkout-button").click();
@@ -142,7 +158,7 @@ try {
       await test("order-id").waitFor();
       const id = await test("order-id").innerText();
       assert.match(id, /^TEST-/);
-      await page.reload();
+      await documentLoad(() => page.reload());
       await test("order-id").waitFor();
       assert.equal(await test("order-id").innerText(), id);
       await shot("order");
@@ -155,7 +171,7 @@ try {
       await test("request-return-demo-b").locator("summary").click();
       await test("notice-send-demo-b").click();
       await test("notice-demo-b").waitFor();
-      await page.reload();
+      await documentLoad(() => page.reload());
       await test("notice-demo-b").waitFor();
       assert.deepEqual(report.externalRequests, []);
       assert.deepEqual(report.errors, []);
@@ -184,7 +200,12 @@ try {
     JSON.stringify(
       {
         scope:
-          "Browser offline. Single HTML document fulfilled in memory at a loopback URL. file: permissions are browser specific.",
+          (engine !== "chromium"
+            ? "Offline during interactions. Navigation fulfilled in memory with all other URLs blocked. "
+            : "Browser offline. ") +
+          "Single HTML document fulfilled in memory at a loopback URL. file: permissions are browser specific.",
+        engine,
+        version,
         sha256,
         results,
       },
