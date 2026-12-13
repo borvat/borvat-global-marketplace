@@ -1,3 +1,4 @@
+import type { ProductSheet } from "../../../../../packages/markets/demo-product.mjs";
 import {
   createCommercialDemoAdapter,
   type CommercialDemoAdapter,
@@ -29,6 +30,12 @@ export type ServerOrder = {
   tax: string;
   currency: string;
   payment: { status: string; mode: string; reference?: string };
+  productNotices: {
+    productId: string;
+    reason: "manufacturer" | "safety" | "labelling";
+    createdAt: string;
+    seenAt?: string;
+  }[];
   cancellationRequested?: boolean;
   reservationExpiresAt?: string;
   lines: {
@@ -78,6 +85,9 @@ export async function commerceApi<T>(path: string, body?: unknown): Promise<T> {
   });
   if (!r.ok) {
     const errors: Record<string, string> = {
+      INDEPENDENT_REVIEW_REQUIRED: "Een andere beheerder moet dit beoordelen.",
+      PRODUCT_RECALLED: "Verkoop gestopt voor dit product.",
+      PRODUCT_INFO_REQUIRED: "Onvolledige productgegevens",
       RESERVATION_EXPIRED: "Voorraadreservering verlopen",
       PAYMENT_PROVIDER_UNAVAILABLE:
         "De betaalprovider is niet bereikbaar. Controleer later opnieuw.",
@@ -137,6 +147,7 @@ type ServerOffer = {
   price: number;
   pack: number;
   available: number;
+  productInfo: ProductSheet;
   info: { title: string; variant: string; countries?: BuyerCountry[]; category?: string };
 };
 
@@ -200,6 +211,7 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
         ...snapshot,
         restored: true,
         connectionError: undefined,
+        productSheets: Object.fromEntries(offers.map((o) => [o.product, o.productInfo])),
         products: [
           ...new Map(
             offers.map((o) => [

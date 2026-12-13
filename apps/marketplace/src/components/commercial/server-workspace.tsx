@@ -3,6 +3,7 @@ import { commerceApi, type ServerOrder } from "../../lib/commercial/server-adapt
 import { useShopCopy, useShopDate, useShopMoney, useShopText } from "./shop/i18n";
 import { primaryButton } from "./shop/shop-parts";
 
+import { RecallPanel, ProductNotices, type ProductControl } from "./operations/recalls";
 import { ServerOffers, type OperatorOffer } from "./operations/server-offers";
 import { ReturnAction, NoticeStatus } from "./shop/order-service";
 import { PaymentReviewPanel, type ReviewQueue } from "./operations/payment-review";
@@ -47,6 +48,7 @@ function OrderCard({
         </div>
         <strong data-testid="server-total">{formatEur(order.totalCents)}</strong>
       </div>
+      <ProductNotices order={order} run={run} reload={reload} buyer={!operator} />
       <p className="my-3 rounded-md bg-muted px-3 py-2 text-sm">
         {copy("Betaling:")}{" "}
         <strong data-testid="server-payment" data-status={order.payment.status}>
@@ -186,6 +188,7 @@ function OrderCard({
       </div>
       {operator?.role === "admin" &&
         !order.cancellationRequested &&
+        !order.productNotices?.length &&
         order.payment.status === "not_started" &&
         order.portions.every((p) => p.state === "reserved") && (
           <button
@@ -314,6 +317,7 @@ export function ServerWorkspace() {
     date = useShopDate();
   const { adapter } = useShop();
   const [queue, setQueue] = useState<ReviewQueue | null>(null);
+  const [products, setProducts] = useState<ProductControl[]>([]);
   const [offers, setOffers] = useState<OperatorOffer[]>([]);
   const [session, setSession] = useState<Session | null>(null),
     [orders, setOrders] = useState<ServerOrder[]>([]);
@@ -331,6 +335,7 @@ export function ServerWorkspace() {
       setSellers([]);
       setAudit([]);
       setOffers([]);
+      setProducts([]);
       setQueue(null);
       return;
     }
@@ -339,7 +344,12 @@ export function ServerWorkspace() {
       commerceApi<{ offers: OperatorOffer[] }>("offers"),
       s.role === "admin"
         ? commerceApi<
-            ReviewQueue & { sellers: typeof sellers; audit: typeof audit; orders: ServerOrder[] }
+            ReviewQueue & {
+              products: ProductControl[];
+              sellers: typeof sellers;
+              audit: typeof audit;
+              orders: ServerOrder[];
+            }
           >("admin?reviewPage=" + reviewPage)
         : null,
     ]);
@@ -347,6 +357,7 @@ export function ServerWorkspace() {
     setOrders(admin?.orders ?? list?.orders ?? []);
     setQueue(admin);
     setOffers(inventory.offers);
+    setProducts(admin?.products ?? []);
     setSellers(admin?.sellers ?? []);
     setAudit(admin?.audit ?? []);
   }, []);
@@ -510,6 +521,9 @@ export function ServerWorkspace() {
               )}
               {session.role === "admin" && queue && (
                 <PaymentReviewPanel queue={queue} run={run} reload={reload} />
+              )}
+              {session.role === "admin" && products.length > 0 && (
+                <RecallPanel products={products} run={run} reload={reload} busy={busy} />
               )}
               <ServerOffers
                 offers={offers}

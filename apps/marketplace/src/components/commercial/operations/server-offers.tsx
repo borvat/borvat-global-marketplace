@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { issues } from "./recalls";
 import { Search } from "lucide-react";
 import { commerceApi } from "../../../lib/commercial/server-adapter";
 import { parseDemoPrice } from "../../../lib/commercial/demo-adapter";
@@ -13,6 +14,7 @@ export type OperatorOffer = {
   pack: number;
   version: number;
   supported: boolean;
+  productIssue: keyof typeof issues | null;
   seller_state: string;
   state: "review" | "draft" | "published";
   info: { title: string; variant: string };
@@ -33,7 +35,7 @@ function OfferEditor({ offer: o, admin, busy, run, reload }: Props & { offer: Op
   const numeric = (o.price / 100).toFixed(2);
   const initial = ["nl", "de", "fr"].includes(language) ? numeric.replace(".", ",") : numeric;
   const [price, setPrice] = useState(initial);
-  const canEdit = o.seller_state === "approved";
+  const canEdit = o.seller_state === "approved" && !o.productIssue;
   const decide = (method: "price" | "submit" | "publish" | "return") =>
     void run(async () => {
       const link = method === "publish" || method === "return" ? "review" : method;
@@ -61,7 +63,10 @@ function OfferEditor({ offer: o, admin, busy, run, reload }: Props & { offer: Op
         {o.info.variant !== "Voorbeeldvariant" && copy(o.info.variant) + " · "}
         {t.perPack(o.pack)} · v{o.version}
       </small>
-      {!canEdit && (
+      {o.productIssue && (
+        <p className="my-2 text-sm text-destructive">{copy(issues[o.productIssue])}</p>
+      )}
+      {o.seller_state !== "approved" && (
         <p className="my-2 text-sm text-destructive">
           {copy("Dit verkopersaccount is opgeschort.")}
         </p>

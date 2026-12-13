@@ -2,6 +2,7 @@
  * Compiled Nitro + SQLite, with a deliberately simulated loopback command receiver.
  * No ERPNext, payment provider, carrier or external environment is exercised.
  */
+import { demoProduct } from "../../packages/markets/demo-product.mjs";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { spawn } from "node:child_process";
@@ -286,6 +287,7 @@ try {
     info: { title, variant: "Voorbeeldvariant", category: "Sport" },
   });
   db.bootstrap({
+    products: ["prd_024", "prd_025"].map(demoProduct),
     users,
     sellers: [
       { id: "seller-a", name: "Voorbeeldwinkel A", company: "TEST-A" },
@@ -387,6 +389,16 @@ try {
   );
 
   await add(guest, "prd_025", "a-bottle", 2);
+  const sheet = tid(guest, "product-info");
+  await sheet.locator("summary").click();
+  assert.match(await sheet.innerText(), /TEST-PRD-025/);
+  assert.match(await sheet.innerText(), /eu@example.test/);
+  assert.match(await sheet.innerText(), /démonstration/);
+  await sheet.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await shot(guest, "fr-BE-product-info");
+  check(
+    "The product page displays the French test dossier with model, manufacturer and EU contact",
+  );
   await add(guest, "prd_024", "a-mat", 2);
   await add(guest, "prd_025", "b-bottle", 1);
   await tid(guest, "nav-cart").click();
@@ -626,6 +638,43 @@ try {
   await shot(rejected, "fr-FR-unavailable");
   check(
     "One failed seller reservation compensates the other without a payment",
+  );
+  active = admin;
+  await refresh(admin);
+  await tid(admin, "recall-control").locator("summary").click();
+  await tid(admin, "recall-start-prd_025").click();
+  await tid(admin, "recall-reason").selectOption("manufacturer");
+  await tid(admin, "recall-confirm").click();
+  await tid(admin, "recall-summary-prd_025").waitFor();
+  assert.equal(await tid(admin, "recall-count-prd_025").innerText(), "1");
+  assert.equal(await tid(admin, "recall-reads-prd_025").innerText(), "0");
+  active = guest;
+  await tid(guest, "buyer-refresh").click();
+  const recall = tid(guest, "recall-notice-prd_025");
+  await recall.waitFor();
+  await recall.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await shot(guest, "fr-BE-recall");
+  assert.equal(await recall.count(), 1);
+  await tid(guest, "recall-read-prd_025").click();
+  await tid(guest, "recall-acknowledged").waitFor();
+  await guest.reload();
+  await tid(guest, "recall-acknowledged").waitFor();
+  await refresh(admin);
+  assert.equal(await tid(admin, "recall-reads-prd_025").innerText(), "1");
+  await tid(admin, "recall-control").evaluate((el) =>
+    el.scrollIntoView({ block: "center" }),
+  );
+  await shot(admin, "nl-NL-recall");
+  await refresh(seller);
+  assert.equal(await tid(seller, "recall-control").count(), 0);
+  assert.ok(await tid(seller, "server-price-a-bottle").isDisabled());
+  await visit(cancellation, "/product/prd_025", "country=DE");
+  await tid(cancellation, "product-not-found").waitFor();
+  await visit(cancellation, "/discover", "country=DE");
+  await tid(cancellation, "product-link-prd_024").waitFor();
+  assert.equal(await tid(cancellation, "product-link-prd_025").count(), 0);
+  check(
+    "One product recall across two sellers, one buyer acknowledgment after reload, zero notices on cancelled orders and the other product remains on sale",
   );
   assert.deepEqual(evidence.outbound, []);
   assert.deepEqual(evidence.errors, []);

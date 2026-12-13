@@ -1,4 +1,5 @@
 /** Real compiled TanStack/Nitro server + real native WMS API; no browser or fake provider. */
+import { demoProduct } from "../../packages/markets/demo-product.mjs";
 import { createServer } from "node:http";
 import { mkdtempSync, writeFileSync, rmSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -18,6 +19,7 @@ writeFileSync(bindingFile, JSON.stringify(config.bindings), { mode: 0o600 });
 const password = "local-test-" + randomUUID(),
   store = new CommerceStore({ path: join(dir, "orders.sqlite") });
 store.bootstrap({
+  products: ["native-product"].map(demoProduct),
   sellers: [
     { id: "seller-a", company: "TEST-A", name: "Synthetic A" },
     { id: "seller-b", company: "TEST-B", name: "Synthetic B" },

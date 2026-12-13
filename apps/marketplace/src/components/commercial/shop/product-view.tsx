@@ -28,6 +28,7 @@ import {
   SaveButton,
   SellerCount,
 } from "./shop-parts";
+import { ProductInformation } from "./product-sheet";
 import { ProductRail } from "./home";
 import { inspiration, demoMedia } from "./demo-media";
 import { LoadError } from "./discovery-view";
@@ -351,6 +352,7 @@ function Product({ row, related }: { row: ProductListing; related: ProductListin
               </dl>
             </>
           )}
+          <ProductInformation productId={product.id} />
           <p className="bv-subtle" data-testid="product-no-reviews">
             <MessageSquare size={18} />
             {t.noReviews}

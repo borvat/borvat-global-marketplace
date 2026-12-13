@@ -1,4 +1,5 @@
 /** A deliberately simulated inventory receiver. Runs only inside a disposable test directory. */
+import { demoProduct } from "../../packages/markets/demo-product.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { backup, DatabaseSync } from "node:sqlite";
@@ -133,7 +134,12 @@ function laboratory(t, size, quantity) {
   const createStore = (file = "shop.sqlite") =>
     new CommerceStore({ path: join(dir, file), receivers });
   const store = createStore();
-  store.bootstrap({ sellers, users: [manager, ...actors], offers });
+  store.bootstrap({
+    products: ["same-product"].map(demoProduct),
+    sellers,
+    users: [manager, ...actors],
+    offers,
+  });
   const login = (actor) =>
     store.login(actor.email, actor.password, null, actor.id).token;
   const admin = login(manager);

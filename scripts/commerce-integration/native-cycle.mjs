@@ -1,4 +1,5 @@
 /** Actual fresh ERPNext HTTP acceptance. Contains no fake stock/financial receiver. */
+import { demoProduct } from "../../packages/markets/demo-product.mjs";
 import { createServer } from "node:http";
 import { mkdtempSync, writeFileSync, rmSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -66,6 +67,7 @@ let clock = Date.now(),
   store = new CommerceStore({ path, receivers, now: () => clock });
 const password = "synthetic-only-" + crypto.randomUUID();
 store.bootstrap({
+  products: ["native-product","native-last-unit"].map(demoProduct),
   sellers: [
     { id: "seller-a", company: "TEST-A", name: "Synthetic seller A" },
     { id: "seller-b", company: "TEST-B", name: "Synthetic seller B" },

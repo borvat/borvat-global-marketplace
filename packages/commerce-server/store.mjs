@@ -21,6 +21,14 @@ import {
 } from "./payment-provider.mjs";
 
 import { CommerceError, fail } from "./commerce-errors.mjs";
+import {
+  safetyTables,
+  installSheets,
+  productBlock,
+  recallSummaries,
+  checkOrderProducts,
+  orderNotices,
+} from "./product-safety.mjs";
 import { paymentQueue, reviewTables } from "./payment-review.mjs";
 import {
   ingestProviderEvent,
@@ -93,6 +101,7 @@ export class CommerceStore {
       CREATE TABLE IF NOT EXISTS payments(order_id TEXT PRIMARY KEY REFERENCES orders(id),status TEXT NOT NULL CHECK(status IN ('not_started','pending','failed','cancelled','succeeded','refund_pending','refunded')),reference TEXT,provider TEXT);
       CREATE TABLE IF NOT EXISTS payment_exceptions(event_id TEXT PRIMARY KEY,order_id TEXT,kind TEXT NOT NULL,status TEXT,reference TEXT,amount INTEGER,provider TEXT,at INTEGER NOT NULL,resolved INTEGER NOT NULL DEFAULT 0 CHECK(resolved IN (0,1)));
       ${reviewTables}
+      ${safetyTables}
       CREATE TABLE IF NOT EXISTS order_lifecycle(order_id TEXT PRIMARY KEY REFERENCES orders(id),cancel_requested INTEGER NOT NULL DEFAULT 0,expires INTEGER NOT NULL,reason TEXT);
       INSERT OR IGNORE INTO order_lifecycle(order_id,expires) SELECT id,created+900000 FROM orders;
       CREATE TABLE IF NOT EXISTS audit(seq INTEGER PRIMARY KEY AUTOINCREMENT,actor TEXT NOT NULL,action TEXT NOT NULL,resource TEXT NOT NULL,at INTEGER NOT NULL,change TEXT NOT NULL);
@@ -138,7 +147,7 @@ export class CommerceStore {
       .run(actor, action, resource, this.now(), canonical(change));
   }
   /** Bootstrap is a local operator API, NEVER an HTTP route; password must not be committed. */
-  bootstrap({ sellers, users, offers }) {
+  bootstrap({ sellers, users, offers, products = [] }) {
     if (this.db.prepare("SELECT 1 FROM users LIMIT 1").get())
       fail("ALREADY_INITIALIZED", 409);
     this.tx(() => {
@@ -167,6 +176,7 @@ export class CommerceStore {
             u.seller ?? null,
           );
       }
+      installSheets(this.db, products, offers);
       for (const o of offers)
         this.db
           .prepare("INSERT INTO offers VALUES (?,?,?,?,?,?,1,?,?)")
@@ -177,7 +187,7 @@ export class CommerceStore {
             id(o.seller),
             integer(o.price, 1, 100_000_000),
             integer(o.pack, 1, 100),
-            "published",
+            productBlock(this.db, o.product) ? "draft" : "published",
             canonical(o.info),
           );
       this.audit("local-bootstrap", "initialize", "synthetic-test", {
@@ -263,6 +273,7 @@ export class CommerceStore {
   approve(token, seller, state) {
     const p = this.require(token, "admin");
     if (!["approved", "suspended"].includes(state)) fail("INVALID_STATE");
+    if (p.seller === seller) fail("INDEPENDENT_REVIEW_REQUIRED", 403);
     return this.tx(() => {
       const old = this.db
         .prepare("SELECT * FROM sellers WHERE id=?")
@@ -309,6 +320,7 @@ export class CommerceStore {
       info: parse(info),
       state: row.submitted_at !== null ? "review" : row.state,
       supported: this.isBoundOffer(row),
+      productIssue: productBlock(this.db, row.product),
     }));
   }
   isBoundOffer(offer) {
@@ -355,6 +367,8 @@ export class CommerceStore {
           (actor.role !== "seller" || actor.seller !== offer.seller))
       )
         fail("NOT_FOUND", 404);
+      if (reviewing && actor.seller === offer.seller)
+        fail("INDEPENDENT_REVIEW_REQUIRED", 403);
       if (offer.version !== version) fail("STALE_OFFER", 409);
       if (offer.seller_state !== "approved" && action !== "return")
         fail("SELLER_SUSPENDED", 403);
@@ -367,6 +381,14 @@ export class CommerceStore {
             offer.submitted_by === actor.user))
       )
         fail("INVALID_TRANSITION", 409);
+      if (action === "publish" || action === "submit") {
+        const issue = productBlock(this.db, offer.product);
+        if (issue)
+          fail(
+            issue === "recall" ? "PRODUCT_RECALLED" : "PRODUCT_INFO_REQUIRED",
+            409,
+          );
+      }
       if (action === "publish" && !this.isBoundOffer(offer))
         fail("OFFER_BINDING_REQUIRED", 409);
       const state = action === "publish" ? "published" : "draft";
@@ -409,10 +431,17 @@ export class CommerceStore {
   catalog() {
     return this.db
       .prepare(
-        `SELECT o.*,s.company,s.name seller_name FROM offers o JOIN sellers s ON s.id=o.seller WHERE o.state='published' AND s.state='approved' ORDER BY o.id`,
+        `SELECT o.*,s.company,s.name seller_name,p.public_info FROM offers o JOIN sellers s ON s.id=o.seller
+        JOIN product_sheets p ON p.product=o.product
+        LEFT JOIN product_recalls r ON r.product=o.product
+        WHERE o.state='published' AND s.state='approved' AND p.issue IS NULL AND p.public_info IS NOT NULL AND r.product IS NULL ORDER BY o.id`,
       )
       .all()
-      .map((o) => ({ ...o, info: parse(o.info) }));
+      .map(({ public_info, ...o }) => ({
+        ...o,
+        info: parse(o.info),
+        productInfo: parse(public_info),
+      }));
   }
   async quote(token, { lines, shippingMethod = "standaard", country = "NL" }) {
     const p = this.require(token);
@@ -462,6 +491,9 @@ export class CommerceStore {
         if (!Number.isFinite(availability[sku]) || availability[sku] < quantity)
           fail("INSUFFICIENT_STOCK", 409);
     }
+    // The WMS read yields. A product can be withdrawn before the quote is stored.
+    if (accepted.some((line) => productBlock(this.db, line.productId)))
+      fail("OFFER_UNAVAILABLE", 409);
     const subtotal = accepted.reduce(
       (s, l) => s + l.unitPriceCents * l.quantity,
       0,
@@ -568,6 +600,8 @@ export class CommerceStore {
           .get(l.offerId);
         if (
           !offer ||
+          productBlock(this.db, l.productId) ||
+          offer.product !== l.productId ||
           offer.version !== l.version ||
           offer.price !== l.unitPriceCents ||
           offer.state !== "published" ||
@@ -757,6 +791,7 @@ export class CommerceStore {
       .get(orderId);
     return {
       id: orderId,
+      productNotices: orderNotices(this.db, orderId, lines, sellerView),
       cancellationRequested: !!lifecycle.cancel_requested,
       reservationExpiresAt: new Date(lifecycle.expires).toISOString(),
       createdAt: new Date(row.created).toISOString(),
@@ -840,6 +875,8 @@ export class CommerceStore {
         .get(orderId).cancel_requested
     )
       return this.cancelUnpaid(token, orderId, "retry-cancellation");
+    if (order.productNotices.length && order.payment.status === "not_started")
+      return this.cancelUnpaid(token, orderId, "product-recalled");
     const body = JSON.parse(
       this.db.prepare("SELECT body FROM orders WHERE id=?").get(orderId).body,
     );
@@ -1159,6 +1196,8 @@ export class CommerceStore {
       refund: ["credited", "refund_recorded"],
       cancel: ["reserved", "cancelled"],
     };
+    if (["reserve", "pick", "pack", "ship"].includes(action))
+      checkOrderProducts(this.db, orderId, sellerId);
     const transition = transitions[action];
     if (!transition) fail("INVALID_ACTION");
     const commandKey = orderId + ":" + sellerId + ":" + id(externalKey);
@@ -1398,6 +1437,11 @@ export class CommerceStore {
   simulatePayment(token, orderId, { eventId, status, reference }) {
     const p = this.require(token, "admin");
     const current = this.order(token, orderId);
+    if (
+      current.payment.status === "not_started" &&
+      ["succeeded", "pending"].includes(status)
+    )
+      checkOrderProducts(this.db, orderId);
     if (current.payment.mode !== "simulator-no-provider")
       fail("PAYMENT_RECONCILIATION_REQUIRED", 409);
     id(eventId);
@@ -1451,6 +1495,7 @@ export class CommerceStore {
       };
     };
     const guard = (x) => {
+      checkOrderProducts(this.db, orderId);
       if (x.life.cancel_requested) fail("ORDER_CANCELLATION_PENDING", 409);
       if (x.life.expires <= this.now()) fail("RESERVATION_EXPIRED", 409);
       if (x.parts.some((part) => part.state !== "reserved"))
@@ -1505,6 +1550,7 @@ export class CommerceStore {
         error instanceof CommerceError &&
         [
           "ORDER_CANCELLATION_PENDING",
+          "PRODUCT_RECALLED",
           "RESERVATION_EXPIRED",
           "RESERVATION_NOT_CONFIRMED",
           "PAYMENT_REFERENCE_MISMATCH",
@@ -1727,6 +1773,7 @@ export class CommerceStore {
     const operator = this.require(token, "admin");
     return {
       sellers: this.db.prepare("SELECT * FROM sellers ORDER BY id").all(),
+      products: recallSummaries(this.db),
       ...paymentQueue(this, operator.user, reviewPage),
       audit: this.db
         .prepare("SELECT * FROM audit ORDER BY seq DESC LIMIT 100")

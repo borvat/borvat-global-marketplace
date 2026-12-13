@@ -1,4 +1,5 @@
 /** Shared fixtures for payment tests. Everything here is synthetic and clearly simulated. */
+import { demoProduct } from "../../packages/markets/demo-product.mjs";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -10,6 +11,7 @@ export const ORIGIN = "http://127.0.0.1:19090";
 export const WEBHOOK_SECRET = "synthetic-webhook-secret-0123456789";
 
 const fixtures = {
+  products: ["prd_001"].map(demoProduct),
   sellers: [
     { id: "seller-a", company: "TEST-A", name: "Test A" },
     { id: "seller-b", company: "TEST-B", name: "Test B" },
@@ -95,7 +97,7 @@ function fakeReceiver(company) {
   };
 }
 
-export function paymentHarness(t, { withProvider = true } = {}) {
+export function paymentHarness(t, { withProvider = true, products = fixtures.products, offers=fixtures.offers } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "borvat-pay-"));
   writeFileSync(join(dir, ".borvat-synthetic-only"), "");
   let now = Date.now();
@@ -105,7 +107,7 @@ export function paymentHarness(t, { withProvider = true } = {}) {
     now: clock,
     receivers: { "TEST-A": fakeReceiver("TEST-A"), "TEST-B": fakeReceiver("TEST-B") },
   });
-  store.bootstrap(fixtures);
+  store.bootstrap({...fixtures, products, offers});
   const provider = new SimulatedPaymentProvider({
     webhookSecret: WEBHOOK_SECRET,
     now: clock,

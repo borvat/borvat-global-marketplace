@@ -1,3 +1,4 @@
+import type { ProductSheet } from "../../../../../packages/markets/demo-product.mjs";
 import { COUNTRIES, type BuyerCountry } from "../../../../../packages/markets/index.mjs";
 import { z } from "zod";
 import {
@@ -71,6 +72,7 @@ export type DemoOrder = {
 export type DemoSnapshot = {
   mode: "synthetic-memory-only" | "connected-test";
   products: DemoProduct[];
+  productSheets?: Record<string, ProductSheet>;
   offers: DemoOffer[];
   cart: DemoCartLine[];
   orders: DemoOrder[];

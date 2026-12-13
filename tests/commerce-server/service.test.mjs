@@ -1,3 +1,4 @@
+import { demoProduct } from "../../packages/markets/demo-product.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
@@ -7,6 +8,7 @@ import { CommerceStore } from "../../packages/commerce-server/store.mjs";
 import { createCommerceHandler } from "../../packages/commerce-server/http.mjs";
 
 export const fixtures = {
+  products: ["prd_001"].map(demoProduct),
   sellers: [
     { id: "seller-a", company: "TEST-A", name: "Test A" },
     { id: "seller-b", company: "TEST-B", name: "Test B" },

@@ -45,6 +45,11 @@ export function ServerStep({
   const limit = item ? item.quantity * item.packQuantity : 0;
   const action = nextAction[portion.state];
   if (!action || order.cancellationRequested) return null;
+  if (
+    ["reserve", "pick", "pack", "ship"].includes(action) &&
+    order.productNotices?.some((n) => lines.some((l) => l.productId === n.productId))
+  )
+    return null;
   if (["pick", "pack", "ship"].includes(action) && order.payment.status !== "succeeded") {
     return <p className="text-sm">{copy("De betaling is nog niet bevestigd.")}</p>;
   }
