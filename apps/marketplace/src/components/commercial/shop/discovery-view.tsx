@@ -17,6 +17,7 @@ import {
   type ProductListing,
 } from "../../../lib/commercial/product-listing";
 import { productDetails } from "../../../lib/commercial/demo-product-details";
+import { MerchantIntro } from "./merchant";
 import { CategoryIntro } from "./category-intro";
 import { collectionKeys } from "../../../lib/commercial/catalog-locale";
 import { cleanSearch, productLink, useShop } from "./shop-context";
@@ -155,7 +156,7 @@ function Filters({ options }: { options: ProductQuery }) {
     </div>
   );
 }
-function ActiveFilters() {
+function ActiveFilters({ hideMerchant }: { hideMerchant: boolean }) {
   const { catalog, route, link } = useShop(),
     t = useShopText(),
     copy = useShopCopy(),
@@ -166,7 +167,7 @@ function ActiveFilters() {
   if (route.minPrice != null) filters.push(["min", t.min + " " + money(route.minPrice * 100)]);
   if (route.maxPrice != null) filters.push(["max", t.max + " " + money(route.maxPrice * 100)]);
   if (route.inStock) filters.push(["stock", t.inStock]);
-  if (route.merchant)
+  if (route.merchant && !hideMerchant)
     filters.push([
       "merchant",
       copy(catalog.offers.find((o) => o.sellerId === route.merchant)?.sellerName ?? t.soldBy),
@@ -300,6 +301,7 @@ export function DiscoveryView() {
   const isHome =
     route.path === "/" &&
     !route.query &&
+    !route.merchant &&
     route.category === "Alles" &&
     !route.saved &&
     !route.gifts;
@@ -332,21 +334,35 @@ export function DiscoveryView() {
         : undefined,
   };
   const rows = listProducts(catalog, options);
+  const merchantRows =
+    route.merchant && !route.gifts && !route.saved
+      ? listProducts(catalog, {
+          merchant: route.merchant,
+          country: route.country,
+          language: route.language,
+          sort: "title",
+          query: "",
+          category: "Alles",
+        })
+      : [];
+  const merchantName = merchantRows[0]?.offer.sellerName;
   const compareItems = orderedItems(rows, selected);
   const pages = Math.ceil(rows.length / PAGE_SIZE);
   const page = Math.min(route.page, Math.max(1, pages)),
     start = (page - 1) * PAGE_SIZE;
-  const label = route.query
-    ? copy("Zoekresultaten voor") + " “" + route.query + "”"
-    : copy(
-        route.saved
-          ? "Favorieten"
-          : route.gifts
-            ? "Cadeautips"
-            : route.category === "Alles"
-              ? "Alle producten"
-              : route.category,
-      );
+  const label = merchantName
+    ? copy(merchantName)
+    : route.query
+      ? copy("Zoekresultaten voor") + " “" + route.query + "”"
+      : copy(
+          route.saved
+            ? "Favorieten"
+            : route.gifts
+              ? "Cadeautips"
+              : route.category === "Alles"
+                ? "Alle producten"
+                : route.category,
+        );
   const savedEmpty = route.saved && !preferences.saved.length;
   const landing =
     showCampaign &&
@@ -368,7 +384,7 @@ export function DiscoveryView() {
     document.getElementById("listing-title")?.focus();
   }
   return (
-    <div className={landing ? "bv-listing bv-department" : "bv-listing"}>
+    <div className={landing || merchantName ? "bv-listing bv-department" : "bv-listing"}>
       <nav className="bv-crumbs" aria-label={copy("Kruimelpad")}>
         <LocalLink href={link("/")} aria-label={copy("Home")} className="bv-home-icon">
           <House size={17} />
@@ -389,9 +405,13 @@ export function DiscoveryView() {
           </aside>
         )}
         <div className="bv-results">
-          <h1 id="listing-title" tabIndex={-1}>
-            {label}
-          </h1>
+          {merchantName ? (
+            <MerchantIntro rows={merchantRows} name={label} />
+          ) : (
+            <h1 id="listing-title" tabIndex={-1}>
+              {label}
+            </h1>
+          )}
           {route.gifts && (
             <>
               <div className="bv-collection-banner">
@@ -403,7 +423,7 @@ export function DiscoveryView() {
           {landing ? (
             <CategoryIntro key={landing} category={landing} rows={rows} />
           ) : (
-            <ActiveFilters />
+            <ActiveFilters hideMerchant={!!merchantName} />
           )}
           {!savedEmpty && (
             <div className="bv-sort">
@@ -511,7 +531,10 @@ export function DiscoveryView() {
               <LocalLink
                 className={secondaryButton}
                 data-testid="no-results-clear"
-                href={link("/discover", cleanSearch)}
+                href={link(
+                  "/discover",
+                  merchantName ? { ...cleanSearch, merchant: route.merchant } : cleanSearch,
+                )}
               >
                 {savedEmpty ? t.backToShop : t.clearFilters}
               </LocalLink>

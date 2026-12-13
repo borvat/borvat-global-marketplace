@@ -1,5 +1,31 @@
 import type { Translations } from "../../../lib/commercial/catalog-locale";
 export const storefrontCopy: Translations = {
+  "Zoek in deze winkel": [
+    "In diesem Shop suchen",
+    "Rechercher dans cette boutique",
+    "Search this shop",
+    "ابحث ضمن هذا المتجر",
+  ],
+  "Winkel op BORVAT": [
+    "Shop auf BORVAT",
+    "Boutique sur BORVAT",
+    "Shop on BORVAT",
+    "متجر على بورفات",
+  ],
+  Bestemming: ["Lieferland", "Destination", "Destination", "بلد التوصيل"],
+  "Alle verkopers": ["Alle Händler", "Tous les vendeurs", "All sellers", "كل البائعين"],
+  Winkelcategorieën: [
+    "Kategorien im Shop",
+    "Rayons de la boutique",
+    "Shop categories",
+    "أقسام المتجر",
+  ],
+  "Hele winkel bekijken": [
+    "Gesamtes Sortiment ansehen",
+    "Voir toute la boutique",
+    "See the whole shop",
+    "تصفّح المتجر بالكامل",
+  ],
   "Kosten per bestelling": [
     "Kosten pro Bestellung",
     "Coûts par commande",

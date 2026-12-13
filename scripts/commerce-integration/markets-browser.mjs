@@ -1,5 +1,6 @@
 /** End-to-end smoke checks against the isolated Nitro app. Synthetic details only. */
 import assert from "node:assert/strict";
+import { nitroOrigin } from "./nitro-origin.mjs";
 import { compareBasket } from "./basket-browser.mjs";
 import { assertSummary } from "./summary-browser.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -19,7 +20,7 @@ if (!process.env.PLAYWRIGHT_MODULE || !process.env.AXE_MODULE)
 const { chromium } = await import(
   pathToFileURL(resolve(process.env.PLAYWRIGHT_MODULE))
 );
-const origin = "http://127.0.0.1:4189";
+let origin;
 const local = spawn(process.execPath, [".output/server/index.mjs"], {
   cwd: root + "apps/marketplace",
   env: {
@@ -27,12 +28,12 @@ const local = spawn(process.execPath, [".output/server/index.mjs"], {
     HOME: process.env.HOME,
     TMPDIR: process.env.TMPDIR,
     NITRO_HOST: "127.0.0.1",
-    NITRO_PORT: "4189",
+    NITRO_PORT: "0",
     NODE_OPTIONS:
       "--import=" +
       new URL("../foundation/no-external-network.mjs", import.meta.url).href,
   },
-  stdio: ["ignore", "ignore", "inherit"],
+  stdio: ["ignore", "pipe", "inherit"],
 });
 const results = [];
 let browser;
@@ -201,6 +202,50 @@ async function visit([country, lang, width, term, expectedMethod]) {
     );
     assert.match(await test("product-price").innerText(), /29[,.]95/);
     await shot("variant");
+    // Following the merchant from a saved item opens only that shop's offers.
+    const productPage = page.url();
+    const merchant = test("product-seller").getByRole("link");
+    const name = await merchant.textContent();
+    await merchant.click();
+    await page.waitForURL(
+      (u) =>
+        u.searchParams.get("merchant") === "demo-b" &&
+        !u.searchParams.has("view"),
+    );
+    await test("merchant-store").waitFor();
+    assert.equal(await page.locator("h1").textContent(), name);
+    await shot("merchant");
+    await test("merchant-dept-Wonen").click();
+    await page.waitForURL((u) => u.searchParams.get("category") === "Wonen");
+    await test("merchant-clear").waitFor();
+    await test("merchant-query").fill("eettafel");
+    await test("merchant-search").click();
+    await page.waitForURL(
+      (u) =>
+        u.searchParams.get("q") === "eettafel" &&
+        u.searchParams.get("merchant") === "demo-b" &&
+        !u.searchParams.has("category"),
+    );
+    await test("product-link-prd_001").waitFor();
+    assert.equal(await test("discovery-product").count(), 1);
+    assert.equal(
+      new URL(
+        await test("product-link-prd_001").getAttribute("href"),
+        origin,
+      ).searchParams.get("offer"),
+      "demo-offer-alternative",
+    );
+    assert.match(await page.locator(".bv-card-price").innerText(), /759/);
+    await test("merchant-exit").click();
+    await page.waitForURL(
+      (u) =>
+        u.searchParams.get("q") === "eettafel" &&
+        !u.searchParams.has("merchant"),
+    );
+    await test("merchant-store").waitFor({ state: "detached" });
+    assert.match(await page.locator(".bv-card-price").innerText(), /749/);
+    await page.goto(productPage);
+    await test("product-title").waitFor();
     const recent = () =>
       page.evaluate(() => sessionStorage.getItem("borvat.isolated.recent.v2"));
     const saved = () =>
@@ -645,6 +690,7 @@ async function visit([country, lang, width, term, expectedMethod]) {
 }
 
 try {
+  origin = await nitroOrigin(local);
   let ready = false;
   for (let i = 0; i < 80; i++) {
     if (local.exitCode !== null) throw Error("Local server exited");

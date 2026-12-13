@@ -1,4 +1,5 @@
 /** Independent current-shopping-flow browser acceptance. Synthetic data/providers only. */
+import { nitroOrigin } from './nitro-origin.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -15,7 +16,7 @@ const out = resolve(process.env.BROWSER_EVIDENCE_DIR ||
 await mkdir(out,{recursive:true});
 const root = fileURLToPath(new URL('../../',import.meta.url));
 const app = resolve(root,'apps/marketplace');
-const origin = packaged ? 'http://127.0.0.1:4173' : 'http://127.0.0.1:4180';
+
 const results=[];
 const env = Object.fromEntries(['PATH','HOME','TMPDIR','TEMP','SYSTEMROOT']
   .filter(key=>process.env[key]).map(key=>[key,process.env[key]]));
@@ -30,12 +31,13 @@ try {
     server = spawn(process.execPath,['start.mjs'],{cwd:resolve(folder,'BORVAT'),env});
   } else {
     server = spawn(process.execPath,['--import',new URL('../foundation/no-external-network.mjs',import.meta.url).href,
-      '.output/server/index.mjs'],{cwd:app,env:{...env,NITRO_HOST:'127.0.0.1',NITRO_PORT:'4180'}});
+      '.output/server/index.mjs'],{cwd:app,env:{...env,NITRO_HOST:'127.0.0.1',NITRO_PORT:'0'}});
   }
   exited=once(server,'exit');
   server.stdout.on('data',d=>serverLog+=d);
   server.stderr.on('data',d=>serverLog+=d);
   phase='server-readiness';
+  const origin = packaged ? 'http://127.0.0.1:4173' : await nitroOrigin(server);
   let ready=false;
   for(let i=0;i<100;i++) {
     if(server.exitCode!==null) throw Error('SSR server exited');
