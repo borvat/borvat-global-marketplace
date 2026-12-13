@@ -1,0 +1,138 @@
+import type { DemoCartLine, DemoSnapshot } from "./demo-adapter";
+import { lineTotalCents, maxOrderable, orderTotals, type ShippingMethodId } from "./shop-pricing";
+import { soldIn } from "./product-listing";
+import type { BuyerCountry } from "./buyer-discovery";
+
+export function cartSelection(snapshot: DemoSnapshot, sellerId: string | null = null) {
+  if (sellerId === null) return snapshot.cart;
+  const ids = new Set(snapshot.offers.filter((o) => o.sellerId === sellerId).map((o) => o.id));
+  return snapshot.cart.filter((line) => ids.has(line.offerId));
+}
+
+/** Resolve from the same authoritative offer identity used by the cart command. */
+export function cartLines(
+  snapshot: DemoSnapshot,
+  country: BuyerCountry,
+  sellerId: string | null = null,
+) {
+  const offers = new Map(snapshot.offers.map((o) => [o.id, o]));
+  const products = new Map(snapshot.products.map((p) => [p.id, p]));
+  return cartSelection(snapshot, sellerId).map((line) => {
+    const offer = offers.get(line.offerId);
+    const product = offer && products.get(offer.productId);
+    const available = offer && soldIn(offer, country) ? offer.availabilityExample : 0;
+    const max = maxOrderable(available);
+    const priceChanged =
+      offer?.state === "published" &&
+      line.previousCents != null &&
+      line.previousCents !== offer.priceCents;
+    const issue =
+      !offer || !product || offer.state !== "published"
+        ? "Dit artikel is niet meer beschikbaar. Verwijder het uit je mandje."
+        : !soldIn(offer, country)
+          ? "Niet leverbaar in dit land."
+          : available < 1
+            ? "Dit artikel is momenteel niet leverbaar."
+            : priceChanged
+              ? "De prijs is gewijzigd. Bevestig de nieuwe prijs in je mandje."
+              : line.quantity > max
+                ? "Pas het aantal aan de beschikbare voorraad aan."
+                : "";
+    const unitPriceCents = offer?.priceCents ?? 0;
+    return {
+      ...line,
+      offer,
+      product,
+      issue,
+      priceChanged,
+      max,
+      unitPriceCents,
+      lineTotal: lineTotalCents(unitPriceCents, line.quantity),
+    };
+  });
+}
+
+type BasketLine = ReturnType<typeof cartLines>[number];
+export function sellerGroups(lines: BasketLine[], country: BuyerCountry) {
+  const groups = new Map<string, BasketLine[]>();
+  for (const line of lines) {
+    const id = line.offer?.sellerId ?? "";
+    const group = groups.get(id) ?? [];
+    group.push(line);
+    groups.set(id, group);
+  }
+  return [...groups].map(([sellerId, items]) => ({
+    sellerId,
+    name: items[0].offer?.sellerName ?? "Onbekende verkoper",
+    items,
+    blocked: !sellerId || items.some((item) => !!item.issue),
+    totals: orderTotals(items, "standaard", country),
+  }));
+}
+
+/** Do not remove another seller's items or a quantity added during a server round-trip. */
+export function remainingCart(cart: DemoCartLine[], accepted: DemoCartLine[]) {
+  const ordered = new Map(accepted.map((l) => [l.offerId, l.quantity]));
+  return cart.flatMap((line) => {
+    const quantity = line.quantity - (ordered.get(line.offerId) ?? 0);
+    return quantity > 0 ? [{ ...line, quantity }] : [];
+  });
+}
+
+export function priceAgreement(
+  lines: BasketLine[],
+  shippingMethod: ShippingMethodId,
+  country: BuyerCountry,
+) {
+  if (!lines.length || lines.some((l) => l.issue))
+    throw new Error("Een artikel in je mandje is niet meer beschikbaar.");
+  const totals = orderTotals(lines, shippingMethod, country);
+  return {
+    country,
+    shippingMethod,
+    subtotalCents: totals.subtotalCents,
+    shippingCents: totals.shippingCents,
+    totalCents: totals.totalCents,
+    lines: lines.map(({ offer, quantity, unitPriceCents }) => ({
+      offerId: offer!.id,
+      productId: offer!.productId,
+      skuId: offer!.skuId,
+      sellerId: offer!.sellerId,
+      packQuantity: offer!.packQuantity,
+      unitPriceCents,
+      quantity,
+    })),
+  };
+}
+export type PriceAgreement = ReturnType<typeof priceAgreement>;
+export type ServerQuote = PriceAgreement & {
+  id: string;
+  expiresAt: number;
+  currency: string;
+  tax: string;
+};
+export function matchesQuote(quote: ServerQuote, agreement: PriceAgreement) {
+  if (
+    !quote ||
+    !quote.id ||
+    quote.currency !== "EUR" ||
+    !Number.isSafeInteger(quote.expiresAt) ||
+    quote.tax !== "synthetic-native-zero-v1" ||
+    !Array.isArray(quote.lines) ||
+    quote.country !== agreement.country ||
+    quote.shippingMethod !== agreement.shippingMethod ||
+    quote.subtotalCents !== agreement.subtotalCents ||
+    quote.totalCents !== agreement.totalCents ||
+    quote.shippingCents !== agreement.shippingCents ||
+    quote.lines.length !== agreement.lines.length
+  )
+    return false;
+  const byId = new Map(quote.lines.map((l) => [l.offerId, l]));
+  return agreement.lines.every((line) => {
+    const accepted = byId.get(line.offerId);
+    return (
+      !!accepted &&
+      Object.entries(line).every(([key, v]) => v === accepted[key as keyof typeof line])
+    );
+  });
+}

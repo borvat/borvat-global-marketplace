@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { LocalLink } from "./shop/local-link";
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import type { CommercialDemoAdapter } from "../../lib/commercial/demo-adapter";
 import {
   buyerHref,
@@ -12,7 +13,6 @@ import {
 } from "../../lib/commercial/buyer-navigation";
 import { CommercialWorkspace } from "./workspace";
 import {
-  LocalLink,
   NavigationContext,
   ShopContext,
   type LoadState,
@@ -24,10 +24,11 @@ import { ProductView } from "./shop/product-view";
 import { CartView } from "./shop/cart-view";
 import { CheckoutView } from "./shop/checkout-view";
 import { ConfirmationView, OrdersView } from "./shop/order-views";
-import { nl } from "./shop/nl";
+import { useShopPreferences } from "./shop/preferences";
+import { soldIn } from "../../lib/commercial/product-listing";
 import { CONNECTED_TEST_COMMERCE } from "../../lib/commercial/runtime-mode";
 import { ServerOrders, ServerWorkspace } from "./server-workspace";
-import { ShopLanguageContext, useShopCopy, useShopText, type ShopLanguage } from "./shop/i18n";
+import { CountryContext, ShopLanguageContext, useShopCopy, useShopText } from "./shop/i18n";
 
 type BuyerJourneyProps = {
   adapter: CommercialDemoAdapter;
@@ -43,24 +44,20 @@ export function BuyerJourney({ navigation = browserBuyerNavigation, ...props }: 
     navigation.getSnapshot,
     navigation.getServerSnapshot,
   );
-  const language = buyerLocation(href).language as ShopLanguage;
+  const { country, language } = buyerLocation(href);
   return (
     <ShopLanguageContext.Provider value={language}>
-      <NavigationContext.Provider value={navigation}>
-        <BuyerJourneyView navigation={navigation} {...props} />
-      </NavigationContext.Provider>
+      <CountryContext.Provider value={country}>
+        <NavigationContext.Provider value={navigation}>
+          <BuyerJourneyView navigation={navigation} {...props} />
+        </NavigationContext.Provider>
+      </CountryContext.Provider>
     </ShopLanguageContext.Provider>
   );
 }
 
-function pageTitle(path: string) {
-  if (path.startsWith("/product/")) return "Product";
-  if (path === "/cart") return nl.cart;
-  if (path === "/afrekenen") return nl.checkoutTitle;
-  if (path.startsWith("/bestelling/")) return "Bestelling";
-  if (path === "/requests") return nl.orders;
-  return "Ontdek onze collectie";
-}
+// The router remounts this view for each destination. Track focus per request/tab adapter.
+const lastPage = new WeakMap<CommercialDemoAdapter, string>();
 
 function ShopRoute({ path }: { path: string }) {
   const nl = useShopText();
@@ -120,48 +117,94 @@ function BuyerJourneyView({
       });
     return () => controller.abort();
   }, [snapshot, reader, attempt]);
-  const firstPath = useRef(true);
-  useEffect(() => {
-    // Move focus to the new page heading on client-side navigation only, not on first load.
-    if (firstPath.current) {
-      firstPath.current = false;
+  const catalog = load.status === "ready" ? load.catalog : { offers: [], skus: [], products: [] };
+  const pageProduct = catalog.products.find(
+    (product) =>
+      product.id === route.productId &&
+      catalog.offers.some(
+        (offer) => offer.productId === product.id && soldIn(offer, route.country),
+      ),
+  );
+  const preferences = useShopPreferences(adapter, pageProduct?.id ?? null);
+  const title = pageProduct
+    ? copy(pageProduct.title)
+    : route.path === "/cart"
+      ? nl.cart
+      : route.path === "/afrekenen"
+        ? nl.checkoutTitle
+        : route.path === "/requests"
+          ? nl.orders
+          : route.orderId
+            ? copy("Bestelling")
+            : route.path === "/workbench"
+              ? nl.workbench
+              : route.saved
+                ? copy("Favorieten")
+                : route.query ||
+                  copy(route.category === "Alles" ? "Alle producten" : route.category);
+  useLayoutEffect(() => {
+    const previous = lastPage.get(adapter);
+    if (!previous) {
+      lastPage.set(adapter, route.path);
       return;
     }
-    document.querySelector<HTMLElement>("#buyer-main h1")?.focus({ preventScroll: true });
+    if (previous === route.path) return;
+    const heading = document.querySelector<HTMLElement>(
+      "#buyer-main h1, [data-borvat-workbench] h1",
+    );
+    if (!heading) return;
+    lastPage.set(adapter, route.path);
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
     window.scrollTo({ top: 0 });
-  }, [route.path]);
+  }, [adapter, route.path, load.status, snapshot.restored, pageProduct?.id]);
   useEffect(() => {
-    if (manageDocument) document.title = `${pageTitle(route.path)} · BORVAT`;
+    if (manageDocument)
+      document.title = route.path === "/" ? "BORVAT · Marketplace" : title + " · BORVAT";
     document.documentElement.lang = route.locale;
     document.documentElement.dir = route.language === "ar" ? "rtl" : "ltr";
-  }, [route.path, route.locale, route.language, manageDocument]);
+  }, [route.path, route.locale, route.language, manageDocument, title]);
   const link = (path: string, changes: Record<string, string | null> = {}) =>
     buyerHref(path, href, changes);
-  if (route.path === "/workbench")
-    return (
-      <div lang={route.locale} dir={route.language === "ar" ? "rtl" : "ltr"}>
-        {CONNECTED_TEST_COMMERCE ? <ServerWorkspace /> : <CommercialWorkspace adapter={adapter} />}
-        <div className="mx-auto max-w-7xl px-5 pb-8">
-          <LocalLink href={link("/discover")}>{nl.backToShop}</LocalLink>
-        </div>
-      </div>
-    );
   const value: ShopValue = {
     adapter,
+    preferences,
     snapshot,
-    catalog: load.status === "ready" ? load.catalog : { products: [], offers: [], skus: [] },
+    catalog,
     load,
     retry: () => setAttempt((n) => n + 1),
     route,
     link,
     navigate: navigation.navigate,
   };
+  if (route.path === "/workbench")
+    return (
+      <ShopContext.Provider value={value}>
+        <div
+          className="bv"
+          data-borvat-workbench
+          lang={route.locale}
+          dir={route.language === "ar" ? "rtl" : "ltr"}
+        >
+          {CONNECTED_TEST_COMMERCE ? (
+            <>
+              <ServerWorkspace />
+              <div className="bv-shell pb-8">
+                <LocalLink href={link("/")}>{nl.backToShop}</LocalLink>
+              </div>
+            </>
+          ) : (
+            <CommercialWorkspace adapter={adapter} initialView="Verkoper" />
+          )}
+        </div>
+      </ShopContext.Provider>
+    );
   return (
     <ShopContext.Provider value={value}>
       <div
         lang={route.locale}
         dir={route.language === "ar" ? "rtl" : "ltr"}
-        className="flex min-h-screen min-w-0 flex-col bg-background text-foreground"
+        className="bv flex min-h-screen min-w-0 flex-col bg-background text-foreground"
       >
         <a
           href="#buyer-main"
@@ -169,19 +212,11 @@ function BuyerJourneyView({
         >
           {nl.skipLink}
         </a>
-        <div
-          data-testid="test-environment-banner"
-          className="border-b border-border bg-surface-muted px-4 py-1.5 text-center text-[11.5px] font-medium tracking-[0.01em] text-muted-foreground"
-        >
-          {CONNECTED_TEST_COMMERCE
-            ? copy("NATIVE TEST · Synthetische gegevens · Betaling gesimuleerd · Geen vervoerder")
-            : nl.testBanner}
-        </div>
         <ShopHeader />
         <main
           id="buyer-main"
           tabIndex={-1}
-          className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 outline-none sm:px-6 sm:py-8 [&_h1:focus]:outline-none"
+          className="bv-shell bv-main flex-1 outline-none [&_h1:focus]:outline-none"
         >
           {snapshot.connectionError && (
             <div role="alert" className="mb-4 rounded-lg border border-destructive p-4 text-sm">
@@ -199,6 +234,9 @@ function BuyerJourneyView({
                 "Browseropslag is niet beschikbaar of opslaan is mislukt. Nieuwe testbestellingen worden niet bevestigd.",
               )}
             </p>
+          )}
+          {preferences.temporary && (
+            <p role="status">{copy("Opslag is niet beschikbaar. Je favorieten zijn tijdelijk.")}</p>
           )}
           <ShopRoute path={route.path} />
         </main>

@@ -1,3 +1,4 @@
+import { COUNTRIES } from "../../../../../packages/markets/index.mjs";
 import { parseCatalog, type CanonicalCatalog } from "./catalog-contract";
 import type { DemoSnapshot } from "./demo-adapter";
 let sequence = 0;
@@ -56,7 +57,7 @@ export function rehearsalCatalog(snapshot: DemoSnapshot): CanonicalCatalog {
       storeId: o.sellerId,
       priceCents: o.priceCents,
       currency: "EUR",
-      countries: ["NL", "BE"],
+      countries: o.countries ?? COUNTRIES,
       state: o.state,
       delivery: o.delivery,
       availabilityExample: o.availabilityExample,
@@ -92,6 +93,7 @@ export function buyerCatalog(catalog: CanonicalCatalog) {
         productId: sku.productId,
         sellerId: store.id,
         sellerName: store.name,
+        countries: o.countries,
         priceCents: o.priceCents,
         state: o.state,
         delivery: o.delivery,

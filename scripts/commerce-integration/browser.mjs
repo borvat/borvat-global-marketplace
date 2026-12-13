@@ -85,6 +85,8 @@ try {
     await page.locator('input[value="demo-offer-1"]').check();
     await page.getByTestId('add-to-cart-button').click();
     await page.locator('input[value="demo-offer-alternative"]').check();
+    assert.equal(await page.getByTestId('offer-radio-demo-offer-alternative').isChecked(),true);
+    assert.match(await page.getByTestId('product-price').innerText(),/759/);
     await shot('product');
     await page.getByTestId('add-to-cart-button').click();await page.getByTestId('nav-cart').click();
     await page.getByTestId('cart-line-demo-offer-alternative').waitFor();
@@ -102,7 +104,11 @@ try {
     const orderId=await page.getByTestId('order-id').innerText();assert.match(orderId,/^TEST-/);
     await shot('confirmation');await page.reload();await page.getByTestId('order-confirmation').waitFor();
     assert.equal(await page.getByTestId('order-id').innerText(),orderId);
-    await page.getByTestId('nav-orders').click();assert.equal(await page.locator('[data-testid^="order-row-"]').count(),1);
+    await page.getByTestId('nav-orders').click();
+    // Router commits are asynchronous. Verify the destination and the exact durable order.
+    await page.waitForURL(url=>url.pathname==='/requests');
+    await page.getByTestId('order-row-'+orderId).waitFor();
+    assert.equal(await page.locator('[data-testid^="order-row-"]').count(),1);
     // A separate browser context must not inherit another context's local orders.
     const foreign=await browser.newContext();const foreignPage=await foreign.newPage();
     await foreign.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());

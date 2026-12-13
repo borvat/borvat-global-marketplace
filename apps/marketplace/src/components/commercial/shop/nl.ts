@@ -1,4 +1,4 @@
-/** Dutch interface copy for the isolated test shop. Add en/ar dictionaries with the same keys later. */
+/** Dutch source copy for the test storefront. */
 export const nl = {
   testBanner:
     "TESTOMGEVING · Fictieve producten · Er wordt niets afgeschreven, verzonden of besteld",
@@ -42,7 +42,7 @@ export const nl = {
   deliveryFree: "Gratis bezorgd vanaf € 50,-",
   sellerOther: "Andere verkopers",
   soldByLabel: "Verkocht door",
-  returnsNote: "30 dagen gratis retourneren",
+  returnsNote: "Retouren in de testwinkel",
   specsTitle: "Productspecificaties",
   aboutTitle: "Over dit product",
   reviewsTitle: "Beoordelingen",
@@ -57,8 +57,8 @@ export const nl = {
   whyBorvat: "Waarom BORVAT",
   uspDelivery: "Levertijd zichtbaar in de checkout",
   uspReturns: "Retourbeleid volgens voorwaarden",
-  uspSecure: "Veilig betalen",
-  uspSellers: "Gecontroleerde verkopers",
+  uspSecure: "Testbetaling",
+  uspSellers: "Vergelijk verkopers",
   addToCart: "In winkelwagen",
   added: "Toegevoegd aan je mandje.",
   viewCart: "Bekijk mandje",
@@ -111,9 +111,8 @@ export const nl = {
   orderNotFound: "Deze testbestelling is niet gevonden in deze browser.",
   noOrders: "Je hebt nog geen testbestellingen geplaatst.",
   deliveryTo: "Bezorgen bij",
-  footer: "BORVAT testwinkel · Nederlands · Prijzen in euro inclusief btw",
-  footerNote:
-    "Voorraad en boekhouding worden in productie beheerd door de gekoppelde systemen; deze test is niet aangesloten.",
+  footer: "BORVAT testwinkel · Prijzen in euro inclusief btw",
+  footerNote: "Deze testwinkel is niet verbonden met de voorraad- of boekhoudsystemen.",
   workbench: "Verkoper en beheer · demowerkbank",
   pageNotFound: "Pagina niet gevonden",
 };

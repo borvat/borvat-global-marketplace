@@ -68,15 +68,23 @@ test("search, price, availability filters and sorting", () => {
   assert.ok(cheap.some((p) => p.id === byPrice[0].id));
   const priceOf = (id: string) =>
     Math.min(
-      ...s.offers.filter((o) => o.productId === id && o.state === "published").map((o) => o.priceCents),
+      ...s.offers
+        .filter((o) => o.productId === id && o.state === "published")
+        .map((o) => o.priceCents),
     );
   const asc = selectDemoProducts(s, { ...base, sort: "price" }).map((p) => p.id);
   const desc = selectDemoProducts(s, { ...base, sort: "price-desc" }).map((p) => p.id);
   // Ties make a strict reversal wrong; the ordering itself is what has to hold.
   const ascPrices = asc.map(priceOf);
   const descPrices = desc.map(priceOf);
-  assert.ok(ascPrices.every((p, i) => i === 0 || p >= ascPrices[i - 1]), "ascending prices");
-  assert.ok(descPrices.every((p, i) => i === 0 || p <= descPrices[i - 1]), "descending prices");
+  assert.ok(
+    ascPrices.every((p, i) => i === 0 || p >= ascPrices[i - 1]),
+    "ascending prices",
+  );
+  assert.ok(
+    descPrices.every((p, i) => i === 0 || p <= descPrices[i - 1]),
+    "descending prices",
+  );
   assert.deepEqual([...asc].sort(), [...desc].sort(), "same articles in both orders");
   assert.equal(buyerLocation("/discover?min=10&max=abc&stock=1&sort=price-desc").maxPrice, null);
 });
@@ -298,4 +306,386 @@ test("hydration boot snapshot remains empty and stable while browser storage is 
   assert.equal(initial.orders.length, 0);
   assert.equal(initial.restored, false);
   assert.equal(createCommercialDemoAdapter().getServerSnapshot().restored, false);
+});
+
+import { chooseOffer, listProducts } from "../src/lib/commercial/product-listing";
+import { collectionKeys } from "../src/lib/commercial/catalog-locale";
+import { buyerCatalog, rehearsalCatalog } from "../src/lib/commercial/catalog-rehearsal";
+
+const listing = { query: "", category: "Alles", sort: "price" as const };
+test("twelve categories are round-trippable and partition all published products", () => {
+  const snapshot = createCommercialDemoAdapter().getSnapshot();
+  const ids = collectionKeys.flatMap((category) => {
+    const route = buyerLocation("/discover?category=" + category);
+    assert.equal(route.category, category);
+    const rows = listProducts(snapshot, { ...listing, category: route.category });
+    assert.ok(rows.length && rows.every(({ product }) => product.category === category));
+    return rows.map(({ product }) => product.id);
+  });
+  assert.equal(ids.length, 29);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(buyerLocation("/discover?category=bad").category, "Alles");
+});
+test("qualifying offer determines the card price, detail selection and real seller count", () => {
+  const snapshot = createCommercialDemoAdapter().getSnapshot();
+  const [pot] = listProducts(snapshot, { ...listing, category: "Tuin", maxCents: 3000 });
+  assert.equal(pot.offer.id, "demo-offer-6-medium");
+  assert.equal(chooseOffer(pot.offers, pot.offer.skuId, pot.offer.id).active.priceCents, 2995);
+  const [large] = listProducts(snapshot, { ...listing, query: "pot", minCents: 5000 });
+  assert.equal(large.offer.id, "demo-offer-6");
+  const [table] = listProducts(snapshot, { ...listing, query: "eettafel" });
+  assert.equal(table.sellers, 2);
+  assert.equal(table.variants, 2);
+  assert.equal(table.offers.length, 3);
+  assert.equal(chooseOffer(table.offers, "missing", "missing").changed, true);
+  const item = snapshot.offers.find((o) => o.id === "demo-offer-1")!;
+  item.availabilityExample = 0;
+  assert.equal(
+    listProducts(snapshot, { ...listing, query: "eettafel" })[0].offer.id,
+    "demo-offer-alternative",
+  );
+  item.countries = ["BE"];
+  const catalog = buyerCatalog(rehearsalCatalog(snapshot));
+  assert.equal(
+    listProducts(catalog, { ...listing, query: "eettafel", country: "NL" })[0].offers.length,
+    2,
+  );
+  assert.equal(
+    listProducts(catalog, { ...listing, query: "eettafel", country: "BE" })[0].offers.length,
+    3,
+  );
+});
+test("search resolves Arabic diacritics, localised titles, aliases and specific variants", () => {
+  const catalog = createCommercialDemoAdapter().getSnapshot();
+  for (const [query, id] of [
+    ["طَاوِلَة طعام", "demo-offer-1"],
+    ["الأرِيكة", "demo-offer-2"],
+    ["sand beige sofa", "demo-offer-2-zandbeige"],
+    ["planter ٣٠", "demo-offer-6-medium"],
+    ["tafellamp", "demo-offer-10"],
+  ]) {
+    const hits = listProducts(catalog, { ...listing, query });
+    assert.equal(hits[0]?.offer.id, id, query);
+  }
+  assert.equal(listProducts(catalog, { ...listing, query: "wandkast" }).length, 0);
+});
+
+import {
+  acceptsPhone,
+  acceptsPostalCode,
+  streetLine,
+  MARKETS,
+  COUNTRIES,
+} from "../../../packages/markets/index.mjs";
+test("destination and language are independent across all four euro markets", () => {
+  for (const [country, locale] of [
+    ["NL", "nl-NL"],
+    ["DE", "de-DE"],
+    ["BE", "nl-BE"],
+    ["FR", "fr-FR"],
+  ]) {
+    assert.equal(buyerLocation("/?country=" + country).locale, locale);
+    assert.equal(buyerLocation("/?country=" + country + "&lang=ar").locale, "ar-" + country);
+  }
+  assert.equal(buyerLocation("/?country=BE&lang=fr").locale, "fr-BE");
+  assert.equal(buyerLocation("/?country=DE&lang=invalid").locale, "de-DE");
+  assert.equal(buyerLocation("/?country=invalid").locale, "nl-NL");
+  assert.equal(acceptsPostalCode("DE", "01067"), true);
+  assert.equal(acceptsPostalCode("DE", "999"), false);
+  assert.equal(acceptsPostalCode("FR", "00000"), false);
+  assert.equal(acceptsPostalCode("FR", "75001"), true);
+  assert.equal(acceptsPhone("+49 30 1234567", "NL"), true);
+  assert.equal(acceptsPhone("+33 1 23 45 67 89", "BE"), true);
+  assert.equal(acceptsPhone("+33 1 2", "FR"), false);
+  assert.equal(
+    streetLine({ country: "FR", houseNumber: "7", addition: "bis", street: "rue Test" }),
+    "7 bis rue Test",
+  );
+});
+test("isolated checkout persists the destination and included test tax, independent of display language", () => {
+  for (const country of COUNTRIES) {
+    const store = memoryTestStorage();
+    const a = createCommercialDemoAdapter(undefined, ids());
+    a.restore(store);
+    const payload = {
+      ...valid,
+      country,
+      paymentMethod: marketPayments(country)[0],
+      postalCode: MARKETS[country].postalExample,
+    };
+    const invalidMethod = country === "NL" ? "test-bancontact" : "test-ideal";
+    assert.ok(validateCheckout({ ...payload, paymentMethod: invalidMethod }).paymentMethod);
+    assert.throws(
+      () => a.placeTestOrder({ ...payload, paymentMethod: invalidMethod }, "bad-method"),
+      /Controleer/,
+    );
+    assert.deepEqual(validateCheckout(payload), {});
+    a.setQuantity("demo-offer-6-medium", 1);
+    a.placeTestOrder(payload, "order-" + country);
+    const second = createCommercialDemoAdapter();
+    second.restore(store);
+    const c = second.getSnapshot().orders[0].checkout!;
+    assert.equal(c.country, country);
+    assert.equal(c.vatIncludedCents, { NL: 606, BE: 606, DE: 557, FR: 582 }[country]);
+  }
+});
+
+import {
+  cartLines,
+  sellerGroups,
+  remainingCart,
+  priceAgreement,
+  matchesQuote,
+} from "../src/lib/commercial/basket";
+import { marketPayments } from "../src/lib/commercial/shop-pricing";
+import { catalogText } from "../src/lib/commercial/catalog-locale";
+import { productDetails } from "../src/lib/commercial/demo-product-details";
+test("separate seller checkout charges shipping only for that order and retains the other cart", () => {
+  const store = memoryTestStorage(),
+    a = createCommercialDemoAdapter(undefined, ids());
+  a.restore(store);
+  a.setQuantity("demo-offer-1", 1);
+  a.setQuantity("demo-offer-6-medium", 1);
+  assert.equal(a.quote("demo-b").totalCents, 2995);
+  assert.equal(a.quote("demo-a").totalCents, 74900);
+  assert.throws(() => a.placeTestOrder(valid, "wrong", "not-in-basket"), /leeg/);
+  const id = a.placeTestOrder(valid, "separate", "demo-b");
+  assert.equal(a.placeTestOrder(valid, "separate", "demo-b"), id);
+  assert.throws(() => a.placeTestOrder(valid, "separate", "demo-a"), /bestelsleutel/);
+  const restored = createCommercialDemoAdapter();
+  restored.restore(store);
+  assert.deepEqual(restored.getSnapshot().cart, [{ offerId: "demo-offer-1", quantity: 1 }]);
+  const [order] = restored.getSnapshot().orders;
+  assert.equal(order.sellerScope, "demo-b");
+  assert.equal(order.checkout?.shippingCents, 495);
+  assert.equal(order.totalCents, 3490);
+  assert.equal(order.lines.length, 1);
+  assert.equal(order.lines[0].sellerId, "demo-b");
+});
+test("group by seller identity even when store labels coincide, and respect country changes", () => {
+  const a = createCommercialDemoAdapter();
+  a.setQuantity("demo-offer-1", 1);
+  a.setQuantity("demo-offer-alternative", 1);
+  const snapshot = a.getSnapshot();
+  snapshot.offers.forEach((o) => (o.sellerName = "Same display name"));
+  snapshot.offers[0].countries = ["DE"];
+  const groups = sellerGroups(cartLines(snapshot, "FR"), "FR");
+  assert.equal(groups.length, 2);
+  assert.equal(groups[0].blocked, true);
+  assert.equal(groups[1].blocked, false);
+  assert.equal(cartLines(snapshot, "DE", "demo-a")[0].issue, "");
+  assert.throws(() => a.placeTestOrder(valid, "nl"), /dit land/);
+  assert.equal(snapshot.cart.length, 2);
+  assert.deepEqual(
+    remainingCart(
+      [
+        { offerId: "a", quantity: 3 },
+        { offerId: "b", quantity: 1 },
+      ],
+      [{ offerId: "a", quantity: 2 }],
+    ),
+    [
+      { offerId: "a", quantity: 1 },
+      { offerId: "b", quantity: 1 },
+    ],
+  );
+});
+test("quoted totals, selected merchant, variant, packs and destination cannot change silently", () => {
+  const a = createCommercialDemoAdapter();
+  a.setQuantity("demo-offer-1", 1);
+  a.setQuantity("demo-offer-2", 1);
+  const agreement = priceAgreement(cartLines(a.getSnapshot(), "FR"), "express", "FR");
+  const quote = {
+    ...structuredClone(agreement),
+    id: "quote-1",
+    expiresAt: Date.now() + 10000,
+    currency: "EUR",
+    tax: "synthetic-native-zero-v1",
+  };
+  assert.equal(matchesQuote(quote, agreement), true);
+  assert.equal(matchesQuote({ ...quote, lines: [...quote.lines].reverse() }, agreement), true);
+  for (const change of [
+    { country: "NL" as const },
+    { currency: "USD" },
+    { tax: "other" },
+    { shippingMethod: "standaard" as const },
+    { totalCents: 0 },
+    { shippingCents: 0 },
+    { subtotalCents: 0 },
+    { lines: [quote.lines[0], quote.lines[0]] },
+  ])
+    assert.equal(matchesQuote({ ...quote, ...change }, agreement), false);
+  for (const key of [
+    "offerId",
+    "skuId",
+    "sellerId",
+    "productId",
+    "packQuantity",
+    "unitPriceCents",
+    "quantity",
+  ]) {
+    const lines = [{ ...quote.lines[0], [key]: "changed" }, quote.lines[1]];
+    assert.equal(matchesQuote({ ...quote, lines }, agreement), false, key);
+  }
+});
+test("all launch languages have product names and descriptions and actual market payment choices", () => {
+  for (const lang of ["de", "fr", "en", "ar"] as const) {
+    for (const product of createCommercialDemoAdapter().getSnapshot().products) {
+      const details = productDetails(product.id);
+      assert.ok(details.description && details.specs.length);
+      assert.notEqual(catalogText(product.title, lang), product.title);
+      assert.notEqual(catalogText(details.description, lang), details.description);
+    }
+  }
+  assert.equal(marketPayments("NL")[0], "test-ideal");
+  assert.equal(marketPayments("BE")[0], "test-bancontact");
+  assert.equal(marketPayments("DE")[0], "test-card");
+  assert.equal(marketPayments("FR")[0], "test-card");
+});
+
+test("seller edits survive a reload, require review and cause cart re-confirmation without changing receipts", () => {
+  const storage = memoryTestStorage();
+  function open() {
+    const adapter = createCommercialDemoAdapter();
+    adapter.restore(storage);
+    return adapter;
+  }
+  const item = "demo-offer-1";
+  const seller = open();
+  seller.setQuantity(item, 1);
+  seller.placeTestOrder(valid, "at-original-price");
+  seller.setQuantity(item, 2);
+  seller.setOfferPrice(item, 60100);
+  assert.throws(() => open().quote(), /zichtbaar/);
+  assert.throws(() => open().moderate(item, "publish"));
+  open().requestReview(item);
+  open().moderate(item, "draft");
+  open().setOfferPrice(item, 62350);
+  open().requestReview(item);
+  open().moderate(item, "publish");
+  const buyer = open();
+  const before = buyer.getSnapshot();
+  assert.equal(before.history?.length, 6);
+  assert.equal(before.offers[0].state, "published");
+  assert.equal(before.offers[0].priceCents, 62350);
+  assert.equal(before.orders[0].lines[0].unitPriceCents, 74900);
+  assert.equal(before.cart[0].previousCents, 74900);
+  assert.equal(cartLines(before, "NL")[0].priceChanged, true);
+  assert.throws(() => buyer.placeTestOrder(valid, "pending-change"), /prijs/);
+  buyer.setQuantity(item, 2);
+  assert.equal(open().quote().totalCents, 124700);
+  assert.equal(cartLines(open().getSnapshot(), "NL")[0].issue, "");
+  open().placeTestOrder(valid, "after-change");
+  assert.deepEqual(
+    open()
+      .getSnapshot()
+      .orders.map((o) => o.totalCents),
+    [74900, 124700],
+  );
+});
+
+test("offer history ignores foreign identities and out-of-order transitions without touching other data", () => {
+  const storage = memoryTestStorage();
+  const a = createCommercialDemoAdapter();
+  a.restore(storage);
+  a.setQuantity("demo-offer-1", 1);
+  a.setOfferPrice("demo-offer-2", 4500);
+  const raw = JSON.parse(storage.value!);
+  const edit = raw.history[0];
+  for (const invalid of [
+    { ...edit, kind: "publish", previousCents: 4500 },
+    { ...edit, id: "demo-offer-1", priceCents: 1 },
+    { ...edit, sellerId: "demo-a" },
+    { ...edit, at: "now" },
+    { ...edit, previousCents: 4500, priceCents: 0 },
+    { ...edit, previousCents: 4500, availabilityExample: 99 },
+    { ...edit, skuId: "another" },
+    null,
+  ])
+    raw.history.push(invalid);
+  const b = createCommercialDemoAdapter();
+  b.restore(memoryTestStorage(JSON.stringify(raw)));
+  const snapshot = b.getSnapshot();
+  assert.equal(snapshot.history?.length, 1);
+  assert.equal(snapshot.cart.length, 1);
+  assert.equal(snapshot.offers[0].priceCents, 74900);
+  assert.equal(snapshot.offers[1].state, "draft");
+  assert.equal(snapshot.offers[1].priceCents, 4500);
+  assert.equal(b.getServerSnapshot().offers[1].state, "published");
+});
+
+test("a stale tab cannot overwrite another tab's receipt or catalog change", () => {
+  const store = memoryTestStorage();
+  const first = createCommercialDemoAdapter(),
+    stale = createCommercialDemoAdapter();
+  first.restore(store);
+  first.setQuantity("demo-offer-1", 1);
+  stale.restore(store);
+  first.placeTestOrder(valid, "tab-1");
+  assert.throws(() => stale.placeTestOrder(valid, "tab-2"), /tabblad/);
+  assert.throws(() => stale.setOfferPrice("demo-offer-1", 100), /tabblad/);
+  assert.equal(stale.getSnapshot().orders.length, 0);
+  const fresh = createCommercialDemoAdapter();
+  fresh.restore(store);
+  assert.equal(fresh.getSnapshot().orders.length, 1);
+  assert.equal(fresh.getSnapshot().cart.length, 0);
+  assert.equal(fresh.getSnapshot().offers[0].priceCents, 74900);
+});
+
+test("legacy Belgian test receipts stay readable and new checkouts use a local payment choice", () => {
+  const store = memoryTestStorage();
+  const a = createCommercialDemoAdapter();
+  a.restore(store);
+  const checkout = {
+    ...valid,
+    country: "BE" as const,
+    postalCode: "1000",
+    paymentMethod: "test-bancontact" as const,
+  };
+  a.setQuantity("demo-offer-6-medium", 1);
+  a.placeTestOrder(checkout, "old");
+  const original = JSON.parse(store.value!);
+  const [first] = original.orders;
+  first.payment = first.checkout.paymentMethod = "test-ideal";
+  const after = createCommercialDemoAdapter();
+  after.restore(memoryTestStorage(JSON.stringify(original)));
+  assert.equal(after.getSnapshot().orders[0].payment, "test-ideal");
+  assert.ok(validateCheckout({ ...checkout, paymentMethod: "test-ideal" }).paymentMethod);
+});
+
+import { operations, filterOffers } from "../src/lib/commercial/operations";
+test("seller projection contains only scoped line snapshots and counts pack units, without private or payment fields", () => {
+  const a = createCommercialDemoAdapter();
+  a.setQuantity("demo-offer-1", 1);
+  a.setQuantity("demo-offer-pack-2", 1);
+  a.setQuantity("demo-offer-6-medium", 2);
+  const id = a.placeTestOrder({ ...valid, shippingMethod: "express" }, "secret-key");
+  a.setOfferPrice("demo-offer-1", 1000);
+  a.requestReview("demo-offer-1");
+  const scoped = () => operations(a.getSnapshot(), "demo-a");
+  const all = operations(a.getSnapshot(), null),
+    b = operations(a.getSnapshot(), "demo-b");
+  assert.equal(all.totals.units, 5);
+  assert.equal(scoped().totals.units, 3);
+  assert.equal(all.totals.cents, scoped().totals.cents + b.totals.cents);
+  assert.equal(all.totals.cents + 795, a.getSnapshot().orders[0].totalCents);
+  assert.equal(all.totals.skus, 33);
+  assert.equal(scoped().totals.review, 2);
+  assert.equal(b.totals.review, 0);
+  assert.equal(b.events.length, 0);
+  assert.equal(scoped().events.length, 2);
+  assert.equal(b.totals.cents, 5990);
+  assert.equal(scoped().totals.cents, 224700);
+  assert.doesNotMatch(
+    JSON.stringify(b),
+    /secret-key|test@voorbeeld|Teststraat|test-ideal|demo-a|Voorbeeldwinkel A/,
+  );
+  assert.equal(operations(a.getSnapshot(), "unlisted").orders.length, 0);
+  assert.equal(filterOffers(scoped().offers, "review", "sku prd 001", "fr").length, 1);
+  assert.equal(filterOffers(b.offers, "all", "übertopf 30", "de")[0].id, "demo-offer-6-medium");
+  a.prepareOrder(id, "demo-a");
+  assert.equal(scoped().totals.open, 0);
+  assert.equal(operations(a.getSnapshot(), null).totals.open, 1);
+  a.prepareOrder(id, "demo-b");
+  assert.equal(operations(a.getSnapshot(), null).totals.open, 0);
 });

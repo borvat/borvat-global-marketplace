@@ -1,45 +1,13 @@
+import { LocalLink } from "./local-link";
 import { useShopCopy, useShopMoney } from "./i18n";
 import { useShopText } from "./i18n";
 import { useState } from "react";
 import { ShoppingBag, Trash2, ArrowRight } from "lucide-react";
-import { formatEur } from "../../../lib/format";
-import {
-  lineTotalCents,
-  maxOrderable,
-  orderTotals,
-  SHIPPING_METHODS,
-} from "../../../lib/commercial/shop-pricing";
-import type { DemoSnapshot } from "../../../lib/commercial/demo-adapter";
-import { LocalLink, useShop } from "./shop-context";
-import { ProductMedia, QuantityStepper, TotalsBlock, primaryButton } from "./shop-parts";
-import { nl } from "./nl";
+import { cartLines, sellerGroups } from "../../../lib/commercial/basket";
+import { orderTotals, SHIPPING_METHODS } from "../../../lib/commercial/shop-pricing";
 
-export function cartLines(snapshot: DemoSnapshot) {
-  return snapshot.cart.map((line) => {
-    const offer = snapshot.offers.find((o) => o.id === line.offerId);
-    const product = snapshot.products.find((p) => p.id === offer?.productId);
-    const available = offer && offer.state === "published" ? offer.availabilityExample : 0;
-    const issue =
-      !offer || !product || offer.state !== "published"
-        ? "Dit artikel is niet meer beschikbaar. Verwijder het uit je mandje."
-        : available < 1
-          ? "Dit artikel is momenteel niet leverbaar."
-          : line.quantity > maxOrderable(available)
-            ? `Er zijn nog maar ${maxOrderable(available)} beschikbaar. Pas het aantal aan.`
-            : "";
-    const unitPriceCents = offer?.priceCents ?? 0;
-    return {
-      ...line,
-      offer,
-      product,
-      issue,
-      unitPriceCents,
-      max: maxOrderable(available),
-      lineTotal: lineTotalCents(unitPriceCents, line.quantity),
-    };
-  });
-}
-
+import { useShop } from "./shop-context";
+import { ProductMedia, QuantityStepper, TotalsBlock, SellerCount } from "./shop-parts";
 export function RestoringState() {
   const copy = useShopCopy();
   return (
@@ -53,10 +21,10 @@ export function CartView() {
   const copy = useShopCopy();
   const formatEur = useShopMoney();
   const nl = useShopText();
-  const { adapter, snapshot, link, navigate } = useShop();
+  const { adapter, snapshot, link, navigate, route } = useShop();
   const [errors, setErrors] = useState<Record<string, string>>({});
   if (!snapshot.restored) return <RestoringState />;
-  const lines = cartLines(snapshot);
+  const lines = cartLines(snapshot, route.country);
   const change = (offerId: string, quantity: number) => {
     try {
       adapter.setQuantity(offerId, quantity);
@@ -70,7 +38,10 @@ export function CartView() {
   };
   if (!lines.length)
     return (
-      <div data-testid="empty-cart" className="brv-shell flex flex-col items-center py-16 text-center">
+      <div
+        data-testid="empty-cart"
+        className="brv-shell flex flex-col items-center py-16 text-center"
+      >
         <ShoppingBag aria-hidden className="h-12 w-12 text-muted-foreground" />
         <h1 tabIndex={-1} className="mt-4 text-[22px] font-bold">
           {nl.emptyCart}
@@ -87,51 +58,41 @@ export function CartView() {
     );
 
   const blocked = lines.some((l) => l.issue);
-  const totals = orderTotals(lines, "standaard");
+  const totals = orderTotals(lines, "standaard", route.country);
   const free = SHIPPING_METHODS.standaard.freeFromCents;
   const count = lines.reduce((s, l) => s + l.quantity, 0);
 
-  // Seller grouping. The group subtotals are summed from the same line totals the
-  // pricing model uses, so the cart cannot show two different totals for one order.
-  const groups = new Map<string, { seller: string; lines: typeof lines; subtotal: number }>();
-  for (const line of lines) {
-    const seller = line.offer?.sellerName ?? "Onbekende verkoper";
-    const group = groups.get(seller) ?? { seller, lines: [], subtotal: 0 };
-    group.lines.push(line);
-    group.subtotal += line.lineTotal;
-    groups.set(seller, group);
-  }
-  const groupList = [...groups.values()];
-  const groupedSum = groupList.reduce((sum, group) => sum + group.subtotal, 0);
+  const groupList = sellerGroups(lines, route.country);
+  const groupedSum = groupList.reduce((sum, group) => sum + group.totals.subtotalCents, 0);
 
   return (
-    <div className="brv-shell space-y-4 py-4">
+    <div className="bv-basket space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-2">
         <h1 tabIndex={-1} className="text-[24px] font-black leading-tight">
           {nl.cart}{" "}
           <span className="text-[13px] font-normal text-muted-foreground">
-            {count} {copy(count === 1 ? "artikel" : "artikelen")} · {groupList.length}{" "}
-            {copy(groupList.length === 1 ? "verkoper" : "verkopers")}
+            {count} {copy(count === 1 ? "artikel" : "artikelen")} ·{" "}
+            <SellerCount n={groupList.length} />
           </span>
         </h1>
       </header>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[1fr_320px]">
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_350px]">
         <div className="space-y-4">
           {groupList.map((group) => (
             <section
-              key={group.seller}
-              data-testid={`cart-seller-${group.seller}`}
+              key={group.sellerId}
+              data-testid={`cart-seller-${group.sellerId}`}
               className="overflow-hidden rounded-md border border-border bg-card"
             >
               <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-3 py-2">
                 <p className="text-[12.5px] text-muted-foreground">
-                  Verkocht door <b className="text-foreground">{group.seller}</b>
+                  {nl.soldBy} <b className="text-foreground">{copy(group.name)}</b>
                 </p>
                 <p className="text-[12px] text-success">{nl.deliveryShort}</p>
               </header>
-              <ul aria-label={`Artikelen van ${group.seller}`}>
-                {group.lines.map((l) => (
+              <ul aria-label={copy("Artikelen") + " · " + copy(group.name)}>
+                {group.items.map((l) => (
                   <li
                     key={l.offerId}
                     data-testid={`cart-line-${l.offerId}`}
@@ -140,7 +101,8 @@ export function CartView() {
                     <div className="w-20 shrink-0">
                       <ProductMedia
                         seed={l.product?.id ?? l.offerId}
-                        title={l.product?.title ?? ""}
+                        sku={l.offer?.skuId}
+                        title={copy(l.product?.title ?? "")}
                         size="sm"
                       />
                     </div>
@@ -155,14 +117,16 @@ export function CartView() {
                               })}
                               className="brv-title-link"
                             >
-                              {l.product.title}
+                              {copy(l.product.title)}
                             </LocalLink>
                           ) : (
                             <span className="font-semibold">{copy("Onbekend artikel")}</span>
                           )}
                           <p className="mt-1 text-[12px] text-muted-foreground">
-                            {l.offer?.variant} · {nl.perPack(l.offer?.packQuantity ?? 1)} ·{" "}
-                            {formatEur(l.unitPriceCents)} {copy("per stuk")}
+                            {l.offer?.variant &&
+                              l.offer.variant !== "Voorbeeldvariant" &&
+                              copy(l.offer.variant) + " · "}
+                            {formatEur(l.unitPriceCents)} {nl.perPack(l.offer?.packQuantity ?? 1)}
                           </p>
                         </div>
                         <p
@@ -175,10 +139,12 @@ export function CartView() {
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <QuantityStepper
                           id={`cart-qty-${l.offerId}`}
-                          label={`${nl.quantity} · ${l.product?.title ?? ""} · ${l.offer?.variant ?? ""} · ${l.offer?.sellerName ?? ""}`}
+                          label={`${nl.quantity} · ${copy(l.product?.title ?? "")} · ${copy(l.offer?.variant ?? "")} · ${copy(l.offer?.sellerName ?? "")}`}
                           value={l.quantity}
                           max={Math.max(l.max, 1)}
-                          disabled={!l.offer || l.max < 1}
+                          disabled={
+                            !l.offer || l.offer.state !== "published" || l.priceChanged || l.max < 1
+                          }
                           onChange={(v) => change(l.offerId, v)}
                         />
                         <button
@@ -189,17 +155,33 @@ export function CartView() {
                         >
                           <Trash2 aria-hidden className="h-4 w-4" /> {nl.remove}
                           <span className="sr-only">
-                            {l.product?.title} · {l.offer?.variant} · {l.offer?.sellerName}
+                            {copy(l.product?.title ?? "")} · {copy(l.offer?.variant ?? "")} ·{" "}
+                            {copy(l.offer?.sellerName ?? "")}
                           </span>
                         </button>
                       </div>
+                      {l.priceChanged && l.previousCents !== undefined && l.max > 0 && (
+                        <div className="flex items-center flex-wrap gap-3 text-sm">
+                          <span>
+                            <s>{formatEur(l.previousCents)}</s> · {formatEur(l.unitPriceCents)}
+                          </span>
+                          <button
+                            className="bv-link"
+                            type="button"
+                            data-testid={"accept-price-" + l.offerId}
+                            onClick={() => change(l.offerId, l.quantity)}
+                          >
+                            {copy("Nieuwe prijs bevestigen")}
+                          </button>
+                        </div>
+                      )}
                       {(errors[l.offerId] || l.issue) && (
                         <p
                           role="alert"
                           data-testid={`cart-line-error-${l.offerId}`}
                           className="text-[12.5px] text-destructive"
                         >
-                          {errors[l.offerId] || l.issue}
+                          {copy(errors[l.offerId] || l.issue)}
                         </p>
                       )}
                     </div>
@@ -207,28 +189,50 @@ export function CartView() {
                 ))}
               </ul>
               <footer className="flex items-center justify-between bg-surface px-3 py-2 text-[12.5px]">
-                <span className="text-muted-foreground">Subtotaal {group.seller}</span>
+                <span className="text-muted-foreground">
+                  {nl.subtotal} · {copy(group.name)}
+                </span>
                 <span
                   className="brv-num font-semibold"
-                  data-testid={`cart-seller-subtotal-${group.seller}`}
+                  data-testid={`cart-seller-subtotal-${group.sellerId}`}
                 >
-                  {formatEur(group.subtotal)}
+                  {formatEur(group.totals.subtotalCents)}
                 </span>
               </footer>
+              {groupList.length > 1 && group.sellerId && (
+                <div className="bv-group-action">
+                  <small>
+                    {copy("Standaard inclusief verzending")}{" "}
+                    <bdi>{formatEur(group.totals.totalCents)}</bdi>
+                  </small>
+                  <button
+                    type="button"
+                    className="brv-cta-quiet"
+                    data-testid={"checkout-seller-" + group.sellerId}
+                    disabled={group.blocked || !!snapshot.connectionError}
+                    onClick={() => navigate(link("/afrekenen", { seller: group.sellerId }))}
+                  >
+                    {copy("Alleen deze winkel bestellen")}
+                    <ArrowRight size={16} className="bv-forward" />
+                  </button>
+                </div>
+              )}
             </section>
           ))}
 
           {groupList.length > 1 && (
             <p className="text-[12.5px] text-muted-foreground">
-              Je bestelling bestaat uit {groupList.length} zendingen. Elke verkoper verzendt
-              afzonderlijk; je ontvangt per zending een bevestiging.
+              {copy("Je kunt alles tegelijk bestellen of per winkel afrekenen.")}{" "}
+              {copy(
+                "De overige artikelen blijven in je mandje. Verzendkosten gelden per bestelling.",
+              )}
             </p>
           )}
         </div>
 
         <aside
           aria-label={nl.overview}
-          className="space-y-3 rounded-md border border-border bg-card p-4 lg:sticky lg:top-[152px]"
+          className="space-y-3 rounded-md border border-border bg-card p-4 lg:sticky lg:top-4"
         >
           <h2 className="text-[16px] font-bold">{nl.overview}</h2>
           <TotalsBlock lines={lines} method="standaard" prefix="cart" />
@@ -250,10 +254,10 @@ export function CartView() {
             type="button"
             data-testid="cart-checkout-button"
             className="brv-cta w-full"
-            disabled={blocked}
+            disabled={blocked || groupedSum !== totals.subtotalCents || !!snapshot.connectionError}
             onClick={() => navigate(link("/afrekenen"))}
           >
-            {nl.toCheckout} <ArrowRight aria-hidden className="h-4 w-4" />
+            {nl.toCheckout} <ArrowRight aria-hidden className="h-4 w-4 bv-forward" />
           </button>
           {blocked && (
             <p className="text-[12.5px] text-destructive" data-testid="cart-blocked">

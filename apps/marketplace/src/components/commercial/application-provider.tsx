@@ -29,7 +29,7 @@ export function IsolatedCommerceProvider({ children }: { children: ReactNode }) 
   const [adapter] = useState(createIsolatedAdapter);
   // Cart and TEST- orders are restored after hydration so SSR markup never depends on browser storage.
   useEffect(() => {
-    adapter.restore(browserTestStorage());
+    adapter.restore(browserTestStorage(CONNECTED_TEST_COMMERCE));
   }, [adapter]);
   return <ApplicationContext.Provider value={adapter}>{children}</ApplicationContext.Provider>;
 }
@@ -39,5 +39,5 @@ export function IsolatedBuyerApplication() {
   const router = useRouter();
   const [navigation] = useState(() => createTanStackBuyerNavigation(router));
   if (!adapter) throw new Error("Isolated commerce provider is missing.");
-  return <BuyerJourney adapter={adapter} navigation={navigation} manageDocument={false} />;
+  return <BuyerJourney adapter={adapter} navigation={navigation} manageDocument />;
 }

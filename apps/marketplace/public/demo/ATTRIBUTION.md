@@ -11,3 +11,9 @@ Licensed product photos used only in the isolated demo catalogue. Not supplier m
 - **prd_007.jpg** — File:Blue chairs and table Capel Manor Gardens Enfield London England.jpg · CC BY-SA 4.0 · Acabashi · https://commons.wikimedia.org/wiki/File:Blue_chairs_and_table_Capel_Manor_Gardens_Enfield_London_England.jpg
 - **prd_008.jpg** — File:City of London Cemetery and Crematorium ~ Café patio garden red umbrella.jpg · CC BY-SA 4.0 · Acabashi · https://commons.wikimedia.org/wiki/File:City_of_London_Cemetery_and_Crematorium_~_Caf%C3%A9_patio_garden_red_umbrella.jpg
 - **prd_009.jpg** — File:20230517 Devil's Garden Firepit (52974697871).jpg · Public domain · BLMUtah · https://commons.wikimedia.org/wiki/File:20230517_Devil%27s_Garden_Firepit_(52974697871).jpg
+
+## Signature marketplace fixtures
+
+The gift campaign photograph (`signature/gifts.webp`) and sixteen studio products in `signature/assortment.webp` are original AI-generated demo assets produced for BORVAT on 2026-12-13. They were encoded as WebP for local serving. The sheet uses four rows in ID order, from prd_015 to prd_030. The additional generated four-cell sheet in `signature/variants.webp` supplies matching sofa colours and corrected planter and cabinet images. These assets illustrate fictional products and people. Supplier photography, real discounts and brand endorsements are outside this fixture.
+
+The BORVAT symbol and wordmark are local SVG designs. Variable Manrope 5.3.2, Roboto Slab 5.3.1 and Noto Sans Arabic 5.3.1 are self-hosted web fonts from the respective @fontsource-variable packages. SIL Open Font License texts are distributed alongside each font in `public/fonts/borvat/`.

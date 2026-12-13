@@ -1,49 +1,48 @@
-import { useShopDate } from "./i18n";
+import { LocalLink } from "./local-link";
+import { useShopDate, usePaymentCopy, countryNames } from "./i18n";
 import { useShopCopy, useShopMoney } from "./i18n";
 import { useShopText } from "./i18n";
 import { CheckCircle2, Package } from "lucide-react";
-import { formatEur } from "../../../lib/format";
+import { streetLine } from "../../../../../../packages/markets/index.mjs";
 import type { DemoOrder } from "../../../lib/commercial/demo-adapter";
-import { LocalLink, useShop } from "./shop-context";
+import { useShop } from "./shop-context";
 import { RestoringState } from "./cart-view";
 import { TestNotice, primaryButton } from "./shop-parts";
-import { nl } from "./nl";
-
-const dateFormat = new Intl.DateTimeFormat("nl-NL", {
-  dateStyle: "long",
-  timeStyle: "short",
-  timeZone: "Europe/Amsterdam",
-});
 const itemCount = (o: DemoOrder) => o.lines.reduce((s, l) => s + l.quantity, 0);
-const paymentLabel = (p: DemoOrder["payment"]) =>
-  p === "test-ideal"
-    ? nl.testIdeal
-    : p === "test-card"
-      ? nl.testCard
-      : "Geen betaling (demo-aanvraag)";
-
 function OrderDetails({ order }: { order: DemoOrder }) {
   const copy = useShopCopy();
   const formatEur = useShopMoney();
-  const nl = useShopText();
   const c = order.checkout;
+  const nl = useShopText(c?.country);
+  const payments = usePaymentCopy();
+  const status =
+    order.status === "voorbereid"
+      ? "Klaar voor overdracht"
+      : order.preparedSellerIds.length
+        ? "In voorbereiding"
+        : "Testorder ontvangen";
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
       <section
         aria-label={copy("Artikelen")}
         className="rounded-xl border border-border bg-card p-5"
       >
+        <div className="bv-progress" data-testid="order-status">
+          <CheckCircle2 size={18} />
+          {copy(status)}
+        </div>
         <h2 className="mb-3 text-lg font-bold">{copy("Artikelen")}</h2>
         <ul className="divide-y divide-border" data-testid="order-lines">
           {order.lines.map((l) => (
             <li key={l.offerId} className="flex justify-between gap-3 py-3 text-sm">
               <span className="min-w-0">
                 <span className="font-medium">
-                  {l.quantity} × {l.title}
+                  {l.quantity} × {copy(l.title)}
                 </span>
                 <span className="block text-xs text-muted-foreground">
-                  {l.variant} · {l.sellerName} · {formatEur(l.unitPriceCents)}{" "}
-                  {copy("per stuk")}{" "}
+                  {l.variant !== "Voorbeeldvariant" && copy(l.variant) + " · "}
+                  {copy(l.sellerName)} · {formatEur(l.unitPriceCents)}{" "}
+                  {nl.perPack(l.packQuantity)}{" "}
                 </span>
               </span>
               <span className="shrink-0 font-semibold">
@@ -84,7 +83,11 @@ function OrderDetails({ order }: { order: DemoOrder }) {
         </dl>
         <p className="text-sm">
           <span className="font-semibold">{copy("Betaalmethode:")}</span>{" "}
-          <span data-testid="order-payment">{paymentLabel(order.payment)}</span>{" "}
+          <span data-testid="order-payment">
+            {order.payment === "disabled"
+              ? copy("Geen betaling (demo-aanvraag)")
+              : payments[order.payment][0]}
+          </span>{" "}
           {copy("— niet uitgevoerd")}{" "}
         </p>
         {c && (
@@ -93,12 +96,9 @@ function OrderDetails({ order }: { order: DemoOrder }) {
             <p>
               {c.firstName} {c.lastName}
             </p>
+            <p>{streetLine(c)}</p>
             <p>
-              {c.street} {c.houseNumber}
-              {c.addition ? ` ${c.addition}` : ""}
-            </p>
-            <p>
-              {c.postalCode} {c.city}, {c.country === "NL" ? nl.nl : nl.be}
+              {c.postalCode} {c.city}, {copy(countryNames[c.country])}
             </p>
             <p className="text-muted-foreground">{c.email}</p>
           </div>
@@ -130,7 +130,7 @@ export function ConfirmationView() {
         <CheckCircle2 aria-hidden className="h-8 w-8 shrink-0 text-emerald-600" />
         <div>
           <h1 tabIndex={-1} className="text-2xl font-bold">
-            {order.checkout ? nl.confirmationTitle : "Demo-aanvraag"}
+            {order.checkout ? nl.confirmationTitle : copy("Demo-aanvraag")}
           </h1>
           <p className="mt-1">
             {nl.orderNumber}:{" "}
@@ -145,6 +145,11 @@ export function ConfirmationView() {
       </div>
       <TestNotice testId="confirmation-test-notice" />
       <OrderDetails order={order} />
+      {snapshot.cart.length > 0 && (
+        <LocalLink data-testid="remaining-cart" className="bv-link" href={link("/cart")}>
+          {copy("Retour naar mandje")} ({snapshot.cart.reduce((n, line) => n + line.quantity, 0)})
+        </LocalLink>
+      )}
       <LocalLink
         href={link("/discover")}
         data-testid="confirmation-continue"
@@ -200,8 +205,8 @@ export function OrdersView() {
               </LocalLink>
               <p className="text-sm text-muted-foreground">
                 {dateFormat.format(new Date(o.createdAt))} · {itemCount(o)}{" "}
-                {itemCount(o) === 1 ? "artikel" : "artikelen"} ·{" "}
-                {o.checkout ? "Testbestelling" : "Demo-aanvraag"}
+                {copy(itemCount(o) === 1 ? "artikel" : "artikelen")} ·{" "}
+                {copy(o.checkout ? "Testbestelling" : "Demo-aanvraag")}
               </p>
             </div>
             <p className="font-bold">{formatEur(o.totalCents)}</p>

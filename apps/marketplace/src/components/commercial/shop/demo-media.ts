@@ -1,55 +1,88 @@
-/**
- * Demo catalogue media (v6).
- *
- * These are generated studio renders and generated editorial scenes, made for the isolated demo
- * catalogue only. The interface labels them as generated demo imagery and ATTRIBUTION.md records how
- * they were produced. They are not supplier photography and describe no real shipment.
- */
-export const DEMO_MEDIA: Record<string, string> = {
-  prd_001: "/demo/v6/p01-tafel.jpg",
-  prd_002: "/demo/v6/p02-bank.jpg",
-  prd_003: "/demo/v6/p11-kast.jpg",
-  prd_004: "/demo/v6/p05-vloerlamp.jpg",
-  prd_005: "/demo/v6/p07-vloerkleed.jpg",
-  prd_006: "/demo/v6/p04-pot.jpg",
-  prd_007: "/demo/v6/p03-tuinset.jpg",
-  prd_008: "/demo/v6/p13-parasol.jpg",
-  prd_009: "/demo/v6/p14-vuurkorf.jpg",
-  prd_010: "/demo/v6/p06-tafellamp.jpg",
-  prd_011: "/demo/v6/p09-servies.jpg",
-  prd_012: "/demo/v6/p12-mand.jpg",
-  prd_013: "/demo/v6/p08-plaid.jpg",
-  prd_014: "/demo/v6/p10-braadpan.jpg",
+/** Generated demo images only. See public/demo/ATTRIBUTION.md. */
+import { collectionKeys, type CollectionKey } from "../../../lib/commercial/catalog-locale";
+
+const studio = [
+  "p01-tafel",
+  "p02-bank",
+  "p11-kast",
+  "p05-vloerlamp",
+  "p07-vloerkleed",
+  "p04-pot",
+  "p03-tuinset",
+  "p13-parasol",
+  "p14-vuurkorf",
+  "p06-tafellamp",
+  "p09-servies",
+  "p12-mand",
+  "p08-plaid",
+  "p10-braadpan",
+];
+
+export const categoryProducts: Record<CollectionKey, string> = {
+  Elektronica: "prd_016",
+  Speelgoed: "prd_021",
+  Wonen: "prd_002",
+  Beauty: "prd_019",
+  Sport: "prd_023",
+  Tuin: "prd_007",
+  Koken: "prd_014",
+  Huishouden: "prd_028",
+  Reizen: "prd_027",
+  Verlichting: "prd_004",
+  Textiel: "prd_013",
+  Opbergen: "prd_012",
 };
-
-export type DemoCategory = { key: string; label: string; image: string; blurb: string };
-
-export const DEMO_CATEGORIES: DemoCategory[] = [
-  { key: "Wonen", label: "Wonen", image: "/demo/v6/c1-wonen.jpg", blurb: "Meubels en woonaccessoires" },
-  { key: "Tuin", label: "Tuin", image: "/demo/v6/c2-tuin.jpg", blurb: "Buitenmeubels en planten" },
-  { key: "Verlichting", label: "Verlichting", image: "/demo/v6/c3-verlichting.jpg", blurb: "Lampen voor elke kamer" },
-  { key: "Textiel", label: "Textiel", image: "/demo/v6/c4-textiel.jpg", blurb: "Kleden, plaids en stoffen" },
-  { key: "Koken", label: "Koken", image: "/demo/v6/c5-koken.jpg", blurb: "Servies en keukengerei" },
-  { key: "Opbergen", label: "Opbergen", image: "/demo/v6/c6-opbergen.jpg", blurb: "Kasten, manden en opbergers" },
+export const DEMO_CATEGORIES = collectionKeys.map((key) => ({ key, id: categoryProducts[key] }));
+export const giftIds = [
+  "prd_015",
+  "prd_019",
+  "prd_021",
+  "prd_017",
+  "prd_025",
+  "prd_018",
+  "prd_010",
+  "prd_013",
+  "prd_011",
+  "prd_012",
+  "prd_020",
+  "prd_026",
+  "prd_022",
+  "prd_024",
+  "prd_030",
+  "prd_028",
 ];
-
-export type DemoPromo = { title: string; note: string; image: string; category: string };
-
-export const DEMO_PROMOS: DemoPromo[] = [
-  { title: "Ontdek de wooncollectie", note: "Meubels met karakter", image: "/demo/v6/m01.jpg", category: "Wonen" },
-  { title: "Verlicht je interieur", note: "Vloer- en tafellampen", image: "/demo/v6/m02.jpg", category: "Verlichting" },
-  { title: "Textiel voor elk seizoen", note: "Kleden en plaids", image: "/demo/v6/m03.jpg", category: "Textiel" },
-  { title: "Zet je tuin klaar", note: "Buitenmeubels en potten", image: "/demo/v6/m04.jpg", category: "Tuin" },
-  { title: "Buitenleven", note: "Aan tafel in de tuin", image: "/demo/v6/m05.jpg", category: "Tuin" },
-  { title: "Koken met karakter", note: "Servies en pannen", image: "/demo/v6/m06.jpg", category: "Koken" },
-  { title: "Slim opbergen", note: "Kasten en manden", image: "/demo/v6/m07.jpg", category: "Opbergen" },
-  { title: "Warm hout", note: "Eiken en teak", image: "/demo/v6/m08.jpg", category: "Wonen" },
-  { title: "Zachte tinten", note: "Natuurlijke kleuren", image: "/demo/v6/m09.jpg", category: "Textiel" },
-  { title: "Groen in huis", note: "Planten en potten", image: "/demo/v6/m10.jpg", category: "Tuin" },
-  { title: "Aan tafel", note: "Servies voor elk moment", image: "/demo/v6/m11.jpg", category: "Koken" },
-  { title: "Kleine ruimtes", note: "Groot wonen op weinig m²", image: "/demo/v6/m12.jpg", category: "Opbergen" },
-];
-
-export function demoMedia(id: string): string | null {
-  return DEMO_MEDIA[id] ?? null;
+export function demoMedia(id: string, sku?: string) {
+  if (!/^prd_0\d\d$/.test(id)) return null;
+  const n = Number(id.slice(4)) - 1;
+  const variantCell =
+    n === 1 ? (sku?.endsWith("-zandbeige") ? 1 : 0) : n === 2 ? 3 : n === 5 ? 2 : null;
+  if (variantCell !== null)
+    return {
+      src: "/demo/signature/variants.webp",
+      sheet: 2,
+      x: variantCell % 2,
+      y: Math.floor(variantCell / 2),
+    };
+  if (studio[n]) return { src: "/demo/v6/" + studio[n] + ".jpg", sheet: 1, x: 0, y: 0 };
+  if (n < 14 || n > 29) return null;
+  return {
+    src: "/demo/signature/assortment.webp",
+    sheet: 4,
+    x: (n - 14) % 4,
+    y: Math.floor((n - 14) / 4),
+  };
+}
+export function inspiration(id: string) {
+  const scenes: Record<string, string> = {
+    prd_002: "c1-wonen",
+    prd_004: "c3-verlichting",
+    prd_005: "m03",
+    prd_007: "c2-tuin",
+    prd_010: "m02",
+    prd_011: "m11",
+    prd_012: "m07",
+    prd_013: "m09",
+    prd_014: "c5-koken",
+  };
+  return scenes[id] ? "/demo/v6/" + scenes[id] + ".jpg" : null;
 }

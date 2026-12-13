@@ -2,13 +2,14 @@
 export type ShopStorage = { read(): string | null; write(value: string): void; clear(): void };
 export const TEST_STORAGE_KEY = "borvat.isolated-test-shop.v1";
 
-export function browserTestStorage(): ShopStorage | null {
+export function browserTestStorage(connected = false): ShopStorage | null {
+  const key = connected ? "borvat.connected-test-shop.v2" : TEST_STORAGE_KEY;
   try {
     const store = window.localStorage;
     return {
-      read: () => store.getItem(TEST_STORAGE_KEY),
-      write: (value) => store.setItem(TEST_STORAGE_KEY, value),
-      clear: () => store.removeItem(TEST_STORAGE_KEY),
+      read: () => store.getItem(key),
+      write: (value) => store.setItem(key, value),
+      clear: () => store.removeItem(key),
     };
   } catch {
     return null;

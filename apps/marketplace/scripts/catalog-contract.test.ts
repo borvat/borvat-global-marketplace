@@ -31,10 +31,15 @@ test("buyer SKU selection stays on product routes and clears outside detail", ()
 
 test("canonical fixture separates products, SKU, companies, stores and competing offers", () => {
   const c = fixture();
-  // 14 demo articles (nine original fixtures plus five added with the six-category catalogue).
-  assert.equal(c.products.length, 14);
-  // 14 base SKUs + synthetic 2-pack + synthetic colour variant + synthetic size variant.
-  assert.equal(c.skus.length, 17);
+  // Preserve all fourteen previous fixtures and their seventeen SKUs alongside the new range.
+  const original = new Set(
+    Array.from({ length: 14 }, (_, i) => "prd_" + String(i + 1).padStart(3, "0")),
+  );
+  assert.equal(c.products.filter((p) => original.has(p.id)).length, 14);
+  assert.equal(c.skus.filter((sku) => original.has(sku.productId)).length, 17);
+  assert.equal(c.products.length, 30);
+  assert.equal(c.skus.length, 33);
+  assert.equal(c.offers.length, 35);
   assert.ok(c.skus.some((sku) => sku.packQuantity === 2));
   assert.equal(c.companies.length, 2);
   const competitors = c.offers.filter((o) => o.skuId === c.skus[0].id);
@@ -144,9 +149,23 @@ test("pagination is deterministic, complete, country-safe and bound to revision 
     ids.push(...page.products.map((p) => p.id));
     cursor = page.nextCursor ?? undefined;
   } while (cursor);
+  const firstDefault = catalogPage(c, { country: "BE", sort: "price" });
+  assert.equal(firstDefault.products.length, 24);
+  assert.equal(firstDefault.total, 29);
+  assert.ok(firstDefault.nextCursor);
+  assert.deepEqual(
+    ids.slice(0, 24),
+    firstDefault.products.map((p) => p.id),
+  );
+  assert.deepEqual(
+    ids.slice(24),
+    catalogPage(c, { country: "BE", sort: "price", cursor: firstDefault.nextCursor }).products.map(
+      (p) => p.id,
+    ),
+  );
   assert.deepEqual(
     ids,
-    catalogPage(c, { country: "BE", sort: "price" }).products.map((p) => p.id),
+    catalogPage(c, { country: "BE", sort: "price", limit: 100 }).products.map((p) => p.id),
   );
   assert.equal(ids.length, new Set(ids).size);
   const first = catalogPage(c, { country: "BE", limit: 2 });

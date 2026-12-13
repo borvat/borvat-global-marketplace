@@ -11,8 +11,8 @@ const heroImage = "/images/hero.jpg";
 
 export const Route = createFileRoute("/")({
   head: () => ({
-    links: [{ rel: 'preload', as: 'image', href: '/demo/prd_001.jpg', fetchpriority: 'high' }],
-    meta: [
+    links: ISOLATED_COMMERCE ? [{ rel: 'preload', as: 'image', href: '/demo/signature/gifts.webp', fetchpriority: 'high' }] : [],
+    meta: ISOLATED_COMMERCE ? [{title:"BORVAT · Marketplace"}] : [
       { title: "Borvat — Smart living, made affordable" },
       {
         name: "description",

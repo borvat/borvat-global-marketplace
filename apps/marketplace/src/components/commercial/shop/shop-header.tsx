@@ -1,111 +1,200 @@
-import { useShopCopy, useShopText, useShopMoney } from "./i18n";
-import { useEffect, useId, useState, type FormEvent, type KeyboardEvent } from "react";
-import { Search, ShoppingCart, Heart, User, Truck, RotateCcw, Package, Menu } from "lucide-react";
-import { normalizeSearch } from "../../../lib/commercial/demo-adapter";
-import { SHIPPING_METHODS } from "../../../lib/commercial/shop-pricing";
-import { LocalLink, useShop } from "./shop-context";
-import { nl } from "./nl";
+import { LocalLink } from "./local-link";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  CircleHelp,
+  Globe2,
+  Headphones,
+  Heart,
+  Menu,
+  Search,
+  ShoppingCart,
+  Store,
+  Truck,
+  UserRound,
+  X,
+} from "lucide-react";
+import {
+  COUNTRIES,
+  LANGUAGES,
+  type BuyerCountry,
+} from "../../../../../../packages/markets/index.mjs";
+import { listProducts } from "../../../lib/commercial/product-listing";
+import { CONNECTED_TEST_COMMERCE } from "../../../lib/commercial/runtime-mode";
+import { SHIPPING_METHODS, marketPayments } from "../../../lib/commercial/shop-pricing";
+import { cleanSearch, productLink, useShop } from "./shop-context";
+import {
+  countryNames,
+  languageNames,
+  useShopMoney,
+  useShopCopy,
+  useShopText,
+  usePaymentCopy,
+} from "./i18n";
+import { ProductImage } from "./shop-parts";
+import { categoryProducts } from "./demo-media";
+
+export function Wordmark() {
+  const { link } = useShop(),
+    copy = useShopCopy();
+  return (
+    <LocalLink
+      href={link("/")}
+      className="bv-logo"
+      data-testid="header-logo"
+      aria-label={copy("BORVAT – naar de startpagina")}
+    >
+      <svg viewBox="0 0 170 46" width="147" height="40" aria-hidden="true" fill="currentColor">
+        <path
+          fillRule="evenodd"
+          d="M2 5h17c14 0 16 13 9 18 10 5 7 19-9 19H2zm9 8v7h7c6 0 6-7 0-7zm0 14v7h8c6 0 6-7 0-7zM48 13a15 15 0 1 1 0 30 15 15 0 1 1 0-30m0 8a7 7 0 1 0 0 14 7 7 0 1 0 0-14M65 14h8v4q3-5 10-5v9q-9-1-9 8v12h-9zM83 14h10l6 18 6-18h10l-11 28H94zM127 13q6 0 9 4v-3h8v28h-8v-3q-3 4-9 4a14 15 0 1 1 0-30m2 8a7 7 0 1 0 0 14 7 7 0 1 0 0-14M149 7l9-3v10h9v8h-9v8q0 6 9 4v8q-18 4-18-11v-9h-3v-8h3z"
+        />
+        <path fill="var(--bv-spark)" d="m81 1 4 5 6 1-5 4-1 5-4-5-6-1 5-4z" />
+      </svg>
+    </LocalLink>
+  );
+}
 
 function SearchBar() {
-  const copy = useShopCopy();
-  const nl = useShopText();
-  const { route, catalog, link, navigate } = useShop();
+  const { catalog, route, navigate, link } = useShop(),
+    t = useShopText(),
+    copy = useShopCopy(),
+    money = useShopMoney();
   const [value, setValue] = useState(route.query);
-  const [open, setOpen] = useState(false);
+  const [opened, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  const listId = useId();
+  const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     setValue(route.query);
-  }, [route.query]);
-  const q = normalizeSearch(value);
-  const suggestions = q
-    ? catalog.products
-        .filter(
-          (p) =>
-            normalizeSearch(p.title).includes(q) &&
-            catalog.offers.some((o) => o.productId === p.id && o.state === "published"),
-        )
-        .slice(0, 6)
-    : [];
-  const show = open && suggestions.length > 0;
-  const submit = (event?: FormEvent) => {
-    event?.preventDefault();
     setOpen(false);
-    navigate(link("/discover", { q: value.trim() || null }));
-  };
-  const onKey = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "ArrowDown" && suggestions.length) {
-      event.preventDefault();
-      setOpen(true);
-      setActive((i) => (i + 1) % suggestions.length);
-    } else if (event.key === "ArrowUp" && suggestions.length) {
-      event.preventDefault();
-      setActive((i) => (i <= 0 ? suggestions.length - 1 : i - 1));
-    } else if (event.key === "Escape") setOpen(false);
-    else if (event.key === "Enter" && show && active >= 0) {
-      event.preventDefault();
-      setOpen(false);
-      navigate(link(`/product/${encodeURIComponent(suggestions[active].id)}`));
-    }
-  };
+    setActive(-1);
+  }, [route.query, route.path]);
+  const suggestions =
+    opened && value.trim()
+      ? listProducts(catalog, {
+          query: value,
+          category: "Alles",
+          country: route.country,
+          language: route.language,
+          sort: "title",
+        }).slice(0, 5)
+      : [];
+  const expand = suggestions.length > 0;
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    const suggestion = suggestions[active];
+    setOpen(false);
+    input.current?.blur();
+    navigate(
+      suggestion
+        ? productLink(link, suggestion.offer)
+        : link("/discover", { ...cleanSearch, q: value.trim() || null }),
+    );
+  }
   return (
-    <form role="search" onSubmit={submit} className="relative w-full" data-testid="header-search-form">
-      <label htmlFor="buyer-search" className="sr-only">
-        {nl.searchLabel}
-      </label>
-      <div className="brv-search">
+    <form
+      className="bv-search"
+      role="search"
+      data-testid="header-search-form"
+      onSubmit={submit}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) {
+          setOpen(false);
+          setActive(-1);
+        }
+      }}
+    >
+      <div className="bv-search-field">
         <input
-          id="buyer-search"
-          data-testid="search-input"
           type="search"
           role="combobox"
-          aria-expanded={show}
-          aria-controls={listId}
-          aria-autocomplete="list"
-          aria-activedescendant={show && active >= 0 ? `${listId}-${active}` : undefined}
+          aria-label={t.searchLabel}
           autoComplete="off"
+          ref={input}
+          maxLength={200}
           value={value}
-          placeholder={nl.searchPlaceholder}
-          onChange={(event) => {
-            setValue(event.target.value);
+          data-testid="search-input"
+          placeholder={t.searchPlaceholder}
+          aria-autocomplete="list"
+          aria-expanded={expand}
+          aria-controls={expand ? "bv-options" : undefined}
+          aria-activedescendant={suggestions[active] ? "bv-option-" + active : undefined}
+          onFocus={() => setOpen(true)}
+          onChange={(e) => {
+            setValue(e.target.value);
             setOpen(true);
             setActive(-1);
           }}
-          onFocus={() => setOpen(true)}
-          onBlur={() => setTimeout(() => setOpen(false), 150)}
-          onKeyDown={onKey}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.preventDefault();
+              setOpen(false);
+              setActive(-1);
+            }
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+              e.preventDefault();
+              setOpen(true);
+              if (expand)
+                setActive((i) =>
+                  e.key === "ArrowDown"
+                    ? (i + 1) % suggestions.length
+                    : i <= 0
+                      ? suggestions.length - 1
+                      : i - 1,
+                );
+            }
+          }}
         />
-        <button type="submit" data-testid="search-submit">
-          <Search aria-hidden className="h-4 w-4" />
-          <span className="hidden sm:inline">{nl.searchButton}</span>
+        {value && (
+          <button
+            className="bv-clear"
+            type="button"
+            aria-label={copy("Wis zoekopdracht")}
+            onClick={() => {
+              setValue("");
+              setActive(-1);
+              input.current?.focus();
+            }}
+          >
+            <X size={18} />
+          </button>
+        )}
+        <button type="submit" data-testid="search-submit" aria-label={t.searchButton}>
+          <Search size={23} />
         </button>
       </div>
-      {show && (
+      {expand && (
         <ul
-          id={listId}
+          className="bv-options"
+          id="bv-options"
           role="listbox"
-          aria-label={nl.suggestions}
+          aria-label={t.suggestions}
           data-testid="search-suggestions"
-          className="absolute inset-x-0 top-full z-50 mt-1 overflow-hidden rounded border border-border bg-popover shadow-lg"
         >
-          {suggestions.map((p, i) => (
+          {suggestions.map(({ product, offer }, i) => (
             <li
-              key={p.id}
-              id={`${listId}-${i}`}
+              key={product.id}
+              id={"bv-option-" + i}
               role="option"
               aria-selected={i === active}
-              data-testid={`search-suggestion-${p.id}`}
-              className={`cursor-pointer px-3 py-2 text-[13px] ${i === active ? "bg-muted" : "hover:bg-muted"}`}
-              onMouseDown={(event) => {
-                event.preventDefault();
+              data-testid={"search-suggestion-" + product.id}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
                 setOpen(false);
-                navigate(link(`/product/${encodeURIComponent(p.id)}`));
+                setActive(-1);
+                input.current?.blur();
+                navigate(productLink(link, offer));
               }}
             >
-              <span className="font-medium">{p.title}</span>
-              <span className="ml-2 text-[11.5px] text-muted-foreground">
-                {copy("in")} {copy(p.category)}
+              <ProductImage seed={product.id} sku={offer.skuId} title="" />
+              <span>
+                {copy(product.title)}
+                <small>{copy(product.category)}</small>
               </span>
+              <bdi>{money(offer.priceCents)}</bdi>
             </li>
           ))}
         </ul>
@@ -114,202 +203,424 @@ function SearchBar() {
   );
 }
 
-export function ShopHeader() {
-  const copy = useShopCopy();
-  const nl = useShopText();
-  const formatEur = useShopMoney();
-  const { snapshot, route, link, navigate } = useShop();
-  const count = snapshot.cart.reduce((sum, line) => sum + line.quantity, 0);
-  const reset = { q: null, category: null, min: null, max: null, stock: null, sort: null };
-  const freeFrom = formatEur(SHIPPING_METHODS.standaard.freeFromCents);
+export function MarketControls() {
+  const { route, link, navigate } = useShop(),
+    copy = useShopCopy();
   return (
-    <header className="sticky top-0 z-40">
-      {/* 32px white utility strip */}
-      <div className="brv-util">
-        <div className="brv-shell flex h-8 items-center justify-between gap-4 max-lg:h-7">
-          <nav aria-label="Service" className="flex min-w-0 items-center gap-4 overflow-hidden">
-            <LocalLink href={link("/discover", reset)}>Cadeau &amp; Inspiratie</LocalLink>
-            <LocalLink href={link("/workbench")} className="hidden sm:inline">
-              Zakelijk
-            </LocalLink>
-            <span className="hidden items-center gap-1.5 md:inline-flex">
-              <Truck aria-hidden className="h-3.5 w-3.5" /> Gratis bezorgd vanaf {freeFrom}
-            </span>
-          </nav>
-          <nav aria-label="Hulp" className="flex shrink-0 items-center gap-4">
-            <span className="hidden items-center gap-1.5 lg:inline-flex">
-              <RotateCcw aria-hidden className="h-3.5 w-3.5" /> Retourneren
-            </span>
-            <LocalLink href={link("/requests")}>Klantenservice</LocalLink>
-          </nav>
-        </div>
+    <div className="bv-market">
+      <label title={copy(countryNames[route.country])}>
+        <span aria-hidden className={"bv-flag " + route.country} />
+        <span className="sr-only">{copy("Land")}</span>
+        <select
+          aria-label={copy("Land")}
+          id="buyer-country"
+          data-testid="country-select"
+          value={route.country}
+          onChange={(event) =>
+            navigate(link(route.path, { country: event.target.value as BuyerCountry }))
+          }
+        >
+          {COUNTRIES.map((key) => (
+            <option key={key} value={key}>
+              {copy(countryNames[key])}
+            </option>
+          ))}
+        </select>
+        <span aria-hidden>{route.country}</span>
+        <ChevronDown aria-hidden size={14} />
+      </label>
+      <label title={languageNames[route.language]}>
+        <Globe2 aria-hidden size={15} />
+        <span className="sr-only">{copy("Taal")}</span>
+        <select
+          id="buyer-language"
+          aria-label={copy("Taal")}
+          data-testid="language-select"
+          value={route.language}
+          onChange={(event) => navigate(link(route.path, { lang: event.target.value }))}
+        >
+          {LANGUAGES.map((key) => (
+            <option lang={key} key={key} value={key}>
+              {languageNames[key]}
+            </option>
+          ))}
+        </select>
+        <span aria-hidden>{route.language.toUpperCase()}</span>
+        <ChevronDown aria-hidden size={14} />
+      </label>
+    </div>
+  );
+}
+
+export function ShopDialog({
+  title,
+  children,
+  close,
+  wide = false,
+}: {
+  title: string;
+  children: ReactNode;
+  close: () => void;
+  wide?: boolean;
+}) {
+  const ref = useRef<HTMLDialogElement>(null),
+    copy = useShopCopy();
+  useEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    const before = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      dialog.close();
+      document.body.style.overflow = before;
+    };
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-label={title}
+      className={"bv-dialog" + (wide ? " bv-wide" : "")}
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) close();
+      }}
+    >
+      <div className="bv-dialog-inner">
+        <header>
+          <h2>{title}</h2>
+          <button className="bv-icon" type="button" onClick={close} aria-label={copy("Sluiten")}>
+            <X />
+          </button>
+        </header>
+        {children}
       </div>
+    </dialog>
+  );
+}
 
-      {/* 72px brand bar */}
-      <div className="brv-top">
-        <div className="brv-shell flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5 lg:h-[72px] lg:flex-nowrap lg:gap-6 lg:py-0">
-          <LocalLink
-            href={link("/discover", reset)}
-            aria-label="Categorieën"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded text-white hover:bg-white/10 lg:hidden"
-          >
-            <Menu aria-hidden className="h-5 w-5" />
-          </LocalLink>
-          <LocalLink
-            href={link("/discover", reset)}
-            data-testid="header-logo"
-            aria-label="BORVAT — naar de startpagina"
-            className="shrink-0 text-[26px] font-black leading-none tracking-[-0.03em] text-white"
-          >
-            BORVAT
-          </LocalLink>
-
-          <div className="order-last w-full lg:order-none lg:max-w-[760px] lg:flex-1">
-            <SearchBar />
-          </div>
-
-          <div className="ml-auto flex shrink-0 items-center gap-1">
+function CategoryMenu({ close }: { close: () => void }) {
+  const { link, route, catalog } = useShop(),
+    copy = useShopCopy();
+  const visible = new Set(
+    listProducts(catalog, {
+      country: route.country,
+      category: "Alles",
+      sort: "title",
+      query: "",
+    }).map((row) => row.product.category),
+  );
+  return (
+    <ShopDialog title={copy("Categorieën")} close={close} wide>
+      <div className="bv-category-menu">
+        {Object.entries(categoryProducts)
+          .filter(([category]) => visible.has(category))
+          .map(([category, id]) => (
             <LocalLink
-              href={link("/account")}
-              className="flex items-center gap-2 rounded px-2.5 py-2 text-[12.5px] text-white hover:bg-white/10"
+              href={link("/discover", { ...cleanSearch, category })}
+              data-testid={"nav-category-" + category.toLowerCase()}
+              key={category}
+              className="bv-menu-item"
+              onNavigate={close}
             >
-              <User aria-hidden className="h-[19px] w-[19px]" />
-              <span className="hidden xl:inline">Inloggen</span>
+              {!CONNECTED_TEST_COMMERCE && <ProductImage seed={id} title="" />}
+              <span>{copy(category)}</span>
+              <ChevronRight size={17} className="bv-forward" />
             </LocalLink>
+          ))}
+      </div>
+      <div className="bv-menu-links">
+        <LocalLink href={link("/discover", cleanSearch)} onNavigate={close}>
+          {copy("Alle producten")}
+        </LocalLink>
+        {!CONNECTED_TEST_COMMERCE && (
+          <LocalLink href={link("/discover", { ...cleanSearch, view: "gifts" })} onNavigate={close}>
+            {copy("Cadeaus & inspiratie")}
+          </LocalLink>
+        )}
+        <LocalLink href={link("/discover", { ...cleanSearch, max: "50" })} onNavigate={close}>
+          {copy("Tot en met € 50")}
+        </LocalLink>
+        <LocalLink href={link("/workbench")} onNavigate={close}>
+          {copy("Verkopen")}
+        </LocalLink>
+      </div>
+    </ShopDialog>
+  );
+}
+
+export function HelpPanel({ close, topic }: { close: () => void; topic: string }) {
+  const { link, route } = useShop(),
+    copy = useShopCopy(),
+    t = useShopText(),
+    money = useShopMoney(),
+    paymentCopy = usePaymentCopy();
+  const standard = SHIPPING_METHODS.standaard,
+    express = SHIPPING_METHODS.express;
+  const sections: Record<string, ReactNode> = {
+    "Over deze winkel": (
+      <>
+        <p>
+          {copy(
+            "Bestellingen plaatsen, verzenden en betalen doe je hier met testgegevens. Gebruik alleen verzonnen contactgegevens.",
+          )}
+        </p>
+        <p>
+          {copy(
+            "De foto’s zijn gegenereerde sfeerbeelden. Kleuren en accessoires kunnen afwijken van de gekozen variant.",
+          )}
+        </p>
+        <p>{t.footerNote}</p>
+      </>
+    ),
+    "Winkels vergelijken": copy(
+      "Vergelijk prijzen van verschillende winkels voor dezelfde uitvoering. Je kiest zelf de verkoper.",
+    ),
+    Bezorging: (
+      <>
+        <p>{copy("Verzending per bestelling")}</p>
+        <p>
+          {t.standard} · {money(standard.priceCents)} · {t.freeFrom} {money(standard.freeFromCents)}{" "}
+          · {copy(standard.deliveryDays)}
+        </p>
+        <p>
+          {t.express} · {money(express.priceCents)} · {copy(express.deliveryDays)}
+        </p>
+        <p>{copy("Indicatieve testlevertijden; er wordt geen zending aangemaakt.")}</p>
+      </>
+    ),
+    Betalen: (
+      <>
+        {marketPayments(route.country).map((k) => (
+          <p key={k}>{paymentCopy[k].join(" · ")}</p>
+        ))}
+      </>
+    ),
+    "Je gegevens": copy(
+      CONNECTED_TEST_COMMERCE
+        ? "Testbestellingen staan op de testserver. Dit apparaat bewaart je mandje en favorieten."
+        : "Je mandje, favorieten en testbestellingen staan in deze browser. Je kijkgeschiedenis blijft in dit tabblad.",
+    ),
+  };
+  return (
+    <ShopDialog title={copy("Klantenservice")} close={close}>
+      <div className="bv-help">
+        {Object.entries(sections).map(([key, body]) => (
+          <details key={key} open={topic === key}>
+            <summary>{copy(key)}</summary>
+            <div>{body}</div>
+          </details>
+        ))}
+      </div>
+      <LocalLink className="bv-link" href={link("/requests")} onNavigate={close}>
+        {copy("Bestelstatus")}
+        <ArrowRight size={17} className="bv-forward" />
+      </LocalLink>
+    </ShopDialog>
+  );
+}
+
+export function ShopHeader() {
+  const { link, snapshot, preferences } = useShop(),
+    copy = useShopCopy(),
+    t = useShopText();
+  const [panel, setPanel] = useState("");
+  const close = () => setPanel("");
+  const qty = snapshot.cart.reduce((n, line) => n + line.quantity, 0);
+  const test = CONNECTED_TEST_COMMERCE
+    ? copy("NATIVE TEST · Synthetische gegevens · Betaling gesimuleerd · Geen vervoerder")
+    : copy("TESTOMGEVING");
+  return (
+    <header className="bv-header">
+      <div className="bv-shell bv-utility">
+        <button onClick={() => setPanel("Bezorging")}>
+          <Check size={15} />
+          {copy("Standaard gratis vanaf € 50")}
+        </button>
+        <button onClick={() => setPanel("Winkels vergelijken")}>
+          <Check size={15} />
+          {copy("Prijs en voorraad per verkoper")}
+        </button>
+        <span className="bv-utility-note">{copy("Geen betaling of levering")}</span>
+        <button
+          className="bv-test-label"
+          data-testid="test-environment-banner"
+          onClick={() => setPanel("Over deze winkel")}
+        >
+          {test}
+          <span className="bv-extra">
+            {!CONNECTED_TEST_COMMERCE && " · " + copy("Hoe werkt het?")}
+          </span>
+        </button>
+      </div>
+      <div className="bv-brandbar">
+        <div className="bv-shell bv-bar">
+          <button
+            className="bv-icon bv-mobile-menu"
+            aria-label={copy("Menu")}
+            onClick={() => setPanel("categories")}
+          >
+            <Menu />
+          </button>
+          <Wordmark />
+          <SearchBar />
+          <nav className="bv-quick" aria-label={copy("Mijn BORVAT")}>
             <LocalLink
-              href={link("/account")}
-              className="hidden items-center gap-2 rounded px-2.5 py-2 text-[12.5px] text-white hover:bg-white/10 md:flex"
-            >
-              <Heart aria-hidden className="h-[19px] w-[19px]" />
-              <span className="hidden xl:inline">Verlanglijst</span>
-            </LocalLink>
-            <LocalLink
-              href={link("/requests")}
+              className="bv-icon bv-orders"
               data-testid="nav-orders"
-              aria-label={nl.orders}
-              className="flex items-center gap-2 rounded px-2.5 py-2 text-[12.5px] text-white hover:bg-white/10"
+              href={link("/requests")}
+              aria-label={copy("Bestellingen")}
+              title={t.orders}
             >
-              <Package aria-hidden className="h-[19px] w-[19px]" />
-              <span className="hidden xl:inline">Bestellingen</span>
+              <UserRound />
+              <span>{copy("Mijn BORVAT")}</span>
             </LocalLink>
             <LocalLink
-              href={link("/cart")}
-              data-testid="nav-cart"
-              aria-label={`${nl.cart} (${count})`}
-              className="flex items-center gap-2 rounded px-2.5 py-2 text-[12.5px] font-semibold text-white hover:bg-white/10"
+              className="bv-icon"
+              data-testid="nav-saved"
+              href={link("/discover", { ...cleanSearch, view: "saved" })}
+              aria-label={copy("Favorieten")}
+              title={copy("Favorieten")}
             >
-              <span className="relative">
-                <ShoppingCart aria-hidden className="h-[20px] w-[20px]" />
-                <span
-                  data-testid="cart-count"
-                  className="brv-num absolute -right-2 -top-2 inline-flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-white px-1 text-[10px] font-bold text-brand"
-                >
-                  {count}
-                </span>
-              </span>
-              <span className="hidden lg:inline">{nl.cart}</span>
+              <Heart />
+              {preferences.saved.length > 0 && <b>{preferences.saved.length}</b>}
             </LocalLink>
-          </div>
-        </div>
-      </div>
-
-      {/* 57px nav row */}
-      <div className="brv-cats hidden lg:block">
-        <div className="brv-shell flex h-[57px] items-center justify-between gap-3">
-          <nav aria-label={copy("Hoofdnavigatie")} className="-mx-2 flex min-w-0 items-center overflow-x-auto">
-            <LocalLink href={link("/discover", reset)} className="brv-catlink is-primary">
-              <Menu aria-hidden className="h-4 w-4" />
-              Categorieën
-            </LocalLink>
-            {(["Wonen", "Tuin"] as const).map((c) => (
-              <LocalLink
-                key={c}
-                href={link("/discover", { ...reset, category: c })}
-                data-testid={`nav-category-${c.toLowerCase()}`}
-                className="brv-catlink"
-              >
-                {copy(c)}
-              </LocalLink>
-            ))}
-            <LocalLink href={link("/discover", { ...reset, sort: "price" })} className="brv-catlink">
-              Aanbiedingen
-            </LocalLink>
-            <LocalLink href={link("/requests")} className="brv-catlink hidden md:inline-flex">
-              Klantenservice
+            <LocalLink
+              className="bv-icon"
+              data-testid="nav-cart"
+              href={link("/cart")}
+              aria-label={t.cart + " (" + qty + ")"}
+              title={t.cart}
+            >
+              <ShoppingCart />
+              {qty > 0 && <b data-testid="cart-count">{qty}</b>}
             </LocalLink>
           </nav>
-          <div className="hidden items-center gap-3 text-[12px] text-white/85 lg:flex">
-            <label htmlFor="buyer-country" className="text-[11.5px] text-muted-foreground">
-              Land
-            </label>
-            <select
-              id="buyer-country"
-              data-testid="country-select"
-              className="h-7 rounded border border-border bg-white px-1.5 text-[12px]"
-              value={route.country}
-              onChange={(event) => navigate(link(route.path, { country: event.target.value }), true)}
-            >
-              <option value="NL">NL</option>
-              <option value="BE">BE</option>
-            </select>
-            <label htmlFor="buyer-language" className="text-[11.5px] text-muted-foreground">
-              Taal
-            </label>
-            <select
-              id="buyer-language"
-              data-testid="language-select"
-              className="h-7 rounded border border-border bg-white px-1.5 text-[12px]"
-              value={route.language}
-              onChange={(e) =>
-                navigate(link(route.path, { lang: e.target.value === "nl" ? null : e.target.value }), true)
-              }
-            >
-              <option value="nl">NL</option>
-              <option value="en">EN</option>
-              <option value="ar">العربية</option>
-            </select>
-          </div>
         </div>
       </div>
+      <div className="bv-nav-band">
+        <nav className="bv-shell bv-nav" aria-label={copy("Hoofdnavigatie")}>
+          <button
+            className="bv-categories"
+            aria-haspopup="dialog"
+            aria-expanded={panel === "categories"}
+            onClick={() => setPanel("categories")}
+          >
+            {copy("Categorieën")}
+            <ChevronDown size={20} />
+          </button>
+          {!CONNECTED_TEST_COMMERCE && (
+            <LocalLink
+              className="bv-extra"
+              href={link("/discover", { ...cleanSearch, view: "gifts" })}
+            >
+              {copy("Cadeaus & inspiratie")}
+            </LocalLink>
+          )}
+          <LocalLink className="bv-extra" href={link("/discover", { ...cleanSearch, max: "50" })}>
+            {copy("Tot en met € 50")}
+          </LocalLink>
+          <span className="bv-spacer" />
+          <LocalLink href={link("/workbench")} className="bv-aux bv-extra bv-sell">
+            {copy("Verkopen")}
+          </LocalLink>
+          <LocalLink href={link("/requests")} className="bv-aux bv-extra">
+            {copy("Bestelstatus")}
+          </LocalLink>
+          <button
+            className="bv-aux bv-help-nav"
+            aria-label={copy("Klantenservice")}
+            onClick={() => setPanel("Over deze winkel")}
+          >
+            <CircleHelp size={18} />
+            <span>{copy("Klantenservice")}</span>
+          </button>
+          <MarketControls />
+        </nav>
+      </div>
+      {panel === "categories" ? (
+        <CategoryMenu close={close} />
+      ) : panel ? (
+        <HelpPanel close={close} topic={panel} />
+      ) : null}
     </header>
   );
 }
 
 export function ShopFooter() {
-  const copy = useShopCopy();
-  const nl = useShopText();
-  const { link } = useShop();
-  const columns: { title: string; items: string[] }[] = [
-    { title: "Klantenservice", items: ["Bestelstatus", "Bezorging", "Retourneren", "Contact"] },
-    { title: "Over BORVAT", items: ["Over ons", "Verkopen op BORVAT", "Zakelijk", "Werken bij"] },
-    { title: "Categorieën", items: [copy("Wonen"), copy("Tuin"), "Alle producten", "Aanbiedingen"] },
-    { title: "Voorwaarden", items: ["Algemene voorwaarden", "Privacy", "Cookies", "Toegankelijkheid"] },
-    { title: "Betaling", items: ["Betaalmethoden", "Cadeaukaart", "Zakelijke factuur"] },
-  ];
+  const { link } = useShop(),
+    copy = useShopCopy(),
+    t = useShopText(),
+    [topic, setTopic] = useState("");
+  const menu: Record<string, string[]> = {
+    Klantenservice: ["Over deze winkel", "Winkels vergelijken", "Je gegevens"],
+    "Verzending en betaling": ["Bezorging", "Betalen"],
+  };
   return (
-    <footer className="brv-footer mt-0">
-      <div className="brv-shell grid gap-8 py-10 sm:grid-cols-2 lg:grid-cols-5">
-        {columns.map((col) => (
-          <div key={col.title}>
-            <h3>{col.title}</h3>
-            <ul>
-              {col.items.map((item) => (
-                <li key={item}>
-                  <LocalLink href={link("/requests")}>{item}</LocalLink>
-                </li>
+    <footer className="bv-footer">
+      <div className="bv-service">
+        <div className="bv-shell">
+          <button onClick={() => setTopic("Bezorging")}>
+            <Truck />
+            {copy("Standaard gratis vanaf € 50")}
+          </button>
+          <button onClick={() => setTopic("Winkels vergelijken")}>
+            <Store />
+            {copy("Je kiest zelf je verkoper")}
+          </button>
+          <button onClick={() => setTopic("Over deze winkel")}>
+            <Headphones />
+            {copy("Klantenservice")}
+          </button>
+        </div>
+      </div>
+      <div className="bv-shell">
+        <div className="bv-footer-columns">
+          <section>
+            <h2>{copy("Winkelen")}</h2>
+            <LocalLink href={link("/discover", cleanSearch)}>{copy("Alle producten")}</LocalLink>
+            {!CONNECTED_TEST_COMMERCE && (
+              <LocalLink href={link("/discover", { ...cleanSearch, view: "gifts" })}>
+                {copy("Cadeautips")}
+              </LocalLink>
+            )}
+            <LocalLink href={link("/discover", { ...cleanSearch, max: "50" })}>
+              {copy("Tot en met € 50")}
+            </LocalLink>
+          </section>
+          <section>
+            <h2>{copy("Mijn BORVAT")}</h2>
+            <LocalLink href={link("/requests")}>{copy("Bestellingen")}</LocalLink>
+            <LocalLink href={link("/discover", { ...cleanSearch, view: "saved" })}>
+              {copy("Favorieten")}
+            </LocalLink>
+            <LocalLink href={link("/cart")}>{t.cart}</LocalLink>
+          </section>
+          {Object.entries(menu).map(([title, items]) => (
+            <section key={title}>
+              <h2>{copy(title)}</h2>
+              {items.map((k) => (
+                <button key={k} onClick={() => setTopic(k)}>
+                  {copy(k)}
+                </button>
               ))}
-            </ul>
-          </div>
-        ))}
+            </section>
+          ))}
+          <section>
+            <h2>{copy("Verkopen")}</h2>
+            <LocalLink href={link("/workbench")} data-testid="footer-workbench">
+              {t.workbench}
+            </LocalLink>
+          </section>
+        </div>
+        <div className="bv-legal">
+          <b>BORVAT</b>
+          <span>{t.footer}</span>
+          <button onClick={() => setTopic("Over deze winkel")}>
+            {copy("Fictieve producten en gegenereerde beelden")}
+          </button>
+        </div>
       </div>
-      <div className="brv-shell legal flex flex-wrap items-center justify-between gap-3">
-        <span>
-          © {new Date().getFullYear()} BORVAT · {nl.tagline} · {nl.footerNote}
-        </span>
-        <LocalLink href={link("/workbench")} data-testid="footer-workbench" className="font-semibold text-brand">
-          {nl.workbench}
-        </LocalLink>
-      </div>
+      {topic && <HelpPanel topic={topic} close={() => setTopic("")} />}
     </footer>
   );
 }

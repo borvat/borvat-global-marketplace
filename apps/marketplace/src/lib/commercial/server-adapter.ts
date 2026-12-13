@@ -3,7 +3,9 @@ import {
   type CommercialDemoAdapter,
   type DemoSnapshot,
 } from "./demo-adapter";
-import type { CheckoutInput } from "./checkout-validation";
+import { normalizeCheckout, validateCheckout, type CheckoutInput } from "./checkout-validation";
+import type { BuyerCountry } from "./buyer-discovery";
+import { cartLines, remainingCart, priceAgreement, matchesQuote, type ServerQuote } from "./basket";
 import type { ShopStorage } from "./test-storage";
 
 export type ServerOrder = {
@@ -91,7 +93,7 @@ type ServerOffer = {
   price: number;
   pack: number;
   available: number;
-  info: { title: string; variant: string };
+  info: { title: string; variant: string; countries?: BuyerCountry[]; category?: string };
 };
 
 /** Browser retains only cart preferences. Orders, quotes, identity and roles come from the server. */
@@ -128,7 +130,12 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
           ...new Map(
             offers.map((o) => [
               o.product,
-              { id: o.product, title: o.info.title, category: "Wonen", image: null },
+              {
+                id: o.product,
+                title: o.info.title,
+                category: o.info.category ?? "Wonen",
+                image: null,
+              },
             ]),
           ).values(),
         ],
@@ -139,6 +146,7 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
           sellerId: o.seller,
           sellerName: o.seller_name,
           priceCents: o.price,
+          countries: o.info.countries,
           packQuantity: o.pack,
           availabilityExample: o.available,
           variant: o.info.variant,
@@ -202,13 +210,24 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
       persistCart();
       emit();
     },
-    async placeServerOrder(input: CheckoutInput, key: string) {
+    async placeServerOrder(raw: CheckoutInput, key: string, sellerId = null) {
+      if (Object.keys(validateCheckout(raw)).length)
+        throw new Error("Controleer de gemarkeerde velden.");
+      const input = normalizeCheckout(raw);
+      if (!input.email.endsWith(".test"))
+        throw new Error("Gebruik een fictief adres met een e-mailadres dat eindigt op .test.");
+      const accepted = priceAgreement(
+        cartLines(snapshot, input.country, sellerId),
+        input.shippingMethod,
+        input.country,
+      );
+      const lines = accepted.lines.map(({ offerId, quantity }) => ({ offerId, quantity }));
       // Reuse the server quote on a lost POST response, including after a browser document reload.
       const fingerprint = Array.from(
         new Uint8Array(
           await crypto.subtle.digest(
             "SHA-256",
-            new TextEncoder().encode(JSON.stringify({ cart: snapshot.cart, input })),
+            new TextEncoder().encode(JSON.stringify({ accepted, input, sellerId })),
           ),
         ),
       )
@@ -222,13 +241,38 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
         /* Same running form still carries the key. */
       }
       if (!attempt || attempt.fingerprint !== fingerprint || !attempt.quoteId) {
-        const quote = await commerceApi<{ id: string }>("quote", {
-          lines: snapshot.cart,
-          shippingMethod: input.shippingMethod,
-        });
+        let quote: ServerQuote;
+        try {
+          quote = await commerceApi<ServerQuote>("quote", {
+            lines,
+            shippingMethod: input.shippingMethod,
+            country: input.country,
+          });
+        } catch (error) {
+          if (
+            error instanceof CommerceApiError &&
+            ["INSUFFICIENT_STOCK", "OFFER_UNAVAILABLE"].includes(error.code)
+          )
+            await refresh();
+          throw error;
+        }
+        // Refuse to confirm a new price, pack, merchant or fee without a fresh buyer action.
+        if (!matchesQuote(quote, accepted)) {
+          await refresh();
+          throw new CommerceApiError(
+            "QUOTE_CHANGED",
+            "De prijs of het aanbod is gewijzigd. Controleer je mandje opnieuw.",
+          );
+        }
         // A document reload or address edit must NOT discard an unresolved order's key.
         attempt = { key: attempt?.key ?? key, fingerprint, quoteId: quote.id };
-        sessionStorage.setItem(attemptKey, JSON.stringify(attempt));
+        try {
+          sessionStorage.setItem(attemptKey, JSON.stringify(attempt));
+        } catch {
+          throw new Error(
+            "Browseropslag is niet beschikbaar. Er is geen testbestelling bevestigd.",
+          );
+        }
       }
       const {
         shippingMethod: _shipping,
@@ -265,13 +309,26 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
         !Array.isArray(order.portions) ||
         order.portions.length === 0 ||
         !Number.isSafeInteger(order.totalCents) ||
-        order.totalCents < 0
+        order.totalCents !== accepted.totalCents ||
+        order.subtotalCents !== accepted.subtotalCents ||
+        order.shippingCents !== accepted.shippingCents ||
+        order.lines.length !== accepted.lines.length ||
+        !accepted.lines.every((l) =>
+          order.lines.some(
+            (o) =>
+              o.offerId === l.offerId &&
+              o.quantity === l.quantity &&
+              o.skuId === l.skuId &&
+              o.sellerId === l.sellerId &&
+              o.unitPriceCents === l.unitPriceCents,
+          ),
+        )
       ) {
         throw new Error(
           "Het antwoord van de testserver is onvolledig. Controleer je bestaande bestellingen; er is geen nieuwe bevestiging ontvangen.",
         );
       }
-      snapshot = { ...snapshot, cart: [] };
+      snapshot = { ...snapshot, cart: remainingCart(snapshot.cart, lines) };
       persistCart();
       emit();
       try {

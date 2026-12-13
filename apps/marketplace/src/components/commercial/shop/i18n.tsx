@@ -1,7 +1,13 @@
 import { createContext, useContext } from "react";
+import { de, fr } from "./european-copy";
+import type { BuyerCountry, MarketLanguage } from "../../../../../../packages/markets/index.mjs";
+import { vatRate } from "../../../lib/commercial/shop-pricing";
+import { catalogText, translated } from "../../../lib/commercial/catalog-locale";
+import { storefrontCopy } from "./storefront-copy";
 import { nl, type ShopText } from "./nl";
 import { CONNECTED_TEST_COMMERCE } from "../../../lib/commercial/runtime-mode";
-export type ShopLanguage = "nl" | "en" | "ar";
+export type ShopLanguage = MarketLanguage;
+export const CountryContext = createContext<BuyerCountry>("NL");
 export const ShopLanguageContext = createContext<ShopLanguage>("nl");
 // Dutch is the source language: secondary dictionaries inherit every key and
 // only override the strings they translate.
@@ -193,321 +199,71 @@ export const ar: ShopText = {
   workbench: "مساحة البائع والإدارة التجريبية",
   pageNotFound: "الصفحة غير موجودة",
 };
-export const dictionaries = { nl, en, ar };
+export const dictionaries = { nl, de, fr, en, ar };
+export const countryNames = {
+  NL: "Nederland",
+  DE: "Duitsland",
+  BE: "België",
+  FR: "Frankrijk",
+} as const;
+export const languageNames = {
+  nl: "Nederlands",
+  de: "Deutsch",
+  fr: "Français",
+  en: "English",
+  ar: "العربية",
+} as const;
 export function useShopLanguage() {
   return useContext(ShopLanguageContext);
 }
+function useLocale() {
+  return useShopLanguage() + "-" + useContext(CountryContext);
+}
 export function useShopMoney() {
-  const language = useShopLanguage();
-  const formatter = new Intl.NumberFormat(
-    language === "ar" ? "ar-NL" : language === "en" ? "en-NL" : "nl-NL",
-    { style: "currency", currency: "EUR" },
-  );
+  const formatter = new Intl.NumberFormat(useLocale(), { style: "currency", currency: "EUR" });
   return (cents: number) => formatter.format(cents / 100);
 }
 export function useShopDate() {
-  const language = useShopLanguage();
-  return new Intl.DateTimeFormat(
-    language === "ar" ? "ar-NL" : language === "en" ? "en-NL" : "nl-NL",
-    { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Amsterdam" },
-  );
+  const country = useContext(CountryContext);
+  const city = { NL: "Amsterdam", BE: "Brussels", DE: "Berlin", FR: "Paris" }[country];
+  return new Intl.DateTimeFormat(useLocale(), {
+    dateStyle: "long",
+    timeStyle: "short",
+    timeZone: "Europe/" + city,
+  });
 }
-const phrases: Record<string, [string, string]> = {
-  "Zoekresultaten voor": ["Search results for", "نتائج البحث عن"],
-  artikel: ["item", "منتج"],
-  artikelen: ["items", "منتجات"],
-  "Artikelen in je mandje": ["Basket items", "منتجات السلة"],
-  "BORVAT – naar de startpagina": ["BORVAT – home", "BORVAT – الرئيسية"],
-  "Actieve filters": ["Active filters", "عوامل التصفية المحددة"],
-  "Verwijder filter": ["Remove filter", "إزالة عامل التصفية"],
-  Productresultaten: ["Product results", "نتائج المنتجات"],
-  Materiaal: ["Material", "المادة"],
-  Hoogte: ["Height", "الارتفاع"],
-  Waterafvoer: ["Drainage", "تصريف الماء"],
-  Inhoud: ["Pack size", "حجم الباقة"],
-  Ja: ["Yes", "نعم"],
-  "maximum bereikt": ["maximum reached", "تم بلوغ الحد الأقصى"],
-  "Toevoegen is niet gelukt.": ["Could not add this item.", "تعذّرت إضافة المنتج."],
-  "Betaling:": ["Payment:", "الدفع:"],
-  "Status:": ["Status:", "الحالة:"],
-  "Simulator, geen betaalprovider": ["Simulator, no payment provider", "محاكاة فقط، دون مزود دفع"],
-  "Annulering aangevraagd. Alleen bevestigde annuleringen zijn door het WMS vrijgegeven; een onbekende uitkomst blijft in behandeling.":
-    [
-      "Cancellation requested. Only confirmed cancellations have been released by WMS; unknown outcomes remain pending.",
-      "طُلب الإلغاء. يُحرر WMS الحجوزات التي تأكد إلغاؤها فقط؛ تبقى النتائج غير المعروفة قيد المتابعة.",
-    ],
-  "Aantal retour": ["Return quantity", "كمية المرتجع"],
-  "Betaling simuleren · geen provider": [
-    "Simulate payment · no provider",
-    "محاكاة الدفع · دون مزود",
-  ],
-  "Annulering opnieuw controleren": ["Check cancellation again", "إعادة التحقق من الإلغاء"],
-  "Onbetaalde testorder annuleren": ["Cancel unpaid test order", "إلغاء طلب الاختبار غير المدفوع"],
-  "Laden…": ["Loading…", "جارٍ التحميل…"],
-  "Laden mislukt": ["Could not load data", "تعذّر تحميل البيانات"],
-  "Actie mislukt": ["The action failed", "تعذّر تنفيذ الإجراء"],
-  "Nog geen bestellingen voor deze sessie.": [
-    "No orders for this session yet.",
-    "لا توجد طلبات لهذه الجلسة بعد.",
-  ],
-  "Deze order is op de testserver opgeslagen. Alleen bevestigde native referenties verschijnen hieronder. Een opgeslagen order bevestigt nog geen voorraad, betaling of verzending.":
-    [
-      "This order is saved on the test server. Only confirmed native references appear below. Saving an order does not confirm stock, payment or shipment.",
-      "حُفظ الطلب في خادم الاختبار. تظهر أدناه مراجع المحركات المؤكدة فقط. حفظ الطلب لا يؤكد المخزون أو الدفع أو الشحن.",
-    ],
-  "Beveiligde serverwerkruimte · voorraad en documenten via Surooh. Betaling is een afzonderlijke simulator; er is geen vervoerder aangesloten.":
-    [
-      "Secure server workspace · stock and documents through Surooh. Payment uses a separate simulator; no carrier is connected.",
-      "مساحة عمل محمية من الخادم · المخزون والمستندات عبر Surooh. الدفع محاكاة منفصلة؛ لا يوجد ناقل شحن متصل.",
-    ],
-  "Alleen afzonderlijk aangemaakte testaccounts. De browser kan geen rol of bedrijf kiezen.": [
-    "Only separately provisioned test accounts. The browser cannot choose a role or company.",
-    "لحسابات الاختبار المُنشأة مسبقاً فقط. لا يختار المتصفح الصلاحية أو الشركة.",
-  ],
-  "Aangemeld als": ["Signed in as", "تم الدخول بصفة"],
-  "Verlopen onbetaalde testreserveringen vrijgeven": [
-    "Release expired unpaid test reservations",
-    "تحرير حجوزات الاختبار غير المدفوعة المنتهية",
-  ],
-  "Nog geen orders binnen je bevoegdheid.": [
-    "No orders within your access scope yet.",
-    "لا توجد طلبات ضمن صلاحياتك بعد.",
-  ],
-  "Audit · laatste 100 acties": ["Audit · latest 100 actions", "سجل التدقيق · آخر 100 إجراء"],
-  "Uitkomst nog onbekend. Controleer opnieuw met dezelfde actie; niet opnieuw bestellen.": [
-    "Outcome is still unknown. Retry the same action to reconcile; do not place another order.",
-    "النتيجة غير معروفة بعد. أعد التحقق بالإجراء نفسه للمطابقة؛ لا تنشئ طلباً آخر.",
-  ],
-  "De gekoppelde dienst heeft de actie geweigerd.": [
-    "The connected service rejected this action.",
-    "رفضت الخدمة المتصلة الإجراء.",
-  ],
-  "NATIVE TEST · Synthetische gegevens · Betaling gesimuleerd · Geen vervoerder": [
-    "NATIVE TEST · Synthetic data · Simulated payment · No carrier",
-    "اختبار المحركات · بيانات مصطنعة · دفع محاكى · دون ناقل",
-  ],
-  "De testserver of het WMS is niet bereikbaar. Er is geen bestelling bevestigd.": [
-    "The test server or WMS is unreachable. No order has been confirmed.",
-    "تعذّر الاتصال بخادم الاختبار أو WMS. لم يُؤكَّد أي طلب.",
-  ],
-  "Browseropslag is niet beschikbaar of opslaan is mislukt. Nieuwe testbestellingen worden niet bevestigd.":
-    [
-      "Browser storage is unavailable or saving failed. New test orders will not be confirmed.",
-      "تخزين المتصفح غير متاح أو تعذّر الحفظ. لن تُؤكَّد طلبات اختبار جديدة.",
-    ],
-  guest: ["Guest", "ضيف"],
-  seller: ["Seller", "بائع"],
-  admin: ["Administrator", "مدير"],
-  approved: ["Approved", "معتمد"],
-  suspended: ["Suspended", "معلق"],
-  pending: ["Pending", "قيد الانتظار"],
-  not_started: ["Not started", "لم يبدأ"],
-  succeeded: ["Succeeded", "نجح"],
-  failed: ["Failed", "فشل"],
-  cancelled: ["Cancelled", "ملغى"],
-  pending_reservation: ["Awaiting reservation", "بانتظار الحجز"],
-  reserved: ["Reserved", "محجوز"],
-  picked: ["Picked", "تم التجهيز"],
-  packed: ["Packed", "تمت التعبئة"],
-  shipped: ["Delivery note posted", "رُحّل مستند التسليم"],
-  invoiced: ["Invoiced", "صدرت الفاتورة"],
-  receipted: ["Test receipt recorded", "سُجل تحصيل الاختبار"],
-  returned: ["Return received", "استُلم المرتجع"],
-  credited: ["Credit note posted", "صدر الإشعار الدائن"],
-  refund_recorded: ["Test refund recorded", "سُجل استرداد الاختبار"],
-
-  "Onbekend artikel": ["Unknown item", "منتج غير معروف"],
-  "Express (": ["Express (", "شحن سريع ("],
-  ") kies je bij het bestellen.": [") can be selected at checkout.", ") متاح عند إتمام الطلب."],
-  "Los eerst de meldingen bij je artikelen op.": [
-    "Resolve the item alerts first.",
-    "عالج التنبيهات بجانب المنتجات أولاً.",
-  ],
-  "(optioneel)": ["(optional)", "(اختياري)"],
-  "(test)": ["(test)", "(تجريبي)"],
-  "Levering binnen": ["Delivery within", "التوصيل خلال"],
-  "Een artikel in je mandje is niet meer beschikbaar.": [
-    "An item in your basket is no longer available.",
-    "أحد منتجات السلة لم يعد متاحاً.",
-  ],
-  "— niet uitgevoerd": ["— not executed", "— لم يُنفّذ"],
-  "Geplaatst op": ["Placed on", "تاريخ الطلب"],
-  "Alleen opgeslagen in deze browser. Er is niets betaald of verzonden.": [
-    "Stored only in this browser. Nothing has been paid or shipped.",
-    "محفوظ في هذا المتصفح فقط. لم يُدفع أو يُشحن شيء.",
-  ],
-  Home: ["Home", "الرئيسية"],
-  "Voorbeeldomschrijving voor de testomgeving.": [
-    "Example description for this test environment.",
-    "وصف توضيحي لبيئة الاختبار.",
-  ],
-  "Gekozen variant:": ["Selected variant:", "الخيار المحدد:"],
-  "Inclusief btw ·": ["Including VAT ·", "شامل الضريبة ·"],
-  "Kies een verkoper": ["Choose a seller", "اختر بائعاً"],
-  "Geen beschikbaar aanbod voor deze variant.": [
-    "No offer is available for this variant.",
-    "لا يوجد عرض متاح لهذا الخيار.",
-  ],
-  "De gekozen aanbieding is niet beschikbaar. Kies opnieuw.": [
-    "The selected offer is unavailable. Choose another.",
-    "العرض المحدد غير متاح. اختر عرضاً آخر.",
-  ],
-  Al: ["Already", "يوجد بالفعل"],
-  "in je mandje": ["in your basket", "في سلتك"],
-  in: ["in", "في"],
-  "1 werkdag": ["1 working day", "يوم عمل واحد"],
-  "2–3 werkdagen": ["2–3 working days", "يومان إلى ثلاثة أيام عمل"],
-  "Vul je voornaam in.": ["Enter your first name.", "أدخل الاسم الأول."],
-  "Vul je achternaam in.": ["Enter your last name.", "أدخل اسم العائلة."],
-  "Gebruik alleen letters (max. 60 tekens).": [
-    "Use letters only, up to 60 characters.",
-    "استخدم حروفاً فقط، بحد أقصى 60 حرفاً.",
-  ],
-  "Vul je e-mailadres in.": ["Enter your email address.", "أدخل البريد الإلكتروني."],
-  "Vul een geldig e-mailadres in, bijvoorbeeld naam@voorbeeld.nl.": [
-    "Enter a valid email address.",
-    "أدخل بريداً إلكترونياً صالحاً.",
-  ],
-  "Vul je telefoonnummer in.": ["Enter your phone number.", "أدخل رقم الهاتف."],
-  "Vul een geldig Nederlands of Belgisch telefoonnummer in.": [
-    "Enter a valid Dutch or Belgian phone number.",
-    "أدخل رقم هاتف هولندياً أو بلجيكياً صالحاً.",
-  ],
-  "Vul je straatnaam in.": ["Enter your street name.", "أدخل اسم الشارع."],
-  "Gebruik maximaal 200 tekens voor de straatnaam.": [
-    "Use up to 200 characters for the street.",
-    "الحد الأقصى لاسم الشارع 200 حرف.",
-  ],
-  "Vul je huisnummer in.": ["Enter your house number.", "أدخل رقم المبنى."],
-  "Gebruik alleen cijfers.": ["Use digits only.", "استخدم الأرقام فقط."],
-  "Maximaal 6 letters of cijfers.": [
-    "Use up to 6 letters or digits.",
-    "استخدم 6 حروف أو أرقام بحد أقصى.",
-  ],
-  "Vul je postcode in.": ["Enter your postal code.", "أدخل الرمز البريدي."],
-  "Gebruik het formaat 1234 AB.": ["Use the format 1234 AB.", "استخدم الصيغة 1234 AB."],
-  "Gebruik een Belgische postcode van 4 cijfers.": [
-    "Use a four-digit Belgian postal code.",
-    "استخدم رمزاً بريدياً بلجيكياً من أربعة أرقام.",
-  ],
-  "Vul je woonplaats in.": ["Enter your city.", "أدخل اسم المدينة."],
-  "Gebruik maximaal 200 tekens voor de woonplaats.": [
-    "Use up to 200 characters for the city.",
-    "الحد الأقصى لاسم المدينة 200 حرف.",
-  ],
-  "Kies Nederland of België.": ["Choose the Netherlands or Belgium.", "اختر هولندا أو بلجيكا."],
-  "Kies een verzendmethode.": ["Choose a shipping method.", "اختر طريقة الشحن."],
-  "Kies een testbetaalmethode.": ["Choose a test payment method.", "اختر طريقة دفع تجريبية."],
-  "Bevestig dat je begrijpt dat dit een testbestelling is.": [
-    "Confirm that you understand this is a test order.",
-    "أكّد أنك تدرك أن هذا طلب اختبار.",
-  ],
-  Voornaam: ["First name", "الاسم الأول"],
-  Achternaam: ["Last name", "اسم العائلة"],
-  "E-mailadres": ["Email address", "البريد الإلكتروني"],
-  Telefoonnummer: ["Phone number", "رقم الهاتف"],
-  Land: ["Country", "البلد"],
-  Straat: ["Street", "الشارع"],
-  Huisnummer: ["House number", "رقم المبنى"],
-  Toevoeging: ["Address addition", "تفاصيل إضافية"],
-  Postcode: ["Postal code", "الرمز البريدي"],
-  Plaats: ["City", "المدينة"],
-  optioneel: ["optional", "اختياري"],
-  Testcollectie: ["Test collection", "مجموعة الاختبار"],
-  "Wonen en tuin, op jouw manier.": ["Home and garden, your way.", "لبيتك وحديقتك، على ذوقك."],
-  "Alle producten": ["All products", "كل المنتجات"],
-  Wonen: ["Home", "المنزل"],
-  Tuin: ["Garden", "الحديقة"],
-  Alles: ["All", "الكل"],
-  Resultaten: ["Results", "النتائج"],
-  Kruimelpad: ["Breadcrumb", "مسار التنقل"],
-  Hoofdnavigatie: ["Main navigation", "التنقل الرئيسي"],
-  Artikelen: ["Items", "المنتجات"],
-  "Betaalmethode:": ["Payment method:", "طريقة الدفع:"],
-  "niet uitgevoerd": ["not executed", "لم يُنفّذ"],
-  "per stuk": ["each", "للقطعة"],
-  "Vergelijk verkopers, kies je variant en probeer het volledige bestelproces — zonder te betalen.":
-    [
-      "Compare sellers, choose your variant and try checkout without paying.",
-      "قارن البائعين واختر الخيار المناسب وجرّب إتمام الطلب دون دفع.",
-    ],
-  "Vul gerust fictieve gegevens in. Er wordt geen e-mail of bericht verstuurd.": [
-    "Use synthetic details. No email or message will be sent.",
-    "استخدم بيانات مصطنعة. لن يُرسل بريد أو أي رسالة.",
-  ],
-  "Er wordt niets afgeschreven.": ["No real payment is taken.", "لن يُحصّل أي مبلغ حقيقي."],
-  "Je gegevens worden geladen…": ["Loading your details…", "جارٍ تحميل بياناتك…"],
-  "Gebruik hele bedragen in euro.": ["Enter whole euro amounts.", "أدخل مبالغ صحيحة باليورو."],
-  "‘Van’ mag niet hoger zijn dan ‘Tot’.": [
-    "The minimum cannot exceed the maximum.",
-    "الحد الأدنى لا يمكن أن يتجاوز الحد الأعلى.",
-  ],
-  "Kies een aantal van 1 of meer.": [
-    "Choose a quantity of at least one.",
-    "اختر كمية لا تقل عن واحد.",
-  ],
-  "Indicatieve testlevertijden; er wordt geen zending aangemaakt.": [
-    "Indicative test delivery times; no carrier booking is made.",
-    "مواعيد تقديرية للاختبار؛ لا يُحجز شحن مع ناقل.",
-  ],
-  "Dit artikel is niet meer beschikbaar. Verwijder het uit je mandje.": [
-    "This item is unavailable. Remove it from your basket.",
-    "هذا المنتج لم يعد متاحاً. احذفه من السلة.",
-  ],
-  "Dit artikel is momenteel niet leverbaar.": [
-    "This item is currently unavailable.",
-    "هذا المنتج غير متاح حالياً.",
-  ],
-  "Naar mandje": ["Go to basket", "انتقل إلى السلة"],
-  Inloggen: ["Sign in", "تسجيل الدخول"],
-  Uitloggen: ["Sign out", "تسجيل الخروج"],
-  Wachtwoord: ["Password", "كلمة المرور"],
-  Vernieuwen: ["Refresh", "تحديث"],
-  "Verkoper & beheer": ["Seller & administration", "البائع والإدارة"],
-  "Verkopers beoordelen": ["Review sellers", "مراجعة البائعين"],
-  Opschorten: ["Suspend", "تعليق"],
-  Goedkeuren: ["Approve", "اعتماد"],
-  "Status vernieuwen": ["Refresh status", "تحديث الحالة"],
-  "Mijn bestellingen": ["My orders", "طلباتي"],
-  "Opgeslagen testorder": ["Saved test order", "طلب اختبار محفوظ"],
-  "Voorraad reserveren": ["Reserve stock", "حجز المخزون"],
-  Verzamelen: ["Pick", "التجهيز"],
-  Verpakken: ["Pack", "التعبئة"],
-  "Leverbon boeken": ["Post delivery note", "ترحيل مستند التسليم"],
-  "Factuur boeken": ["Post invoice", "إصدار الفاتورة"],
-  "Creditnota boeken": ["Post credit note", "إصدار الإشعار الدائن"],
-  "Gedeeltelijke retour ontvangen": ["Receive partial return", "استلام مرتجع جزئي"],
-  "Testontvangst in Accounting boeken": [
-    "Record test receipt in Accounting",
-    "تسجيل تحصيل الاختبار في المحاسبة",
-  ],
-  "Testterugbetaling in Accounting boeken": [
-    "Record test refund in Accounting",
-    "تسجيل استرداد الاختبار في المحاسبة",
-  ],
-};
+export function copyFor(source: string, language: MarketLanguage) {
+  return translated(storefrontCopy, source, language) ?? catalogText(source, language);
+}
 export function useShopCopy() {
   const language = useShopLanguage();
-  return (source: string) =>
-    language === "nl" ? source : (phrases[source]?.[language === "en" ? 0 : 1] ?? source);
+  return (source: string) => copyFor(source, language);
 }
-export function useShopText(): ShopText {
+export function useShopText(destination?: BuyerCountry): ShopText {
   const language = useShopLanguage(),
-    text = dictionaries[language];
-  if (!CONNECTED_TEST_COMMERCE) return text;
+    country = useContext(CountryContext);
+  const text = dictionaries[language];
   return {
     ...text,
-    vatIncluded:
-      language === "ar"
-        ? "الضريبة في مجموعة الاختبار الأصلية (0٪)"
-        : language === "en"
-          ? "Native test catalogue tax (0%)"
-          : "Btw native testcatalogus (0%)",
-    footerNote:
-      language === "ar"
-        ? "مستندات المخزون والمحاسبة من Surooh. الدفع محاكاة ولا يوجد ناقل شحن متصل."
-        : language === "en"
-          ? "Native stock and accounting through Surooh. Payment is simulated; no carrier connected."
-          : "Native voorraad en boekhouding via Surooh. Betaling gesimuleerd; geen vervoerder aangesloten.",
+    vatIncluded: CONNECTED_TEST_COMMERCE
+      ? copyFor("Testcatalogus zonder btw", language)
+      : text.vatIncluded.replace("21", String(vatRate(destination ?? country))),
+    footerNote: CONNECTED_TEST_COMMERCE
+      ? copyFor(
+          "Testserver voor voorraad en boekhouding. Betaling gesimuleerd, zonder vervoerder.",
+          language,
+        )
+      : text.footerNote,
   };
+}
+
+export function usePaymentCopy() {
+  const t = useShopText(),
+    copy = useShopCopy();
+  return {
+    "test-ideal": [t.testIdeal, t.testIdealHint],
+    "test-card": [t.testCard, t.testCardHint],
+    "test-bancontact": ["Bancontact " + copy("(test)"), t.testIdealHint],
+    "test-transfer": [copy("Bankoverschrijving (test)"), t.testIdealHint],
+  } as const;
 }

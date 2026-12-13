@@ -1,7 +1,9 @@
+import { collectionKeys } from "./catalog-locale";
 import type { DemoSnapshot, ProductSort } from "./demo-adapter";
 import { buyerCatalog, rehearsalCatalog } from "./catalog-rehearsal";
 
-export type BuyerCountry = "NL" | "BE";
+import { marketFromParams } from "../../../../../packages/markets/index.mjs";
+export type { BuyerCountry } from "../../../../../packages/markets/index.mjs";
 export type Catalog = ReturnType<typeof buyerCatalog>;
 // Read-only projection seam. The demo adapter remains the sole local command store.
 export type CatalogReader = (snapshot: DemoSnapshot, signal: AbortSignal) => Promise<Catalog>;
@@ -13,10 +15,8 @@ export const readDemoCatalog: CatalogReader = async (snapshot, signal) => {
 };
 export function buyerLocation(href: string) {
   const url = new URL(href, "http://127.0.0.1");
-  const country: BuyerCountry = url.searchParams.get("country") === "BE" ? "BE" : "NL";
-  const category = ["Wonen", "Tuin"].includes(url.searchParams.get("category") ?? "")
-    ? url.searchParams.get("category")!
-    : "Alles";
+  const category =
+    collectionKeys.find((key) => key === url.searchParams.get("category")) ?? "Alles";
   let productId: string | null = null;
   let orderId: string | null = null;
   try {
@@ -31,26 +31,17 @@ export function buyerLocation(href: string) {
     return raw && /^\d{1,7}$/.test(raw) ? Number(raw) : null;
   };
   const sort = url.searchParams.get("sort");
-  const language =
-    url.searchParams.get("lang") === "ar"
-      ? "ar"
-      : url.searchParams.get("lang") === "en"
-        ? "en"
-        : "nl";
   return {
     path: url.pathname,
     productId,
-    country,
-    language,
-    locale:
-      language === "ar"
-        ? "ar-NL"
-        : language === "en"
-          ? "en-NL"
-          : country === "BE"
-            ? "nl-BE"
-            : "nl-NL",
-    query: url.searchParams.get("q") ?? "",
+    ...marketFromParams(url.searchParams),
+    query: (url.searchParams.get("q") ?? "").trim().slice(0, 200),
+    saved: url.searchParams.get("view") === "saved",
+    gifts: url.searchParams.get("view") === "gifts",
+    layout: url.searchParams.get("layout") === "list" ? "list" : "grid",
+    page: Math.max(1, euros("page") ?? 1),
+    merchant: url.searchParams.get("merchant"),
+    checkoutSeller: url.pathname === "/afrekenen" ? url.searchParams.get("seller") : null,
     category,
     sort: (sort === "price" || sort === "price-desc" ? sort : "title") as ProductSort,
     minPrice: euros("min"),
@@ -70,10 +61,44 @@ export function buyerHref(
   const url = new URL(current, "http://127.0.0.1");
   url.pathname = path;
   url.hash = "";
+  if (path !== "/afrekenen") url.searchParams.delete("seller");
+  if (path !== "/discover" && !path.startsWith("/product/")) {
+    for (const key of [
+      "view",
+      "category",
+      "q",
+      "sort",
+      "min",
+      "max",
+      "stock",
+      "testfout",
+      "merchant",
+      "layout",
+      "page",
+    ])
+      url.searchParams.delete(key);
+  }
   if (!path.startsWith("/product/")) {
     url.searchParams.delete("offer");
     url.searchParams.delete("sku");
   }
+  if (
+    Object.keys(changes).some((key) =>
+      [
+        "q",
+        "view",
+        "category",
+        "min",
+        "max",
+        "stock",
+        "merchant",
+        "sort",
+        "country",
+        "lang",
+      ].includes(key),
+    )
+  )
+    url.searchParams.delete("page");
   for (const [key, value] of Object.entries(changes)) {
     if (!value) url.searchParams.delete(key);
     else url.searchParams.set(key, value);

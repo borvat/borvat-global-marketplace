@@ -1,361 +1,396 @@
-import { useShopCopy, useShopMoney } from "./i18n";
-import { useShopText } from "./i18n";
-import { useEffect, useState } from "react";
-import { ChevronRight, Store, Truck, Zap, MessageSquareOff } from "lucide-react";
-import { formatEur } from "../../../lib/format";
+import { LocalLink } from "./local-link";
+import { CONNECTED_TEST_COMMERCE } from "../../../lib/commercial/runtime-mode";
+import { useState } from "react";
+import {
+  ArrowRight,
+  Check,
+  ChevronRight,
+  House,
+  Maximize2,
+  MessageSquare,
+  ShoppingCart,
+  Store,
+  Truck,
+} from "lucide-react";
 import { productDetails } from "../../../lib/commercial/demo-product-details";
-import { SHIPPING_METHODS, maxOrderable } from "../../../lib/commercial/shop-pricing";
-import { LocalLink, publishedOffers, useShop } from "./shop-context";
+import {
+  chooseOffer,
+  listProducts,
+  type ProductListing,
+} from "../../../lib/commercial/product-listing";
+import { maxOrderable, SHIPPING_METHODS } from "../../../lib/commercial/shop-pricing";
+import { useShopCopy, useShopMoney, useShopText } from "./i18n";
+import { cleanSearch, productLink, useShop } from "./shop-context";
+import {
+  AvailabilityBadge,
+  ProductImage,
+  QuantityStepper,
+  SaveButton,
+  SellerCount,
+} from "./shop-parts";
+import { ProductRail } from "./home";
+import { inspiration, demoMedia } from "./demo-media";
 import { LoadError } from "./discovery-view";
-import { AvailabilityBadge, DeliveryLine, ProductMedia, QuantityStepper, primaryButton } from "./shop-parts";
-import { nl } from "./nl";
+import { ShopDialog } from "./shop-header";
 
-function ShippingInfo() {
-  const copy = useShopCopy();
-  const formatEur = useShopMoney();
-  const nl = useShopText();
-  const s = SHIPPING_METHODS;
+function Gallery({ id, title, sku }: { id: string; title: string; sku: string }) {
+  const copy = useShopCopy(),
+    [scene, setScene] = useState(false),
+    [zoom, setZoom] = useState(false);
+  const extra = inspiration(id);
+  const picture =
+    scene && extra ? (
+      <img className="bv-scene" src={extra} alt={copy("Sfeerbeeld")} />
+    ) : (
+      <ProductImage seed={id} sku={sku} title={title} priority />
+    );
   return (
-    <div
-      className="space-y-1.5 rounded-md border border-border bg-surface p-3 text-[12.5px]"
-      data-testid="product-shipping-info"
-    >
-      <p className="font-semibold">{nl.shippingTitle}</p>
-      <p className="flex gap-2">
-        <Truck aria-hidden className="h-4 w-4 shrink-0" />
-        {nl.standard}: {formatEur(s.standaard.priceCents)}, {nl.freeFrom}{" "}
-        {formatEur(s.standaard.freeFromCents)} · {copy(s.standaard.deliveryDays)}
-      </p>
-      <p className="flex gap-2">
-        <Zap aria-hidden className="h-4 w-4 shrink-0" />
-        {nl.express}: {formatEur(s.express.priceCents)} · {copy(s.express.deliveryDays)}
-      </p>
-      <p className="text-xs text-muted-foreground">
-        {copy("Indicatieve testlevertijden; er wordt geen zending aangemaakt.")}{" "}
-      </p>
+    <div className="bv-gallery">
+      <div className="bv-gallery-plate">
+        {demoMedia(id) ? (
+          <button
+            type="button"
+            className="bv-zoom-button"
+            aria-label={copy("Bekijk de foto op groot formaat")}
+            onClick={() => setZoom(true)}
+          >
+            {picture}
+            <Maximize2 size={20} />
+          </button>
+        ) : (
+          picture
+        )}
+        <SaveButton id={id} title={title} />
+      </div>
+      {extra && (
+        <div className="bv-thumbs">
+          <button
+            type="button"
+            aria-label={copy("Productfoto")}
+            aria-pressed={!scene}
+            onClick={() => setScene(false)}
+          >
+            <ProductImage seed={id} title="" sku={sku} />
+          </button>
+          <button
+            type="button"
+            aria-label={copy("Sfeerbeeld")}
+            aria-pressed={scene}
+            onClick={() => setScene(true)}
+          >
+            <img alt="" src={extra} />
+          </button>
+        </div>
+      )}
+      {demoMedia(id) && (
+        <small>
+          {copy(
+            "De foto’s zijn gegenereerde sfeerbeelden. Kleuren en accessoires kunnen afwijken van de gekozen variant.",
+          )}
+        </small>
+      )}
+      {zoom && (
+        <ShopDialog title={title} close={() => setZoom(false)} wide>
+          <div className="bv-gallery-zoom">{picture}</div>
+        </ShopDialog>
+      )}
     </div>
   );
 }
 
-export function ProductView() {
-  const copy = useShopCopy();
-  const formatEur = useShopMoney();
-  const nl = useShopText();
-  const { adapter, snapshot, catalog, load, route, link, navigate } = useShop();
-  const product = catalog.products.find((p) => p.id === route.productId);
-  const skus = catalog.skus.filter((s) => s.productId === product?.id);
-  const requested = catalog.offers.find(
-    (o) => o.id === route.offerId && o.productId === product?.id,
-  );
-  const sku =
-    skus.find((s) => s.id === route.skuId) ??
-    skus.find((s) => s.id === requested?.skuId) ??
-    skus[0];
-  const offers = publishedOffers(catalog, product?.id ?? "")
-    .filter((o) => o.skuId === sku?.id)
-    .sort((a, b) => a.priceCents - b.priceCents);
-  const selected = route.offerId ? offers.find((o) => o.id === route.offerId) : offers[0];
-  const inCart = snapshot.cart.find((l) => l.offerId === selected?.id)?.quantity ?? 0;
-  const remaining = selected ? maxOrderable(selected.availabilityExample) - inCart : 0;
-  const [qty, setQty] = useState(1);
-  const [notice, setNotice] = useState("");
-  const [error, setError] = useState("");
-  useEffect(() => {
-    setQty(1);
+function OrderAction({ offer }: { offer: ProductListing["offer"] }) {
+  const { adapter, snapshot, link } = useShop(),
+    t = useShopText(),
+    copy = useShopCopy();
+  const inCart = snapshot.cart.find((line) => line.offerId === offer.id)?.quantity ?? 0;
+  const remaining = maxOrderable(offer.availabilityExample) - inCart;
+  const [qty, setQuantity] = useState(1),
+    [added, setAdded] = useState(false),
+    [error, setError] = useState("");
+  function add() {
     setError("");
-  }, [selected?.id]);
-  if (load.status === "loading")
-    return (
-      <p role="status" data-testid="product-loading">
-        {nl.loading}
-      </p>
-    );
-  if (load.status === "error") return <LoadError />;
-  if (!product || !publishedOffers(catalog, product.id).length)
-    return (
-      <div
-        data-testid="product-not-found"
-        className="space-y-3 rounded-xl border border-border p-8"
-      >
-        <h1 tabIndex={-1} className="text-2xl font-bold">
-          {nl.notFoundProduct}
-        </h1>
-        <LocalLink href={link("/discover")}>{nl.backToShop}</LocalLink>
-      </div>
-    );
-  const details = productDetails(product.id);
-  const add = () => {
-    setNotice("");
-    setError("");
-    if (!selected) return;
-    if (!Number.isInteger(qty) || qty < 1) return setError(copy("Kies een aantal van 1 of meer."));
+    setAdded(false);
     try {
-      adapter.setQuantity(selected.id, inCart + qty);
-      const variant = skus.length > 1 ? ` (${selected.variant})` : "";
-      setNotice(`${qty} × ${product.title}${variant} ${nl.added.toLowerCase()}`);
-    } catch (cause) {
-      setError(copy(cause instanceof Error ? cause.message : "Toevoegen is niet gelukt."));
+      adapter.setQuantity(offer.id, inCart + qty);
+      setAdded(true);
+      setQuantity(1);
+    } catch (e) {
+      setError(copy(e instanceof Error ? e.message : "Toevoegen is niet gelukt."));
     }
-  };
+  }
   return (
-    <article className="brv-shell space-y-4 py-4">
-      <nav
-        aria-label={copy("Kruimelpad")}
-        className="flex flex-wrap items-center gap-1.5 text-[12px] text-muted-foreground"
-      >
-        <LocalLink href={link("/", { q: null, category: null })} className="hover:text-primary hover:underline">
-          {copy("Home")}
-        </LocalLink>
-        <ChevronRight aria-hidden className="h-3 w-3" />
-        <LocalLink
-          href={link("/discover", { category: product.category })}
-          className="hover:text-primary hover:underline"
+    <>
+      {inCart > 0 && (
+        <p data-testid="product-in-cart">
+          {copy("Al")} {inCart} {copy("in je mandje")}{" "}
+          {remaining < 1 && " · " + copy("maximum bereikt")}
+        </p>
+      )}
+      <div className="bv-add">
+        {offer.availabilityExample > 0 && (
+          <QuantityStepper
+            id="product-qty"
+            label={t.quantity}
+            value={qty}
+            max={Math.max(1, remaining)}
+            onChange={(v) => {
+              setQuantity(v);
+              setAdded(false);
+            }}
+            disabled={remaining < 1}
+          />
+        )}
+        <button
+          type="button"
+          data-testid="add-to-cart-button"
+          className="brv-cta"
+          disabled={
+            remaining < 1 || qty > remaining || !snapshot.restored || !!snapshot.connectionError
+          }
+          onClick={add}
         >
+          <ShoppingCart aria-hidden size={21} />
+          {offer.availabilityExample < 1 ? t.outOfStock : t.addToCart}
+        </button>
+      </div>
+      {added && (
+        <div className="bv-added" role="status" data-testid="add-to-cart-notice">
+          <Check aria-hidden size={20} />
+          <span>{t.added}</span>
+          <LocalLink href={link("/cart")} className="bv-link" data-testid="notice-view-cart">
+            {t.viewCart}
+            <ArrowRight size={16} className="bv-forward" />
+          </LocalLink>
+        </div>
+      )}
+      {error && (
+        <p role="alert" data-testid="add-to-cart-error" className="text-destructive">
+          {error}
+        </p>
+      )}
+    </>
+  );
+}
+
+function Product({ row, related }: { row: ProductListing; related: ProductListing[] }) {
+  const { link, route, navigate } = useShop(),
+    t = useShopText(),
+    copy = useShopCopy(),
+    money = useShopMoney();
+  const { product, offers } = row,
+    title = copy(product.title);
+  const [pending, setPending] = useState<{ from: string; to: string } | null>(null);
+  const routeKey = JSON.stringify([route.offerId, route.skuId]);
+  if (pending && pending.from !== routeKey) setPending(null);
+  const desired = pending?.from === routeKey ? pending.to : route.offerId;
+  const { active, options, changed } = chooseOffer(
+    offers,
+    pending?.from === routeKey ? null : route.skuId,
+    desired,
+  );
+  const variants = [...new Set(offers.map((o) => o.skuId))].map(
+    (id) => offers.find((o) => o.skuId === id)!,
+  );
+  const details = productDetails(product.id);
+  const specs = details.specs.slice();
+  if (product.id === "prd_006")
+    specs.push(["Diameter", active.skuId.endsWith("medium") ? "30 cm" : "45 cm"]);
+  function choose(next: typeof active) {
+    if (next.id === active.id && !changed) return;
+    setPending({ from: routeKey, to: next.id });
+    navigate(productLink(link, next), true);
+  }
+  const standard = SHIPPING_METHODS.standaard;
+  const variantName = (o: typeof active) =>
+    (o.variant === "Voorbeeldvariant" ? "" : copy(o.variant) + " · ") + t.perPack(o.packQuantity);
+  return (
+    <article className="bv-detail">
+      <nav className="bv-crumbs" aria-label={copy("Kruimelpad")}>
+        <LocalLink className="bv-home-icon" aria-label={copy("Home")} href={link("/")}>
+          <House size={17} />
+        </LocalLink>
+        <ChevronRight className="bv-forward" size={14} />
+        <LocalLink href={link("/discover", { ...cleanSearch, category: product.category })}>
           {copy(product.category)}
         </LocalLink>
-        <ChevronRight aria-hidden className="h-3 w-3" />
-        <span className="max-w-[45ch] truncate text-foreground">{product.title}</span>
+        <ChevronRight className="bv-forward" size={14} />
+        <LocalLink href={link("/discover")}>{copy("Terug naar resultaten")}</LocalLink>
       </nav>
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)]">
-        <div className="order-1 lg:col-start-1 lg:row-start-1">
-          <ProductMedia seed={product.id} title={product.title} size="lg" priority />
-        </div>
-        <div className="order-3 space-y-6 lg:col-start-1 lg:row-start-2">
-          <section aria-labelledby="desc-h">
-            <h2 id="desc-h" className="text-lg font-bold">
-              {nl.description}
-            </h2>
-            <p className="mt-2 leading-relaxed" data-testid="product-description">
-              {details.description}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {copy("Voorbeeldomschrijving voor de testomgeving.")}{" "}
-            </p>
-          </section>
-          {!!details.specs.length && (
-            <section aria-labelledby="spec-h">
-              <h2 id="spec-h" className="text-lg font-bold">
-                {nl.specs}
-              </h2>
-              <dl
-                className="brv-spec mt-2 rounded-md border border-border"
-                data-testid="product-specs"
-              >
-                {[
-                  ...details.specs,
-                  ["Variant", sku?.variant ?? "—"],
-                  ["Inhoud", nl.perPack(sku?.packQuantity ?? 1)],
-                ].map(([k, v]) => (
-                  <div key={k} className="contents">
-                    <dt>{copy(k)}</dt>
-                    <dd className="font-medium">{copy(v)}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          )}
-          <p className="flex gap-2 border-t border-border pt-3 text-[13px] text-muted-foreground" data-testid="product-no-reviews">
-            <MessageSquareOff aria-hidden className="h-4 w-4 shrink-0" /> {nl.noReviews}
+      <h1 data-testid="product-title" tabIndex={-1}>
+        {title}
+      </h1>
+      <div className="bv-detail-grid">
+        <Gallery id={product.id} title={title} sku={active.skuId} />
+        <div className="bv-buy">
+          <div className="bv-product-price" data-testid="product-price">
+            <bdi>{money(active.priceCents)}</bdi>
+          </div>
+          <p className="bv-subtle" data-testid="product-selected-variant">
+            {CONNECTED_TEST_COMMERCE
+              ? copy("Testcatalogus zonder btw") + " ·"
+              : copy("Inclusief btw ·")}{" "}
+            {variantName(active)}
           </p>
-        </div>
-        <div className="order-2 min-w-0 space-y-4 rounded-md border border-border bg-card p-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:sticky lg:top-[152px]">
-          <h1
-            tabIndex={-1}
-            className="break-words text-[22px] font-bold leading-snug"
-            data-testid="product-title"
-          >
-            {product.title}
-          </h1>
-          {skus.length > 1 && sku && (
-            <p className="text-sm" data-testid="product-selected-variant">
-              {copy("Gekozen variant:")} <strong>{sku.variant}</strong>
+          {changed && (
+            <p role="alert" data-testid="no-offer" className="bv-notice">
+              {copy("De gekozen aanbieding is niet beschikbaar. Controleer het nieuwe aanbod.")}
             </p>
           )}
-          {skus.length > 1 && (
-            <div>
-              <label htmlFor="buyer-sku" className="text-sm font-semibold">
-                {nl.variant}
-              </label>
+          {variants.length > 1 && (
+            <label className="bv-variant">
+              {t.variant}
               <select
-                id="buyer-sku"
                 data-testid="buyer-sku-select"
-                className="mt-1.5 block h-11 w-full rounded-md border border-border bg-background px-3"
-                value={sku?.id ?? ""}
-                onChange={(e) =>
-                  navigate(link(route.path, { sku: e.target.value, offer: null }), true)
-                }
+                id="buyer-sku"
+                value={active.skuId}
+                onChange={(e) => choose(variants.find((o) => o.skuId === e.target.value)!)}
               >
-                {skus.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.variant} · {nl.perPack(s.packQuantity)}
+                {variants.map((o) => (
+                  <option key={o.skuId} value={o.skuId}>
+                    {variantName(o)} · {money(o.priceCents)}
+                    {o.availabilityExample < 1 ? " · " + t.outOfStock : ""}
                   </option>
                 ))}
               </select>
-            </div>
+            </label>
           )}
-          {selected && (
-            <div className="space-y-1">
-              <p className="brv-price text-[30px] leading-none" data-testid="product-price">
-                {formatEur(selected.priceCents)}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {copy("Inclusief btw ·")} {nl.perPack(selected.packQuantity)}
-              </p>
-              <AvailabilityBadge
-                available={selected.availabilityExample}
-                testId="product-availability"
-              />
-              <DeliveryLine available={selected.availabilityExample} />
-              <p className="text-[12.5px] text-muted-foreground">{copy("Retourneren volgens de voorwaarden van BORVAT.")}</p>
-            </div>
-          )}
-          {offers.length > 1 && (
-            <div className="mt-3">
-              <p className="mb-1.5 text-[13px] font-bold">{copy("Kies een verkoper")}</p>
-              <div className="overflow-hidden rounded border border-border">
-                <div className="brv-offer-row brv-offer-head" aria-hidden>
-                  <span />
-                  <span>Verkoper</span>
-                  <span className="p">Prijs</span>
-                  <span className="d">Voorraad</span>
-                </div>
-                {offers.map((o) => (
-                  <label
-                    key={o.id}
-                    className="brv-offer-row"
-                    data-selected={selected?.id === o.id}
-                  >
-                    <input
-                      type="radio"
-                      name="buyer-offer"
-                      value={o.id}
-                      data-testid={`offer-radio-${o.id}`}
-                      checked={selected?.id === o.id}
-                      onChange={() => navigate(link(route.path, { offer: o.id, sku: o.skuId }), true)}
-                      className="h-4 w-4"
-                    />
-                    <span className="who">
-                      {o.sellerName}
-                      <small>{nl.deliveryShort} · {copy("demo verkoper")}</small>
-                    </span>
-                    <span className="p">{formatEur(o.priceCents)}</span>
-                    <span className="d">{o.availabilityExample} st.</span>
-                  </label>
-                ))}
-              </div>
-              <p className="mt-1.5 text-[11.5px] text-muted-foreground">
-                Bezorgkosten worden één keer voor de bestelling berekend; ze verschillen hier niet per verkoper.
-              </p>
-            </div>
-          )}
-          {!offers.length && (
-            <p role="status" data-testid="no-offer">
-              {copy("Geen beschikbaar aanbod voor deze variant.")}{" "}
-            </p>
-          )}
-          {!!offers.length && !selected && (
-            <p role="alert">{copy("De gekozen aanbieding is niet beschikbaar. Kies opnieuw.")}</p>
-          )}
-          {selected && (
-            <>
-              <p className="flex items-center gap-2 text-sm" data-testid="product-seller">
-                <Store aria-hidden className="h-4 w-4" /> {nl.soldBy}:{" "}
-                <strong>{selected.sellerName}</strong>
-                <span className="text-xs text-muted-foreground">({nl.demoSeller})</span>
-              </p>
-              {selected.availabilityExample > 0 && (
-                <div className="flex flex-wrap items-center gap-3">
-                  <QuantityStepper
-                    id="product-qty"
-                    label={nl.quantity}
-                    value={qty}
-                    max={Math.max(1, remaining)}
-                    disabled={remaining < 1}
-                    onChange={(v) => setQty(v)}
+          {options.length > 1 && (
+            <fieldset className="bv-offers">
+              <legend>
+                {copy("Kies een verkoper")} ·{" "}
+                <SellerCount n={new Set(options.map((o) => o.sellerId)).size} />
+              </legend>
+              {options.map((o, i) => (
+                <label key={o.id} className={o.id === active.id ? "is-selected" : ""}>
+                  <input
+                    type="radio"
+                    name="buyer-offer"
+                    value={o.id}
+                    data-testid={"offer-radio-" + o.id}
+                    onChange={() => choose(o)}
+                    checked={active.id === o.id}
                   />
-                  {inCart > 0 && (
-                    <span className="text-xs text-muted-foreground" data-testid="product-in-cart">
-                      {copy("Al")} {inCart} {copy("in je mandje")}
-                      {remaining < 1 ? ` · ${copy("maximum bereikt")}` : ""}
-                    </span>
-                  )}
-                </div>
-              )}
-              <button
-                type="button"
-                data-testid="add-to-cart-button"
-                className={`${primaryButton} w-full`}
-                disabled={selected.availabilityExample < 1 || remaining < 1}
-                onClick={add}
-              >
-                {selected.availabilityExample < 1 ? nl.outOfStock : nl.addToCart}
-              </button>
+                  <span>
+                    {copy(o.sellerName)}
+                    <small>
+                      {o.availabilityExample > 0
+                        ? copy("Voorraad") + " " + o.availabilityExample
+                        : t.outOfStock}
+                      {i === 0 &&
+                      o.availabilityExample > 0 &&
+                      options.some(
+                        (other) => other.priceCents > o.priceCents && other.availabilityExample > 0,
+                      )
+                        ? " · " + copy("Laagste beschikbare prijs")
+                        : ""}
+                    </small>
+                  </span>
+                  <bdi>{money(o.priceCents)}</bdi>
+                </label>
+              ))}
+            </fieldset>
+          )}
+          <AvailabilityBadge available={active.availabilityExample} testId="product-stock" />
+          <p className="bv-sold" data-testid="product-seller">
+            <Store size={17} />
+            {t.soldBy}
+            <LocalLink
+              className="bv-link"
+              href={link("/discover", { ...cleanSearch, merchant: active.sellerId })}
+            >
+              {copy(active.sellerName)}
+            </LocalLink>
+          </p>
+          {changed ? (
+            <button
+              className="brv-cta"
+              data-testid="confirm-alternative"
+              type="button"
+              onClick={() => choose(active)}
+            >
+              {copy("Kies deze aanbieding")}
+            </button>
+          ) : (
+            <OrderAction key={active.id} offer={active} />
+          )}
+          <div className="bv-shipping-info" data-testid="product-shipping-info">
+            <Truck size={20} />
+            <div>
+              <b>{t.shippingTitle}</b>
+              <p>
+                {t.standard} · {copy(standard.deliveryDays)} · {money(standard.priceCents)} ·{" "}
+                {t.freeFrom} {money(standard.freeFromCents)}
+              </p>
+              <p>
+                {t.express} · {copy(SHIPPING_METHODS.express.deliveryDays)} ·{" "}
+                {money(SHIPPING_METHODS.express.priceCents)}
+              </p>
+              <small>
+                {copy("Indicatieve testlevertijden; er wordt geen zending aangemaakt.")}
+              </small>
+            </div>
+          </div>
+        </div>
+        <section className="bv-specs">
+          {details.description && (
+            <>
+              <h2>{copy("Over dit product")}</h2>
+              <p data-testid="product-description">{copy(details.description)}</p>
             </>
           )}
-          {notice && (
-            <p
-              role="status"
-              data-testid="add-to-cart-notice"
-              className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100"
-            >
-              {notice}{" "}
-              <LocalLink
-                href={link("/cart")}
-                data-testid="notice-view-cart"
-                className="font-semibold underline"
-              >
-                {nl.viewCart}
-              </LocalLink>
-            </p>
+          {!!specs.length && (
+            <>
+              <h2>{t.specs}</h2>
+              <dl data-testid="product-specs">
+                {specs.map(([k, v]) => (
+                  <div key={k}>
+                    <dt>{copy(k)}</dt>
+                    <dd>{copy(v)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </>
           )}
-          {error && (
-            <p
-              role="alert"
-              data-testid="add-to-cart-error"
-              className="rounded-lg border border-destructive p-3 text-sm text-destructive"
-            >
-              {error}
-            </p>
-          )}
-          <ul className="space-y-1.5 border-t border-border pt-3 text-[12.5px]">
-            <li className="flex items-center gap-2"><Truck aria-hidden className="h-4 w-4 text-primary" /> {nl.deliveryLong}</li>
-            <li className="flex items-center gap-2"><Store aria-hidden className="h-4 w-4 text-primary" /> {copy("Verkocht en verzonden door de verkoper")}</li>
-          </ul>
-          <ShippingInfo />
-        </div>
+          <p className="bv-subtle" data-testid="product-no-reviews">
+            <MessageSquare size={18} />
+            {t.noReviews}
+          </p>
+        </section>
       </div>
-
-      <section aria-labelledby="related-h" className="brv-shell mt-6 border-t border-border pt-4">
-        <h2 id="related-h" className="text-[18px] font-bold">Gerelateerd in {copy(product.category)}</h2>
-        <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
-          {catalog.products
-            .filter((x) => x.id !== product.id && x.category === product.category)
-            .slice(0, 4)
-            .map((x) => {
-              const offer = publishedOffers(catalog, x.id)[0];
-              return (
-                <li key={x.id} className="h-full">
-                  <article className="brv-card">
-                    <LocalLink href={link(`/product/${encodeURIComponent(x.id)}`, { offer: null, sku: null })} className="plate">
-                      <ProductMedia seed={x.id} title={x.title} size="sm" />
-                    </LocalLink>
-                    <div className="body">
-                      <LocalLink href={link(`/product/${encodeURIComponent(x.id)}`, { offer: null, sku: null })} className="brv-title-link">
-                        {x.title}
-                      </LocalLink>
-                      <p className="brv-price mt-auto text-[15px]">
-                        {offer ? formatEur(offer.priceCents) : copy("Prijs op aanvraag")}
-                      </p>
-                      <p className="brv-seller">
-                        Verkocht door <b>{offer?.sellerName ?? "BORVAT"}</b>
-                      </p>
-                    </div>
-                  </article>
-                </li>
-              );
-            })}
-        </ul>
-      </section>
+      <ProductRail title={copy("Bekijk ook")} items={related} />
     </article>
   );
+}
+
+export function ProductView() {
+  const { catalog, load, route, link } = useShop(),
+    t = useShopText();
+  if (load.status === "loading")
+    return (
+      <p role="status" data-testid="product-loading">
+        {t.loading}
+      </p>
+    );
+  if (load.status === "error") return <LoadError />;
+  const items = listProducts(catalog, {
+    country: route.country,
+    category: "Alles",
+    language: route.language,
+    sort: "title",
+    query: "",
+  });
+  const row = items.find((r) => r.product.id === route.productId);
+  if (!row)
+    return (
+      <div className="bv-empty" data-testid="product-not-found">
+        <h1 tabIndex={-1}>{t.notFoundProduct}</h1>
+        <LocalLink href={link("/discover", cleanSearch)}>{t.backToShop}</LocalLink>
+      </div>
+    );
+  const others = items.filter((r) => r !== row && r.offer.availabilityExample > 0);
+  const related = [
+    ...others.filter((r) => r.product.category === row.product.category),
+    ...others.filter((r) => r.product.category !== row.product.category),
+  ].slice(0, 8);
+  return <Product key={row.product.id} row={row} related={related} />;
 }
