@@ -1,3 +1,8 @@
+import {
+  writeReview,
+  decideReview,
+  publishedReviews,
+} from "./product-reviews.mjs";
 import { recallProduct, acknowledgeRecall } from "./product-safety.mjs";
 import { CommerceError } from "./commerce-errors.mjs";
 import { reviewPayment } from "./payment-review.mjs";
@@ -146,6 +151,7 @@ export function createCommerceHandler({ store, origin, payments = null }) {
         }
         return response({
           checkoutPolicy: store.checkoutPolicy,
+          reviews: publishedReviews(store.db, offers),
           offers: offers.map((o) => ({
             ...o,
             available: Math.floor(
@@ -169,6 +175,7 @@ export function createCommerceHandler({ store, origin, payments = null }) {
           ...store.admin(
             token,
             Number(new URL(request.url).searchParams.get("reviewPage") ?? 1),
+            Number(new URL(request.url).searchParams.get("feedbackPage") ?? 1),
           ),
           providerConfigured: Boolean(payments?.provider),
         });
@@ -213,6 +220,8 @@ export function createCommerceHandler({ store, origin, payments = null }) {
         }
         return response(report);
       }
+      if (path === "/api/commerce/admin/feedback" && request.method === "POST")
+        return response(decideReview(store, token, body));
       if (path === "/api/commerce/admin/recalls" && request.method === "POST")
         return response(recallProduct(store, token, body));
       if (path === "/api/commerce/admin/sellers" && request.method === "POST")
@@ -234,7 +243,7 @@ export function createCommerceHandler({ store, origin, payments = null }) {
           store.setPrice(token, body.offerId, body.price, body.version),
         );
       const match = path.match(
-        /^\/api\/commerce\/orders\/([A-Za-z0-9._:-]+)(?:\/(action|payment-simulator|cancel|pay|return-notice|return-seen|recall-seen))?$/,
+        /^\/api\/commerce\/orders\/([A-Za-z0-9._:-]+)(?:\/(action|payment-simulator|cancel|pay|return-notice|return-seen|recall-seen|feedback))?$/,
       );
       if (match && request.method === "GET" && !match[2])
         return response(store.order(token, match[1]));
@@ -253,6 +262,8 @@ export function createCommerceHandler({ store, origin, payments = null }) {
         return response(
           store.requestReturn(token, match[1], body.offerId, body.units),
         );
+      if (match && request.method === "POST" && match[2] === "feedback")
+        return response(writeReview(store, token, match[1], body));
       if (match && request.method === "POST" && match[2] === "recall-seen")
         return response(
           acknowledgeRecall(store, token, match[1], body.productId),

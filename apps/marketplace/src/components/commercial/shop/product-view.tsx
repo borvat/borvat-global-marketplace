@@ -7,7 +7,6 @@ import {
   ChevronRight,
   House,
   Maximize2,
-  MessageSquare,
   ShoppingCart,
   Store,
   Truck,
@@ -28,6 +27,7 @@ import {
   SaveButton,
   SellerCount,
 } from "./shop-parts";
+import { ProductReviews } from "./product-reviews";
 import { ProductInformation } from "./product-sheet";
 import { ProductRail } from "./home";
 import { inspiration, demoMedia } from "./demo-media";
@@ -353,10 +353,7 @@ function Product({ row, related }: { row: ProductListing; related: ProductListin
             </>
           )}
           <ProductInformation productId={product.id} />
-          <p className="bv-subtle" data-testid="product-no-reviews">
-            <MessageSquare size={18} />
-            {t.noReviews}
-          </p>
+          <ProductReviews productId={product.id} />
         </section>
       </div>
       <ProductRail title={copy("Bekijk ook")} items={related} />

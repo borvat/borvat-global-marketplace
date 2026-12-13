@@ -1,3 +1,4 @@
+import { ReviewPanel } from "./operations/review-panel";
 import { LocalLink } from "./shop/local-link";
 import { useContext, useState, useSyncExternalStore } from "react";
 import { ArrowLeft, CheckCircle2, Store, RotateCcw } from "lucide-react";
@@ -162,6 +163,22 @@ export function CommercialWorkspace({
         ) : (
           <>
             <Overview activity={activity} admin={admin} />
+            {admin && adapter.moderateFeedback && data.feedback?.length ? (
+              <ReviewPanel
+                queue={{
+                  items: data.feedback,
+                  pending: data.feedback.filter((r) => r.status === "pending").length,
+                  total: data.feedback.length,
+                  page: 1,
+                  pages: 1,
+                }}
+                decide={(r, decision) =>
+                  act("Review bijgewerkt", () =>
+                    adapter.moderateFeedback!(r.id, r.status, decision),
+                  )
+                }
+              />
+            ) : null}
             <div key={sellerId ?? "admin"} className="op-layout">
               <OffersPanel activity={activity} adapter={adapter} admin={admin} act={act} />
               <div className="op-side">

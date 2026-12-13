@@ -6,6 +6,7 @@ import { orderTotals, type ShippingMethodId } from "../../../lib/commercial/shop
 import type { ProductListing } from "../../../lib/commercial/product-listing";
 import type { BuyerCountry } from "../../../lib/commercial/buyer-discovery";
 import { useShop, productLink } from "./shop-context";
+import { ProductRating } from "./product-reviews";
 import { demoMedia } from "./demo-media";
 
 export function ProductImage({
@@ -133,6 +134,7 @@ export function ProductCard({
         >
           {title}
         </LocalLink>
+        <ProductRating productId={product.id} />
         <div className="bv-card-price">
           {priceRange && <small>{t.from}</small>}
           <bdi>{money(offer.priceCents)}</bdi>

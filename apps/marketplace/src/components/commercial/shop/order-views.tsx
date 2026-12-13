@@ -7,6 +7,8 @@ import { streetLine } from "../../../../../../packages/markets/index.mjs";
 import type { DemoOrder } from "../../../lib/commercial/demo-adapter";
 import { useShop } from "./shop-context";
 import { RestoringState } from "./cart-view";
+import { BuyerReviews } from "./product-reviews";
+import { feedbackOptions } from "../../../lib/commercial/local-feedback";
 import { TestOrderService } from "./order-service";
 import { TestNotice, primaryButton, ProductMedia } from "./shop-parts";
 const itemCount = (o: DemoOrder) => o.lines.reduce((s, l) => s + l.quantity, 0);
@@ -14,7 +16,7 @@ function OrderDetails({ order }: { order: DemoOrder }) {
   const copy = useShopCopy();
   const formatEur = useShopMoney();
   const c = order.checkout;
-  const { snapshot } = useShop();
+  const { snapshot, adapter } = useShop();
   const nl = useShopText(c?.country);
   const payments = usePaymentCopy();
   const status = order.cancelledAt
@@ -61,6 +63,14 @@ function OrderDetails({ order }: { order: DemoOrder }) {
           ))}
         </ul>
         <TestOrderService key={order.id} order={order} />
+        {adapter.writeFeedback && (
+          <BuyerReviews
+            key={"feedback-" + order.id}
+            lines={order.lines}
+            options={feedbackOptions(order, snapshot.feedback ?? [])}
+            submit={(offerId, input) => adapter.writeFeedback!(order.id, offerId, input)}
+          />
+        )}
       </section>
       <aside className="space-y-4 rounded-xl border border-border bg-card p-5">
         <dl className="space-y-2 text-sm">

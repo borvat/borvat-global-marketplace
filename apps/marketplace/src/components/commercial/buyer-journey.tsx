@@ -1,3 +1,4 @@
+import { publicFeedback } from "../../../../../packages/markets/reviews.mjs";
 import { LocalLink } from "./shop/local-link";
 import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { CommercialDemoAdapter } from "../../lib/commercial/demo-adapter";
@@ -184,7 +185,12 @@ function BuyerJourneyView({
   }, [route.path, route.locale, route.language, manageDocument, title]);
   const link = (path: string, changes: Record<string, string | null> = {}) =>
     buyerHref(path, href, changes);
+  const reviews = useMemo(
+    () => snapshot.publicFeedback ?? publicFeedback(snapshot.feedback ?? []),
+    [snapshot.publicFeedback, snapshot.feedback],
+  );
   const value: ShopValue = {
+    reviews,
     adapter,
     preferences,
     snapshot,

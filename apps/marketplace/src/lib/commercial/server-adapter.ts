@@ -1,3 +1,4 @@
+import type { FeedbackOptions, PublicFeedback } from "../../../../../packages/markets/reviews.mjs";
 import {
   isCheckoutPolicy,
   type CheckoutPolicy,
@@ -36,6 +37,7 @@ export type ServerOrder = {
   tax: string;
   currency: string;
   payment: { status: string; mode: string; reference?: string };
+  feedback?: FeedbackOptions;
   productNotices: {
     productId: string;
     reason: "manufacturer" | "safety" | "labelling";
@@ -91,6 +93,11 @@ export async function commerceApi<T>(path: string, body?: unknown): Promise<T> {
   });
   if (!r.ok) {
     const errors: Record<string, string> = {
+      INVALID_FEEDBACK:
+        "Geef een score en schrijf 10 tot 500 tekens zonder contactgegevens of links.",
+      FEEDBACK_NOT_AVAILABLE: "Dit artikel kan nu niet worden beoordeeld.",
+      FEEDBACK_ALREADY_SUBMITTED: "Dit artikel kan nu niet worden beoordeeld.",
+      STALE_FEEDBACK: "Controleer de actuele status van deze review.",
       SEPARATE_CHECKOUT_REQUIRED: "Reken in deze testwinkel per verkoper af.",
       INDEPENDENT_REVIEW_REQUIRED: "Een andere beheerder moet dit beoordelen.",
       PRODUCT_RECALLED: "Verkoop gestopt voor dit product.",
@@ -213,9 +220,10 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
     try {
       await commerceApi("session", {});
       if (!checkoutBusy) await recoverInterrupted();
-      const { offers, checkoutPolicy } = await commerceApi<{
+      const { offers, checkoutPolicy, reviews } = await commerceApi<{
         offers: ServerOffer[];
         checkoutPolicy: CheckoutPolicy;
+        reviews: PublicFeedback;
       }>("catalog");
       if (!isCheckoutPolicy(checkoutPolicy)) throw new Error("Onbekende bestelwijze.");
       snapshot = {
@@ -223,6 +231,7 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
         restored: true,
         connectionError: undefined,
         checkoutPolicy,
+        publicFeedback: reviews,
         productSheets: Object.fromEntries(offers.map((o) => [o.product, o.productInfo])),
         products: [
           ...new Map(

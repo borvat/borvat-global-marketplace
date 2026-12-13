@@ -34,6 +34,11 @@ import {
   checkOrderProducts,
   orderNotices,
 } from "./product-safety.mjs";
+import {
+  feedbackTables,
+  buyerFeedback,
+  reviewQueue,
+} from "./product-reviews.mjs";
 import { paymentQueue, reviewTables } from "./payment-review.mjs";
 import {
   ingestProviderEvent,
@@ -115,6 +120,7 @@ export class CommerceStore {
       CREATE TABLE IF NOT EXISTS payment_exceptions(event_id TEXT PRIMARY KEY,order_id TEXT,kind TEXT NOT NULL,status TEXT,reference TEXT,amount INTEGER,provider TEXT,at INTEGER NOT NULL,resolved INTEGER NOT NULL DEFAULT 0 CHECK(resolved IN (0,1)));
       ${reviewTables}
       ${safetyTables}
+      ${feedbackTables}
       CREATE TABLE IF NOT EXISTS order_lifecycle(order_id TEXT PRIMARY KEY REFERENCES orders(id),cancel_requested INTEGER NOT NULL DEFAULT 0,expires INTEGER NOT NULL,reason TEXT);
       INSERT OR IGNORE INTO order_lifecycle(order_id,expires) SELECT id,created+900000 FROM orders;
       CREATE TABLE IF NOT EXISTS audit(seq INTEGER PRIMARY KEY AUTOINCREMENT,actor TEXT NOT NULL,action TEXT NOT NULL,resource TEXT NOT NULL,at INTEGER NOT NULL,change TEXT NOT NULL);
@@ -817,6 +823,11 @@ export class CommerceStore {
       .get(orderId);
     return {
       id: orderId,
+      ...(p.role === "guest"
+        ? {
+            feedback: buyerFeedback(this.db, orderId, lines, portions, payment),
+          }
+        : {}),
       productNotices: orderNotices(this.db, orderId, lines, sellerView),
       cancellationRequested: !!lifecycle.cancel_requested,
       reservationExpiresAt: new Date(lifecycle.expires).toISOString(),
@@ -1797,10 +1808,11 @@ export class CommerceStore {
     }
     return report;
   }
-  admin(token, reviewPage = 1) {
+  admin(token, reviewPage = 1, feedbackPage = 1) {
     const operator = this.require(token, "admin");
     return {
       sellers: this.db.prepare("SELECT * FROM sellers ORDER BY id").all(),
+      moderation: reviewQueue(this.db, feedbackPage),
       products: recallSummaries(this.db),
       ...paymentQueue(this, operator.user, reviewPage),
       audit: this.db

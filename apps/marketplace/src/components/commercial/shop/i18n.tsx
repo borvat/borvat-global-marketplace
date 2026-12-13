@@ -257,6 +257,8 @@ const dutchStatuses: Record<string, string> = {
   returned: "Retour ontvangen",
   credited: "Creditnota geboekt",
   refund_recorded: "Terugbetaling geboekt",
+  "feedback-submit": "Review ontvangen",
+  "feedback-decision": "Review bijgewerkt",
   "product-recall": "Terugroepactie",
   "recall-seen": "Gelezen door de koper",
   "offer-price": "Prijswijziging",

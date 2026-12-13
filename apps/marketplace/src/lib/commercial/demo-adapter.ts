@@ -1,3 +1,11 @@
+import { decideFeedback, localFeedback, readFeedback } from "./local-feedback";
+import type {
+  Review,
+  ReviewStatus,
+  Decision,
+  ReviewInput,
+  PublicFeedback,
+} from "../../../../../packages/markets/reviews.mjs";
 import type { CheckoutPolicy } from "../../../../../packages/markets/delivery.mjs";
 import type { PriceAgreement, ServerQuote } from "./basket";
 import type { ProductSheet } from "../../../../../packages/markets/demo-product.mjs";
@@ -80,6 +88,8 @@ export type DemoSnapshot = {
   cart: DemoCartLine[];
   orders: DemoOrder[];
   history?: OfferChange[];
+  feedback?: Review[];
+  publicFeedback?: PublicFeedback;
   /** False until browser test storage has been read (always false during SSR). */
   restored?: boolean;
   storageStatus?: "memory" | "saved" | "unavailable";
@@ -115,6 +125,8 @@ export interface CommercialDemoAdapter {
   moderate(offerId: string, decision: "publish" | "draft"): void;
   prepareOrder(orderId: string, sellerId: string): void;
   cancelTestOrder(orderId: string): void;
+  writeFeedback?(orderId: string, offerId: string, input: ReviewInput): void;
+  moderateFeedback?(id: string, status: ReviewStatus, decision: Decision): void;
   requestTestReturn(orderId: string, offerId: string, units: number): void;
   seeTestReturn(orderId: string, sellerId: string): void;
   reset(): void;
@@ -274,7 +286,13 @@ function randomTestId() {
   return "TEST-" + Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
 }
 
-type Persisted = { version: 1; cart: DemoCartLine[]; orders: DemoOrder[]; history?: OfferChange[] };
+type Persisted = {
+  feedback?: Review[];
+  version: 1;
+  cart: DemoCartLine[];
+  orders: DemoOrder[];
+  history?: OfferChange[];
+};
 const SIZE_LIMIT = 2_000_000;
 const textValue = z.string().trim().min(1).max(200);
 const centsValue = z.number().int().min(0).max(100_000_000_000);
@@ -409,7 +427,13 @@ function readPersisted(
       if (order.idempotencyKey) seenKeys.add(order.idempotencyKey);
       return [order];
     });
-    return { version: 1, cart, orders, ...replayOffers(offers, data.history) };
+    return {
+      version: 1,
+      cart,
+      orders,
+      feedback: readFeedback(data.feedback, orders, offers),
+      ...replayOffers(offers, data.history),
+    };
   } catch {
     return null;
   }
@@ -434,6 +458,7 @@ export function createCommercialDemoAdapter(
           cart: next.cart,
           orders: next.orders,
           history: next.history,
+          feedback: next.feedback,
         } satisfies Persisted);
         if (raw.length > SIZE_LIMIT) throw new Error("SIZE_LIMIT");
         storage.write(raw);
@@ -648,6 +673,7 @@ export function createCommercialDemoAdapter(
             orders: persisted.orders,
             offers: persisted.offers,
             history: persisted.history,
+            feedback: persisted.feedback,
           }
         : { cart: snapshot.cart, orders: snapshot.orders };
       snapshot = {
@@ -670,6 +696,15 @@ export function createCommercialDemoAdapter(
     },
     cancelTestOrder(id) {
       updateService(id, cancelBeforePreparation);
+    },
+    writeFeedback(orderId, offerId, input) {
+      commit({ ...snapshot, feedback: localFeedback(snapshot, orderId, offerId, input, now()) });
+    },
+    moderateFeedback(id, status, decision) {
+      commit({
+        ...snapshot,
+        feedback: decideFeedback(snapshot.feedback ?? [], id, status, decision, now()),
+      });
     },
     requestTestReturn(id, offerId, units) {
       updateService(id, (order, at) => requestReturn(order, offerId, units, at));

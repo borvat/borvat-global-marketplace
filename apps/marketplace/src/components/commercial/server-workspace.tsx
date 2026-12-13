@@ -1,3 +1,6 @@
+import { ReviewPanel } from "./operations/review-panel";
+import { BuyerReviews } from "./shop/product-reviews";
+import type { ModerationQueue } from "../../../../../packages/markets/reviews.mjs";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { commerceApi, type ServerOrder } from "../../lib/commercial/server-adapter";
 import { useShopCopy, useShopDate, useShopMoney, useShopText } from "./shop/i18n";
@@ -186,6 +189,18 @@ function OrderCard({
           </section>
         ))}
       </div>
+      {!operator && order.feedback && (
+        <BuyerReviews
+          lines={order.lines}
+          options={order.feedback}
+          submit={(offerId, input) =>
+            run(async () => {
+              await commerceApi("orders/" + order.id + "/feedback", { offerId, ...input });
+              await reload();
+            })
+          }
+        />
+      )}
       {operator?.role === "admin" &&
         !order.cancellationRequested &&
         !order.productNotices?.length &&
@@ -317,6 +332,7 @@ export function ServerWorkspace() {
     date = useShopDate();
   const { adapter } = useShop();
   const [queue, setQueue] = useState<ReviewQueue | null>(null);
+  const [moderation, setModeration] = useState<ModerationQueue | null>(null);
   const [products, setProducts] = useState<ProductControl[]>([]);
   const [offers, setOffers] = useState<OperatorOffer[]>([]);
   const [session, setSession] = useState<Session | null>(null),
@@ -327,7 +343,7 @@ export function ServerWorkspace() {
     >([]);
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
-  const reload = useCallback(async (reviewPage = 1) => {
+  const reload = useCallback(async (reviewPage = 1, feedbackPage = 1) => {
     const s = await commerceApi<Session>("session");
     if (s.role === "guest") {
       setSession(s);
@@ -336,6 +352,7 @@ export function ServerWorkspace() {
       setAudit([]);
       setOffers([]);
       setProducts([]);
+      setModeration(null);
       setQueue(null);
       return;
     }
@@ -345,12 +362,13 @@ export function ServerWorkspace() {
       s.role === "admin"
         ? commerceApi<
             ReviewQueue & {
+              moderation: ModerationQueue;
               products: ProductControl[];
               sellers: typeof sellers;
               audit: typeof audit;
               orders: ServerOrder[];
             }
-          >("admin?reviewPage=" + reviewPage)
+          >("admin?reviewPage=" + reviewPage + "&feedbackPage=" + feedbackPage)
         : null,
     ]);
     setSession(s);
@@ -358,6 +376,7 @@ export function ServerWorkspace() {
     setQueue(admin);
     setOffers(inventory.offers);
     setProducts(admin?.products ?? []);
+    setModeration(admin?.moderation ?? null);
     setSellers(admin?.sellers ?? []);
     setAudit(admin?.audit ?? []);
   }, []);
@@ -521,6 +540,23 @@ export function ServerWorkspace() {
               )}
               {session.role === "admin" && queue && (
                 <PaymentReviewPanel queue={queue} run={run} reload={reload} />
+              )}
+              {session.role === "admin" && moderation && (
+                <ReviewPanel
+                  queue={moderation}
+                  busy={busy}
+                  page={(n) => void run(() => reload(queue?.reviewPage, n))}
+                  decide={(review, decision) =>
+                    run(async () => {
+                      await commerceApi("admin/feedback", {
+                        id: review.id,
+                        status: review.status,
+                        decision,
+                      });
+                      await reload(queue?.reviewPage, moderation.page);
+                    })
+                  }
+                />
               )}
               {session.role === "admin" && products.length > 0 && (
                 <RecallPanel products={products} run={run} reload={reload} busy={busy} />

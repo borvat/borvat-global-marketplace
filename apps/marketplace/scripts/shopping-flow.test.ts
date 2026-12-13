@@ -811,3 +811,50 @@ test("regional product vocabulary, German transliteration and measurements retai
     "demo-offer-6",
   );
 });
+
+test("feedback follows a prepared test line and preserves the decision and original comment", () => {
+  const box = memoryTestStorage();
+  const a = createCommercialDemoAdapter(undefined, ids());
+  a.restore(box);
+  const offer = "demo-offer-1";
+  a.setQuantity(offer, 1);
+  const id = a.placeTestOrder(valid, "review");
+  const input = {
+    received: true,
+    stars: 4,
+    comment: "Het blad is mooi afgewerkt en stevig.",
+    language: "nl" as const,
+  };
+  assert.throws(() => a.writeFeedback!(id, offer, input), /beoordeeld/);
+  a.prepareOrder(id, "demo-a");
+  for (const invalid of [
+    { stars: 0 },
+    { comment: "Te kort" },
+    { received: false },
+    { comment: "Mail naar iemand@example.test" },
+  ])
+    assert.throws(() => a.writeFeedback!(id, offer, { ...input, ...invalid }), /score/);
+  a.writeFeedback!(id, offer, input);
+  const row = a.getSnapshot().feedback![0];
+  assert.equal(row.status, "pending");
+  assert.throws(() => a.writeFeedback!(id, offer, { ...input, stars: 5 }), /beoordeeld/);
+  a.moderateFeedback!(row.id, "pending", "publish");
+  assert.throws(() => a.moderateFeedback!(row.id, "pending", "private"), /status/);
+  assert.equal(a.getSnapshot().feedback![0].status, "published");
+  a.moderateFeedback!(row.id, "published", "irrelevant");
+  assert.throws(() => a.moderateFeedback!(row.id, "removed", "publish"), /status/);
+  const data = JSON.parse(box.read()!);
+  data.feedback.push(data.feedback[0], { ...data.feedback[0], id: "missing", stars: 9 });
+  const after = createCommercialDemoAdapter();
+  after.restore(memoryTestStorage(JSON.stringify(data)));
+  const reviews = after.getSnapshot().feedback!;
+  assert.equal(reviews.length, 1);
+  assert.equal(reviews[0].reason, "irrelevant");
+  assert.equal(reviews[0].comment, input.comment);
+  data.feedback[0].productId = "prd_008";
+  data.feedback[1].reason = null;
+  const recovered = createCommercialDemoAdapter();
+  recovered.restore(memoryTestStorage(JSON.stringify(data)));
+  assert.equal(recovered.getSnapshot().feedback!.length, 0);
+  assert.equal(recovered.getSnapshot().orders[0].id, id);
+});

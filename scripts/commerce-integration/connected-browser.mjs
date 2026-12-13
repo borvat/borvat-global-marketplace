@@ -561,6 +561,63 @@ try {
   active = guest;
   await tid(guest, "buyer-refresh").click();
   await expectPortion(guest, "seller-a", "receipted");
+  const review = tid(guest, "rate-a-mat");
+  await review.locator("summary").click();
+  await tid(review, "star-4").check();
+  const comment = "Le tapis reste bien en place pendant les exercices.";
+  await tid(review, "review-comment").fill(comment);
+  assert.ok(await tid(review, "review-send").isDisabled());
+  await tid(review, "review-received").check();
+  await review.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await shot(guest, "fr-BE-review");
+  await tid(review, "review-send").click();
+  const reviewState = (scope, state) =>
+    scope.locator(
+      '[data-testid="review-status-a-mat"][data-state="' + state + '"]',
+    );
+  await reviewState(guest, "pending").waitFor();
+  const publicViewer = await newPage(390);
+  await visit(publicViewer, "/product/prd_024");
+  await tid(publicViewer, "product-price").waitFor();
+  await tid(publicViewer, "product-no-reviews").waitFor();
+  active = seller;
+  await refresh(seller);
+  assert.equal(await tid(seller, "moderation-panel").count(), 0);
+  active = admin;
+  await refresh(admin);
+  await tid(admin, "moderation-panel").locator("summary").click();
+  const moderation = tid(admin, "moderate-a-mat");
+  await reviewState(moderation, "pending").waitFor();
+  await tid(moderation, "review-decision").selectOption("publish");
+  await tid(moderation, "review-apply").click();
+  await reviewState(moderation, "published").waitFor();
+  active = publicViewer;
+  await publicViewer.reload();
+  const published = tid(publicViewer, "published-reviews");
+  await published.waitFor();
+  assert.ok((await published.innerText()).includes(comment));
+  assert.match(await tid(published, "rating-prd_024").innerText(), /4,0/);
+  assert.ok(!(await published.innerText()).includes(orderId));
+  await published.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await shot(publicViewer, "fr-BE-reviews");
+  active = admin;
+  await tid(moderation, "review-decision").selectOption("irrelevant");
+  await tid(moderation, "review-apply").click();
+  await reviewState(moderation, "removed").waitFor();
+  active = publicViewer;
+  await publicViewer.reload();
+  await tid(publicViewer, "product-price").waitFor();
+  await tid(publicViewer, "product-no-reviews").waitFor();
+  active = guest;
+  await tid(guest, "buyer-refresh").click();
+  await reviewState(guest, "removed").waitFor();
+  assert.equal(await review.count(), 0);
+  assert.ok(
+    (await reviewState(guest, "removed").innerText()).includes(comment),
+  );
+  check(
+    "The buyer acknowledges receipt. A different browser sees only an approved product review. Removal withdraws the rating and preserves the original in the order.",
+  );
   await tid(guest, "request-return-seller-a").locator("summary").click();
   await tid(guest, "notice-item-seller-a").selectOption("a-mat");
   await tid(guest, "notice-units-seller-a").fill("3");

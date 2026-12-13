@@ -363,6 +363,43 @@ async function visit([country, lang, width, term, expectedMethod]) {
     await test("seen-demo-b").waitFor();
     assert.match(await test("order-total").innerText(), /34[,.]90/);
     await shot("return-status", true);
+    const reviewOffer = "demo-offer-6-medium";
+    const reviewForm = test("rate-" + reviewOffer);
+    const reviewMessage = {
+      nl: "De pot past mooi op de vensterbank en voelt stevig aan.",
+      de: "Der Topf steht stabil und passt gut auf die Fensterbank.",
+      fr: "Le pot est stable et tient bien sur le rebord de la fenêtre.",
+      en: "This pot is stable and fits nicely on the windowsill.",
+      ar: "الأصيص ثابت ومقاسه مناسب لرفّ الشباك.",
+    }[locale.split("-")[0]];
+    await reviewForm.locator("summary").click();
+    await reviewForm.getByTestId("star-4").check();
+    await reviewForm.getByTestId("review-comment").fill(reviewMessage);
+    assert.ok(await reviewForm.getByTestId("review-send").isDisabled());
+    await reviewForm.getByTestId("review-received").check();
+    await shot("review-form", true);
+    await reviewForm.getByTestId("review-send").click();
+    const status = test("review-status-" + reviewOffer);
+    await status.waitFor();
+    assert.equal(await status.getAttribute("data-state"), "pending");
+    await page.goto(origin + "/workbench" + params);
+    await test("ops-role-Beheer").click();
+    await test("moderation-panel").locator("summary").click();
+    const decision = test("moderate-" + reviewOffer);
+    await decision.getByTestId("review-decision").selectOption("publish");
+    await decision.getByTestId("review-apply").click();
+    await decision.locator('[data-state="published"]').waitFor();
+    await page.goto(origin + "/product/prd_006" + params);
+    const reviews = test("published-reviews");
+    await reviews.waitFor();
+    assert.ok((await reviews.innerText()).includes(reviewMessage));
+    assert.equal(
+      await reviews.locator("p[lang]").getAttribute("lang"),
+      locale.split("-")[0],
+    );
+    assert.ok(!(await reviews.innerText()).includes(orderId));
+    await reviews.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await shot("published-review");
     await page.goto(origin + "/afrekenen" + params);
     await test("fill-example").click();
     await test("checkout-acceptTest").check();

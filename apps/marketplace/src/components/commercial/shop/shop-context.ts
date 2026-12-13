@@ -1,3 +1,4 @@
+import type { PublicFeedback } from "../../../../../../packages/markets/reviews.mjs";
 import type { useShopPreferences } from "./preferences";
 import { createContext, useContext } from "react";
 import {
@@ -17,6 +18,7 @@ export type ShopValue = {
   preferences: ReturnType<typeof useShopPreferences>;
   adapter: CommercialDemoAdapter;
   snapshot: DemoSnapshot;
+  reviews: PublicFeedback;
   catalog: Catalog;
   load: LoadState;
   retry: () => void;
