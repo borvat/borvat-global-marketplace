@@ -24,6 +24,7 @@ import { RecallPanel, ProductNotices, type ProductControl } from "./operations/r
 import { ServerOffers, type OperatorOffer } from "./operations/server-offers";
 import { ReturnAction, NoticeStatus } from "./shop/order-service";
 import { PaymentReviewPanel, type ReviewQueue } from "./operations/payment-review";
+import { SellerCalculation } from "./operations/seller-calculation";
 import { ServerStep } from "./operations/server-step";
 import { OperationsHeader } from "./workspace";
 import { useShop } from "./shop/shop-context";
@@ -232,6 +233,9 @@ function OrderCard({
                 run={run}
                 reload={reload}
               />
+            )}
+            {operator && operator.role !== "guest" && p.illustration && (
+              <SellerCalculation order={order} portion={p} />
             )}
             {operator && Object.keys(p.references).length > 0 && <OrderEvidence portion={p} />}
             {operator && operator.role !== "guest" && p.inspection && (

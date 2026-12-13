@@ -26,6 +26,7 @@ const names: Record<string, string> = {
   rule: "Rekenregel",
   returnReference: "Retourbon",
   invoiceReference: "Factuur",
+  document: "Bijbehorend document",
   creditReference: "Creditnota",
   reference: "Referenties",
   currency: "Valuta",

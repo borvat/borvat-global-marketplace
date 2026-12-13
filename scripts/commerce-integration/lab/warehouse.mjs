@@ -232,6 +232,12 @@ export function simulatedWarehouse(dir, records) {
               credit,
               "Require observed test invoice and physical return",
             );
+          const settling =
+            accepted && (operation === "receipt" || operation === "refund")
+              ? payload.references[
+                  operation === "receipt" ? "invoice" : "credit"
+                ]
+              : null;
           const result = {
             company,
             commandId,
@@ -240,6 +246,13 @@ export function simulatedWarehouse(dir, records) {
             native: {
               reference,
               ...credit,
+              ...(settling
+                ? {
+                    document: settling.reference,
+                    totalCents: settling.totalCents,
+                    currency: settling.currency,
+                  }
+                : {}),
               ...(typeof accepted === "object" ? accepted : {}),
               ...(invoice
                 ? {

@@ -209,6 +209,57 @@ try {
   ])
     await step(seller, a, s);
   const portion = tid(seller, "portion-demo-b");
+  const calculation = tid(seller, "calculation-demo-b");
+  const fees = async (final) => {
+    await calculation.waitFor();
+    assert.equal(await calculation.getAttribute("data-state"), "matched");
+    const toggle = calculation.locator(":scope > summary");
+    if ((await calculation.getAttribute("open")) === null) await toggle.click();
+    assert.equal(
+      await tid(seller, "fee-original-demo-b").getAttribute("data-cents"),
+      "300",
+    );
+    assert.equal(
+      await tid(seller, "fee-residual-demo-b").getAttribute("data-cents"),
+      final ? "0" : "3190",
+    );
+    if (final)
+      assert.equal(
+        await tid(seller, "fee-after-demo-b").getAttribute("data-cents"),
+        "0",
+      );
+    const [download] = await Promise.all([
+      seller.waitForEvent("download"),
+      tid(seller, "download-calculation-demo-b").click(),
+    ]);
+    const value = JSON.parse(await readFile(await download.path(), "utf8"));
+    assert.equal(value.version, "LAB-EUR-01");
+    assert.equal(value.order, id);
+    assert.equal(value.seller, "demo-b");
+    assert.equal(value.payout, false);
+    assert.equal(value.testOnly, true);
+    assert.equal(value.itemsBps, 1000);
+    assert.equal(value.grossFeeCents, 300);
+    assert.equal(value.reversedFeeCents, final ? 300 : 0);
+    assert.equal(value.residualCents, final ? 0 : 3190);
+    assert.equal(
+      value.residualCents + value.netFeeCents + value.creditCents,
+      value.invoiceCents,
+    );
+    assert.doesNotMatch(
+      JSON.stringify(value),
+      /@|email|address|postcode|postal|street|phone|firstName|lastName|payment|demo-a/i,
+    );
+    const label = final ? "nl-NL-lab-fee-return" : "nl-NL-lab-fee";
+    await writeFile(
+      join(out, label + ".json"),
+      JSON.stringify(value, null, 2) + "\n",
+    );
+    await calculation.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await shot(seller, label);
+    await toggle.click();
+  };
+  await fees(false);
   const docs = tid(seller, "documents-demo-b");
   await docs.locator("summary").click();
   assert.match(
@@ -339,6 +390,10 @@ try {
   assert.equal(await refund.getAttribute("data-state"), "confirmed");
   await tid(seller, "operator-refresh").click();
   await step(seller, "refund", "refund_recorded");
+  await fees(true);
+  pass(
+    "The statement export shows a 3.00 illustrative fee on goods only. A complete return reverses it to zero without a payout.",
+  );
   pass(
     "After the credit, a different admin session verifies the refund through the separate test provider before the seller can record it.",
   );
@@ -350,6 +405,7 @@ try {
     .getByText("Remboursement", { exact: true })
     .waitFor({ state: "attached" });
   assert.match(await tid(buyer, "remaining-paid").innerText(), /^0[,.]00/);
+  assert.equal(await tid(buyer, "calculation-demo-b").count(), 0);
   const refundView = tid(buyer, "provider-refund-demo-b");
   assert.equal(await refundView.getAttribute("data-state"), "confirmed");
   assert.equal(await refundView.getByRole("button").count(), 0);

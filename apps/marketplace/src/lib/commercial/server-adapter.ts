@@ -33,6 +33,42 @@ export type ParcelStage =
   | "attempted"
   | "redelivery"
   | "delivered";
+export type CalculationState =
+  | "invoice"
+  | "cancelled"
+  | "review"
+  | "receipt"
+  | "payment"
+  | "return"
+  | "credit"
+  | "provider"
+  | "refund"
+  | "matched";
+type CommissionDetails = {
+  currency: "EUR";
+  itemsCents: number;
+  shippingCents: number;
+  invoice: string;
+  invoiceCents: number;
+  credit: string | null;
+  creditCents: number;
+  creditShippingCents: number;
+  grossFeeCents: number;
+  reversedFeeCents: number;
+  netFeeCents: number;
+  residualCents: number;
+  shares: {
+    offerId: string;
+    skuId: string;
+    amountCents: number;
+    feeCents: number;
+    reversedCents?: number;
+  }[];
+};
+type TestCalculation = { version: string; itemsBps: number } & (
+  | { state: "invoice" | "cancelled" | "review" }
+  | ({ state: Exclude<CalculationState, "invoice" | "cancelled" | "review"> } & CommissionDetails)
+);
 export type ServerOrder = {
   id: string;
   createdAt: string;
@@ -74,6 +110,7 @@ export type ServerOrder = {
     state: string;
     canRequestReturn?: boolean;
     invoiceBlocked?: boolean;
+    illustration?: TestCalculation;
     shipment?: {
       id: string;
       version: number;

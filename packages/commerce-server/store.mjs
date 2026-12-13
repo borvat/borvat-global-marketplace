@@ -15,6 +15,7 @@ import {
   SHIPMENT_CONTRACT,
   announceParcel,
 } from "./test-shipments.mjs";
+import { feeTerms, sellerStatement } from "./seller-statement.mjs";
 import { matchesCredit, CREDIT_RULE } from "../markets/test-credit.mjs";
 import { refundView, fullyRefunded } from "./refunds.mjs";
 import { DatabaseSync } from "node:sqlite";
@@ -117,10 +118,12 @@ export class CommerceStore {
     now = Date.now,
     receivers = {},
     checkoutPolicy = "combined",
+    testFees = null,
   }) {
     if (!isCheckoutPolicy(checkoutPolicy))
       throw new Error("INVALID_CHECKOUT_POLICY");
     this.checkoutPolicy = checkoutPolicy;
+    this.testFees = testFees;
     // Deliberate local/test deployment opt-in. Refuse an arbitrary existing cloud DB or repository path.
     if (
       !isAbsolute(path) ||
@@ -598,9 +601,14 @@ export class CommerceStore {
         currency: "EUR",
         tax: "synthetic-native-zero-v1",
       };
+      // Fee terms never cross the public quote, customer order or warehouse payload.
+      const terms = feeTerms(quote.lines, this.testFees);
+      const frozen = terms.length
+        ? { ...quote, illustrativeTerms: terms }
+        : quote;
       this.db
         .prepare("INSERT INTO quotes VALUES (?,?,?,?)")
-        .run(quote.id, p.owner, canonical(quote), quote.expiresAt);
+        .run(quote.id, p.owner, canonical(frozen), quote.expiresAt);
       return quote;
     });
   }
@@ -678,6 +686,8 @@ export class CommerceStore {
         fail("QUOTE_ALREADY_USED", 409);
       const quote = parse(q.body);
       if (
+        canonical(quote.illustrativeTerms ?? []) !==
+          canonical(feeTerms(quote.lines, this.testFees)) ||
         quote.country !== checkout.country ||
         quote.checkoutPolicy !== this.checkoutPolicy ||
         quote.shippingPolicy !== SHIPPING_POLICY ||
@@ -892,6 +902,9 @@ export class CommerceStore {
           part.references.return?.disposition === "quarantine" && {
             inspection: part.references.inspect?.disposition ?? "quarantine",
           }),
+        ...(["seller", "admin"].includes(p.role)
+          ? sellerStatement(body, part, payment, paymentProvider)
+          : {}),
         shipment: shipmentView(this, orderId, part, p.role === "admin"),
         refund: refundView(this.db, orderId, part, {
           provider: paymentProvider,
