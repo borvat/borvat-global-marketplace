@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { CommerceStore } from "../../../packages/commerce-server/store.mjs";
 import { demoProduct } from "../../../packages/markets/demo-product.mjs";
+import { simulatedBank } from "./bank.mjs";
 import { simulatedWarehouse } from "./warehouse.mjs";
 
 export function setupLab(catalog) {
@@ -18,7 +19,8 @@ export function setupLab(catalog) {
       "The lab requires synthetic fixtures without external identifiers or media",
     );
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "borvat-test-session-")));
-  let warehouse,
+  let bank,
+    warehouse,
     store,
     closed = false;
   const close = () => {
@@ -28,7 +30,11 @@ export function setupLab(catalog) {
       store?.close();
     } finally {
       try {
-        warehouse?.close();
+        try {
+          warehouse?.close();
+        } finally {
+          bank?.close();
+        }
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }
@@ -77,6 +83,7 @@ export function setupLab(catalog) {
       };
     });
     warehouse = simulatedWarehouse(dir, stock);
+    bank = simulatedBank(dir);
     store = new CommerceStore({
       path: join(dir, "orders.sqlite"),
       receivers: warehouse.receivers,
@@ -103,7 +110,7 @@ export function setupLab(catalog) {
       catalog.offers.filter((o) => o.state === "published").length
     )
       throw Error("Unexpected catalog projection");
-    return { store, users, close };
+    return { store, users, close, provider: bank.provider };
   } catch (error) {
     close();
     throw error;

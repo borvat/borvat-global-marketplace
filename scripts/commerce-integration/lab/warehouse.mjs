@@ -1,4 +1,8 @@
 /** A standalone test double for the exported, loopback-only lab. It never opens BORVAT's order database. */
+import {
+  testCredit,
+  CREDIT_RULE,
+} from "../../../packages/markets/test-credit.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { strict as assert } from "node:assert";
@@ -170,6 +174,7 @@ export function simulatedWarehouse(dir, records) {
       durableIdempotency: true,
       shippingContract: "single-seller-test-v1",
       returnInspection: "test-quarantine-v1",
+      creditContract: CREDIT_RULE,
       availability: async () => read(),
       supportsOffer: (o) =>
         o.company === company &&
@@ -193,15 +198,33 @@ export function simulatedWarehouse(dir, records) {
           const { operation, payload, command_id: commandId } = e;
           const accepted = apply(operation, payload);
           const reference = "SIM-" + operation.toUpperCase() + "-" + commandId;
-          const invoice = operation === "invoice" && payload.deliveryCharge;
-          if (invoice) {
+          let invoice;
+          if (operation === "invoice" && accepted) {
             const sum = payload.lines.reduce(
               (a, l) => a + l.quantity * l.unitPriceCents,
               0,
             );
+            invoice = payload.deliveryCharge ?? {
+              totalCents: sum,
+              currency: "EUR",
+              shippingCents: 0,
+            };
             assert.equal(invoice.currency, "EUR");
             assert.equal(invoice.totalCents, sum + invoice.shippingCents);
           }
+          const credit =
+            operation === "credit" && accepted
+              ? testCredit(
+                  payload.lines,
+                  payload.references.invoice,
+                  payload.references.return,
+                )
+              : null;
+          if (operation === "credit" && accepted)
+            assert.ok(
+              credit,
+              "Require observed test invoice and physical return",
+            );
           const result = {
             company,
             commandId,
@@ -209,6 +232,7 @@ export function simulatedWarehouse(dir, records) {
             references: accepted ? [reference] : [],
             native: {
               reference,
+              ...credit,
               ...(typeof accepted === "object" ? accepted : {}),
               ...(invoice
                 ? {

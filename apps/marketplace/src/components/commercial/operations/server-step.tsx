@@ -53,6 +53,17 @@ export function ServerStep({
   if (["pick", "pack", "ship"].includes(action) && order.payment.status !== "succeeded") {
     return <p className="text-sm">{copy("De betaling is nog niet bevestigd.")}</p>;
   }
+  if (
+    action === "refund" &&
+    order.payment.mode.startsWith("provider:") &&
+    portion.refund?.state !== "confirmed"
+  ) {
+    return (
+      <p className="text-sm">
+        {copy("Wacht op bevestiging van de testaanbieder voordat je de terugbetaling boekt.")}
+      </p>
+    );
+  }
   if (action === "invoice" && (portion.invoiceBlocked ?? !!order.shippingCents)) {
     return (
       <p className="text-sm">

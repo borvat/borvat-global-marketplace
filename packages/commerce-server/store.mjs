@@ -9,6 +9,8 @@ import {
   shippingCents,
   isCheckoutPolicy,
 } from "../markets/delivery.mjs";
+import { matchesCredit, CREDIT_RULE } from "../markets/test-credit.mjs";
+import { refundView, fullyRefunded } from "./refunds.mjs";
 import { DatabaseSync } from "node:sqlite";
 import {
   createHash,
@@ -872,6 +874,9 @@ export class CommerceStore {
           part.references.return?.disposition === "quarantine" && {
             inspection: part.references.inspect?.disposition ?? "quarantine",
           }),
+        refund: refundView(this.db, orderId, part, {
+          provider: paymentProvider,
+        }),
         invoiceBlocked:
           !!body.shippingCents &&
           !deliveryCharge(this.receivers[part.company], body, part.sellerId),
@@ -1262,6 +1267,14 @@ export class CommerceStore {
       checkOrderProducts(this.db, orderId, sellerId);
     // An inspected return is a stock decision. Recording it must never move
     // a credit or a refund back to an earlier state, even when they overlap.
+    if (
+      action === "refund" &&
+      this.db
+        .prepare("SELECT provider FROM payments WHERE order_id=?")
+        .get(orderId).provider &&
+      !refs.providerRefund
+    )
+      fail("REFUND_CHECK_REQUIRED", 409);
     const inspection = action === "inspect";
     if (inspection) {
       if (receiver.returnInspection !== "test-quarantine-v1")
@@ -1414,6 +1427,17 @@ export class CommerceStore {
             fail("INSPECTION_MISMATCH", 409);
         }
         if (
+          action === "credit" &&
+          receiver.creditContract === CREDIT_RULE &&
+          !matchesCredit(
+            native,
+            frozen.lines,
+            frozen.references.invoice,
+            frozen.references.return,
+          )
+        )
+          fail("CREDIT_NOT_CONFIRMED", 409);
+        if (
           inspection ? !currentRefs.inspect : current.state === transition[0]
         ) {
           this.db
@@ -1519,7 +1543,7 @@ export class CommerceStore {
       fail("ORDER_CANCELLATION_PENDING", 409);
     if (
       ["refund_pending", "refunded"].includes(status) &&
-      parts.some((x) => x.state !== "credited")
+      (!current.provider || !fullyRefunded(this.db, orderId))
     )
       fail("CREDIT_NOT_CONFIRMED", 409);
     this.db

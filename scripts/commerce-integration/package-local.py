@@ -68,14 +68,14 @@ def add_lab(archive):
     archive.writestr("BORVAT/start.mjs", 'import "./scripts/commerce-integration/lab/start.mjs";\n')
     archive.write(HERE / "lab/START.txt", "BORVAT/START.txt")
     lab = ["scripts/commerce-integration/lab/" + name for name in
-           ("setup.mjs", "warehouse.mjs", "start.mjs")]
+           ("setup.mjs", "warehouse.mjs", "bank.mjs", "start.mjs")]
     lab += ["scripts/foundation/no-external-network.mjs",
             "packages/integration-contracts/command-journal.mjs"]
     lab += ["packages/markets/" + name + ".mjs" for name in
-            ("index", "delivery", "demo-product", "reviews", "support")]
+            ("index", "delivery", "demo-product", "reviews", "support", "test-credit")]
     lab += ["packages/commerce-server/" + name + ".mjs" for name in
             ("store", "http", "commerce-errors", "order-feed", "product-reviews", "support",
-             "payment-provider", "provider-events", "payment-review", "product-safety")]
+             "payment-provider", "provider-events", "payment-review", "product-safety", "refunds")]
     for item in lab:
         archive.write(ROOT / item, "BORVAT/" + item)
 

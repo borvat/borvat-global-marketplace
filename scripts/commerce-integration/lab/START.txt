@@ -26,6 +26,9 @@ Use the refresh button in each window to see the last action. Try a product revi
 Return a single unit after completing the other test document steps.
 The warehouse initially quarantines the return. Test holding a damaged item or releasing an inspected unit.
 The inspection decision is final and independent of credit and simulated refund.
+Post a test credit. Refresh the administrator screen and confirm the exact simulated refund.
+Refresh the seller screen to post its accounting reference. The buyer can verify the returned amount.
+Only a complete return includes the standard shipping amount. Express upgrades remain separate in this example.
 Open a service request, reply as the seller, ask BORVAT for help and test an appeal.
 Only the other administrator can decide the appeal.
 An approved price edit affects future quotes. Historical order totals stay fixed.
@@ -42,5 +45,6 @@ A new run starts a fresh store. A browser may remember its own basket and favori
 تظهر حسابات البائعين والمدير ومراجع الاعتراض في نافذة التشغيل وتتبدّل مع كل تشغيل.
 راجع الطلب من الإدارة وسجّل الدفع التجريبي، ثم حدّث شاشة البائع ونفّذ خطوات التجهيز والتسليم.
 عند الإرجاع تبقى القطعة معزولة. من حساب البائع سجّل نتيجة الفحص إما بإبقاء القطعة معزولة أو بإتاحتها للبيع بعد الفحص.
+بعد تسجيل الإشعار الدائن، حدّث شاشة الإدارة وراجع المبلغ. نفّذ الاسترداد التجريبي، ثم حدّث شاشة البائع ليسجّل المرجع المحاسبي.
 افتح شكوى من شاشة المشتري وردّ عليها من حساب البائع. الاعتراض يتطلّب مراجعاً مختلفاً.
 جميع الحركات محاكاة محلية. أوقف التشغيل باستخدام Ctrl+C لحذف قواعد الاختبار المؤقّتة.

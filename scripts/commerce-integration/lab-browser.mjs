@@ -246,7 +246,30 @@ try {
     "Returned units enter quarantine. A completed inspection can release them to available stock once.",
   );
   await step(seller, "credit", "credited");
+  assert.equal(await tid(seller, "step-demo-b-refund").count(), 0);
+  assert.equal(
+    await tid(seller, "provider-refund-demo-b").getAttribute("data-state"),
+    "ready",
+  );
+  active = admin;
+  await tid(admin, "operator-refresh").click();
+  await part(admin, "credited");
+  const refund = tid(admin, "provider-refund-demo-b");
+  assert.match(await tid(admin, "refund-value-demo-b").innerText(), /34[,.]90/);
+  assert.ok(await refund.getByRole("button").isDisabled());
+  await refund.getByRole("checkbox").check();
+  await refund.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await shot(admin, "nl-NL-lab-refund");
+  await refund.getByRole("button").click();
+  await admin
+    .locator('[data-testid="server-payment"][data-status="refunded"]')
+    .waitFor();
+  assert.equal(await refund.getAttribute("data-state"), "confirmed");
+  await tid(seller, "operator-refresh").click();
   await step(seller, "refund", "refund_recorded");
+  pass(
+    "After the credit, a different admin session verifies the refund through the separate test provider before the seller can record it.",
+  );
   active = buyer;
   await buyer.reload();
   await part(buyer, "refund_recorded");
@@ -254,6 +277,11 @@ try {
   await tid(buyer, "route-demo-b")
     .getByText("Remboursement", { exact: true })
     .waitFor({ state: "attached" });
+  assert.match(await tid(buyer, "remaining-paid").innerText(), /^0[,.]00/);
+  const refundView = tid(buyer, "provider-refund-demo-b");
+  assert.equal(await refundView.getAttribute("data-state"), "confirmed");
+  assert.equal(await refundView.getByRole("button").count(), 0);
+  await refundView.evaluate((el) => el.scrollIntoView({ block: "center" }));
   await shot(buyer, "fr-BE-lab-return");
   pass(
     "The buyer keeps the original order total after simulated credit and refund. A notice and an acknowledgment do not change stock.",

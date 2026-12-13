@@ -13,7 +13,7 @@ import {
 import { useCallback, useEffect, useState, useRef, type FormEvent } from "react";
 import { commerceApi, type ServerOrder } from "../../lib/commercial/server-adapter";
 import { useShopCopy, useShopDate, useShopMoney, useShopText } from "./shop/i18n";
-import { OrderRoute, OrderEvidence, Inspection } from "./operations/order-evidence";
+import { OrderRoute, OrderEvidence, Inspection, ProviderRefund } from "./operations/order-evidence";
 import { demoMedia } from "./shop/demo-media";
 import { primaryButton, ProductImage } from "./shop/shop-parts";
 
@@ -45,7 +45,14 @@ function OrderCard({
   );
   const rejected = order.portions.some((p) => p.state === "reservation_rejected");
   const waiting = order.portions.some((p) => p.state === "pending_reservation");
-  const refunded = order.portions.some((p) => p.state === "refund_recorded");
+  const recorded = order.portions.some((p) => p.state === "refund_recorded");
+  const returnedAmount = order.portions.reduce(
+    (sum, p) => sum + (p.refund?.state === "confirmed" ? p.refund.amountCents : 0),
+    0,
+  );
+  const refunded = recorded || returnedAmount > 0;
+  const partial =
+    returnedAmount > 0 && returnedAmount < order.totalCents && operator?.role !== "seller";
   return (
     <article
       className="min-w-0 rounded-xl border border-border bg-card p-4 sm:p-6 [overflow-wrap:anywhere]"
@@ -77,7 +84,7 @@ function OrderCard({
       <p className="my-3 rounded-md bg-muted px-3 py-2 text-sm">
         {copy("Betaling:")}{" "}
         <strong data-testid="server-payment" data-status={order.payment.status}>
-          {copy(order.payment.status)}
+          {copy(partial ? "Gedeeltelijk terugbetaald" : order.payment.status)}
         </strong>{" "}
         ·{" "}
         {order.payment.mode === "simulator-no-provider"
@@ -106,7 +113,15 @@ function OrderCard({
           {copy("De voorraadreservering is nog niet bevestigd.")}
         </p>
       )}
-      {refunded && (
+      {returnedAmount > 0 && operator?.role !== "seller" && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface px-3 py-3 text-sm text-primary">
+          {copy("Bedrag na terugbetaling")}{" "}
+          <strong data-testid="remaining-paid">
+            {formatEur(order.totalCents - returnedAmount)}
+          </strong>
+        </div>
+      )}
+      {recorded && !returnedAmount && (
         <p role="status" className="bv-notice mb-4">
           {copy(
             "De testterugbetaling is in de boekhouding geregistreerd. Er is geen geld overgemaakt.",
@@ -138,7 +153,7 @@ function OrderCard({
           {formatEur(order.shippingCents)} · {copy("Testcatalogus zonder btw")}
         </p>
       )}
-      <div className="mt-4 grid gap-4 xl:grid-cols-2">
+      <div className={"mt-4 grid gap-4 " + (order.portions.length > 1 ? "xl:grid-cols-2" : "")}>
         {order.portions.map((p) => (
           <section
             key={p.sellerId}
@@ -188,6 +203,16 @@ function OrderCard({
                 />
               )
             )}
+            {p.refund && (
+              <ProviderRefund
+                key={p.refund.state}
+                order={order}
+                portion={p}
+                admin={operator?.role === "admin"}
+                run={run}
+                reload={reload}
+              />
+            )}
             {operator && Object.keys(p.references).length > 0 && <OrderEvidence portion={p} />}
             {operator && operator.role !== "guest" && p.inspection && (
               <Inspection order={order} portion={p} run={run} reload={reload} />
@@ -230,7 +255,8 @@ function OrderCard({
       {operator?.role === "admin" &&
         !order.cancellationRequested &&
         !order.productNotices?.length &&
-        order.payment.status === "not_started" &&
+        (order.payment.status === "not_started" ||
+          (order.payment.status === "pending" && order.payment.mode === "provider:simulated")) &&
         order.portions.every((p) => p.state === "reserved") && (
           <button
             className={primaryButton + " mt-4"}
@@ -246,7 +272,7 @@ function OrderCard({
               })
             }
           >
-            {copy("Betaling simuleren · geen provider")}
+            {copy("Simuleer een testbetaling")}
           </button>
         )}
       {(!operator || operator.role === "admin") &&

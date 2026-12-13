@@ -28,6 +28,7 @@ const handler = createCommerceHandler({
   store: lab.store,
   origin,
   collections: true,
+  payments: { provider: lab.provider, enableTestCapture: true },
 });
 const env = Object.fromEntries(
   ["PATH", "HOME", "TMPDIR", "TEMP", "SYSTEMROOT"]

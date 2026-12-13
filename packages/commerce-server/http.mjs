@@ -7,6 +7,7 @@ import { recallProduct, acknowledgeRecall } from "./product-safety.mjs";
 import { CommerceError } from "./commerce-errors.mjs";
 import { orderQuery, orderWindow } from "./order-feed.mjs";
 import { updateCase } from "./support.mjs";
+import { refundCredit, testCapture } from "./refunds.mjs";
 import { reviewPayment } from "./payment-review.mjs";
 
 async function readLimited(request, max = 16384) {
@@ -252,7 +253,7 @@ export function createCommerceHandler({
           store.setPrice(token, body.offerId, body.price, body.version),
         );
       const match = path.match(
-        /^\/api\/commerce\/orders\/([A-Za-z0-9._:-]+)(?:\/(action|payment-simulator|cancel|pay|return-notice|return-seen|recall-seen|feedback|support))?$/,
+        /^\/api\/commerce\/orders\/([A-Za-z0-9._:-]+)(?:\/(action|payment-simulator|refund-credit|cancel|pay|return-notice|return-seen|recall-seen|feedback|support))?$/,
       );
       if (match && request.method === "GET" && !match[2])
         return response(store.order(token, match[1]));
@@ -281,6 +282,13 @@ export function createCommerceHandler({
         );
       if (match && request.method === "POST" && match[2] === "return-seen")
         return response(store.seeReturn(token, match[1], body.sellerId));
+      if (match && request.method === "POST" && match[2] === "refund-credit") {
+        if (secure || !payments?.enableTestCapture)
+          throw new CommerceError("PAYMENT_PROVIDER_NOT_CONFIGURED", 503);
+        return response(
+          await refundCredit(store, token, match[1], body, payments.provider),
+        );
+      }
       if (match && request.method === "POST" && match[2] === "pay") {
         if (!payments?.provider)
           throw new CommerceError("PAYMENT_PROVIDER_NOT_CONFIGURED", 503);
@@ -295,6 +303,17 @@ export function createCommerceHandler({
         request.method === "POST" &&
         match[2] === "payment-simulator"
       ) {
+        if (payments?.provider) {
+          if (
+            !secure &&
+            payments.enableTestCapture &&
+            body.status === "succeeded"
+          )
+            return response(
+              await testCapture(store, token, match[1], payments.provider),
+            );
+          throw new CommerceError("PAYMENT_RECONCILIATION_REQUIRED", 409);
+        }
         const saved = store.simulatePayment(token, match[1], body);
         return response(
           ["failed", "cancelled"].includes(saved.payment.status)

@@ -9,7 +9,8 @@
  *   simulated: boolean, true for adapters that never touch a real provider
  *   createIntent({ orderId, amountCents, currency, idempotencyKey }) -> { reference, status }
  *   fetchStatus(reference) -> { reference, status, amountCents, currency }
- *   refund({ reference, amountCents, idempotencyKey }) -> { reference, status }
+ *   refund({ orderId, reference, amountCents, currency, idempotencyKey }) -> refund evidence
+ *   fetchRefund(idempotencyKey) -> independent refund evidence or authoritative null
  *   verifyWebhook({ rawBody, headers, now }) -> void | throws PaymentProviderError
  *   parseWebhook(rawBody) -> { eventId, orderId, reference, status, amountCents, currency }
  *
@@ -61,7 +62,10 @@ export function verifyWebhookSignature({
     typeof headers?.get === "function" ? headers.get(name) : headers?.[name];
   const timestamp = get(TIMESTAMP_HEADER);
   const signature = get(SIGNATURE_HEADER);
-  if (!/^\d{10,16}$/.test(timestamp ?? "") || !/^[0-9a-f]{64}$/.test(signature ?? ""))
+  if (
+    !/^\d{10,16}$/.test(timestamp ?? "") ||
+    !/^[0-9a-f]{64}$/.test(signature ?? "")
+  )
     throw new PaymentProviderError("WEBHOOK_SIGNATURE_INVALID");
   if (Math.abs(now() - Number(timestamp)) > toleranceMs)
     throw new PaymentProviderError("WEBHOOK_TIMESTAMP_OUT_OF_TOLERANCE");
@@ -77,7 +81,9 @@ const positiveInt = (value) =>
 /** Shared, strict normalization of a webhook body into the port's event shape. */
 export function normalizeEvent(raw) {
   const text = (v, max = 128) =>
-    typeof v === "string" && /^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(v) && v.length <= max
+    typeof v === "string" &&
+    /^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(v) &&
+    v.length <= max
       ? v
       : null;
   const event = {
@@ -106,8 +112,18 @@ export class SimulatedPaymentProvider {
   #intents = new Map(); // reference -> intent
   #byKey = new Map(); // idempotencyKey -> reference
   #down = false;
+  #refunds = new Map();
+  #transaction = (fn) => fn();
+  durableIdempotency = false;
 
-  constructor({ webhookSecret, now = Date.now } = {}) {
+  constructor({ webhookSecret, now = Date.now, registry } = {}) {
+    if (registry) {
+      this.#transaction = registry.transaction;
+      this.#intents = registry.intents;
+      this.#byKey = registry.keys;
+      this.#refunds = registry.refunds;
+      this.durableIdempotency = registry.durableIdempotency === true;
+    }
     this.#secret = webhookSecret;
     this.#now = now;
   }
@@ -116,23 +132,25 @@ export class SimulatedPaymentProvider {
     this.#guard();
     if (!positiveInt(amountCents) || currency !== "EUR")
       throw new PaymentProviderError("INTENT_INVALID");
-    const known = this.#byKey.get(idempotencyKey);
-    if (known) {
-      const old = this.#intents.get(known);
-      if (old.orderId !== orderId || old.amountCents !== amountCents)
-        throw new PaymentProviderError("IDEMPOTENCY_CONFLICT");
-      return { reference: old.reference, status: old.status };
-    }
-    const reference = "sim_" + randomUUID().replace(/-/g, "");
-    this.#intents.set(reference, {
-      reference,
-      orderId,
-      amountCents,
-      currency,
-      status: "pending",
+    return this.#transaction(() => {
+      const known = this.#byKey.get(idempotencyKey);
+      if (known) {
+        const old = this.#intents.get(known);
+        if (old.orderId !== orderId || old.amountCents !== amountCents)
+          throw new PaymentProviderError("IDEMPOTENCY_CONFLICT");
+        return { reference: old.reference, status: old.status };
+      }
+      const reference = "sim_" + randomUUID().replace(/-/g, "");
+      this.#intents.set(reference, {
+        reference,
+        orderId,
+        amountCents,
+        currency,
+        status: "pending",
+      });
+      this.#byKey.set(idempotencyKey, reference);
+      return { reference, status: "pending" };
     });
-    this.#byKey.set(idempotencyKey, reference);
-    return { reference, status: "pending" };
   }
 
   async fetchStatus(reference) {
@@ -147,13 +165,63 @@ export class SimulatedPaymentProvider {
     };
   }
 
-  async refund({ reference }) {
+  async refund({ orderId, reference, amountCents, currency, idempotencyKey }) {
     this.#guard();
-    const intent = this.#intents.get(reference);
-    if (!intent || intent.status !== "succeeded")
-      throw new PaymentProviderError("REFUND_NOT_ALLOWED");
-    intent.status = "refunded";
-    return { reference, status: "refunded" };
+    if (
+      !positiveInt(amountCents) ||
+      currency !== "EUR" ||
+      typeof idempotencyKey !== "string" ||
+      !idempotencyKey ||
+      typeof orderId !== "string" ||
+      !orderId ||
+      typeof reference !== "string" ||
+      !reference
+    )
+      throw new PaymentProviderError("REFUND_INVALID");
+    return this.#transaction(() => {
+      const previous = this.#refunds.get(idempotencyKey);
+      if (previous) {
+        if (
+          previous.reference !== reference ||
+          previous.orderId !== orderId ||
+          previous.amountCents !== amountCents ||
+          previous.currency !== currency
+        )
+          throw new PaymentProviderError("IDEMPOTENCY_CONFLICT");
+        return { ...previous };
+      }
+      const intent = this.#intents.get(reference);
+      if (
+        !intent ||
+        intent.orderId !== orderId ||
+        intent.status !== "succeeded" ||
+        amountCents > intent.amountCents - (intent.refundedCents ?? 0)
+      )
+        throw new PaymentProviderError("REFUND_NOT_ALLOWED");
+      const refundedCents = (intent.refundedCents ?? 0) + amountCents;
+      const evidence = {
+        orderId,
+        reference,
+        refundReference: "rf_" + randomUUID().replace(/-/g, ""),
+        amountCents,
+        currency,
+        idempotencyKey,
+        status: "refunded",
+      };
+      this.#refunds.set(idempotencyKey, evidence);
+      this.#intents.set(reference, {
+        ...intent,
+        refundedCents,
+        status: refundedCents === intent.amountCents ? "refunded" : "succeeded",
+      });
+      return { ...evidence };
+    });
+  }
+
+  async fetchRefund(idempotencyKey) {
+    this.#guard();
+    const evidence = this.#refunds.get(idempotencyKey);
+    return evidence ? { ...evidence } : null;
   }
 
   verifyWebhook({ rawBody, headers, now = this.#now }) {
@@ -174,7 +242,7 @@ export class SimulatedPaymentProvider {
   settle(reference, status) {
     const intent = this.#intents.get(reference);
     if (!intent) throw new PaymentProviderError("REFERENCE_UNKNOWN");
-    intent.status = status;
+    this.#intents.set(reference, { ...intent, status });
   }
   setOutage(down) {
     this.#down = !!down;
@@ -185,12 +253,18 @@ export class SimulatedPaymentProvider {
       rawBody,
       headers: {
         [TIMESTAMP_HEADER]: String(timestamp),
-        [SIGNATURE_HEADER]: signWebhook(this.#secret, String(timestamp), rawBody),
+        [SIGNATURE_HEADER]: signWebhook(
+          this.#secret,
+          String(timestamp),
+          rawBody,
+        ),
       },
     };
   }
   #guard() {
     if (this.#down)
-      throw new PaymentProviderError("PROVIDER_UNAVAILABLE", { retryable: true });
+      throw new PaymentProviderError("PROVIDER_UNAVAILABLE", {
+        retryable: true,
+      });
   }
 }

@@ -16,12 +16,17 @@ const documents: Record<string, string> = {
   return: "Retourbon",
   inspect: "Retourcontrole",
   credit: "Creditnota",
+  providerRefund: "Terugbetaling via de testsimulator",
   refund: "Terugbetaling",
 };
 const names: Record<string, string> = {
   quantity: "Aantal stuks",
   lineId: "Artikel",
   disposition: "Voorraadstatus",
+  rule: "Rekenregel",
+  returnReference: "Retourbon",
+  invoiceReference: "Factuur",
+  creditReference: "Creditnota",
   reference: "Referenties",
   currency: "Valuta",
   warehouse: "Magazijn",
@@ -48,6 +53,7 @@ export function OrderEvidence({ portion }: { portion: Portion }) {
     format = useShopMoney(),
     t = useShopText();
   const amountNames: Record<string, string> = {
+    itemsCents: copy("Artikelwaarde"),
     totalCents: t.total,
     shippingCents: t.shipping,
     gross_minor: t.total,
@@ -126,9 +132,10 @@ const phases = [
 /** Display completed logistics only. No fictional tracking number, arrival date or bank confirmation. */
 export function OrderRoute({ portion }: { portion: Portion }) {
   const copy = useShopCopy();
-  const position = phases.findIndex(([, states]) =>
-    states.some((state) => state === portion.state),
-  );
+  const position =
+    portion.refund?.state === "confirmed"
+      ? phases.length - 1
+      : phases.findIndex(([, states]) => states.some((state) => state === portion.state));
   if (position < 0) return null;
   const steps = phases.slice(0, position >= 4 ? 6 : 4);
   return (
@@ -256,5 +263,91 @@ export function Inspection({
         </>
       )}
     </div>
+  );
+}
+
+export function ProviderRefund({
+  order,
+  portion,
+  admin,
+  run,
+  reload,
+}: {
+  order: ServerOrder;
+  portion: Portion;
+  admin: boolean;
+  run: (fn: () => Promise<unknown>) => Promise<void>;
+  reload: () => Promise<void>;
+}) {
+  const copy = useShopCopy(),
+    format = useShopMoney(),
+    t = useShopText(),
+    [checked, setChecked] = useState(false);
+  const proof = portion.refund;
+  if (!proof) return null;
+  const confirmed = proof.state === "confirmed";
+  const send = async () => {
+    if (confirmed || !checked) return;
+    try {
+      await commerceApi("orders/" + order.id + "/refund-credit", { sellerId: portion.sellerId });
+    } finally {
+      await reload();
+    }
+  };
+  return (
+    <section
+      className="space-y-3 rounded-xl bg-surface p-4 text-sm"
+      data-testid={"provider-refund-" + portion.sellerId}
+      data-state={proof.state}
+    >
+      <h4 className="font-bold">{copy("Terugbetaling via de testsimulator")}</h4>
+      <dl className="space-y-1">
+        <div className="flex flex-wrap justify-between gap-1">
+          <dt>{copy("Artikelwaarde")}</dt>
+          <dd>{format(proof.itemsCents)}</dd>
+        </div>
+        <div className="flex flex-wrap justify-between gap-1">
+          <dt>{t.shipping}</dt>
+          <dd>{format(proof.shippingCents)}</dd>
+        </div>
+        <div className="flex flex-wrap justify-between gap-1 border-t border-border pt-2 font-bold">
+          <dt>{t.total}</dt>
+          <dd data-testid={"refund-value-" + portion.sellerId}>{format(proof.amountCents)}</dd>
+        </div>
+      </dl>
+      <p role="status" className="font-bold text-primary">
+        {copy(
+          confirmed
+            ? "Terugbetaling bevestigd"
+            : proof.state === "checking"
+              ? "Wacht op bevestiging"
+              : "Nog niet terugbetaald",
+        )}
+      </p>
+      <p className="text-xs">{copy("Geen echt geld overgemaakt.")}</p>
+      {admin && !confirmed && (
+        <>
+          <label className="flex items-start gap-2">
+            <input
+              className="mt-1"
+              type="checkbox"
+              checked={checked}
+              onChange={(e) => setChecked(e.currentTarget.checked)}
+            />
+            {copy("Ik heb het bedrag en de creditnota gecontroleerd.")}
+          </label>
+          <button
+            type="button"
+            className="brv-cta"
+            disabled={!checked}
+            onClick={() => void run(send)}
+          >
+            {copy(
+              proof.state === "ready" ? "Terugbetaling simuleren" : "Terugbetaling controleren",
+            )}
+          </button>
+        </>
+      )}
+    </section>
   );
 }
