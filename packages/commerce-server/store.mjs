@@ -15,17 +15,19 @@ import {
 import { existsSync, realpathSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
 import { CommandJournal } from "../integration-contracts/command-journal.mjs";
-import { PaymentProviderError } from "./payment-provider.mjs";
+import {
+  PaymentProviderError,
+  PROVIDER_STATUSES,
+} from "./payment-provider.mjs";
 
-export class CommerceError extends Error {
-  constructor(code, status = 400) {
-    super(code);
-    this.status = status;
-  }
-}
-const fail = (code, status) => {
-  throw new CommerceError(code, status);
-};
+import { CommerceError, fail } from "./commerce-errors.mjs";
+import { paymentQueue, reviewTables } from "./payment-review.mjs";
+import {
+  ingestProviderEvent,
+  recordPaymentIssue,
+  factHash,
+} from "./provider-events.mjs";
+export { CommerceError };
 export const hash = (value) => createHash("sha256").update(value).digest("hex");
 export function canonical(value) {
   if (value === null || typeof value === "string" || typeof value === "boolean")
@@ -90,6 +92,7 @@ export class CommerceStore {
       CREATE TABLE IF NOT EXISTS payment_events(event_id TEXT PRIMARY KEY,order_id TEXT NOT NULL REFERENCES orders(id),body_hash TEXT NOT NULL,status TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS payments(order_id TEXT PRIMARY KEY REFERENCES orders(id),status TEXT NOT NULL CHECK(status IN ('not_started','pending','failed','cancelled','succeeded','refund_pending','refunded')),reference TEXT,provider TEXT);
       CREATE TABLE IF NOT EXISTS payment_exceptions(event_id TEXT PRIMARY KEY,order_id TEXT,kind TEXT NOT NULL,status TEXT,reference TEXT,amount INTEGER,provider TEXT,at INTEGER NOT NULL,resolved INTEGER NOT NULL DEFAULT 0 CHECK(resolved IN (0,1)));
+      ${reviewTables}
       CREATE TABLE IF NOT EXISTS order_lifecycle(order_id TEXT PRIMARY KEY REFERENCES orders(id),cancel_requested INTEGER NOT NULL DEFAULT 0,expires INTEGER NOT NULL,reason TEXT);
       INSERT OR IGNORE INTO order_lifecycle(order_id,expires) SELECT id,created+900000 FROM orders;
       CREATE TABLE IF NOT EXISTS audit(seq INTEGER PRIMARY KEY AUTOINCREMENT,actor TEXT NOT NULL,action TEXT NOT NULL,resource TEXT NOT NULL,at INTEGER NOT NULL,change TEXT NOT NULL);
@@ -1320,7 +1323,24 @@ export class CommerceStore {
       if (amountCents !== total || currency !== "EUR")
         fail("PAYMENT_AMOUNT_MISMATCH", 409);
     }
-    if (strictReference && current.reference && current.reference !== reference)
+    if (status === "succeeded" || status === "pending") {
+      const life = this.db
+        .prepare(
+          "SELECT cancel_requested,expires FROM order_lifecycle WHERE order_id=?",
+        )
+        .get(orderId);
+      // Starting is time-bounded. An intent already pending keeps its WMS hold until reconciliation.
+      if (current.status === "not_started" && life.expires <= this.now())
+        fail("RESERVATION_EXPIRED", 409);
+      if (status === "pending" && life.cancel_requested)
+        fail("ORDER_CANCELLATION_PENDING", 409);
+    }
+    if (
+      strictReference &&
+      (!current.reference ||
+        current.reference !== reference ||
+        current.provider !== provider)
+    )
       fail("PAYMENT_REFERENCE_MISMATCH", 409);
     const allowed = {
       not_started: ["pending", "failed", "cancelled", "succeeded"],
@@ -1360,6 +1380,12 @@ export class CommerceStore {
         "UPDATE payments SET status=?,reference=?,provider=COALESCE(?,provider) WHERE order_id=?",
       )
       .run(status, reference, provider, orderId);
+    if (status === "pending" && provider)
+      this.db
+        .prepare(
+          "INSERT INTO payment_intent_times(order_id,started_at) VALUES (?,?)",
+        )
+        .run(orderId, this.now());
     this.audit(actor, action, orderId, {
       status,
       eventId,
@@ -1371,7 +1397,9 @@ export class CommerceStore {
   /** Named simulation only. No browser webhook can mark native/provider money received. */
   simulatePayment(token, orderId, { eventId, status, reference }) {
     const p = this.require(token, "admin");
-    this.order(token, orderId);
+    const current = this.order(token, orderId);
+    if (current.payment.mode !== "simulator-no-provider")
+      fail("PAYMENT_RECONCILIATION_REQUIRED", 409);
     id(eventId);
     id(reference);
     if (
@@ -1429,8 +1457,11 @@ export class CommerceStore {
         fail("RESERVATION_NOT_CONFIRMED", 409);
     };
     const before = read();
-    if (before.payment.status === "pending" && before.payment.reference)
+    if (before.payment.status === "pending" && before.payment.reference) {
+      if (before.payment.provider !== provider.name)
+        fail("PAYMENT_REFERENCE_MISMATCH", 409);
       return this.order(token, orderId);
+    }
     if (before.payment.status !== "not_started")
       fail("INVALID_PAYMENT_TRANSITION", 409);
     guard(before);
@@ -1447,24 +1478,56 @@ export class CommerceStore {
         fail("PAYMENT_PROVIDER_UNAVAILABLE", 503);
       throw e;
     }
-    return this.tx(() => {
-      const now = read();
-      if (now.payment.status === "pending") {
-        if (now.payment.reference !== intent.reference)
-          fail("PAYMENT_REFERENCE_MISMATCH", 409);
+    try {
+      return this.tx(() => {
+        const now = read();
+        if (now.payment.status === "pending") {
+          if (
+            now.payment.provider !== provider.name ||
+            now.payment.reference !== intent.reference
+          )
+            fail("PAYMENT_REFERENCE_MISMATCH", 409);
+          return this.order(token, orderId);
+        }
+        guard(now);
+        this.applyPaymentEvent(orderId, {
+          eventId: "intent:" + orderId,
+          status: "pending",
+          reference: intent.reference,
+          actor: p.user ?? "guest:" + p.owner,
+          action: "payment-intent",
+          provider: provider.name,
+        });
         return this.order(token, orderId);
-      }
-      guard(now);
-      this.applyPaymentEvent(orderId, {
-        eventId: "intent:" + orderId,
-        status: "pending",
-        reference: intent.reference,
-        actor: p.user ?? "guest:" + p.owner,
-        action: "payment-intent",
-        provider: provider.name,
       });
-      return this.order(token, orderId);
-    });
+    } catch (error) {
+      if (
+        error instanceof CommerceError &&
+        [
+          "ORDER_CANCELLATION_PENDING",
+          "RESERVATION_EXPIRED",
+          "RESERVATION_NOT_CONFIRMED",
+          "PAYMENT_REFERENCE_MISMATCH",
+        ].includes(error.message)
+      ) {
+        const event = {
+          orderId,
+          reference: intent.reference,
+          status: intent.status,
+          amountCents: before.total,
+          currency: "EUR",
+        };
+        this.tx(() =>
+          recordPaymentIssue(
+            this,
+            { ...event, eventId: "unbound-" + factHash(event, provider.name) },
+            provider.name,
+            error.message,
+          ),
+        );
+      }
+      throw error;
+    }
   }
   /**
    * Applies one authenticated provider event. Failures that cannot be applied cleanly
@@ -1473,68 +1536,7 @@ export class CommerceStore {
    * it stops retrying. Same event id with a different body is a hard conflict, not an exception.
    */
   ingestProviderEvent(event, providerName) {
-    const recoverable = new Set([
-      "INVALID_PAYMENT_TRANSITION",
-      "RESERVATION_NOT_CONFIRMED",
-      "ORDER_CANCELLATION_PENDING",
-      "PAYMENT_AMOUNT_MISMATCH",
-      "PAYMENT_REFERENCE_MISMATCH",
-      "CREDIT_NOT_CONFIRMED",
-    ]);
-    const record = (kind) => {
-      this.db
-        .prepare(
-          "INSERT OR IGNORE INTO payment_exceptions(event_id,order_id,kind,status,reference,amount,provider,at) VALUES (?,?,?,?,?,?,?,?)",
-        )
-        .run(
-          event.eventId,
-          event.orderId,
-          kind,
-          event.status,
-          event.reference,
-          event.amountCents,
-          providerName,
-          this.now(),
-        );
-      this.audit(
-        "provider:" + providerName,
-        "payment-exception",
-        event.orderId,
-        {
-          kind,
-          eventId: event.eventId,
-          status: event.status,
-          reference: event.reference,
-        },
-      );
-      return { outcome: "exception", kind };
-    };
-    return this.tx(() => {
-      if (
-        this.db
-          .prepare("SELECT 1 FROM payment_exceptions WHERE event_id=?")
-          .get(event.eventId)
-      )
-        return { outcome: "duplicate" };
-      if (
-        !this.db.prepare("SELECT 1 FROM orders WHERE id=?").get(event.orderId)
-      )
-        return record("UNKNOWN_ORDER");
-      try {
-        const out = this.applyPaymentEvent(event.orderId, {
-          ...event,
-          actor: "provider:" + providerName,
-          action: "provider-payment",
-          provider: providerName,
-          strictReference: true,
-        });
-        return { outcome: out.duplicate ? "duplicate" : "applied" };
-      } catch (e) {
-        if (e instanceof CommerceError && recoverable.has(e.message))
-          return record(e.message);
-        throw e;
-      }
-    });
+    return ingestProviderEvent(this, event, providerName);
   }
   /** Public webhook entry: authenticate, normalize, ingest. Never trusts the browser session. */
   applyProviderWebhook(provider, rawBody, headers) {
@@ -1577,11 +1579,72 @@ export class CommerceStore {
       errors: [],
       release: [],
     };
+    // Persist each distinct discrepancy once while it is outstanding. A recurrence
+    // after a verified review gets a new identity and remains visible.
+    const discrepancy = (row, view, kind) => {
+      report.mismatches.push({ orderId: row.order_id, kind });
+      this.tx(() => {
+        const prior = this.db
+          .prepare(
+            `SELECT 1 FROM payment_exceptions WHERE resolved=0 AND order_id=? AND kind=? AND provider=? AND reference=? AND amount=? AND status=?`,
+          )
+          .get(
+            row.order_id,
+            kind,
+            provider.name,
+            view.reference,
+            view.amountCents,
+            view.status,
+          );
+        if (!prior)
+          recordPaymentIssue(
+            this,
+            {
+              ...view,
+              eventId: "drift-" + randomUUID(),
+              orderId: row.order_id,
+            },
+            provider.name,
+            kind,
+          );
+      });
+    };
+    const checkView = (row, view) => {
+      if (
+        !view ||
+        typeof view.reference !== "string" ||
+        !view.reference ||
+        !Number.isSafeInteger(view.amountCents) ||
+        view.amountCents <= 0 ||
+        !PROVIDER_STATUSES.includes(view.status)
+      ) {
+        report.errors.push({
+          orderId: row.order_id,
+          code: "INVALID_PROVIDER_STATUS",
+        });
+        return false;
+      }
+      if (view.reference !== row.reference) {
+        discrepancy(row, view, "REFERENCE");
+        return false;
+      }
+      if (
+        view.amountCents !== parse(row.body).totalCents ||
+        view.currency !== "EUR"
+      ) {
+        discrepancy(row, view, "PAYMENT_AMOUNT_MISMATCH");
+        return false;
+      }
+      return true;
+    };
     const pending = this.db
       .prepare(
-        "SELECT p.order_id,p.reference FROM payments p JOIN orders o ON o.id=p.order_id WHERE p.status='pending' AND p.reference IS NOT NULL AND o.created<=? ORDER BY o.created LIMIT ?",
+        `SELECT p.order_id,p.reference,o.body FROM payments p JOIN orders o ON o.id=p.order_id
+        LEFT JOIN payment_intent_times i ON i.order_id=p.order_id
+        WHERE p.status='pending' AND p.provider=? AND p.reference IS NOT NULL AND COALESCE(i.started_at,o.created)<=?
+        ORDER BY COALESCE(i.started_at,o.created),o.rowid LIMIT ?`,
       )
-      .all(this.now() - olderThanMs, limit);
+      .all(provider.name, this.now() - olderThanMs, limit);
     for (const row of pending) {
       report.checked++;
       let view;
@@ -1592,8 +1655,13 @@ export class CommerceStore {
         report.errors.push({ orderId: row.order_id, code: e.code });
         continue;
       }
-      if (view.reference !== row.reference) {
-        report.mismatches.push({ orderId: row.order_id, kind: "REFERENCE" });
+      if (!checkView(row, view)) continue;
+      if (
+        this.db
+          .prepare("SELECT status FROM payments WHERE order_id=?")
+          .get(row.order_id)?.status !== "pending"
+      ) {
+        report.unchanged.push(row.order_id);
         continue;
       }
       if (view.status === "pending") {
@@ -1611,9 +1679,19 @@ export class CommerceStore {
         },
         provider.name,
       );
-      if (out.outcome === "exception")
-        report.exceptions.push({ orderId: row.order_id, kind: out.kind });
-      else report.applied.push({ orderId: row.order_id, status: view.status });
+      if (out.outcome === "applied")
+        report.applied.push({ orderId: row.order_id, status: view.status });
+      else {
+        const previous = this.db
+          .prepare("SELECT kind FROM payment_exceptions WHERE event_id=?")
+          .get(`recon:${row.order_id}:${view.status}`);
+        if (previous)
+          report.exceptions.push({
+            orderId: row.order_id,
+            kind: previous.kind,
+          });
+        else report.unchanged.push(row.order_id);
+      }
       if (
         out.outcome === "applied" &&
         ["failed", "cancelled"].includes(view.status)
@@ -1623,17 +1701,21 @@ export class CommerceStore {
     // Paid orders the provider no longer reports as paid are surfaced, never auto-changed.
     const paid = this.db
       .prepare(
-        "SELECT order_id,reference FROM payments WHERE status='succeeded' AND reference IS NOT NULL AND provider=? LIMIT ?",
+        "SELECT p.order_id,p.reference,o.body FROM payments p JOIN orders o ON p.order_id=o.id WHERE p.status='succeeded' AND p.reference IS NOT NULL AND p.provider=? ORDER BY o.created DESC LIMIT ?",
       )
       .all(provider.name, limit);
     for (const row of paid) {
       try {
         const view = await provider.fetchStatus(row.reference);
-        if (!["succeeded", "refund_pending", "refunded"].includes(view.status))
-          report.mismatches.push({
-            orderId: row.order_id,
-            kind: "PAID_LOCALLY_NOT_AT_PROVIDER",
-          });
+        if (!checkView(row, view)) continue;
+        if (
+          this.db
+            .prepare("SELECT status FROM payments WHERE order_id=?")
+            .get(row.order_id)?.status !== "succeeded"
+        )
+          continue;
+        if (view.status !== "succeeded")
+          discrepancy(row, view, "PAID_LOCALLY_NOT_AT_PROVIDER");
       } catch (e) {
         if (!(e instanceof PaymentProviderError)) throw e;
         report.errors.push({ orderId: row.order_id, code: e.code });
@@ -1641,13 +1723,11 @@ export class CommerceStore {
     }
     return report;
   }
-  admin(token) {
-    this.require(token, "admin");
+  admin(token, reviewPage = 1) {
+    const operator = this.require(token, "admin");
     return {
       sellers: this.db.prepare("SELECT * FROM sellers ORDER BY id").all(),
-      paymentExceptions: this.db
-        .prepare("SELECT * FROM payment_exceptions ORDER BY at DESC LIMIT 100")
-        .all(),
+      ...paymentQueue(this, operator.user, reviewPage),
       audit: this.db
         .prepare("SELECT * FROM audit ORDER BY seq DESC LIMIT 100")
         .all()

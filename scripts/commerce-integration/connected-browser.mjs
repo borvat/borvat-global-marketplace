@@ -315,6 +315,17 @@ try {
       ),
     ],
   });
+  db.ingestProviderEvent(
+    {
+      eventId: "demo-unknown",
+      orderId: "unknown-test-order",
+      reference: "sim_unknown",
+      status: "succeeded",
+      amountCents: 2000,
+      currency: "EUR",
+    },
+    "simulated",
+  );
   db.close();
   const probe = createServer();
   port = await listen(probe);
@@ -338,7 +349,18 @@ try {
       .waitFor();
   }
   check("Two synthetic sellers approved through the compiled admin page");
+  await tid(admin, "review-claim").click();
+  await tid(admin, "review-escalate").click();
+  await admin
+    .locator('[data-testid="issue-demo-unknown"][data-state="escalated"]')
+    .waitFor();
+  assert.equal(await tid(admin, "review-verify").count(), 0);
+  await shot(admin, "nl-NL-payment-exception");
   await operator(seller, users[1]);
+  assert.equal(await tid(seller, "payment-reviews").count(), 0);
+  check(
+    "An unbound simulated payment can be assigned and escalated only in administration. No provider means no verification action.",
+  );
   assert.equal(await tid(seller, "server-offer-b-bottle").count(), 0);
   await tid(seller, "server-price-a-bottle").fill("21,00");
   await tid(seller, "server-draft-a-bottle").click();
@@ -466,6 +488,10 @@ try {
   await refresh(admin);
   const management = card(admin, orderId);
   assert.equal(await tid(admin, "server-order").count(), 1);
+  assert.equal(
+    await tid(admin, "issue-demo-unknown").getAttribute("data-state"),
+    "escalated",
+  );
   await tid(management, "simulate-payment").click();
   await management.locator('[data-status="succeeded"]').waitFor();
   await shot(admin, "nl-NL-operations");

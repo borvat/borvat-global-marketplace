@@ -78,6 +78,17 @@ export async function commerceApi<T>(path: string, body?: unknown): Promise<T> {
   });
   if (!r.ok) {
     const errors: Record<string, string> = {
+      RESERVATION_EXPIRED: "Voorraadreservering verlopen",
+      PAYMENT_PROVIDER_UNAVAILABLE:
+        "De betaalprovider is niet bereikbaar. Controleer later opnieuw.",
+      PAYMENT_PROVIDER_NOT_CONFIGURED:
+        "De betaalprovider is niet bereikbaar. Controleer later opnieuw.",
+      PAYMENT_REVIEW_UNRESOLVED: "De betaling kon niet worden bevestigd. De controle blijft open.",
+      PAYMENT_REVIEW_ALREADY_ASSIGNED:
+        "Deze controle is al toegewezen of afgerond. Vernieuw de pagina.",
+      PAYMENT_REVIEW_OWNER_REQUIRED:
+        "Deze controle is al toegewezen of afgerond. Vernieuw de pagina.",
+      PAYMENT_REVIEW_CLOSED: "Deze controle is al toegewezen of afgerond. Vernieuw de pagina.",
       RETURN_NOTICE_MISMATCH: "Controleer het artikel en aantal op de retourmelding.",
       RETURN_NOTICE_CONFLICT: "Voor deze verkoper is al een retour aangemeld.",
       INVALID_RETURN_QUANTITY: "Kies een geleverd artikel en een geldig aantal.",

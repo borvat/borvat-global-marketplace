@@ -1,4 +1,5 @@
-import { CommerceError } from "./store.mjs";
+import { CommerceError } from "./commerce-errors.mjs";
+import { reviewPayment } from "./payment-review.mjs";
 
 async function readLimited(request, max = 16384) {
   if (Number(request.headers.get("content-length")) > max)
@@ -162,7 +163,20 @@ export function createCommerceHandler({ store, origin, payments = null }) {
       if (path === "/api/commerce/orders" && request.method === "GET")
         return response({ orders: store.list(token) });
       if (path === "/api/commerce/admin" && request.method === "GET")
-        return response(store.admin(token));
+        return response({
+          ...store.admin(
+            token,
+            Number(new URL(request.url).searchParams.get("reviewPage") ?? 1),
+          ),
+          providerConfigured: Boolean(payments?.provider),
+        });
+      if (
+        path === "/api/commerce/admin/payment-review" &&
+        request.method === "POST"
+      )
+        return response(
+          await reviewPayment(store, token, body, payments?.provider),
+        );
       if (
         path === "/api/commerce/admin/expire-reservations" &&
         request.method === "POST"

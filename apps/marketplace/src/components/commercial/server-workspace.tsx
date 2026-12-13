@@ -5,6 +5,7 @@ import { primaryButton } from "./shop/shop-parts";
 
 import { ServerOffers, type OperatorOffer } from "./operations/server-offers";
 import { ReturnAction, NoticeStatus } from "./shop/order-service";
+import { PaymentReviewPanel, type ReviewQueue } from "./operations/payment-review";
 import { ServerStep } from "./operations/server-step";
 import { OperationsHeader } from "./workspace";
 import { useShop } from "./shop/shop-context";
@@ -312,6 +313,7 @@ export function ServerWorkspace() {
   const copy = useShopCopy(),
     date = useShopDate();
   const { adapter } = useShop();
+  const [queue, setQueue] = useState<ReviewQueue | null>(null);
   const [offers, setOffers] = useState<OperatorOffer[]>([]);
   const [session, setSession] = useState<Session | null>(null),
     [orders, setOrders] = useState<ServerOrder[]>([]);
@@ -321,7 +323,7 @@ export function ServerWorkspace() {
     >([]);
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (reviewPage = 1) => {
     const s = await commerceApi<Session>("session");
     if (s.role === "guest") {
       setSession(s);
@@ -329,17 +331,21 @@ export function ServerWorkspace() {
       setSellers([]);
       setAudit([]);
       setOffers([]);
+      setQueue(null);
       return;
     }
     const [list, inventory, admin] = await Promise.all([
-      commerceApi<{ orders: ServerOrder[] }>("orders"),
+      s.role === "admin" ? null : commerceApi<{ orders: ServerOrder[] }>("orders"),
       commerceApi<{ offers: OperatorOffer[] }>("offers"),
       s.role === "admin"
-        ? commerceApi<{ sellers: typeof sellers; audit: typeof audit }>("admin")
+        ? commerceApi<
+            ReviewQueue & { sellers: typeof sellers; audit: typeof audit; orders: ServerOrder[] }
+          >("admin?reviewPage=" + reviewPage)
         : null,
     ]);
     setSession(s);
-    setOrders(list.orders);
+    setOrders(admin?.orders ?? list?.orders ?? []);
+    setQueue(admin);
     setOffers(inventory.offers);
     setSellers(admin?.sellers ?? []);
     setAudit(admin?.audit ?? []);
@@ -391,6 +397,7 @@ export function ServerWorkspace() {
                   void run(async () => {
                     await commerceApi("logout", {});
                     setOffers([]);
+                    setQueue(null);
                     setSession(null);
                     setOrders([]);
                     setSellers([]);
@@ -500,6 +507,9 @@ export function ServerWorkspace() {
                     </div>
                   ))}
                 </section>
+              )}
+              {session.role === "admin" && queue && (
+                <PaymentReviewPanel queue={queue} run={run} reload={reload} />
               )}
               <ServerOffers
                 offers={offers}
