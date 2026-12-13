@@ -766,3 +766,46 @@ test("return notices follow the purchased seller, offer and physical pack units 
   d.restore(memoryTestStorage(JSON.stringify(data)));
   assert.equal(d.getSnapshot().orders.length, 0);
 });
+
+test("regional product vocabulary, German transliteration and measurements retain the matching variant", () => {
+  const snapshot = createCommercialDemoAdapter().getSnapshot();
+  for (const [query, productId] of [
+    ["eettafel 180x90", "prd_001"],
+    ["cremeweiss uebertopf", "prd_006"],
+    ["Kopfhoerer", "prd_015"],
+    ["koptelefoons", "prd_015"],
+    ["casque sans fil", "prd_015"],
+    ["gsm 128GB", "prd_016"],
+    ["Handy 128 GB", "prd_016"],
+    ["téléphone portable 128Go", "prd_016"],
+    ["bluetooth box", "prd_017"],
+    ["appareil photo", "prd_018"],
+    ["parfum 50ml", "prd_019"],
+    ["Foehn 1800w", "prd_020"],
+    ["Holzspielzeug", "prd_021"],
+    ["camion jouet", "prd_022"],
+    ["sportschoenen", "prd_023"],
+    ["tapis de yoga", "prd_024"],
+    ["Trinkflasche 500ml", "prd_025"],
+    ["sac à dos", "prd_026"],
+    ["handgepaeck 55cm", "prd_027"],
+    ["koffiezetapparaat", "prd_028"],
+    ["machine a cafe", "prd_028"],
+    ["airfryer", "prd_029"],
+    ["bouilloires", "prd_030"],
+  ]) {
+    const matches = listProducts(snapshot, { ...listing, query });
+    assert.ok(
+      matches.some(({ product }) => product.id === productId),
+      query,
+    );
+  }
+  assert.equal(
+    listProducts(snapshot, { ...listing, query: "cache-pot 30cm" })[0].offer.id,
+    "demo-offer-6-medium",
+  );
+  assert.equal(
+    listProducts(snapshot, { ...listing, query: "übertopf 45cm" })[0].offer.id,
+    "demo-offer-6",
+  );
+});

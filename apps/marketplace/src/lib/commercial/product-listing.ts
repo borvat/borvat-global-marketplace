@@ -25,24 +25,58 @@ export function normalizeSearch(value: string) {
     .replace(/ة/g, "ه")
     .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 1632))
     .toLowerCase()
+    .replace(/ß/g, "ss")
+    .replace(/œ/g, "oe")
+    .replace(/(\d)\s*x\s*(?=\d)/g, "$1 ")
+    .replace(/(\d)(?=\p{L})/gu, "$1 ")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 }
 
+// Search-only vocabulary scoped to synthetic product IDs. It never sets listing copy or SKU data.
 const keywords: Record<string, string> = {
-  prd_001: "dining table tafel eetkamertafel طاوله سفره طاولة خشب",
-  prd_002: "couch sofa zitbank bank كنبة صوفا كنب",
-  prd_004: "staande lamp standing light اباجورة انارة",
+  prd_001:
+    "eettafels tafels esstische tables dining table tafel eetkamertafel طاوله سفره طاولة خشب",
+  prd_002: "couches sofas zitbanken bankstel canapés couch sofa zitbank bank كنبة صوفا كنب",
+  prd_004: "staande lampen stehlampen lampadaires standing light اباجورة انارة",
   prd_005: "tapijt carpet بساط سجاد",
-  prd_006: "pot plantenbak flowerpot زرع نباتات حوض",
-  prd_007: "buiten tafel tuinmeubels patio outdoor furniture جلسة خارجية",
+  prd_006:
+    "pot plantenpotten bloempot plantenbak flowerpot pots de fleurs blumentopf blumentöpfe uebertopf زرع نباتات حوض",
+  prd_007:
+    "buiten tafel tuinmeubels tuinsets meubles de jardin gartenmöbel gartenmoebel patio outdoor furniture جلسة خارجية",
   prd_008: "umbrella zonnescherm شمسية",
   prd_009: "vuurkorf fire pit منقل",
-  prd_010: "nachtlamp bedside light اباجورة",
+  prd_010: "nachtlamp tafellampen tischlampen lampe de chevet bedside light اباجورة",
   prd_011: "borden dishes plates صحون أطباق",
   prd_012: "mand basket سلة",
   prd_013: "deken blanket غطاء",
   prd_014: "pan dutch oven طنجرة",
+  prd_015:
+    "koptelefoons hoofdtelefoon hoofdtelefoons kopfhörer kopfhoerer funkkopfhörer casque audio casques headphone سماعة هيدفون",
+  prd_016:
+    "gsm mobiel mobieltje telefoons mobiele telefoon handys mobiltelefon smartphones téléphone portable téléphone mobile 128go موبايل جوال",
+  prd_017:
+    "boxje luidspreker bluetooth boxen musikbox lautsprecher enceintes audio speakers مكبر صوت",
+  prd_018:
+    "fototoestel fotocamera camera's sofortbildkamera fotoapparat appareil photo instantané كاميرا فورية",
+  prd_019: "parfums geurtje duft düfte parfüm parfum fragrance عطر",
+  prd_020: "föhn foehn fön haartrockner haardrogers sèche cheveux fönen hairdryer سشوار",
+  prd_021:
+    "stapelspeelgoed regenbogen bouwblokken holzspielzeug jouet bois jouets empilables مكعبات خشبية",
+  prd_022: "vrachtwagen kiepauto spielzeugauto lastwagen lkw camion jouet trucks شاحنة",
+  prd_023:
+    "sportschoenen loopschoenen sportschuhe laufschuh baskets chaussures de sport running shoes حذاء رياضي",
+  prd_024: "sportmat fitnessmatte yogamatte yoga mat tapis de yoga حصيرة",
+  prd_025:
+    "drinkfles waterfles thermoskan trinkflasche thermosflasche gourde isotherme thermos قارورة",
+  prd_026: "rugzakken rugtas rucksack rucksäcke sac à dos backpacks حقيبة ظهر",
+  prd_027:
+    "koffers trolley handbagage reis koffer handgepäck handgepaeck rollkoffer valise cabine bagage carry on شنطة سفر",
+  prd_028:
+    "koffiezetapparaat koffiemachine koffie koffiezetter kaffeemaschine espressomaschine machine à café expresso coffee maker قهوة",
+  prd_029:
+    "airfryer air fryer friteuses heteluchtfriteuses heissluftfritteuse heissluftfrittoese friteuse sans huile قلاية هوائية",
+  prd_030: "waterkokers wasserkocher bouilloires electric kettle غلاية",
 };
 
 function searchTerms(value: string) {
