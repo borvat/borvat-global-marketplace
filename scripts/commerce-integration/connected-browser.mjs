@@ -70,7 +70,8 @@ const start = async (policy = "combined") => {
       BORVAT_TEST_ORIGIN: origin,
       BORVAT_NATIVE_BINDINGS_FILE: join(dir, "fixtures.json"),
       NODE_OPTIONS:
-        "--import=" + join(root, "scripts/foundation/no-external-network.mjs"),
+        "--import=" +
+        new URL("../foundation/no-external-network.mjs", import.meta.url).href,
     },
     stdio: ["ignore", "ignore", "inherit"],
   });

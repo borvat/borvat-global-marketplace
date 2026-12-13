@@ -14,6 +14,7 @@
     "commerce:build:default": "node scripts/commerce-integration/build.mjs default",
     "commerce:test:unit": "npm --prefix apps/marketplace run test:commerce",
     "commerce:test:browser": "node scripts/commerce-integration/browser.mjs",
+    "commerce:test:local": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/browser.mjs --local-zip",
     "commerce:test:markets": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/markets-browser.mjs",
     "commerce:test:lab": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/lab-browser.mjs",
     "commerce:test:connected": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/connected-browser.mjs",

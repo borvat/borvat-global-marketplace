@@ -1,29 +1,48 @@
 /** Independent current-shopping-flow browser acceptance. Synthetic data/providers only. */
 import assert from 'node:assert/strict';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { once } from 'node:events';
+import { createHash } from 'node:crypto';
 import { measureLayouts } from './layout.mjs';
 
-const out = resolve(process.env.BROWSER_EVIDENCE_DIR || '/tmp/borvat-browser-evidence');
+const packaged = process.argv.includes('--local-zip');
+const out = resolve(process.env.BROWSER_EVIDENCE_DIR ||
+  (packaged ? '/tmp/borvat-local-evidence' : '/tmp/borvat-browser-evidence'));
 await mkdir(out,{recursive:true});
 const root = fileURLToPath(new URL('../../',import.meta.url));
-const app = root + 'apps/marketplace';
-const server = spawn(process.execPath,['.output/server/index.mjs'],{cwd:app,
-  env:{PATH:process.env.PATH,HOME:process.env.HOME,TMPDIR:process.env.TMPDIR,
-    NITRO_HOST:'127.0.0.1',NITRO_PORT:'4180',
-    NODE_OPTIONS:'--import='+root+'scripts/foundation/no-external-network.mjs'},
-  stdio:['ignore','pipe','pipe']});
-let serverLog='', browser;
-server.stdout.on('data',d=>serverLog+=d);server.stderr.on('data',d=>serverLog+=d);
-const origin='http://127.0.0.1:4180';
+const app = resolve(root,'apps/marketplace');
+const origin = packaged ? 'http://127.0.0.1:4173' : 'http://127.0.0.1:4180';
 const results=[];
-let phase='server-readiness';
+const env = Object.fromEntries(['PATH','HOME','TMPDIR','TEMP','SYSTEMROOT']
+  .filter(key=>process.env[key]).map(key=>[key,process.env[key]]));
+let phase='server-readiness',serverLog='',browser,server,exited,folder,sha256;
 try {
+  if(packaged) {
+    phase='unpack';
+    const zip = resolve(app,'dist/BORVAT-Local-Shop.zip');
+    folder = await mkdtemp(resolve(tmpdir(),'BORVAT review shop '));
+    sha256 = createHash('sha256').update(await readFile(zip)).digest('hex');
+    execFileSync('python3',['-m','zipfile','-e',zip,folder],{env,timeout:30000});
+    server = spawn(process.execPath,['start.mjs'],{cwd:resolve(folder,'BORVAT'),env});
+  } else {
+    server = spawn(process.execPath,['--import',new URL('../foundation/no-external-network.mjs',import.meta.url).href,
+      '.output/server/index.mjs'],{cwd:app,env:{...env,NITRO_HOST:'127.0.0.1',NITRO_PORT:'4180'}});
+  }
+  exited=once(server,'exit');
+  server.stdout.on('data',d=>serverLog+=d);
+  server.stderr.on('data',d=>serverLog+=d);
+  phase='server-readiness';
   let ready=false;
   for(let i=0;i<100;i++) {
     if(server.exitCode!==null) throw Error('SSR server exited');
+    if(packaged&&!serverLog.includes('Open '+origin+'/')) {
+      await new Promise(r=>setTimeout(r,100));
+      continue;
+    }
     try { const r=await fetch(origin+'/discover?country=BE');
       if(r.status===200) {const html=await r.text();
         assert.match(html,/lang="nl-BE"/);assert.match(html,/TESTOMGEVING/);
@@ -158,7 +177,10 @@ try {
   const blocked=phase==='browser-launch';
   results.push({status:blocked?'BLOCKED':'FAIL',phase,error:error.message});process.exitCode=blocked?2:1;
 } finally {
-  if(browser) await browser.close();server.kill('SIGTERM');
-  await writeFile(out+'/results.json',JSON.stringify({scope:'original application, synthetic local checkout; no native WMS/Accounting/payment/carrier',results},null,2));
+  if(browser) await browser.close();
+  if(server&&server.exitCode===null) server.kill('SIGTERM');
+  if(exited) await exited;
+  if(folder) await rm(folder,{recursive:true,force:true});
+  await writeFile(out+'/results.json',JSON.stringify({artifact:packaged?'BORVAT-Local-Shop.zip':'isolated build',sha256,scope:'original application, synthetic local checkout; no native WMS/Accounting/payment/carrier',results},null,2));
   await writeFile(out+'/server.log',serverLog);
 }

@@ -117,7 +117,8 @@ async function start() {
       BORVAT_TEST_ORIGIN: origin,
       BORVAT_NATIVE_BINDINGS_FILE: bindingFile,
       NODE_OPTIONS:
-        "--import=" + join(root, "scripts/foundation/no-external-network.mjs"),
+        "--import=" +
+        new URL("../foundation/no-external-network.mjs", import.meta.url).href,
     },
   });
   const deadline = Date.now() + 20000;

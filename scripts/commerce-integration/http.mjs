@@ -5,9 +5,8 @@ const mode = process.argv[2];
 if (!["isolated", "default"].includes(mode))
   throw Error("Expected tested build profile");
 const app = fileURLToPath(new URL("../../apps/marketplace/", import.meta.url));
-const guard = fileURLToPath(
-  new URL("../foundation/no-external-network.mjs", import.meta.url),
-);
+const guard = new URL("../foundation/no-external-network.mjs", import.meta.url)
+  .href;
 const child = spawn(process.execPath, [".output/server/index.mjs"], {
   cwd: app,
   env: {

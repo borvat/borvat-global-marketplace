@@ -6,9 +6,8 @@ const mode = process.argv[2];
 if (!["isolated", "default", "connected-test"].includes(mode))
   throw Error("Expected isolated, connected-test or default build profile");
 const app = fileURLToPath(new URL("../../apps/marketplace/", import.meta.url));
-const guard = fileURLToPath(
-  new URL("../foundation/no-external-network.mjs", import.meta.url),
-);
+const guard = new URL("../foundation/no-external-network.mjs", import.meta.url)
+  .href;
 const envFiles = readdirSync(app).filter(
   (name) => /^\.env(?:\.|$)/.test(name) && !name.endsWith(".example"),
 );

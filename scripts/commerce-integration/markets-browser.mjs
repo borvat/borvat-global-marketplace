@@ -28,7 +28,8 @@ const local = spawn(process.execPath, [".output/server/index.mjs"], {
     NITRO_HOST: "127.0.0.1",
     NITRO_PORT: "4189",
     NODE_OPTIONS:
-      "--import=" + root + "scripts/foundation/no-external-network.mjs",
+      "--import=" +
+      new URL("../foundation/no-external-network.mjs", import.meta.url).href,
   },
   stdio: ["ignore", "ignore", "inherit"],
 });
