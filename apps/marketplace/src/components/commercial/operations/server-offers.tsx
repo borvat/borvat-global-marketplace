@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { issues } from "./recalls";
+import { issues } from "../shop/product-messages";
 import { Search } from "lucide-react";
 import { commerceApi } from "../../../lib/commercial/server-adapter";
 import { parseDemoPrice } from "../../../lib/commercial/demo-adapter";

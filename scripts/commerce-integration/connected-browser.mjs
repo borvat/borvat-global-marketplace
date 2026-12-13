@@ -210,6 +210,12 @@ const users = ["admin", "seller-a", "seller-b"].map((id) => ({
   role: id === "admin" ? "admin" : "seller",
   ...(id === "admin" ? {} : { seller: id }),
 }));
+const secondReviewer = {
+  id: "reviewer",
+  email: "reviewer@example.test",
+  password: randomUUID(),
+  role: "admin",
+};
 async function operator(page, user) {
   active = page;
   await page.goto(origin + "/workbench?country=NL");
@@ -289,7 +295,7 @@ try {
   });
   db.bootstrap({
     products: ["prd_024", "prd_025"].map(demoProduct),
-    users,
+    users: [...users, secondReviewer],
     sellers: [
       { id: "seller-a", name: "Voorbeeldwinkel A", company: "TEST-A" },
       { id: "seller-b", name: "Voorbeeldwinkel B", company: "TEST-B" },
@@ -617,6 +623,98 @@ try {
   );
   check(
     "The buyer acknowledges receipt. A different browser sees only an approved product review. Removal withdraws the rating and preserves the original in the order.",
+  );
+  const beforeCase = commands.length;
+  const question = tid(guest, "ask-about-order");
+  await question.locator("summary").click();
+  await tid(question, "case-line").selectOption("a-mat");
+  await tid(question, "case-topic").selectOption("wrongItem");
+  await tid(question, "case-message").fill(
+    "Il manque une sangle dans mon colis.",
+  );
+  await tid(question, "case-send").click();
+  const ticket = (p) => tid(p, "case-a-mat");
+  const ticketState = (p, state) =>
+    p
+      .locator('[data-testid="case-a-mat"][data-state="' + state + '"]')
+      .waitFor();
+  const display = async (p, state) => {
+    active = p;
+    await ticketState(p, state);
+    if (!(await ticket(p).evaluate((el) => el.open)))
+      await ticket(p).locator("summary").click();
+    return ticket(p);
+  };
+  const submit = async (p, action, text, state) => {
+    const target = ticket(p);
+    assert.equal(await tid(target, "case-language").inputValue(), "fr");
+    if (action) await tid(target, "case-action").selectOption(action);
+    await tid(target, "case-message").fill(text);
+    await tid(target, "case-send").click();
+    if (state) await ticketState(p, state);
+  };
+  await ticketState(guest, "waitingSeller");
+  await refresh(seller);
+  await display(seller, "waitingSeller");
+  await submit(
+    seller,
+    "reply",
+    "Je demande à notre équipe de vérifier le contenu du colis.",
+    "waitingBuyer",
+  );
+  await ticket(seller).evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await shot(seller, "nl-NL-support");
+  await guest.reload();
+  await display(guest, "waitingBuyer");
+  await submit(
+    guest,
+    "escalate",
+    "Je souhaite que BORVAT intervienne dans ce dossier.",
+    "review",
+  );
+  await refresh(admin);
+  await display(admin, "review");
+  await submit(
+    admin,
+    "decline",
+    "Le premier bordereau indique que les deux articles étaient inclus.",
+    "decided",
+  );
+  await tid(guest, "buyer-refresh").click();
+  await display(guest, "decided");
+  await submit(
+    guest,
+    null,
+    "L’étiquette correspond à un autre colis. Pouvez-vous vérifier ?",
+    "appealed",
+  );
+  await refresh(admin);
+  await display(admin, "appealed");
+  await submit(admin, "revise", "Je souhaite réexaminer ce dossier.", null);
+  await ticket(admin).getByRole("alert").waitFor();
+  assert.match(
+    await ticket(admin).getByRole("alert").innerText(),
+    /andere beheerder/i,
+  );
+  const reviewer = await newPage(1440);
+  await operator(reviewer, secondReviewer);
+  await display(reviewer, "appealed");
+  await submit(
+    reviewer,
+    "revise",
+    "Vous avez raison, la sangle a été oubliée. Le vendeur peut organiser son envoi avec vous.",
+    "closed",
+  );
+  await tid(guest, "buyer-refresh").click();
+  await display(guest, "closed");
+  assert.equal(await tid(ticket(guest), "case-event").count(), 6);
+  assert.equal(await ticket(guest).locator('p[lang="fr"]').count(), 6);
+  await ticket(guest).evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await shot(guest, "fr-BE-support");
+  await ticket(guest).locator("summary").click();
+  assert.equal(commands.length, beforeCase);
+  check(
+    "A private case crosses buyer, seller, first decision and an appeal requiring a different administrator without any financial or warehouse instruction.",
   );
   await tid(guest, "request-return-seller-a").locator("summary").click();
   await tid(guest, "notice-item-seller-a").selectOption("a-mat");

@@ -5,6 +5,7 @@ import {
 } from "./product-reviews.mjs";
 import { recallProduct, acknowledgeRecall } from "./product-safety.mjs";
 import { CommerceError } from "./commerce-errors.mjs";
+import { updateCase } from "./support.mjs";
 import { reviewPayment } from "./payment-review.mjs";
 
 async function readLimited(request, max = 16384) {
@@ -243,7 +244,7 @@ export function createCommerceHandler({ store, origin, payments = null }) {
           store.setPrice(token, body.offerId, body.price, body.version),
         );
       const match = path.match(
-        /^\/api\/commerce\/orders\/([A-Za-z0-9._:-]+)(?:\/(action|payment-simulator|cancel|pay|return-notice|return-seen|recall-seen|feedback))?$/,
+        /^\/api\/commerce\/orders\/([A-Za-z0-9._:-]+)(?:\/(action|payment-simulator|cancel|pay|return-notice|return-seen|recall-seen|feedback|support))?$/,
       );
       if (match && request.method === "GET" && !match[2])
         return response(store.order(token, match[1]));
@@ -262,6 +263,8 @@ export function createCommerceHandler({ store, origin, payments = null }) {
         return response(
           store.requestReturn(token, match[1], body.offerId, body.units),
         );
+      if (match && request.method === "POST" && match[2] === "support")
+        return response(updateCase(store, token, match[1], body));
       if (match && request.method === "POST" && match[2] === "feedback")
         return response(writeReview(store, token, match[1], body));
       if (match && request.method === "POST" && match[2] === "recall-seen")

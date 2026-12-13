@@ -5,7 +5,8 @@ import type {
   Review,
 } from "../../../../../../packages/markets/reviews.mjs";
 import { useShopCopy, useShopDate } from "../shop/i18n";
-import { SubmittedReview, decisions } from "../shop/product-reviews";
+import { decisions } from "../shop/product-messages";
+import { SubmittedReview } from "../shop/product-reviews";
 type Props = {
   queue: ModerationQueue;
   busy?: boolean;

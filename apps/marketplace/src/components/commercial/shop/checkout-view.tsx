@@ -4,7 +4,8 @@ import { useShopText, countryNames, usePaymentCopy } from "./i18n";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Loader2, Lock } from "lucide-react";
 import { COUNTRIES, MARKETS } from "../../../../../../packages/markets/index.mjs";
-import { useCheckoutQuote, QuoteNotice } from "./checkout-quote";
+import { useCheckoutQuote } from "./use-checkout-quote";
+import { QuoteNotice } from "./checkout-quote";
 import {
   validateCheckout,
   type CheckoutErrors,

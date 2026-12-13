@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { OrderSupport } from "../shop/support";
 import { NoticeStatus } from "../shop/order-service";
 import { Check, PackageCheck, ReceiptText } from "lucide-react";
 import type { Activity } from "../../../lib/commercial/operations";
@@ -103,6 +104,16 @@ export function RequestList({
               }
             />
           ))}
+          {adapter.updateCase && (
+            <OrderSupport
+              role={sellerId ? "seller" : "admin"}
+              lines={order.lines}
+              cases={order.cases}
+              submit={(offerId, input) =>
+                adapter.updateCase!(order.id, offerId, sellerId ? "seller" : "admin", input)
+              }
+            />
+          )}
           <div className="op-row">
             <b>
               {t.subtotal} ·{" "}

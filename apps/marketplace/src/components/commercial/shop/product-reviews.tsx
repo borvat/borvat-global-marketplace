@@ -6,18 +6,13 @@ import {
   type FeedbackOptions,
   type ReviewInput,
 } from "../../../../../../packages/markets/reviews.mjs";
+import { decisions } from "./product-messages";
 import { useShop } from "./shop-context";
 import { useShopDate, useShopCopy, useShopLanguage, useShopText } from "./i18n";
-export const labels = {
+const labels = {
   pending: "Wacht op controle",
   published: "Gepubliceerd",
   removed: "Niet zichtbaar",
-};
-export const decisions = {
-  publish: "Review publiceren",
-  private: "Verbergen wegens persoonsgegevens",
-  irrelevant: "Verbergen wegens andere inhoud",
-  abusive: "Verbergen wegens ongepaste taal",
 };
 
 export function ProductRating({ productId }: { productId: string }) {

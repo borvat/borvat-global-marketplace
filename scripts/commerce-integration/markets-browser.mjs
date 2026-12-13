@@ -4,7 +4,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
-import { checkShopNavigation } from "./shop-navigation.mjs";
+import { checkShopNavigation, checkImagesOn } from "./shop-navigation.mjs";
 import { MARKETS } from "../../packages/markets/index.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -52,7 +52,12 @@ async function visit([country, lang, width, term, expectedMethod]) {
       errors.push(log.text());
   });
   page.on("requestfailed", (req) =>
-    failures.push([req.url(), req.failure()?.errorText]),
+    failures.push([
+      req.url(),
+      req.failure()?.errorText,
+      page.url(),
+      report.checks.at(-1)?.name,
+    ]),
   );
   await page.route("**/*", (route) => {
     if (new URL(route.request().url()).origin === origin)
@@ -66,6 +71,7 @@ async function visit([country, lang, width, term, expectedMethod]) {
   results.push(report);
   const shot = async (name, fullPage = false) => {
     await page.evaluate(() => document.fonts.ready);
+    await checkImagesOn(page);
     assert.equal(await page.locator("html").getAttribute("lang"), locale);
     assert.equal(
       await page.locator("html").getAttribute("dir"),
@@ -195,9 +201,11 @@ async function visit([country, lang, width, term, expectedMethod]) {
     await test("add-to-cart-notice").waitFor();
     await test("search-input").fill("eettafel");
     await test("search-suggestion-prd_001").waitFor();
+    await checkImagesOn(page);
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
     await test("offer-radio-demo-offer-1").waitFor();
+    await checkImagesOn(page);
     await test("add-to-cart-button").click();
     await test("nav-cart").click();
     await test("cart-line-demo-offer-1").waitFor();
@@ -239,6 +247,7 @@ async function visit([country, lang, width, term, expectedMethod]) {
     await test("remaining-cart").click();
     await test("cart-line-demo-offer-1").waitFor();
     assert.equal(await test("cart-line-demo-offer-6-medium").count(), 0);
+    await checkImagesOn(page);
     await page.goto(origin + "/discover" + params + "&category=Elektronica");
     const featured = test("category-highlight");
     await featured.waitFor();
@@ -291,13 +300,16 @@ async function visit([country, lang, width, term, expectedMethod]) {
       await test("buyer-sku-select").inputValue(),
       "sku-prd_006-medium",
     );
+    await checkImagesOn(page);
     await page.goto(
       origin + "/product/prd_001" + params + "&offer=no-longer-listed",
     );
     await test("no-offer").waitFor();
     assert.equal(await test("add-to-cart-button").count(), 0);
     await test("confirm-alternative").click();
+    await checkImagesOn(page);
     await test("add-to-cart-button").waitFor();
+    await checkImagesOn(page);
     await page.waitForURL(
       (u) => u.searchParams.get("offer") === "demo-offer-1",
     );
@@ -364,6 +376,63 @@ async function visit([country, lang, width, term, expectedMethod]) {
     assert.match(await test("order-total").innerText(), /34[,.]90/);
     await shot("return-status", true);
     const reviewOffer = "demo-offer-6-medium";
+    const question = test("ask-about-order");
+    await question.locator("summary").click();
+    assert.equal(await test("case-line").inputValue(), reviewOffer);
+    await test("case-topic").selectOption("delivery");
+    const messages = {
+      nl: [
+        "Mijn pakket heeft geen verzendlabel. Wat moet ik doen?",
+        "Je vindt het etiket aan de zijkant van de doos.",
+        "Bedankt, ik heb het etiket gevonden.",
+      ],
+      de: [
+        "Auf meinem Paket fehlt das Etikett. Was soll ich tun?",
+        "Das Etikett befindet sich an der Seite des Kartons.",
+        "Vielen Dank, ich habe es gefunden.",
+      ],
+      fr: [
+        "Il manque l’étiquette sur le colis. Que dois-je faire ?",
+        "L’étiquette est sur le côté du carton.",
+        "Merci, je viens de la trouver.",
+      ],
+      en: [
+        "I cannot find the label on my parcel. What should I do?",
+        "The label is on the side of your parcel.",
+        "Thanks, I found it.",
+      ],
+      ar: [
+        "ما لقيت ملصق الشحن على الطرد، وين ممكن يكون؟",
+        "الملصق موجود على جانب الصندوق.",
+        "شكرًا، لقيت الملصق.",
+      ],
+    }[locale.split("-")[0]];
+    await test("case-message").fill(messages[0]);
+    await test("case-send").click();
+    const thread = test("case-" + reviewOffer);
+    await thread.waitFor();
+    assert.equal(await thread.getAttribute("data-state"), "waitingSeller");
+    await page.goto(origin + "/workbench" + params);
+    await test("ops-seller").waitFor();
+    assert.equal(await thread.count(), 0);
+    await test("ops-seller").selectOption("demo-b");
+    await thread.locator("summary").click();
+    await test("case-action").selectOption("reply");
+    await test("case-message").fill(messages[1]);
+    await test("case-send").click();
+    assert.equal(await thread.getAttribute("data-state"), "waitingBuyer");
+    await page.goto(origin + "/bestelling/" + orderId + params);
+    await thread.locator("summary").click();
+    await test("case-action").selectOption("close");
+    await test("case-message").fill(messages[2]);
+    await thread.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await shot("support");
+    await test("case-send").click();
+    await page.reload();
+    await thread.waitFor();
+    assert.equal(await thread.getAttribute("data-state"), "closed");
+    assert.equal(await test("case-event").count(), 3);
+    assert.equal(await test("case-send").count(), 0);
     const reviewForm = test("rate-" + reviewOffer);
     const reviewMessage = {
       nl: "De pot past mooi op de vensterbank en voelt stevig aan.",
@@ -403,6 +472,7 @@ async function visit([country, lang, width, term, expectedMethod]) {
     await page.goto(origin + "/afrekenen" + params);
     await test("fill-example").click();
     await test("checkout-acceptTest").check();
+    await checkImagesOn(page);
     const next = country === "NL" ? "BE" : "NL";
     await test("country-select").selectOption(next);
     await page.waitForURL((u) => u.searchParams.get("country") === next);
@@ -448,6 +518,7 @@ async function visit([country, lang, width, term, expectedMethod]) {
     await page.reload();
     await test("cancelled-at").waitFor();
     assert.equal(await test("cancel-test-order").count(), 0);
+    await checkImagesOn(page);
     assert.equal(await test("request-return-demo-a").count(), 0);
     await test("footer-workbench").click();
     await test("ops-seller").waitFor();

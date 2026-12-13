@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { issues } from "../shop/product-messages";
 import { TriangleAlert } from "lucide-react";
 import { commerceApi, type ServerOrder } from "../../../lib/commercial/server-adapter";
 import { useShopCopy, useShopDate } from "../shop/i18n";
@@ -9,13 +10,7 @@ const reasons = {
   manufacturer: "Melding van de fabrikant",
   safety: "Veiligheidsmelding",
 };
-export const issues = {
-  incomplete: "Onvolledige productgegevens",
-  restricted: "Artikel met verkoopbeperking",
-  contacts: "Contactgegevens ontbreken",
-  instructions: "Productinstructies ontbreken",
-  recall: "Teruggeroepen",
-};
+
 export type ProductControl = {
   productId: string;
   model: string | null;

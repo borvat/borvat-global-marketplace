@@ -22,6 +22,10 @@ export function operations(data: DemoSnapshot, sellerId: string | null) {
         .filter(included)
         .map((line) => ({ ...line, prepared: order.preparedSellerIds.includes(line.sellerId) }));
       if (!lines.length) return [];
+      const cases = (data.cases ?? []).filter((c) => c.orderId === order.id && included(c));
+      const needsReply = cases.some((c) =>
+        sellerId ? c.state === "waitingSeller" : c.state === "review" || c.state === "appealed",
+      );
       const notices = (order.returnNotices ?? []).filter(included);
       const prepared = lines.every((l) => l.prepared);
       return [
@@ -32,8 +36,10 @@ export function operations(data: DemoSnapshot, sellerId: string | null) {
           cents: lines.reduce((sum, line) => sum + line.quantity * line.unitPriceCents, 0),
           cancelledAt: order.cancelledAt,
           notices,
+          cases,
           prepared,
-          needsAttention: !order.cancelledAt && (!prepared || notices.some((n) => !n.seenAt)),
+          needsAttention:
+            needsReply || (!order.cancelledAt && (!prepared || notices.some((n) => !n.seenAt))),
           units: lines.reduce((sum, line) => sum + line.quantity * line.packQuantity, 0),
         },
       ];

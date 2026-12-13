@@ -1,3 +1,9 @@
+import type {
+  Participant,
+  SupportCase,
+  CaseInput,
+} from "../../../../../packages/markets/support.mjs";
+import { postLocalCase, readCases } from "./local-support";
 import { decideFeedback, localFeedback, readFeedback } from "./local-feedback";
 import type {
   Review,
@@ -89,6 +95,7 @@ export type DemoSnapshot = {
   orders: DemoOrder[];
   history?: OfferChange[];
   feedback?: Review[];
+  cases?: SupportCase[];
   publicFeedback?: PublicFeedback;
   /** False until browser test storage has been read (always false during SSR). */
   restored?: boolean;
@@ -125,6 +132,7 @@ export interface CommercialDemoAdapter {
   moderate(offerId: string, decision: "publish" | "draft"): void;
   prepareOrder(orderId: string, sellerId: string): void;
   cancelTestOrder(orderId: string): void;
+  updateCase?(orderId: string, offerId: string, role: Participant, input: CaseInput): void;
   writeFeedback?(orderId: string, offerId: string, input: ReviewInput): void;
   moderateFeedback?(id: string, status: ReviewStatus, decision: Decision): void;
   requestTestReturn(orderId: string, offerId: string, units: number): void;
@@ -288,6 +296,7 @@ function randomTestId() {
 
 type Persisted = {
   feedback?: Review[];
+  cases?: SupportCase[];
   version: 1;
   cart: DemoCartLine[];
   orders: DemoOrder[];
@@ -432,6 +441,7 @@ function readPersisted(
       cart,
       orders,
       feedback: readFeedback(data.feedback, orders, offers),
+      cases: readCases(data.cases, orders),
       ...replayOffers(offers, data.history),
     };
   } catch {
@@ -459,6 +469,7 @@ export function createCommercialDemoAdapter(
           orders: next.orders,
           history: next.history,
           feedback: next.feedback,
+          cases: next.cases,
         } satisfies Persisted);
         if (raw.length > SIZE_LIMIT) throw new Error("SIZE_LIMIT");
         storage.write(raw);
@@ -674,6 +685,7 @@ export function createCommercialDemoAdapter(
             offers: persisted.offers,
             history: persisted.history,
             feedback: persisted.feedback,
+            cases: persisted.cases,
           }
         : { cart: snapshot.cart, orders: snapshot.orders };
       snapshot = {
@@ -696,6 +708,9 @@ export function createCommercialDemoAdapter(
     },
     cancelTestOrder(id) {
       updateService(id, cancelBeforePreparation);
+    },
+    updateCase(orderId, offerId, role, input) {
+      commit({ ...snapshot, cases: postLocalCase(snapshot, orderId, offerId, role, input, now()) });
     },
     writeFeedback(orderId, offerId, input) {
       commit({ ...snapshot, feedback: localFeedback(snapshot, orderId, offerId, input, now()) });

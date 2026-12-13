@@ -858,3 +858,63 @@ test("feedback follows a prepared test line and preserves the decision and origi
   assert.equal(recovered.getSnapshot().feedback!.length, 0);
   assert.equal(recovered.getSnapshot().orders[0].id, id);
 });
+
+test("support keeps a scoped message history and cannot change order amounts or service events", () => {
+  const a = createCommercialDemoAdapter(undefined, ids());
+  const box = memoryTestStorage();
+  a.restore(box);
+  const offer = "demo-offer-1";
+  a.setQuantity(offer, 1);
+  a.setQuantity("demo-offer-alternative", 1);
+  const id = a.placeTestOrder(valid, "case");
+  const order = structuredClone(a.getSnapshot().orders[0]);
+  const open = {
+    action: "open",
+    version: 0,
+    topic: "wrongItem",
+    message: "Er ontbreekt een onderdeel aan het product.",
+    language: "nl",
+  } as const;
+  assert.throws(() => a.updateCase!(id, "missing", "buyer", open), /bericht/);
+  a.updateCase!(id, offer, "buyer", open);
+  a.updateCase!(id, offer, "buyer", open);
+  assert.equal(operations(a.getSnapshot(), "demo-a").orders[0].cases.length, 1);
+  assert.equal(operations(a.getSnapshot(), "demo-b").orders[0].cases.length, 0);
+  assert.throws(
+    () => a.updateCase!(id, offer, "seller", { ...open, action: "accept", version: 1 }),
+    /bericht/,
+  );
+  a.updateCase!(id, offer, "seller", {
+    ...open,
+    action: "reply",
+    version: 1,
+    message: "Is de doos onbeschadigd aangekomen?",
+  });
+  a.updateCase!(id, offer, "buyer", {
+    ...open,
+    action: "escalate",
+    version: 2,
+    message: "Graag hulp bij mijn bestelling.",
+  });
+  a.updateCase!(id, offer, "admin", {
+    ...open,
+    action: "accept",
+    version: 3,
+    message: "Het artikel is inderdaad incompleet.",
+  });
+  const stored = JSON.parse(box.read()!);
+  stored.cases[0].state = "closed";
+  stored.cases[0].dueAt = null;
+  const reload = createCommercialDemoAdapter();
+  reload.restore(memoryTestStorage(JSON.stringify(stored)));
+  const thread = reload.getSnapshot().cases![0];
+  assert.equal(thread.events.length, 4);
+  assert.equal(thread.state, "decided");
+  assert.ok(thread.dueAt);
+  assert.deepEqual(reload.getSnapshot().orders[0], order);
+  stored.cases[0].events[1].role = "admin";
+  const malformed = createCommercialDemoAdapter();
+  malformed.restore(memoryTestStorage(JSON.stringify(stored)));
+  assert.deepEqual(malformed.getSnapshot().cases, []);
+  assert.deepEqual(malformed.getSnapshot().orders[0], order);
+});

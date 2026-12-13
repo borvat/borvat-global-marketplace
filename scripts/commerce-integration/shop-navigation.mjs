@@ -17,22 +17,24 @@ const departments = {
 };
 const name = (n) => "prd_" + String(n).padStart(3, "0");
 
+// Back-to-back keyboard activation and Back must not cancel pending thumbnails.
+// Force decode including offscreen lazy images to cover the full catalog.
+export const checkImagesOn = (page) =>
+  page.evaluate(async () => {
+    await Promise.all(
+      [...document.images].map((img) => {
+        img.loading = "eager";
+        return img.decode();
+      }),
+    );
+  });
+
 export async function checkShopNavigation(page, origin, params, width, locale) {
   const test = (key) => page.getByTestId(key);
   const menu = page.locator(width > 800 ? ".bv-categories" : ".bv-mobile-menu");
   const home = origin + "/" + params;
   const checked = new Set();
-  // Back-to-back keyboard activation and Back must not cancel pending thumbnails.
-  // Force decode including offscreen lazy images to cover the full catalog.
-  const checkImages = () =>
-    page.evaluate(async () => {
-      await Promise.all(
-        [...document.images].map((img) => {
-          img.loading = "eager";
-          return img.decode();
-        }),
-      );
-    });
+  const checkImages = () => checkImagesOn(page);
   const readCards = () =>
     page.locator(".bv-results .bv-card").evaluateAll((cards) =>
       cards.map((el) => {

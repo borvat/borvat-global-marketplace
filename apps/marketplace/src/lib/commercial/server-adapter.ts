@@ -1,3 +1,4 @@
+import type { SupportCase } from "../../../../../packages/markets/support.mjs";
 import type { FeedbackOptions, PublicFeedback } from "../../../../../packages/markets/reviews.mjs";
 import {
   isCheckoutPolicy,
@@ -37,6 +38,7 @@ export type ServerOrder = {
   tax: string;
   currency: string;
   payment: { status: string; mode: string; reference?: string };
+  cases?: SupportCase[];
   feedback?: FeedbackOptions;
   productNotices: {
     productId: string;
@@ -93,6 +95,9 @@ export async function commerceApi<T>(path: string, body?: unknown): Promise<T> {
   });
   if (!r.ok) {
     const errors: Record<string, string> = {
+      INVALID_CASE: "Schrijf 10 tot 750 tekens zonder contactgegevens of links.",
+      CASE_ACTION_UNAVAILABLE: "Controleer het laatste bericht en probeer opnieuw.",
+      STALE_CASE: "Controleer het laatste bericht en probeer opnieuw.",
       INVALID_FEEDBACK:
         "Geef een score en schrijf 10 tot 500 tekens zonder contactgegevens of links.",
       FEEDBACK_NOT_AVAILABLE: "Dit artikel kan nu niet worden beoordeeld.",

@@ -1,4 +1,5 @@
 import { ReviewPanel } from "./operations/review-panel";
+import { OrderSupport } from "./shop/support";
 import { BuyerReviews } from "./shop/product-reviews";
 import type { ModerationQueue } from "../../../../../packages/markets/reviews.mjs";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -189,6 +190,17 @@ function OrderCard({
           </section>
         ))}
       </div>
+      <OrderSupport
+        role={
+          operator?.role === "admin" ? "admin" : operator?.role === "seller" ? "seller" : "buyer"
+        }
+        lines={order.lines}
+        cases={order.cases ?? []}
+        submit={async (offerId, input) => {
+          await commerceApi("orders/" + order.id + "/support", { offerId, ...input });
+          await reload();
+        }}
+      />
       {!operator && order.feedback && (
         <BuyerReviews
           lines={order.lines}

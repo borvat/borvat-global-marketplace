@@ -39,6 +39,7 @@ import {
   buyerFeedback,
   reviewQueue,
 } from "./product-reviews.mjs";
+import { supportTables, casesForOrder } from "./support.mjs";
 import { paymentQueue, reviewTables } from "./payment-review.mjs";
 import {
   ingestProviderEvent,
@@ -121,6 +122,7 @@ export class CommerceStore {
       ${reviewTables}
       ${safetyTables}
       ${feedbackTables}
+      ${supportTables}
       CREATE TABLE IF NOT EXISTS order_lifecycle(order_id TEXT PRIMARY KEY REFERENCES orders(id),cancel_requested INTEGER NOT NULL DEFAULT 0,expires INTEGER NOT NULL,reason TEXT);
       INSERT OR IGNORE INTO order_lifecycle(order_id,expires) SELECT id,created+900000 FROM orders;
       CREATE TABLE IF NOT EXISTS audit(seq INTEGER PRIMARY KEY AUTOINCREMENT,actor TEXT NOT NULL,action TEXT NOT NULL,resource TEXT NOT NULL,at INTEGER NOT NULL,change TEXT NOT NULL);
@@ -828,6 +830,7 @@ export class CommerceStore {
             feedback: buyerFeedback(this.db, orderId, lines, portions, payment),
           }
         : {}),
+      cases: casesForOrder(this.db, orderId, sellerView ? p.seller : null),
       productNotices: orderNotices(this.db, orderId, lines, sellerView),
       cancellationRequested: !!lifecycle.cancel_requested,
       reservationExpiresAt: new Date(lifecycle.expires).toISOString(),
