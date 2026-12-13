@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { orderSummary, currentPurchaseOffer } from "../src/lib/commercial/order-summary";
 import { localOrderPage, initialOrders } from "../src/lib/commercial/order-feed";
 import assert from "node:assert/strict";
 import {
@@ -956,4 +957,64 @@ test("browser order filters find older receipts and follow the current support p
   );
   assert.equal(localOrderPage(a.getSnapshot(), { ...query, number: "other" }).orderPage.total, 0);
   assert.equal(localOrderPage(a.getSnapshot(), { ...query, queue: "returns" }).orderPage.total, 0);
+});
+
+test("redacted statements retain the original amounts and omit buyer and operator data", () => {
+  const a = createCommercialDemoAdapter(undefined, ids());
+  a.setQuantity("demo-offer-6-medium", 1);
+  a.placeTestOrder(valid, "local-attempt-key");
+  const order = a.getSnapshot().orders[0];
+  const value = orderSummary(order)!;
+  assert.equal(value.subtotalCents, 2995);
+  assert.equal(value.shippingCents, 495);
+  assert.equal(value.totalCents, 3490);
+  assert.equal(value.afterRefundCents, 3490);
+  assert.equal(value.vatIncludedCents, order.checkout!.vatIncludedCents);
+  const bytes = JSON.stringify(value);
+  for (const key of [
+    "email",
+    "phone",
+    "firstName",
+    "lastName",
+    "postalCode",
+    "address",
+    "street",
+    "city",
+    "idempotencyKey",
+    "preparedSellerIds",
+    "local-attempt-key",
+    valid.email,
+    valid.phone,
+  ]) {
+    assert.equal(bytes.includes(key), false, key);
+  }
+  assert.equal(orderSummary({ ...order, checkout: undefined }), null);
+});
+test("buy again requires the same current supplier, SKU and pack in the selected destination", () => {
+  const a = createCommercialDemoAdapter(undefined, ids());
+  const offer = a.getSnapshot().offers.find((o) => o.id === "demo-offer-6-medium")!;
+  const line = {
+    offerId: offer.id,
+    skuId: offer.skuId,
+    sellerId: offer.sellerId,
+    packQuantity: offer.packQuantity,
+    productId: offer.productId,
+  };
+  assert.equal(
+    currentPurchaseOffer(line, [{ ...offer, priceCents: 2850 }], "BE")?.priceCents,
+    2850,
+  );
+  for (const change of [
+    { skuId: "other-size" },
+    { sellerId: "other" },
+    { packQuantity: 2 },
+    { id: "other" },
+    { productId: "other" },
+    { availabilityExample: 0 },
+    { countries: ["DE" as const] },
+    { state: "review" as const },
+    { state: "draft" as const },
+  ]) {
+    assert.equal(currentPurchaseOffer(line, [{ ...offer, ...change }], "BE"), undefined);
+  }
 });

@@ -1,5 +1,6 @@
 /** Exercise the exported, disposable team shop with separate browser profiles. */
 import assert from "node:assert/strict";
+import { assertSummary } from "./summary-browser.mjs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { fork, execFileSync } from "node:child_process";
@@ -370,6 +371,25 @@ try {
   assert.match(await tid(buyer, "server-total").innerText(), /34[,.]90/);
   pass(
     "A seller price revision appears only after independent publication and does not change the historical order.",
+  );
+  evidence.summary = await assertSummary({
+    page: buyer,
+    out,
+    label: "fr-BE-lab",
+    orderId: id,
+    country: "BE",
+    locale: "fr-BE",
+    refund: 3490,
+  });
+  assert.equal(await tid(seller, "download-summary").count(), 0);
+  const again = tid(buyer, "buy-again-" + pot);
+  assert.match(await again.innerText(), /28[,.]50/);
+  await again.click();
+  await tid(buyer, "product-price").waitFor();
+  assert.match(await tid(buyer, "product-price").innerText(), /28[,.]50/);
+  assert.equal(new URL(buyer.url()).searchParams.get("offer"), pot);
+  pass(
+    "A buyer prints and downloads a redacted historical statement. Buy again opens the exact current offer without changing the historical price or refund.",
   );
   assert.deepEqual(evidence.outbound, []);
   assert.deepEqual(evidence.errors, []);

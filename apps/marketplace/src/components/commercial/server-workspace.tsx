@@ -1,4 +1,5 @@
 import { stages } from "./shop/parcel-labels";
+import { BuyAgain, OrderTools } from "./shop/order-tools";
 import { PackageTimeline } from "./operations/package-timeline";
 import { ReviewPanel } from "./operations/review-panel";
 import { OrderSupport } from "./shop/support";
@@ -143,6 +144,7 @@ function OrderCard({
               <span className="block text-xs text-muted-foreground">
                 {copy(l.sellerName)} · {l.skuId} · {t.perPack(l.packQuantity)}
               </span>
+              {!operator && <BuyAgain line={l} />}
             </span>
             <span className="shrink-0">{formatEur(l.quantity * l.unitPriceCents)}</span>
           </li>
@@ -410,6 +412,9 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
       {orders.map((order) => (
         <OrderCard key={order.id} order={order} run={run} reload={reload} />
       ))}
+      {orderId && orders.length === 1 && orders[0].id === orderId && (
+        <OrderTools order={orders[0]} />
+      )}
     </fieldset>
   );
 }

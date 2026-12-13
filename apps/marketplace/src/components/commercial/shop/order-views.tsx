@@ -1,3 +1,4 @@
+import { BuyAgain, OrderTools } from "./order-tools";
 import { useState } from "react";
 import { initialOrders, localOrderPage } from "../../../lib/commercial/order-feed";
 import { OrderFilters } from "./order-filters";
@@ -61,6 +62,7 @@ function OrderDetails({ order }: { order: DemoOrder }) {
                   {copy(l.sellerName)} · {formatEur(l.unitPriceCents)}{" "}
                   {nl.perPack(l.packQuantity)}{" "}
                 </span>
+                {order.checkout && <BuyAgain line={l} />}
               </span>
               <bdi className="font-semibold">{formatEur(l.unitPriceCents * l.quantity)}</bdi>
             </li>
@@ -182,6 +184,7 @@ export function ConfirmationView() {
       </div>
       <TestNotice testId="confirmation-test-notice" />
       <OrderDetails order={order} />
+      <OrderTools order={order} />
       {snapshot.cart.length > 0 && (
         <LocalLink data-testid="remaining-cart" className="bv-link" href={link("/cart")}>
           {copy("Retour naar mandje")} ({snapshot.cart.reduce((n, line) => n + line.quantity, 0)})

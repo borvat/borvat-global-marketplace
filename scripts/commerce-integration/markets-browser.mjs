@@ -1,5 +1,6 @@
 /** End-to-end smoke checks against the isolated Nitro app. Synthetic details only. */
 import assert from "node:assert/strict";
+import { assertSummary } from "./summary-browser.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
@@ -241,6 +242,20 @@ async function visit([country, lang, width, term, expectedMethod]) {
       ),
     );
     await shot("order", true);
+    report.summary = await assertSummary({
+      page,
+      out,
+      label,
+      orderId,
+      country,
+      locale,
+    });
+    const again = test("buy-again-demo-offer-6-medium");
+    await again.click();
+    await test("product-price").waitFor();
+    assert.match(await test("product-price").innerText(), /29[,.]95/);
+    await page.goBack();
+    await test("order-confirmation").waitFor();
     await test("cancel-test-order").click();
     await test("keep-test-order").click();
     assert.equal(await test("cancelled-at").count(), 0);

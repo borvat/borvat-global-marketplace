@@ -62,6 +62,7 @@ export type ServerOrder = {
     offerId: string;
     skuId: string;
     productId: string;
+    variant?: string;
     packQuantity: number;
     title: string;
     sellerName: string;

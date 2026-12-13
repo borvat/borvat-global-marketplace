@@ -1589,3 +1589,147 @@ a.bv-option[aria-current="page"]:before {
     grid-column: 2;
   }
 }
+
+/* Only a single selected test receipt is printable. The checkout address, support
+   conversations and navigation stay outside the print view. */
+.bv-paper {
+  display: none;
+}
+@page borvat-summary {
+  size: A4;
+  margin: 16mm 15mm;
+}
+@media print {
+  body:has(> .bv-paper) {
+    background: #fff !important;
+    margin: 0;
+    color: #151829;
+  }
+  body:has(> .bv-paper) > :not(.bv-paper) {
+    display: none !important;
+  }
+  .bv-paper {
+    page: borvat-summary;
+    display: block;
+    font-family: "BV Sans", "BV Arabic", sans-serif;
+    font-size: 11pt;
+    line-height: 1.55;
+    background: #fff;
+    color: #181927;
+    overflow-wrap: anywhere;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+    --bv-spark: #e0a100;
+  }
+  .bv-paper header {
+    color: #111fa2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 2pt solid #111fa2;
+    padding-bottom: 14pt;
+  }
+  .bv-paper header svg {
+    width: 103pt;
+    height: auto;
+  }
+  .bv-paper header b {
+    font-size: 9pt;
+    letter-spacing: 0.03em;
+  }
+  .bv-paper h1 {
+    font-family: "BV Slab", "BV Arabic", serif;
+    font-weight: 700;
+    font-size: 26pt;
+    line-height: 1.3;
+    margin: 17pt 0 5pt;
+    color: #111fa2;
+  }
+  .bv-paper h2 {
+    color: #8e1435;
+    font-size: 14pt;
+    font-weight: bold;
+    margin: 10pt 0;
+  }
+  .bv-paper p,
+  .bv-paper footer {
+    font-size: 10pt;
+    color: #44475c;
+  }
+  .bv-paper .bv-paper-meta {
+    border: 1pt solid #ccd3de;
+    border-radius: 8pt;
+    padding: 11pt 14pt;
+    margin-top: 17pt;
+  }
+  .bv-paper dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12pt;
+    font-size: 10pt;
+    padding: 2pt 0;
+  }
+  .bv-paper dl dd {
+    text-align: end;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .bv-paper table {
+    margin-top: 24pt;
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 10pt;
+  }
+  .bv-paper thead {
+    display: table-header-group;
+  }
+  .bv-paper tr {
+    break-inside: avoid;
+  }
+  .bv-paper th,
+  .bv-paper td {
+    text-align: end;
+    padding: 9pt 5pt;
+    border-bottom: 1pt solid #dfe1e6;
+    vertical-align: top;
+    font-variant-numeric: tabular-nums;
+  }
+  .bv-paper th {
+    color: #111fa2;
+    background: #f0f3ff;
+    font-weight: 700;
+  }
+  .bv-paper th:first-child,
+  .bv-paper td:first-child {
+    text-align: start;
+    width: 47%;
+  }
+  .bv-paper td small {
+    display: block;
+    color: #43475e;
+    font-size: 9pt;
+    margin-top: 3pt;
+  }
+  .bv-paper-ending {
+    break-inside: avoid;
+    margin-top: 18pt;
+  }
+  .bv-paper-ending dl {
+    max-width: 320pt;
+    margin-inline-start: auto;
+  }
+  .bv-paper dl > .bv-paper-strong {
+    padding: 7pt 0;
+    font-size: 13pt;
+    font-weight: bold;
+    border-top: 1pt solid #ccd3de;
+    margin-top: 6pt;
+    color: #111fa2;
+  }
+  .bv-paper footer {
+    border-top: 1pt solid #ccd3de;
+    margin-top: 24pt;
+    padding-top: 10pt;
+  }
+}
