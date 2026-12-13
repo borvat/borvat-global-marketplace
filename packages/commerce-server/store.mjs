@@ -473,39 +473,32 @@ export class CommerceStore {
       };
     });
   }
-  catalog() {
+  catalog(offerIds) {
+    const scope = offerIds
+      ? `AND o.id IN (${offerIds.map(() => "?").join(",")})`
+      : "";
     return this.db
       .prepare(
         `SELECT o.*,s.company,s.name seller_name,p.public_info FROM offers o JOIN sellers s ON s.id=o.seller
         JOIN product_sheets p ON p.product=o.product
         LEFT JOIN product_recalls r ON r.product=o.product
-        WHERE o.state='published' AND s.state='approved' AND p.issue IS NULL AND p.public_info IS NOT NULL AND r.product IS NULL ORDER BY o.id`,
+        WHERE o.state='published' AND s.state='approved' AND p.issue IS NULL AND p.public_info IS NOT NULL AND r.product IS NULL ${scope} ORDER BY o.id`,
       )
-      .all()
+      .all(...(offerIds ?? []))
       .map(({ public_info, ...o }) => ({
         ...o,
         info: parse(o.info),
         productInfo: parse(public_info),
       }));
   }
-  async quote(token, { lines, shippingMethod = "standaard", country = "NL" }) {
-    const p = this.require(token, "guest");
-    if (
-      !Array.isArray(lines) ||
-      !isCountry(country) ||
-      lines.length < 1 ||
-      lines.length > 30 ||
-      new Set(lines.map((l) => l?.offerId)).size !== lines.length ||
-      !["standaard", "express"].includes(shippingMethod)
-    )
-      fail("INVALID_CART");
-    const offers = this.catalog();
-    const accepted = lines.map((l) => {
+  priceLines(lines, country, unavailable = "OFFER_UNAVAILABLE") {
+    const offers = this.catalog(lines.map((l) => l.offerId));
+    return lines.map((l) => {
       const o = offers.find((o) => o.id === l.offerId);
-      if (o && this.receivers[o.company] && !this.isBoundOffer(o))
-        fail("OFFER_BINDING_REQUIRED", 409);
+      if (o && !this.receivers[o.company]) fail("WMS_NOT_CONNECTED", 503);
+      if (o && !this.isBoundOffer(o)) fail("OFFER_BINDING_REQUIRED", 409);
       if (!o || (o.info.countries && !o.info.countries.includes(country)))
-        fail("OFFER_UNAVAILABLE", 409);
+        fail(unavailable, 409);
       return {
         offerId: o.id,
         productId: o.product,
@@ -521,6 +514,21 @@ export class CommerceStore {
         version: o.version,
       };
     });
+  }
+  async quote(token, { lines, shippingMethod = "standaard", country = "NL" }) {
+    const p = this.require(token, "guest");
+    if (
+      !Array.isArray(lines) ||
+      !isCountry(country) ||
+      lines.length < 1 ||
+      lines.length > 30 ||
+      lines.some((l) => typeof l?.offerId !== "string") ||
+      new Set(lines.map((l) => l.offerId)).size !== lines.length ||
+      !["standaard", "express"].includes(shippingMethod)
+    )
+      fail("INVALID_CART");
+    const policy = this.checkoutPolicy;
+    const accepted = this.priceLines(lines, country);
     if (
       this.checkoutPolicy === "separate" &&
       new Set(accepted.map((l) => l.sellerId)).size > 1
@@ -541,32 +549,40 @@ export class CommerceStore {
         if (!Number.isFinite(availability[sku]) || availability[sku] < quantity)
           fail("INSUFFICIENT_STOCK", 409);
     }
-    // The WMS read yields. A product can be withdrawn before the quote is stored.
-    if (accepted.some((line) => productBlock(this.db, line.productId)))
-      fail("OFFER_UNAVAILABLE", 409);
-    const subtotal = accepted.reduce(
-      (s, l) => s + l.unitPriceCents * l.quantity,
-      0,
-    );
-    const shipping = shippingCents(shippingMethod, subtotal);
-    const quote = {
-      id: "quote-" + randomUUID(),
-      lines: accepted,
-      checkoutPolicy: this.checkoutPolicy,
-      shippingPolicy: SHIPPING_POLICY,
-      country,
-      subtotalCents: subtotal,
-      shippingCents: shipping,
-      totalCents: subtotal + shipping,
-      shippingMethod,
-      expiresAt: this.now() + 300_000,
-      currency: "EUR",
-      tax: "synthetic-native-zero-v1",
-    };
-    this.db
-      .prepare("INSERT INTO quotes VALUES (?,?,?,?)")
-      .run(quote.id, p.owner, canonical(quote), quote.expiresAt);
-    return quote;
+    // Never hold a SQLite transaction across a receiver call. Re-read all commercial
+    // terms in the same transaction that freezes them after the last remote read.
+    return this.tx(() => {
+      if (this.require(token, "guest").owner !== p.owner)
+        fail("FORBIDDEN", 403);
+      if (
+        policy !== this.checkoutPolicy ||
+        canonical(accepted) !== canonical(this.priceLines(accepted, country))
+      )
+        fail("QUOTE_CHANGED", 409);
+      const subtotal = accepted.reduce(
+        (s, l) => s + l.unitPriceCents * l.quantity,
+        0,
+      );
+      const shipping = shippingCents(shippingMethod, subtotal);
+      const quote = {
+        id: "quote-" + randomUUID(),
+        lines: accepted,
+        checkoutPolicy: this.checkoutPolicy,
+        shippingPolicy: SHIPPING_POLICY,
+        country,
+        subtotalCents: subtotal,
+        shippingCents: shipping,
+        totalCents: subtotal + shipping,
+        shippingMethod,
+        expiresAt: this.now() + 300_000,
+        currency: "EUR",
+        tax: "synthetic-native-zero-v1",
+      };
+      this.db
+        .prepare("INSERT INTO quotes VALUES (?,?,?,?)")
+        .run(quote.id, p.owner, canonical(quote), quote.expiresAt);
+      return quote;
+    });
   }
   place(token, { quoteId, checkout, idempotencyKey }) {
     const p = this.require(token, "guest");
@@ -650,23 +666,11 @@ export class CommerceStore {
         quote.totalCents !== quote.subtotalCents + quote.shippingCents
       )
         fail("QUOTE_CHANGED", 409);
-      for (const l of quote.lines) {
-        const offer = this.db
-          .prepare(
-            `SELECT o.*,s.state seller_state FROM offers o JOIN sellers s ON s.id=o.seller WHERE o.id=?`,
-          )
-          .get(l.offerId);
-        if (
-          !offer ||
-          productBlock(this.db, l.productId) ||
-          offer.product !== l.productId ||
-          offer.version !== l.version ||
-          offer.price !== l.unitPriceCents ||
-          offer.state !== "published" ||
-          offer.seller_state !== "approved"
-        )
-          fail("QUOTE_CHANGED", 409);
-      }
+      if (
+        canonical(quote.lines) !==
+        canonical(this.priceLines(quote.lines, quote.country, "QUOTE_CHANGED"))
+      )
+        fail("QUOTE_CHANGED", 409);
       const orderId = "BVT-TEST-" + randomUUID();
       this.db
         .prepare("INSERT INTO orders VALUES (?,?,?,?,?,?,?)")

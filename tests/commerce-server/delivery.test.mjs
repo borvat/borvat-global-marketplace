@@ -66,3 +66,73 @@ test("one tariff table covers express, standard, exact free threshold and all fo
     assert.equal(q.country, country);
   }
 });
+
+test("a second shop's delayed stock reply cannot freeze the old price from the first shop", async (t) => {
+  const h = paymentHarness(t),
+    store = h.store,
+    id = cart.lines[0].offerId;
+  const second = store.receivers["TEST-B"],
+    read = second.availability;
+  second.availability = async () => {
+    second.availability = read;
+    const draft = store.setPrice(
+      h.seller,
+      id,
+      2075,
+      store.operatorOffers(h.seller)[0].version,
+    );
+    const submission = store.submitOffer(h.seller, id, draft.version);
+    store.reviewOffer(h.admin, id, submission.version, "publish");
+    return read();
+  };
+  await assert.rejects(store.quote(h.guest, cart), /QUOTE_CHANGED/);
+  assert.equal(h.count("SELECT count(*) FROM quotes"), 0);
+  assert.equal((await store.quote(h.guest, cart)).totalCents, 8150);
+  assert.equal(h.count("SELECT count(*) FROM orders"), 0);
+});
+test("a store suspension, change of checkout policy or ended session during stock reads prevent stale quotes", async (t) => {
+  const h = paymentHarness(t),
+    store = h.store;
+  const second = store.receivers["TEST-B"],
+    read = second.availability;
+  for (const [effect, expected] of [
+    [
+      () => store.approve(h.admin, "seller-a", "suspended"),
+      /OFFER_UNAVAILABLE/,
+    ],
+    [() => (store.checkoutPolicy = "separate"), /QUOTE_CHANGED/],
+    [
+      () => store.logout(h.guest),
+      /AUTH_REQUIRED/,
+    ],
+  ]) {
+    store.checkoutPolicy = "combined";
+    store.approve(h.admin, "seller-a", "approved");
+    second.availability = async () => {
+      effect();
+      return read();
+    };
+    await assert.rejects(store.quote(h.guest, cart), expected);
+    assert.equal(h.count("SELECT count(*) FROM quotes"), 0);
+  }
+});
+test("a receiver that no longer supports the quoted SKU blocks a new order and leaves an earlier accepted receipt replayable", async (t) => {
+  const h = paymentHarness(t),
+    store = h.store;
+  const first = await store.quote(h.guest, cart),
+    second = await store.quote(h.guest, cart);
+  const old = { quoteId: first.id, checkout, idempotencyKey: "old-receipt" };
+  const placed = store.place(h.guest, old);
+  store.receivers["TEST-A"].supportsOffer = () => false;
+  assert.throws(
+    () =>
+      store.place(h.guest, {
+        quoteId: second.id,
+        checkout,
+        idempotencyKey: "new-order",
+      }),
+    /OFFER_BINDING_REQUIRED/,
+  );
+  assert.equal(store.place(h.guest, old).id, placed.id);
+  assert.equal(h.count("SELECT count(*) FROM orders"), 1);
+});
