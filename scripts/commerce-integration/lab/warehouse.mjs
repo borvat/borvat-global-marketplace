@@ -3,6 +3,7 @@ import {
   testCredit,
   CREDIT_RULE,
 } from "../../../packages/markets/test-credit.mjs";
+import { SHIPMENT_CONTRACT } from "../../../packages/commerce-server/test-shipments.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { strict as assert } from "node:assert";
@@ -175,6 +176,7 @@ export function simulatedWarehouse(dir, records) {
       shippingContract: "single-seller-test-v1",
       returnInspection: "test-quarantine-v1",
       creditContract: CREDIT_RULE,
+      shipmentContract: SHIPMENT_CONTRACT,
       availability: async () => read(),
       supportsOffer: (o) =>
         o.company === company &&

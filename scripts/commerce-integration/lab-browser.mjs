@@ -216,9 +216,67 @@ try {
     "Simulated invoice evidence includes the entire delivery charge exactly once.",
   );
 
+  active = admin;
+  await tid(admin, "operator-refresh").click();
+  await part(admin, "receipted");
+  const live = tid(admin, "parcel-demo-b");
+  await live.locator("summary").click();
+  const postUpdate = async (stage) => {
+    await live.locator("select").selectOption(stage);
+    await live.getByRole("button").click();
+    await admin
+      .locator('[data-testid="parcel-demo-b"][data-state="' + stage + '"]')
+      .waitFor();
+  };
+  await postUpdate("collected");
+  await postUpdate("delay");
   active = buyer;
   await tid(buyer, "buyer-refresh").click();
   await part(buyer, "receipted");
+  const tracking = tid(buyer, "parcel-demo-b");
+  assert.equal(await tracking.getAttribute("data-state"), "delay");
+  assert.match(
+    await tid(buyer, "server-portion-state").innerText(),
+    /Colis retardé/,
+  );
+  const activeStage = () =>
+    tid(buyer, "route-demo-b").locator('[aria-current="step"]').textContent();
+  assert.match(await activeStage(), /Expédition enregistrée/);
+  await tracking.locator("summary").click();
+  assert.equal(await tracking.locator("select").count(), 0);
+  assert.match(await tracking.innerText(), /Colis retardé/);
+  assert.equal(await tracking.locator("time").count(), 3);
+  await tracking.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await shot(buyer, "fr-BE-lab-delay");
+  active = admin;
+  for (const stage of [
+    "resumed",
+    "out",
+    "attempted",
+    "redelivery",
+    "delivered",
+  ])
+    await postUpdate(stage);
+  assert.equal(await live.locator("select").count(), 0);
+  active = buyer;
+  await buyer.reload();
+  await part(buyer, "receipted");
+  assert.equal(await tracking.getAttribute("data-state"), "delivered");
+  assert.match(await activeStage(), /Colis livré/);
+  assert.match(
+    await tid(buyer, "server-portion-state").innerText(),
+    /Colis livré/,
+  );
+  await tracking.locator("summary").click();
+  assert.match(await tracking.innerText(), /Colis livré/);
+  assert.equal(await tracking.locator("time").count(), 8);
+  await tracking.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await shot(buyer, "fr-BE-lab-delivered");
+  await tracking.locator("summary").click();
+  assert.equal(await stock(), 19);
+  pass(
+    "A simulated parcel timeline shows a delay and a failed delivery attempt before redelivery. A buyer can only read it, including after reload.",
+  );
   await tid(buyer, "request-return-demo-b").locator("summary").click();
   await tid(buyer, "notice-send-demo-b").click();
   await tid(buyer, "notice-demo-b").waitFor();
@@ -281,6 +339,10 @@ try {
   const refundView = tid(buyer, "provider-refund-demo-b");
   assert.equal(await refundView.getAttribute("data-state"), "confirmed");
   assert.equal(await refundView.getByRole("button").count(), 0);
+  assert.equal(
+    await tid(seller, "provider-refund-demo-b").getByRole("button").count(),
+    0,
+  );
   await refundView.evaluate((el) => el.scrollIntoView({ block: "center" }));
   await shot(buyer, "fr-BE-lab-return");
   pass(

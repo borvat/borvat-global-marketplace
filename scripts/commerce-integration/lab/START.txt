@@ -23,6 +23,8 @@ Try the ceramic plant pot in size M (30 cm). Use the sample address.
 Place one test order with shop B. Keep other products in your basket.
 The administrator can mark a simulated payment. Shop B can then pick, pack and ship.
 Use the refresh button in each window to see the last action. Try a product review after dispatch.
+After the seller records dispatch, an administrator can simulate collection, delay and delivery for each parcel.
+Use the buyer window to open the parcel timeline. No carrier service is involved.
 Return a single unit after completing the other test document steps.
 The warehouse initially quarantines the return. Test holding a damaged item or releasing an inspected unit.
 The inspection decision is final and independent of credit and simulated refund.
@@ -44,6 +46,7 @@ A new run starts a fresh store. A browser may remember its own basket and favori
 افتح كل دور بملفّ شخصي مستقل بالمتصفّح. أبقِ المشتري ضيفاً واستعمل البيانات التجريبية الجاهزة فقط.
 تظهر حسابات البائعين والمدير ومراجع الاعتراض في نافذة التشغيل وتتبدّل مع كل تشغيل.
 راجع الطلب من الإدارة وسجّل الدفع التجريبي، ثم حدّث شاشة البائع ونفّذ خطوات التجهيز والتسليم.
+بعد تسجيل الشحن من البائع، اختر تحديثات الناقل التجريبية بحساب الإدارة. حدّث شاشة المشتري وافتح تفاصيل الطرد لمتابعة الأحداث.
 عند الإرجاع تبقى القطعة معزولة. من حساب البائع سجّل نتيجة الفحص إما بإبقاء القطعة معزولة أو بإتاحتها للبيع بعد الفحص.
 بعد تسجيل الإشعار الدائن، حدّث شاشة الإدارة وراجع المبلغ. نفّذ الاسترداد التجريبي، ثم حدّث شاشة البائع ليسجّل المرجع المحاسبي.
 افتح شكوى من شاشة المشتري وردّ عليها من حساب البائع. الاعتراض يتطلّب مراجعاً مختلفاً.

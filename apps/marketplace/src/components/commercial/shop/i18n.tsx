@@ -273,6 +273,7 @@ const dutchStatuses: Record<string, string> = {
   "payment-intent": "Betaling gestart",
   "provider-payment": "Betaalstatus bijgewerkt",
   inspect: "Retourcontrole",
+  "test-shipment": "Pakketstatus bijgewerkt",
   "payment-exception": "Betaalverschil",
   "payment-review-claim": "Controle toegewezen",
   "payment-review-escalate": "Nader onderzoek nodig",

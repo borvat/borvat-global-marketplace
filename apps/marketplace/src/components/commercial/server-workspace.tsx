@@ -1,3 +1,5 @@
+import { stages } from "./shop/parcel-labels";
+import { PackageTimeline } from "./operations/package-timeline";
 import { ReviewPanel } from "./operations/review-panel";
 import { OrderSupport } from "./shop/support";
 import { BuyerReviews } from "./shop/product-reviews";
@@ -170,9 +172,25 @@ function OrderCard({
               )}
             </h3>
             <p className="text-sm" data-testid="server-portion-state">
-              {copy("Status:")} <strong>{copy(p.state)}</strong>
+              {copy("Status:")}{" "}
+              <strong>
+                {copy(
+                  !operator && p.shipment && ["shipped", "invoiced", "receipted"].includes(p.state)
+                    ? stages[p.shipment.stage]
+                    : p.state,
+                )}
+              </strong>
             </p>
             {!operator && !order.cancellationRequested && <OrderRoute portion={p} />}
+            {p.shipment && (
+              <PackageTimeline
+                orderId={order.id}
+                portion={p}
+                buyer={!operator}
+                run={run}
+                reload={reload}
+              />
+            )}
             {p.returnNotice ? (
               <NoticeStatus
                 notice={p.returnNotice}

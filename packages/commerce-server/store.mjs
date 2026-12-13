@@ -9,6 +9,12 @@ import {
   shippingCents,
   isCheckoutPolicy,
 } from "../markets/delivery.mjs";
+import {
+  shipmentTables,
+  shipmentView,
+  SHIPMENT_CONTRACT,
+  announceParcel,
+} from "./test-shipments.mjs";
 import { matchesCredit, CREDIT_RULE } from "../markets/test-credit.mjs";
 import { refundView, fullyRefunded } from "./refunds.mjs";
 import { DatabaseSync } from "node:sqlite";
@@ -148,6 +154,7 @@ export class CommerceStore {
       ${safetyTables}
       ${feedbackTables}
       ${supportTables}
+      ${shipmentTables}
       ${orderIndexes}
       CREATE TABLE IF NOT EXISTS order_lifecycle(order_id TEXT PRIMARY KEY REFERENCES orders(id),cancel_requested INTEGER NOT NULL DEFAULT 0,expires INTEGER NOT NULL,reason TEXT);
       INSERT OR IGNORE INTO order_lifecycle(order_id,expires) SELECT id,created+900000 FROM orders;
@@ -874,6 +881,7 @@ export class CommerceStore {
           part.references.return?.disposition === "quarantine" && {
             inspection: part.references.inspect?.disposition ?? "quarantine",
           }),
+        shipment: shipmentView(this, orderId, part, p.role === "admin"),
         refund: refundView(this.db, orderId, part, {
           provider: paymentProvider,
         }),
@@ -1450,6 +1458,11 @@ export class CommerceStore {
               orderId,
               sellerId,
             );
+          if (
+            action === "ship" &&
+            receiver.shipmentContract === SHIPMENT_CONTRACT
+          )
+            announceParcel(this, frozen, native);
           this.audit(p.user, action, orderId, {
             seller: sellerId,
             command: intent.id,

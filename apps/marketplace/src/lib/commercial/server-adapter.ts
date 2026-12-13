@@ -25,6 +25,16 @@ import {
 } from "./checkout-attempt";
 import type { ShippingMethodId } from "./shop-pricing";
 
+export type ParcelStage =
+  | "announced"
+  | "collected"
+  | "transit"
+  | "delay"
+  | "resumed"
+  | "out"
+  | "attempted"
+  | "redelivery"
+  | "delivered";
 export type ServerOrder = {
   id: string;
   createdAt: string;
@@ -65,6 +75,14 @@ export type ServerOrder = {
     state: string;
     canRequestReturn?: boolean;
     invoiceBlocked?: boolean;
+    shipment?: {
+      id: string;
+      version: number;
+      stage: ParcelStage;
+      units: number;
+      events: { stage: ParcelStage; at: string }[];
+      next: ParcelStage[];
+    };
     refund?: {
       state: "ready" | "checking" | "confirmed";
       amountCents: number;
@@ -156,6 +174,8 @@ export async function commerceApi<T>(path: string, body?: unknown): Promise<T> {
       REFUND_CHECK_REQUIRED:
         "De testaanbieder heeft de terugbetaling nog niet bevestigd. Controleer de bestaande aanvraag opnieuw.",
       CREDIT_NOT_CONFIRMED: "Controleer de creditnota en het geretourneerde artikel.",
+      STALE_PARCEL: "Controleer de laatste pakketstatus.",
+      INVALID_PARCEL: "Controleer de laatste pakketstatus.",
       INSPECTION_MISMATCH: "De retourcontrole kon niet worden bevestigd. Controleer het magazijn.",
       SHIPPING_CONFIRMATION_MISMATCH:
         "Controleer het factuurbedrag en de verzendkosten in de testadministratie.",
