@@ -1,6 +1,13 @@
 /** Generated demo images only. See public/demo/ATTRIBUTION.md. */
 import { collectionKeys, type CollectionKey } from "../../../lib/commercial/catalog-locale";
 
+// The portable review build embeds the same images in a single document.
+declare const __BORVAT_INLINE__: Readonly<Record<string, string>>;
+function asset(path: string) {
+  return import.meta.env?.MODE === "portable" ? __BORVAT_INLINE__[path] : path;
+}
+export const giftImage = asset("/demo/signature/gifts.webp");
+
 const studio = [
   "p01-tafel",
   "p02-bank",
@@ -58,15 +65,15 @@ export function demoMedia(id: string, sku?: string) {
     n === 1 ? (sku?.endsWith("-zandbeige") ? 1 : 0) : n === 2 ? 3 : n === 5 ? 2 : null;
   if (variantCell !== null)
     return {
-      src: "/demo/signature/variants.webp",
+      src: asset("/demo/signature/variants.webp"),
       sheet: 2,
       x: variantCell % 2,
       y: Math.floor(variantCell / 2),
     };
-  if (studio[n]) return { src: "/demo/v6/" + studio[n] + ".jpg", sheet: 1, x: 0, y: 0 };
+  if (studio[n]) return { src: asset("/demo/v6/" + studio[n] + ".jpg"), sheet: 1, x: 0, y: 0 };
   if (n < 14 || n > 29) return null;
   return {
-    src: "/demo/signature/assortment.webp",
+    src: asset("/demo/signature/assortment.webp"),
     sheet: 4,
     x: (n - 14) % 4,
     y: Math.floor((n - 14) / 4),
@@ -84,5 +91,5 @@ export function inspiration(id: string) {
     prd_013: "m09",
     prd_014: "c5-koken",
   };
-  return scenes[id] ? "/demo/v6/" + scenes[id] + ".jpg" : null;
+  return scenes[id] ? asset("/demo/v6/" + scenes[id] + ".jpg") : null;
 }

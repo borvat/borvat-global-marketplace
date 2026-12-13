@@ -23,7 +23,7 @@ import { collectionKeys } from "../../../lib/commercial/catalog-locale";
 import { cleanSearch, productLink, useShop } from "./shop-context";
 import { useShopCopy, useShopText, useShopMoney } from "./i18n";
 import { AvailabilityBadge, ProductCard, ProductImage, secondaryButton } from "./shop-parts";
-import { giftIds } from "./demo-media";
+import { giftImage, giftIds } from "./demo-media";
 import { MarketplaceHome } from "./home";
 import { ShopDialog } from "./shop-header";
 
@@ -397,7 +397,7 @@ export function DiscoveryView() {
             <>
               <div className="bv-collection-banner">
                 <h2>{copy("Cadeaus die bij je passen")}</h2>
-                <img src="/demo/signature/gifts.webp" alt="" />
+                <img src={giftImage} alt="" />
               </div>
             </>
           )}

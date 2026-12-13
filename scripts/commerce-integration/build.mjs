@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const mode = process.argv[2];
 if (!["isolated", "default", "connected-test"].includes(mode))
-  throw Error("Expected isolated or default build profile");
+  throw Error("Expected isolated, connected-test or default build profile");
 const app = fileURLToPath(new URL("../../apps/marketplace/", import.meta.url));
 const guard = fileURLToPath(
   new URL("../foundation/no-external-network.mjs", import.meta.url),

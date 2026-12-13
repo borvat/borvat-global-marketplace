@@ -17,11 +17,11 @@ export function LocalLink({
   title?: string;
   tabIndex?: number;
 }) {
-  const { navigate } = useContext(NavigationContext);
+  const { navigate, anchorHref } = useContext(NavigationContext);
   return (
     <a
       {...rest}
-      href={href}
+      href={anchorHref ? anchorHref(href) : href}
       className={
         className ??
         "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"

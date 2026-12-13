@@ -9,7 +9,7 @@ import {
 import { cleanSearch, productLink, useShop } from "./shop-context";
 import { useShopCopy, useShopMoney } from "./i18n";
 import { ProductCard, ProductImage } from "./shop-parts";
-import { categoryProducts, giftIds } from "./demo-media";
+import { categoryProducts, giftImage, giftIds } from "./demo-media";
 import type { CollectionKey } from "../../../lib/commercial/catalog-locale";
 
 export function ProductRail({
@@ -137,13 +137,7 @@ function GiftHero() {
           </span>
         </div>
         <div className="bv-hero-photo">
-          <img
-            fetchPriority="high"
-            src="/demo/signature/gifts.webp"
-            alt=""
-            width="1536"
-            height="1024"
-          />
+          <img fetchPriority="high" src={giftImage} alt="" width="1536" height="1024" />
         </div>
       </LocalLink>
     </section>
@@ -246,7 +240,7 @@ function Promotions({ items }: { items: ProductListing[] }) {
                 <strong>{copy(p.bold)}</strong> {copy(p.sub)}
               </span>
               {!p.photos.length ? (
-                <img className="bv-promo-photo" src="/demo/signature/gifts.webp" alt="" />
+                <img className="bv-promo-photo" src={giftImage} alt="" />
               ) : (
                 <span className={"bv-composition bv-set-" + p.photos.length}>
                   {p.photos.map((id) => (
