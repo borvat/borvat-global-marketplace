@@ -89,6 +89,7 @@ export type DemoSnapshot = {
   mode: "synthetic-memory-only" | "connected-test";
   products: DemoProduct[];
   checkoutPolicy?: CheckoutPolicy;
+  collections?: boolean;
   operator?: "admin" | "seller";
   productSheets?: Record<string, ProductSheet>;
   offers: DemoOffer[];

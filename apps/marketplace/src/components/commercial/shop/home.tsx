@@ -9,7 +9,7 @@ import {
 import { cleanSearch, productLink, useShop } from "./shop-context";
 import { useShopCopy, useShopMoney } from "./i18n";
 import { ProductCard, ProductImage } from "./shop-parts";
-import { categoryProducts, giftImage, giftIds } from "./demo-media";
+import { categoryProducts, giftImage, giftIds, visibleDepartments } from "./demo-media";
 import type { CollectionKey } from "../../../lib/commercial/catalog-locale";
 
 export function ProductRail({
@@ -278,9 +278,7 @@ function Promotions({ items }: { items: ProductListing[] }) {
 export function Categories({ items }: { items: ProductListing[] }) {
   const { link } = useShop(),
     copy = useShopCopy();
-  const categories = Object.entries(categoryProducts).filter(([category]) =>
-    items.some((item) => item.product.category === category),
-  );
+  const categories = visibleDepartments(items);
   if (!categories.length) return null;
   return (
     <section className="bv-section">

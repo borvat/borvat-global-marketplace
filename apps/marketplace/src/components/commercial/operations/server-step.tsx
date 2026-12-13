@@ -53,7 +53,7 @@ export function ServerStep({
   if (["pick", "pack", "ship"].includes(action) && order.payment.status !== "succeeded") {
     return <p className="text-sm">{copy("De betaling is nog niet bevestigd.")}</p>;
   }
-  if (action === "invoice" && order.shippingCents) {
+  if (action === "invoice" && (portion.invoiceBlocked ?? !!order.shippingCents)) {
     return (
       <p className="text-sm">
         {copy("Boeking geblokkeerd: de koppeling van verzendkosten met Accounting ontbreekt.")}

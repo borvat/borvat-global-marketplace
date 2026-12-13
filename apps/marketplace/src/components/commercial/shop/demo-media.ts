@@ -93,3 +93,20 @@ export function inspiration(id: string) {
   };
   return scenes[id] ? asset("/demo/v6/" + scenes[id] + ".jpg") : null;
 }
+
+/** A recalled or withdrawn article must also disappear from navigation artwork. */
+export function visibleDepartments(
+  rows: readonly {
+    product: { id: string; category: string };
+    offer: { availabilityExample: number };
+  }[],
+) {
+  return Object.entries(categoryProducts).flatMap(([category, preferred]) => {
+    const products = rows.filter((row) => row.product.category === category);
+    if (!products.length) return [];
+    const available = products.filter((row) => row.offer.availabilityExample > 0);
+    const primary =
+      available.find((row) => row.product.id === preferred) ?? available[0] ?? products[0];
+    return [[category, primary.product.id] as const];
+  });
+}

@@ -1,6 +1,7 @@
 """Create and boot-test the loopback storefront for internal, offline review."""
 from hashlib import sha256
 from pathlib import Path
+import argparse
 import os
 import subprocess
 import tempfile
@@ -10,7 +11,7 @@ import zipfile
 HERE = Path(__file__).resolve().parent
 APP = HERE.parents[1] / "apps/marketplace"
 OUTPUT = APP / ".output"
-ARCHIVE = APP / "dist/BORVAT-Local-Shop.zip"
+ROOT = HERE.parents[1]
 HELP = """BORVAT · Europese testwinkel · Testshop · Boutique de test
 
 Pak de volledige map uit. Gebruik Node.js 24.
@@ -56,13 +57,37 @@ def notices():
     return "\n\n".join(result)
 
 
-def package():
+def add_lab(archive):
+    """Package a disposable order server, with separate simulation fixtures and no native bindings."""
+    cli = APP / "node_modules/tsx/dist/cli.mjs"
+    catalog = subprocess.check_output(
+        ["node", "--import", "./scripts/foundation/no-external-network.mjs", str(cli),
+         "scripts/commerce-integration/lab/catalog.ts"], cwd=ROOT, timeout=30,
+        env={k: os.environ[k] for k in ("PATH","HOME","TMPDIR","TEMP","SYSTEMROOT") if k in os.environ})
+    archive.writestr("BORVAT/catalog.json", catalog)
+    archive.writestr("BORVAT/start.mjs", 'import "./scripts/commerce-integration/lab/start.mjs";\n')
+    archive.write(HERE / "lab/START.txt", "BORVAT/START.txt")
+    lab = ["scripts/commerce-integration/lab/" + name for name in
+           ("setup.mjs", "warehouse.mjs", "start.mjs")]
+    lab += ["scripts/foundation/no-external-network.mjs",
+            "packages/integration-contracts/command-journal.mjs"]
+    lab += ["packages/markets/" + name + ".mjs" for name in
+            ("index", "delivery", "demo-product", "reviews", "support")]
+    lab += ["packages/commerce-server/" + name + ".mjs" for name in
+            ("store", "http", "commerce-errors", "order-feed", "product-reviews", "support",
+             "payment-provider", "provider-events", "payment-review", "product-safety")]
+    for item in lab:
+        archive.write(ROOT / item, "BORVAT/" + item)
+
+
+def package(lab=False):
+    target = APP / "dist" / ("BORVAT-Team-Lab.zip" if lab else "BORVAT-Local-Shop.zip")
     if not (OUTPUT / "server/index.mjs").exists():
-        raise SystemExit("Run npm run commerce:build:isolated first")
-    ARCHIVE.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="BORVAT review ", dir=ARCHIVE.parent) as tmp:
+        raise SystemExit("Build the requested storefront profile first")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="BORVAT review ", dir=target.parent) as tmp:
         folder = Path(tmp)
-        packed = folder / ARCHIVE.name
+        packed = folder / target.name
         with zipfile.ZipFile(packed, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=8) as archive:
             for part in ["server", "public"]:
                 for path in sorted((OUTPUT / part).rglob("*")):
@@ -74,10 +99,13 @@ def package():
                             # Drop build-machine prefixes from server-only route metadata.
                             body = body.replace((APP.as_posix()+"/").encode(), b"")
                         archive.writestr("BORVAT/" + path.relative_to(OUTPUT).as_posix(), body)
-            archive.write(HERE / "start-local.mjs", "BORVAT/start.mjs")
+            if lab:
+                add_lab(archive)
+            else:
+                archive.write(HERE / "start-local.mjs", "BORVAT/start.mjs")
+                archive.writestr("BORVAT/Start-Windows.cmd", '@echo off\r\ncd /d "%~dp0"\r\nnode start.mjs\r\npause\r\n')
+                archive.writestr("BORVAT/START.txt", HELP)
             archive.write(HERE.parent / "foundation/no-external-network.mjs", "BORVAT/no-external-network.mjs")
-            archive.writestr("BORVAT/Start-Windows.cmd", '@echo off\r\ncd /d "%~dp0"\r\nnode start.mjs\r\npause\r\n')
-            archive.writestr("BORVAT/START.txt", HELP)
             archive.writestr("BORVAT/NOTICES.txt", notices())
         with zipfile.ZipFile(packed) as check:
             if check.testzip() is not None:
@@ -86,9 +114,11 @@ def package():
         subprocess.run(["node", "--import", "./no-external-network.mjs", "start.mjs", "--verify"],
                        cwd=folder / "BORVAT", timeout=40, check=True,
                        env={k: os.environ[k] for k in ("PATH","HOME","TMPDIR","TEMP","SYSTEMROOT") if k in os.environ})
-        packed.replace(ARCHIVE)
-        print(ARCHIVE.name, ARCHIVE.stat().st_size, sha256(ARCHIVE.read_bytes()).hexdigest())
+        packed.replace(target)
+        print(target.name, target.stat().st_size, sha256(target.read_bytes()).hexdigest())
 
 
 if __name__ == "__main__":
-    package()
+    args = argparse.ArgumentParser()
+    args.add_argument("--lab", action="store_true")
+    package(args.parse_args().lab)

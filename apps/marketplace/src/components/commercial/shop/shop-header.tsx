@@ -35,7 +35,7 @@ import {
   usePaymentCopy,
 } from "./i18n";
 import { ProductImage } from "./shop-parts";
-import { categoryProducts } from "./demo-media";
+import { visibleDepartments } from "./demo-media";
 
 export function Wordmark() {
   const { link } = useShop(),
@@ -304,40 +304,38 @@ export function ShopDialog({
 }
 
 function CategoryMenu({ close }: { close: () => void }) {
-  const { link, route, catalog } = useShop(),
+  const { link, route, catalog, showCampaign } = useShop(),
     copy = useShopCopy();
-  const visible = new Set(
+  const visible = visibleDepartments(
     listProducts(catalog, {
       country: route.country,
       category: "Alles",
       sort: "title",
       query: "",
-    }).map((row) => row.product.category),
+    }),
   );
   return (
     <ShopDialog title={copy("Categorieën")} close={close} wide>
       <div className="bv-category-menu">
-        {Object.entries(categoryProducts)
-          .filter(([category]) => visible.has(category))
-          .map(([category, id]) => (
-            <LocalLink
-              href={link("/discover", { ...cleanSearch, category })}
-              data-testid={"nav-category-" + category.toLowerCase()}
-              key={category}
-              className="bv-menu-item"
-              onNavigate={close}
-            >
-              {!CONNECTED_TEST_COMMERCE && <ProductImage seed={id} title="" />}
-              <span>{copy(category)}</span>
-              <ChevronRight size={17} className="bv-forward" />
-            </LocalLink>
-          ))}
+        {visible.map(([category, id]) => (
+          <LocalLink
+            href={link("/discover", { ...cleanSearch, category })}
+            data-testid={"nav-category-" + category.toLowerCase()}
+            key={category}
+            className="bv-menu-item"
+            onNavigate={close}
+          >
+            {showCampaign && <ProductImage seed={id} title="" />}
+            <span>{copy(category)}</span>
+            <ChevronRight size={17} className="bv-forward" />
+          </LocalLink>
+        ))}
       </div>
       <div className="bv-menu-links">
         <LocalLink href={link("/discover", cleanSearch)} onNavigate={close}>
           {copy("Alle producten")}
         </LocalLink>
-        {!CONNECTED_TEST_COMMERCE && (
+        {showCampaign && (
           <LocalLink href={link("/discover", { ...cleanSearch, view: "gifts" })} onNavigate={close}>
             {copy("Cadeaus & inspiratie")}
           </LocalLink>
@@ -437,7 +435,7 @@ export function HelpPanel({ close, topic }: { close: () => void; topic: string }
 }
 
 export function ShopHeader() {
-  const { link, snapshot, preferences } = useShop(),
+  const { link, snapshot, preferences, showCampaign } = useShop(),
     copy = useShopCopy(),
     t = useShopText();
   const [panel, setPanel] = useState("");
@@ -523,7 +521,7 @@ export function ShopHeader() {
             {copy("Categorieën")}
             <ChevronDown size={20} />
           </button>
-          {!CONNECTED_TEST_COMMERCE && (
+          {showCampaign && (
             <LocalLink
               className="bv-extra"
               href={link("/discover", { ...cleanSearch, view: "gifts" })}
@@ -562,7 +560,7 @@ export function ShopHeader() {
 }
 
 export function ShopFooter() {
-  const { link } = useShop(),
+  const { link, showCampaign } = useShop(),
     copy = useShopCopy(),
     t = useShopText(),
     [topic, setTopic] = useState("");
@@ -593,7 +591,7 @@ export function ShopFooter() {
           <section>
             <h2>{copy("Winkelen")}</h2>
             <LocalLink href={link("/discover", cleanSearch)}>{copy("Alle producten")}</LocalLink>
-            {!CONNECTED_TEST_COMMERCE && (
+            {showCampaign && (
               <LocalLink href={link("/discover", { ...cleanSearch, view: "gifts" })}>
                 {copy("Cadeautips")}
               </LocalLink>

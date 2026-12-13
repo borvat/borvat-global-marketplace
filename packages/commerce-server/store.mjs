@@ -77,6 +77,28 @@ const integer = (value, min, max) =>
 const secret = () => randomBytes(32).toString("base64url");
 const parse = (text) => JSON.parse(text);
 
+/** Only an explicitly compatible test document receiver can carry a whole-order delivery fee.
+ * Mixed-seller allocation and the native test adapter remain unbound. */
+function deliveryCharge(receiver, order, sellerId) {
+  if (
+    !order.shippingCents ||
+    receiver?.shippingContract !== "single-seller-test-v1" ||
+    order.checkoutPolicy !== "separate" ||
+    order.currency !== "EUR" ||
+    order.shippingPolicy !== SHIPPING_POLICY ||
+    !order.lines.every((l) => l.sellerId === sellerId) ||
+    order.totalCents !== order.subtotalCents + order.shippingCents ||
+    order.shippingCents !==
+      shippingCents(order.shippingMethod, order.subtotalCents)
+  )
+    return null;
+  return {
+    currency: order.currency,
+    shippingCents: order.shippingCents,
+    totalCents: order.totalCents,
+  };
+}
+
 export class CommerceStore {
   constructor({
     path,
@@ -840,6 +862,9 @@ export class CommerceStore {
       lines,
       portions: portions.map((part) => ({
         ...part,
+        invoiceBlocked:
+          !!body.shippingCents &&
+          !deliveryCharge(this.receivers[part.company], body, part.sellerId),
         ...(p.role === "guest" &&
           !lifecycle.cancel_requested &&
           payment.status === "succeeded" &&
@@ -1285,8 +1310,11 @@ export class CommerceStore {
         .get(orderId).status !== "succeeded"
     )
       fail("PAYMENT_NOT_CONFIRMED", 409);
-    if (action === "invoice" && body.shippingCents !== 0)
-      fail("SHIPPING_ACCOUNTING_BINDING_REQUIRED", 409);
+    if (action === "invoice" && body.shippingCents !== 0) {
+      const verified = deliveryCharge(receiver, body, sellerId);
+      if (!verified) fail("SHIPPING_ACCOUNTING_BINDING_REQUIRED", 409);
+      commandPayload.deliveryCharge = verified;
+    }
     // Freeze original dependencies on replay; only external command metadata can advance asynchronously.
     const frozen = oldCommand
       ? parse(oldCommand.envelope).payload
@@ -1331,6 +1359,13 @@ export class CommerceStore {
         const native = result.result.native;
         if (!native || typeof native !== "object")
           fail("NATIVE_EVIDENCE_MISSING", 502);
+        if (
+          frozen.deliveryCharge &&
+          (native.currency !== frozen.deliveryCharge.currency ||
+            native.totalCents !== frozen.deliveryCharge.totalCents ||
+            native.shippingCents !== frozen.deliveryCharge.shippingCents)
+        )
+          fail("SHIPPING_CONFIRMATION_MISMATCH", 409);
         if (current.state === transition[0]) {
           this.db
             .prepare(

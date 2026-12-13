@@ -1,0 +1,43 @@
+BORVAT  |  Local team lab  |  Alleen testgegevens  |  Données fictives
+
+Requirements
+Linux, macOS or WSL2. Use Node.js 24 and a private machine.
+Extract the archive. From the BORVAT folder run   node start.mjs
+Leave the terminal open. Stop with Ctrl+C to clear the temporary databases.
+The lab listens only on 127.0.0.1. Ports 4175 and 4176 must be free.
+Do not publish the package. Do not enter real names, addresses or passwords.
+
+Open a different browser profile for each participant. Tabs in the same profile share a session.
+Use the four temporary staff accounts printed in the terminal for this run.
+The buyer is a separate guest. Never sign in to a staff account from the buyer window.
+
+Buyer NL        http://127.0.0.1:4175/
+Deutschland     http://127.0.0.1:4175/?country=DE
+België          http://127.0.0.1:4175/?country=BE
+Belgique        http://127.0.0.1:4175/?country=BE&lang=fr
+France          http://127.0.0.1:4175/?country=FR
+Staff           http://127.0.0.1:4175/workbench
+English UI      http://127.0.0.1:4175/workbench?lang=en
+
+Try the ceramic plant pot in size M (30 cm). Use the sample address.
+Place one test order with shop B. Keep other products in your basket.
+The administrator can mark a simulated payment. Shop B can then pick, pack and ship.
+Use the refresh button in each window to see the last action. Try a product review after dispatch.
+Return a single unit after completing the other test document steps.
+Open a service request, reply as the seller, ask BORVAT for help and test an appeal.
+Only the other administrator can decide the appeal.
+An approved price edit affects future quotes. Historical order totals stay fixed.
+
+All inventory, documents, payment status, product notices, buyer contacts and roles are synthetic.
+No real delivery, payment, financial record, email, supplier or published storefront exists here.
+The two approved sellers and one waiting offer are initial test fixtures. No identity check is implied.
+A new run starts a fresh store. A browser may remember its own basket and favorites.
+
+دليل سريع
+فكّ الضغط على جهاز خاص وشغّل node start.mjs من مجلد BORVAT باستخدام Node.js 24.
+على ويندوز استخدم WSL2 أو استعمل حزمة المتجر الفردي المنفصلة.
+افتح كل دور بملفّ شخصي مستقل بالمتصفّح. أبقِ المشتري ضيفاً واستعمل البيانات التجريبية الجاهزة فقط.
+تظهر حسابات البائعين والمدير ومراجع الاعتراض في نافذة التشغيل وتتبدّل مع كل تشغيل.
+راجع الطلب من الإدارة وسجّل الدفع التجريبي، ثم حدّث شاشة البائع ونفّذ خطوات التجهيز والتسليم.
+افتح شكوى من شاشة المشتري وردّ عليها من حساب البائع. الاعتراض يتطلّب مراجعاً مختلفاً.
+جميع الحركات محاكاة محلية. أوقف التشغيل باستخدام Ctrl+C لحذف قواعد الاختبار المؤقّتة.

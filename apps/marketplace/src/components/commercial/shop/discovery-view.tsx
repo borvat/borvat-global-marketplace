@@ -10,7 +10,6 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import { CONNECTED_TEST_COMMERCE } from "../../../lib/commercial/runtime-mode";
 import {
   orderedItems,
   listProducts,
@@ -290,7 +289,7 @@ function Compare({ items, close }: { items: ProductListing[]; close: () => void 
 }
 
 export function DiscoveryView() {
-  const { catalog, load, route, link, navigate, preferences } = useShop(),
+  const { catalog, load, route, link, navigate, preferences, showCampaign } = useShop(),
     t = useShopText(),
     copy = useShopCopy();
   const [mobile, setMobile] = useState(false),
@@ -304,7 +303,7 @@ export function DiscoveryView() {
     route.category === "Alles" &&
     !route.saved &&
     !route.gifts;
-  if (isHome && !CONNECTED_TEST_COMMERCE) return <MarketplaceHome />;
+  if (isHome && showCampaign && !loading) return <MarketplaceHome />;
   if (loading)
     return (
       <div data-testid="catalog-loading" role="status" className="bv-loading">
@@ -350,7 +349,7 @@ export function DiscoveryView() {
       );
   const savedEmpty = route.saved && !preferences.saved.length;
   const landing =
-    !CONNECTED_TEST_COMMERCE &&
+    showCampaign &&
     !route.gifts &&
     !route.saved &&
     !route.query &&

@@ -19,6 +19,7 @@ export type ShopValue = {
   adapter: CommercialDemoAdapter;
   snapshot: DemoSnapshot;
   reviews: PublicFeedback;
+  showCampaign: boolean;
   catalog: Catalog;
   load: LoadState;
   retry: () => void;

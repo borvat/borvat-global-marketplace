@@ -1,4 +1,5 @@
 import { publicFeedback } from "../../../../../packages/markets/reviews.mjs";
+import { giftIds } from "./shop/demo-media";
 import { LocalLink } from "./shop/local-link";
 import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { CommercialDemoAdapter } from "../../lib/commercial/demo-adapter";
@@ -217,7 +218,13 @@ function BuyerJourneyView({
     () => snapshot.publicFeedback ?? publicFeedback(snapshot.feedback ?? []),
     [snapshot.publicFeedback, snapshot.feedback],
   );
+  const showCampaign =
+    (!CONNECTED_TEST_COMMERCE || !!snapshot.collections) &&
+    snapshot.offers.some(
+      (o) => giftIds.includes(o.productId) && soldIn(o, route.country) && o.availabilityExample > 0,
+    );
   const value: ShopValue = {
+    showCampaign,
     reviews,
     adapter,
     preferences,

@@ -1,0 +1,204 @@
+/** A standalone test double for the exported, loopback-only lab. It never opens BORVAT's order database. */
+import { DatabaseSync } from "node:sqlite";
+import { join } from "node:path";
+import { strict as assert } from "node:assert";
+import { createHash } from "node:crypto";
+
+const digest = (input) =>
+  createHash("sha256").update(JSON.stringify(input)).digest("hex");
+export function simulatedWarehouse(dir, records) {
+  const db = new DatabaseSync(join(dir, "simulated-warehouse.sqlite"));
+  db.exec(`
+ CREATE TABLE IF NOT EXISTS stock(company TEXT NOT NULL,sku TEXT NOT NULL,units INTEGER NOT NULL CHECK(units>=0),PRIMARY KEY(company,sku));
+ CREATE TABLE IF NOT EXISTS commands(company TEXT NOT NULL,command TEXT NOT NULL,request_hash TEXT NOT NULL,result TEXT NOT NULL,PRIMARY KEY(company,command));
+ CREATE TABLE IF NOT EXISTS moves(company TEXT NOT NULL,order_id TEXT NOT NULL,stage TEXT NOT NULL,lines TEXT NOT NULL,PRIMARY KEY(company,order_id));
+ `);
+  for (const r of records) {
+    assert.ok(Number.isSafeInteger(r.units) && r.units >= 0);
+    db.prepare("INSERT OR IGNORE INTO stock VALUES(?,?,?)").run(
+      r.company,
+      r.sku,
+      r.units,
+    );
+  }
+  function receiver(company) {
+    const read = () =>
+      Object.fromEntries(
+        db
+          .prepare("SELECT sku,units FROM stock WHERE company=?")
+          .all(company)
+          .map((row) => [row.sku, row.units]),
+      );
+    const known = (e) => {
+      assert.equal(e.mode, "test");
+      assert.equal(e.source, "borvat-test");
+      assert.equal(e.company_id, company);
+      const r = db
+        .prepare(
+          "SELECT request_hash,result FROM commands WHERE company=? AND command=?",
+        )
+        .get(company, e.command_id);
+      if (!r) return;
+      assert.equal(r.request_hash, digest(e));
+      return JSON.parse(r.result);
+    };
+    function apply(op, payload) {
+      const { orderId, lines, sellerId } = payload;
+      const available = read();
+      assert.ok(
+        lines.length > 0 &&
+          lines.every(
+            (l) =>
+              l.sellerId === sellerId &&
+              l.company === company &&
+              Object.hasOwn(available, l.skuId) &&
+              Number.isSafeInteger(l.quantity) &&
+              l.quantity > 0 &&
+              Number.isSafeInteger(l.packQuantity) &&
+              l.packQuantity > 0,
+          ),
+      );
+      const previous = db
+        .prepare("SELECT stage,lines FROM moves WHERE company=? AND order_id=?")
+        .get(company, orderId);
+      const units = new Map();
+      for (const l of lines)
+        units.set(
+          l.skuId,
+          (units.get(l.skuId) ?? 0) + l.quantity * l.packQuantity,
+        );
+      if (op === "reserve") {
+        if (
+          previous ||
+          Array.from(units).some(([sku, total]) => available[sku] < total)
+        )
+          return false;
+        for (const [sku, total] of units)
+          db.prepare(
+            "UPDATE stock SET units=units-? WHERE company=? AND sku=?",
+          ).run(total, company, sku);
+        db.prepare("INSERT INTO moves VALUES(?,?,?,?)").run(
+          company,
+          orderId,
+          op,
+          digest(lines),
+        );
+        return true;
+      }
+      const required = {
+        cancel: "reserve",
+        pick: "reserve",
+        pack: "pick",
+        ship: "pack",
+        invoice: "ship",
+        receipt: "invoice",
+        return: "receipt",
+        credit: "return",
+        refund: "credit",
+      };
+      if (
+        !previous ||
+        required[op] !== previous.stage ||
+        previous.lines !== digest(lines)
+      )
+        return false;
+      if (op === "cancel")
+        for (const [sku, total] of units)
+          db.prepare(
+            "UPDATE stock SET units=units+? WHERE company=? AND sku=?",
+          ).run(total, company, sku);
+      if (op === "return") {
+        assert.ok(
+          units.has(payload.lineId) &&
+            Number.isSafeInteger(payload.quantity) &&
+            payload.quantity > 0 &&
+            payload.quantity <= units.get(payload.lineId),
+        );
+        db.prepare(
+          "UPDATE stock SET units=units+? WHERE company=? AND sku=?",
+        ).run(payload.quantity, company, payload.lineId);
+      }
+      db.prepare("UPDATE moves SET stage=? WHERE company=? AND order_id=?").run(
+        op,
+        company,
+        orderId,
+      );
+      return true;
+    }
+    return {
+      mode: "test",
+      durableIdempotency: true,
+      shippingContract: "single-seller-test-v1",
+      availability: async () => read(),
+      supportsOffer: (o) =>
+        o.company === company &&
+        records.some(
+          (r) => r.company === company && r.sku === o.sku && r.pack === o.pack,
+        ),
+      lookup: async (e) => {
+        const result = known(e);
+        return result
+          ? { kind: "found", evidence: result }
+          : { kind: "absent", authoritative: true };
+      },
+      execute: async (e) => {
+        db.exec("BEGIN IMMEDIATE");
+        try {
+          const prior = known(e);
+          if (prior) {
+            db.exec("COMMIT");
+            return prior;
+          }
+          const { operation, payload, command_id: commandId } = e;
+          const accepted = apply(operation, payload);
+          const reference = "SIM-" + operation.toUpperCase() + "-" + commandId;
+          const invoice = operation === "invoice" && payload.deliveryCharge;
+          if (invoice) {
+            const sum = payload.lines.reduce(
+              (a, l) => a + l.quantity * l.unitPriceCents,
+              0,
+            );
+            assert.equal(invoice.currency, "EUR");
+            assert.equal(invoice.totalCents, sum + invoice.shippingCents);
+          }
+          const result = {
+            company,
+            commandId,
+            status: accepted ? "completed" : "rejected",
+            references: accepted ? [reference] : [],
+            native: {
+              reference,
+              ...(invoice
+                ? {
+                    currency: invoice.currency,
+                    totalCents: invoice.totalCents,
+                    shippingCents: invoice.shippingCents,
+                  }
+                : {}),
+            },
+          };
+          db.prepare("INSERT INTO commands VALUES(?,?,?,?)").run(
+            company,
+            commandId,
+            digest(e),
+            JSON.stringify(result),
+          );
+          db.exec("COMMIT");
+          return result;
+        } catch (error) {
+          db.exec("ROLLBACK");
+          throw error;
+        }
+      },
+    };
+  }
+  return {
+    receivers: Object.fromEntries(
+      [...new Set(records.map((r) => r.company))].map((company) => [
+        company,
+        receiver(company),
+      ]),
+    ),
+    close: () => db.close(),
+  };
+}

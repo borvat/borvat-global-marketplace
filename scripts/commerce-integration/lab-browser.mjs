@@ -1,0 +1,292 @@
+/** Exercise the exported, disposable team shop with separate browser profiles. */
+import assert from "node:assert/strict";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { fork, execFileSync } from "node:child_process";
+import { readFile, mkdtemp, rm, mkdir, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { createHash } from "node:crypto";
+import { once } from "node:events";
+import { checkImagesOn } from "./shop-navigation.mjs";
+const archive = resolve("apps/marketplace/dist/BORVAT-Team-Lab.zip");
+const origin = "http://127.0.0.1:4175";
+const out = resolve(process.env.BROWSER_EVIDENCE_DIR ?? "/tmp/borvat-lab");
+const { chromium } = await import(
+  pathToFileURL(resolve(process.env.PLAYWRIGHT_MODULE))
+);
+const evidence = {
+  scope:
+    "Local team lab ZIP. Simulated store, inventory, documents and payment only.",
+  sha256: createHash("sha256")
+    .update(await readFile(archive))
+    .digest("hex"),
+  checks: [],
+  accessibility: [],
+  errors: [],
+  outbound: [],
+};
+await mkdir(out, { recursive: true });
+const dir = await mkdtemp(join(tmpdir(), "borvat lab test "));
+const env = Object.fromEntries(
+  ["PATH", "HOME", "TMPDIR", "TEMP", "SYSTEMROOT"]
+    .filter((k) => process.env[k])
+    .map((k) => [k, process.env[k]]),
+);
+let child, browser, users, exited, active;
+const tid = (s, id) => s.getByTestId(id);
+const pass = (text) => {
+  evidence.checks.push(text);
+  console.log("PASS", text);
+};
+async function tab(width) {
+  const ctx = await browser.newContext({
+    viewport: { width, height: 900 },
+    reducedMotion: "reduce",
+  });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(7500);
+  page.on("pageerror", (err) => evidence.errors.push(err.message));
+  page.on("console", (log) => {
+    if (/hydration|hydrating|Minified React error/i.test(log.text()))
+      evidence.errors.push(log.text());
+  });
+  await ctx.route("**/*", (route) => {
+    const u = new URL(route.request().url());
+    if (u.origin === origin) return route.continue();
+    evidence.outbound.push(u.origin);
+    return route.abort();
+  });
+  active = page;
+  return page;
+}
+async function shot(page, name) {
+  await page.evaluate(() => document.fonts.ready);
+  await checkImagesOn(page);
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+    name + " overflow",
+  );
+  if (!(await page.evaluate(() => !!window.axe)))
+    await page.addScriptTag({ path: resolve(process.env.AXE_MODULE) });
+  const issues = await page.evaluate(async () =>
+    (
+      await window.axe.run({
+        runOnly: {
+          type: "tag",
+          values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
+        },
+      })
+    ).violations.map((v) => [
+      v.id,
+      v.nodes[0].target,
+      v.nodes[0].failureSummary,
+    ]),
+  );
+  evidence.accessibility.push({ name, issues });
+  if (issues.length) console.error(name, JSON.stringify(issues));
+  await page.screenshot({ path: join(out, name + ".jpg"), quality: 90 });
+}
+async function signIn(id, width) {
+  const page = await tab(width);
+  await page.goto(origin + "/workbench?country=NL");
+  const actor = users.find((u) => u.id === id);
+  const form = tid(page, "server-login");
+  await form.locator("input[name=email]").fill(actor.email);
+  await form.locator("input[name=password]").fill(actor.password);
+  await form.locator("button").click();
+  await tid(page, "operator-refresh").waitFor();
+  return page;
+}
+const part = (p, state) =>
+  p
+    .locator('[data-testid="portion-demo-b"][data-state="' + state + '"]')
+    .waitFor();
+const step = async (p, action, after) => {
+  active = p;
+  await tid(p, "step-demo-b-" + action).click();
+  await part(p, after);
+};
+try {
+  execFileSync("python3", ["-m", "zipfile", "-e", archive, dir]);
+  const cwd = join(dir, "BORVAT");
+  child = fork(join(cwd, "start.mjs"), [], {
+    cwd,
+    env,
+    execArgv: [],
+    stdio: ["ignore", "ignore", "inherit", "ipc"],
+  });
+  exited = once(child, "exit");
+  const [hello] = await Promise.race([
+    once(child, "message", { signal: AbortSignal.timeout(20000) }),
+    exited,
+  ]);
+  assert.equal(hello?.ready, true);
+  assert.equal(hello.origin, origin);
+  users = hello.users;
+  assert.equal(users.length, 4);
+  browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+    headless: true,
+  });
+  const buyer = await tab(390);
+  const data = await (await fetch(origin + "/api/commerce/catalog")).json();
+  assert.equal(data.offers.length, 34);
+  assert.equal(data.offers.filter((o) => o.product === "prd_003").length, 0);
+  assert.equal(data.checkoutPolicy, "separate");
+  const pot = "demo-offer-6-medium";
+  const stock = async () =>
+    (await (await fetch(origin + "/api/commerce/catalog")).json()).offers.find(
+      (o) => o.id === pot,
+    ).available;
+  assert.equal(await stock(), 20);
+  await buyer.goto(origin + "/?country=BE&lang=fr");
+  await tid(buyer, "gift-campaign").waitFor();
+  assert.equal(
+    await buyer.locator('[data-testid^="category-tile-"]').count(),
+    12,
+  );
+  await shot(buyer, "fr-BE-lab-home");
+  await tid(buyer, "search-input").fill("cache-pot");
+  await tid(buyer, "search-suggestion-prd_006").waitFor();
+  await buyer.keyboard.press("ArrowDown");
+  await buyer.keyboard.press("Enter");
+  await tid(buyer, "product-price").waitFor();
+  assert.match(await tid(buyer, "product-price").innerText(), /29[,.]95/);
+  await tid(buyer, "add-to-cart-button").click();
+  await tid(buyer, "nav-cart").click();
+  await tid(buyer, "cart-line-" + pot).waitFor();
+  await tid(buyer, "cart-checkout-button").click();
+  await tid(buyer, "fill-example").click();
+  await tid(buyer, "quote-ready").waitFor();
+  assert.match(await tid(buyer, "checkout-total").innerText(), /34[,.]90/);
+  await tid(buyer, "checkout-acceptTest").check();
+  await tid(buyer, "place-order-button").click();
+  await part(buyer, "reserved");
+  assert.equal(await stock(), 19);
+  assert.match(await tid(buyer, "server-total").innerText(), /34[,.]90/);
+  const id = await tid(buyer, "server-order-id").innerText();
+  await shot(buyer, "fr-BE-lab-order");
+  pass(
+    "The extracted shop exposes all 12 departments. A Belgian order reserves one medium pot at 29.95 plus 4.95 delivery.",
+  );
+  const other = await signIn("demo-a", 1440);
+  assert.equal(await tid(other, "server-order").count(), 0);
+  const admin = await signIn("admin", 1440);
+  await part(admin, "reserved");
+  await tid(admin, "simulate-payment").click();
+  await admin
+    .locator('[data-testid="server-payment"][data-status="succeeded"]')
+    .waitFor();
+  const seller = await signIn("demo-b", 390);
+  await part(seller, "reserved");
+  assert.equal(await tid(seller, "server-order-id").innerText(), id);
+  assert.match(await tid(seller, "server-total").innerText(), /29[,.]95/);
+  pass(
+    "Staff use separate sessions. A different shop has no orders and the selling store sees only its own subtotal.",
+  );
+  for (const [a, s] of [
+    ["pick", "picked"],
+    ["pack", "packed"],
+    ["ship", "shipped"],
+    ["invoice", "invoiced"],
+    ["receipt", "receipted"],
+  ])
+    await step(seller, a, s);
+  const portion = tid(seller, "portion-demo-b");
+  const docs = tid(seller, "documents-demo-b");
+  await docs.locator("summary").click();
+  assert.match(
+    await docs
+      .locator('[data-field="invoice-totalCents"][data-cents="3490"]')
+      .innerText(),
+    /€\s*34[,.]90/,
+  );
+  assert.match(
+    await docs
+      .locator('[data-field="invoice-shippingCents"][data-cents="495"]')
+      .innerText(),
+    /€\s*4[,.]95/,
+  );
+  assert.equal((await docs.innerText()).includes("totalCents"), false);
+  await portion.evaluate((el) => el.scrollIntoView({ block: "start" }));
+  await shot(seller, "nl-NL-lab-documents");
+  pass(
+    "Simulated invoice evidence includes the entire delivery charge exactly once.",
+  );
+
+  active = buyer;
+  await tid(buyer, "buyer-refresh").click();
+  await part(buyer, "receipted");
+  await tid(buyer, "request-return-demo-b").locator("summary").click();
+  await tid(buyer, "notice-send-demo-b").click();
+  await tid(buyer, "notice-demo-b").waitFor();
+  assert.equal(await stock(), 19);
+  active = seller;
+  await tid(seller, "operator-refresh").click();
+  await tid(seller, "see-return-demo-b").click();
+  await tid(seller, "seen-demo-b").waitFor();
+  assert.equal(await stock(), 19);
+  await step(seller, "return", "returned");
+  assert.equal(await stock(), 20);
+  await step(seller, "credit", "credited");
+  await step(seller, "refund", "refund_recorded");
+  active = buyer;
+  await buyer.reload();
+  await part(buyer, "refund_recorded");
+  assert.match(await tid(buyer, "server-total").innerText(), /34[,.]90/);
+  await tid(buyer, "route-demo-b")
+    .getByText("Remboursement", { exact: true })
+    .waitFor({ state: "attached" });
+  await shot(buyer, "fr-BE-lab-return");
+  pass(
+    "One physical return restores one test unit. A notice and an acknowledgment restore none. The buyer keeps the original order total.",
+  );
+  active = seller;
+  await tid(seller, "server-offers").getByRole("searchbox").fill(pot);
+  const input = tid(seller, "server-price-" + pot);
+  await input.fill("28,50");
+  await tid(seller, "server-draft-" + pot).click();
+  await tid(seller, "server-submit-" + pot).click();
+  await tid(seller, "server-offer-state-" + pot)
+    .filter({ hasText: "Ter beoordeling" })
+    .waitFor();
+  active = admin;
+  await tid(admin, "operator-refresh").click();
+  await tid(admin, "server-publish-" + pot).click();
+  await tid(admin, "server-publish-" + pot).waitFor({ state: "detached" });
+  active = buyer;
+  await buyer.goto(origin + "/product/prd_006?country=BE&lang=fr&offer=" + pot);
+  await tid(buyer, "product-price").waitFor();
+  assert.match(await tid(buyer, "product-price").innerText(), /28[,.]50/);
+  await buyer.goto(origin + "/bestelling/" + id + "?country=BE&lang=fr");
+  await part(buyer, "refund_recorded");
+  assert.match(await tid(buyer, "server-total").innerText(), /34[,.]90/);
+  pass(
+    "A seller price revision appears only after independent publication and does not change the historical order.",
+  );
+  assert.deepEqual(evidence.outbound, []);
+  assert.deepEqual(evidence.errors, []);
+  assert.deepEqual(
+    evidence.accessibility.flatMap((a) => a.issues),
+    [],
+  );
+  evidence.status = "PASS";
+} catch (e) {
+  evidence.status = "FAIL";
+  if (active && !(await tid(active, "server-login").count()))
+    await active
+      .screenshot({ path: join(out, "lab-failure.jpg"), fullPage: true })
+      .catch(() => {});
+  throw e;
+} finally {
+  await browser?.close();
+  if (child?.connected) child.disconnect();
+  if (exited) await exited;
+  await rm(dir, { recursive: true, force: true });
+  await writeFile(
+    join(out, "lab-result.json"),
+    JSON.stringify(evidence, null, 2) + "\n",
+  );
+}

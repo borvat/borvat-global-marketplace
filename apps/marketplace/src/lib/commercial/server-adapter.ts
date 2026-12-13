@@ -64,6 +64,7 @@ export type ServerOrder = {
     company: string;
     state: string;
     canRequestReturn?: boolean;
+    invoiceBlocked?: boolean;
     returnNotice?: ReturnNotice;
     references: Record<string, Record<string, string | number>>;
   }[];
@@ -145,6 +146,8 @@ export async function commerceApi<T>(path: string, body?: unknown): Promise<T> {
       INVALID_TRANSITION:
         "Deze actie is niet toegestaan in de huidige status. Vernieuw de bestelling.",
       SELLER_SUSPENDED: "Dit verkopersaccount is opgeschort.",
+      SHIPPING_CONFIRMATION_MISMATCH:
+        "Controleer het factuurbedrag en de verzendkosten in de testadministratie.",
       SHIPPING_ACCOUNTING_BINDING_REQUIRED:
         "Boeking geblokkeerd: de koppeling van verzendkosten met Accounting ontbreekt.",
       SYNTHETIC_ADDRESS_REQUIRED:
@@ -227,10 +230,11 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
       const session = await commerceApi<{ role: "guest" | "seller" | "admin" }>("session", {});
       const operator = session.role === "guest" ? undefined : session.role;
       if (!checkoutBusy && !operator) await recoverInterrupted();
-      const { offers, checkoutPolicy, reviews } = await commerceApi<{
+      const { offers, checkoutPolicy, reviews, collections } = await commerceApi<{
         offers: ServerOffer[];
         checkoutPolicy: CheckoutPolicy;
         reviews: PublicFeedback;
+        collections?: boolean;
       }>("catalog");
       if (!isCheckoutPolicy(checkoutPolicy)) throw new Error("Onbekende bestelwijze.");
       snapshot = {
@@ -240,6 +244,7 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
         checkoutPolicy,
         operator,
         publicFeedback: reviews,
+        collections: collections === true,
         productSheets: Object.fromEntries(offers.map((o) => [o.product, o.productInfo])),
         products: [
           ...new Map(

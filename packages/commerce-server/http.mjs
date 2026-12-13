@@ -30,7 +30,12 @@ async function readLimited(request, max = 16384) {
 }
 
 /** `payments` is optional: { provider } implementing the Payment Provider Port. */
-export function createCommerceHandler({ store, origin, payments = null }) {
+export function createCommerceHandler({
+  store,
+  origin,
+  payments = null,
+  collections = false,
+}) {
   const url = new URL(origin);
   if (
     url.origin !== origin ||
@@ -153,6 +158,7 @@ export function createCommerceHandler({ store, origin, payments = null }) {
         }
         return response({
           checkoutPolicy: store.checkoutPolicy,
+          collections,
           reviews: publishedReviews(store.db, offers),
           offers: offers.map((o) => ({
             ...o,

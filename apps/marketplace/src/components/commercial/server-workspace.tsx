@@ -13,7 +13,9 @@ import {
 import { useCallback, useEffect, useState, useRef, type FormEvent } from "react";
 import { commerceApi, type ServerOrder } from "../../lib/commercial/server-adapter";
 import { useShopCopy, useShopDate, useShopMoney, useShopText } from "./shop/i18n";
-import { primaryButton } from "./shop/shop-parts";
+import { OrderRoute, OrderEvidence } from "./operations/order-evidence";
+import { demoMedia } from "./shop/demo-media";
+import { primaryButton, ProductImage } from "./shop/shop-parts";
 
 import { RecallPanel, ProductNotices, type ProductControl } from "./operations/recalls";
 import { ServerOffers, type OperatorOffer } from "./operations/server-offers";
@@ -58,7 +60,18 @@ function OrderCard({
             {date.format(new Date(order.createdAt))}
           </p>
         </div>
-        <strong data-testid="server-total">{formatEur(order.totalCents)}</strong>
+        <div>
+          <p className="text-xs text-muted-foreground">
+            {operator?.role === "seller"
+              ? copy("Totale artikelwaarde")
+              : refunded
+                ? copy("Oorspronkelijk totaal")
+                : t.total}
+          </p>
+          <strong data-testid="server-total">
+            <bdi>{formatEur(order.totalCents)}</bdi>
+          </strong>
+        </div>
       </div>
       <ProductNotices order={order} run={run} reload={reload} buyer={!operator} />
       <p className="my-3 rounded-md bg-muted px-3 py-2 text-sm">
@@ -103,7 +116,12 @@ function OrderCard({
       <ul className="divide-y divide-border">
         {order.lines.map((l) => (
           <li key={l.offerId} className="flex justify-between gap-3 py-3 text-sm">
-            <span className="min-w-0">
+            {demoMedia(l.productId, l.skuId) && (
+              <span className="block size-12 shrink-0 rounded-lg bg-surface p-1 sm:size-16">
+                <ProductImage seed={l.productId} sku={l.skuId} title="" />
+              </span>
+            )}
+            <span className="min-w-0 flex-1">
               {l.quantity} × {copy(l.title)}
               <span className="block text-xs text-muted-foreground">
                 {copy(l.sellerName)} · {l.skuId} · {t.perPack(l.packQuantity)}
@@ -139,6 +157,7 @@ function OrderCard({
             <p className="text-sm" data-testid="server-portion-state">
               {copy("Status:")} <strong>{copy(p.state)}</strong>
             </p>
+            {!operator && !order.cancellationRequested && <OrderRoute portion={p} />}
             {p.returnNotice ? (
               <NoticeStatus
                 notice={p.returnNotice}
@@ -169,23 +188,7 @@ function OrderCard({
                 />
               )
             )}
-            {operator && Object.keys(p.references).length > 0 && (
-              <details>
-                <summary className="text-xs font-bold">{copy("Referenties")}</summary>
-                <dl className="mt-2 space-y-2 text-xs">
-                  {Object.entries(p.references).flatMap(([action, refs]) =>
-                    Object.entries(refs).map(([kind, value]) => (
-                      <div className="grid gap-1 sm:grid-cols-[7rem_1fr]" key={action + kind}>
-                        <dt className="text-muted-foreground">
-                          {action} · {kind}
-                        </dt>
-                        <dd className="break-all font-mono">{String(value)}</dd>
-                      </div>
-                    )),
-                  )}
-                </dl>
-              </details>
-            )}
+            {operator && Object.keys(p.references).length > 0 && <OrderEvidence portion={p} />}
             {operator && operator.role !== "guest" && (
               <ServerStep
                 key={p.returnNotice?.offerId ?? ""}

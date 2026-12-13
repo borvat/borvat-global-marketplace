@@ -1,0 +1,111 @@
+/** Local review fixture only. No injected users, bindings, API origins, DB URLs or provider. */
+import { randomUUID } from "node:crypto";
+import { writeFileSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { CommerceStore } from "../../../packages/commerce-server/store.mjs";
+import { demoProduct } from "../../../packages/markets/demo-product.mjs";
+import { simulatedWarehouse } from "./warehouse.mjs";
+
+export function setupLab(catalog) {
+  if (
+    catalog.mode !== "synthetic-memory-only" ||
+    catalog.version !== "borvat.catalog.v1" ||
+    catalog.skus.some((s) => s.references.length) ||
+    catalog.products.some((p) => p.media.length)
+  )
+    throw Error(
+      "The lab requires synthetic fixtures without external identifiers or media",
+    );
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "borvat-test-session-")));
+  let warehouse,
+    store,
+    closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    try {
+      store?.close();
+    } finally {
+      try {
+        warehouse?.close();
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
+  };
+  try {
+    writeFileSync(join(dir, ".borvat-synthetic-only"), "");
+    const sellers = catalog.stores.map((s) => ({
+      id: s.id,
+      company: s.companyId,
+      name: s.name,
+    }));
+    const users = [
+      { id: "admin", role: "admin" },
+      { id: "appeals", role: "admin" },
+      ...sellers.map((s) => ({ id: s.id, role: "seller", seller: s.id })),
+    ].map((u) => ({
+      ...u,
+      email: u.id + "@example.test",
+      password: randomUUID(),
+    }));
+    const stock = [];
+    const offers = catalog.offers.map((o) => {
+      const sku = catalog.skus.find((s) => s.id === o.skuId);
+      const p = catalog.products.find((p) => p.id === sku.productId);
+      const seller = sellers.find((s) => s.id === o.storeId);
+      stock.push({
+        company: seller.company,
+        sku: sku.id,
+        pack: sku.packQuantity,
+        units: o.availabilityExample * sku.packQuantity,
+      });
+      return {
+        id: o.id,
+        product: p.id,
+        sku: sku.id,
+        seller: seller.id,
+        pack: sku.packQuantity,
+        price: o.priceCents,
+        info: {
+          title: p.title,
+          category: p.category,
+          variant: sku.variant,
+          countries: o.countries,
+        },
+      };
+    });
+    warehouse = simulatedWarehouse(dir, stock);
+    store = new CommerceStore({
+      path: join(dir, "orders.sqlite"),
+      receivers: warehouse.receivers,
+      checkoutPolicy: "separate",
+    });
+    store.bootstrap({
+      sellers,
+      users,
+      offers,
+      products: catalog.products.map((p) => demoProduct(p.id)),
+    });
+    // Populate only this disposable test shop. Every decision is made through, and logged by, the ordinary store operations.
+    const manager = store.createSession("admin").token;
+    for (const s of sellers) store.approve(manager, s.id, "approved");
+    store.logout(manager);
+    for (const o of catalog.offers.filter((o) => o.state !== "published")) {
+      const user = store.createSession(o.storeId).token;
+      const draft = store.setPrice(user, o.id, o.priceCents, 1);
+      if (o.state === "review") store.submitOffer(user, o.id, draft.version);
+      store.logout(user);
+    }
+    if (
+      store.catalog().length !==
+      catalog.offers.filter((o) => o.state === "published").length
+    )
+      throw Error("Unexpected catalog projection");
+    return { store, users, close };
+  } catch (error) {
+    close();
+    throw error;
+  }
+}
