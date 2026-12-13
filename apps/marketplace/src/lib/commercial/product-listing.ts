@@ -248,3 +248,62 @@ export function relatedItems(rows: ProductListing[], current: ProductListing) {
   );
   return [...matches, ...sameCategory].slice(0, 8);
 }
+
+// Suggest only after a genuine empty result. A single insertion, deletion,
+// substitution or adjacent transposition is cheap to check without a distance matrix.
+function singleEdit(a: string, b: string) {
+  if (a === b || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) ++i;
+  if (a.length > b.length) return a.slice(i + 1) === b.slice(i);
+  if (b.length > a.length) return a.slice(i) === b.slice(i + 1);
+  return (
+    a.slice(i + 1) === b.slice(i + 1) ||
+    (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2))
+  );
+}
+
+export function spellingOptions(
+  catalog: { products: DemoProduct[]; offers: DemoOffer[] },
+  options: ProductQuery,
+) {
+  const input = options.query.trim().split(/\s+/u);
+  if (!options.query.trim() || input.length > 6 || options.query.length > 200) return [];
+  const words = input.map(normalizeSearch);
+  const possible = words.map((w) => /^\p{L}{4,36}$/u.test(w));
+  if (!possible.includes(true)) return [];
+  const localized = options.language ?? "nl";
+  const results = new Set<string>();
+  for (const { product, offer } of listProducts(catalog, {
+    ...options,
+    query: "",
+    inStockOnly: true,
+  })) {
+    const shown = [
+      product.title,
+      product.category,
+      ...(offer.variant === "Voorbeeldvariant" ? [] : [offer.variant]),
+    ]
+      .map((value) => catalogText(value, localized))
+      .join(" ");
+    const normalized = normalizeSearch(shown);
+    const missing = words.flatMap((w, i) => (normalized.includes(w) ? [] : [i]));
+    if (missing.length !== 1 || !possible[missing[0]]) continue;
+    const i = missing[0];
+    for (const suggestion of shown.match(/[\p{L}\p{M}]+/gu) ?? []) {
+      const candidate = normalizeSearch(suggestion);
+      if (candidate.length < 4 || !singleEdit(words[i], candidate)) continue;
+      const fixed = input.map((v, j) => (j === i ? suggestion : v)).join(" ");
+      // Check the original filters with the normal query engine. Only show a
+      // spelling that actually returns the matching offer for this destination.
+      if (
+        fixed.length <= 200 &&
+        !results.has(fixed) &&
+        listProducts({ products: [product], offers: [offer] }, { ...options, query: fixed }).length
+      )
+        results.add(fixed);
+      if (results.size >= 3) return [...results];
+    }
+  }
+  return [...results];
+}

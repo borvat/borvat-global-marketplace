@@ -311,7 +311,12 @@ test("hydration boot snapshot remains empty and stable while browser storage is 
   assert.equal(createCommercialDemoAdapter().getServerSnapshot().restored, false);
 });
 
-import { chooseOffer, listProducts, relatedItems } from "../src/lib/commercial/product-listing";
+import {
+  chooseOffer,
+  listProducts,
+  relatedItems,
+  spellingOptions,
+} from "../src/lib/commercial/product-listing";
 import { collectionKeys } from "../src/lib/commercial/catalog-locale";
 import { buyerCatalog, rehearsalCatalog } from "../src/lib/commercial/catalog-rehearsal";
 
@@ -1164,4 +1169,55 @@ test("related products form useful sets, excluding withdrawn and unavailable sto
   const table = filtered.find((row) => row.product.id === "prd_001")!;
   assert.ok(!relatedItems(filtered, table).some((row) => row.product.id === "prd_011"));
   assert.deepEqual(relatedItems([table], table), []);
+});
+
+test("explicit spelling suggestions retain local accents and the rest of the query", () => {
+  const catalog = createCommercialDemoAdapter().getSnapshot();
+  for (const [language, query, expected] of [
+    ["nl", "koptelefon", "koptelefoon"],
+    ["de", "Kopfhörre", "Kopfhörer"],
+    ["fr", "casqeu sans fil", "Casque sans fil"],
+    ["fr", "ceramiquue", "céramique"],
+    ["nl", "koptelefpon", "koptelefoon"],
+    ["en", "headphxnes", "headphones"],
+    ["ar", "سمعات", "سماعات"],
+  ] as const) {
+    const options = { ...listing, language, query };
+    assert.equal(listProducts(catalog, options).length, 0, query);
+    const suggestions = spellingOptions(catalog, options);
+    assert.ok(suggestions.includes(expected), query + " → " + suggestions);
+    assert.ok(listProducts(catalog, { ...options, query: expected }).length);
+  }
+});
+
+test("correction never changes filters, seller, pack counts, destination or publication status", () => {
+  const catalog = createCommercialDemoAdapter().getSnapshot();
+  const options = { ...listing, query: "koptelefon" };
+  assert.deepEqual(
+    spellingOptions(catalog, { ...options, merchant: "demo-b", maxCents: 7000 }),
+    [],
+  );
+  assert.deepEqual(spellingOptions(catalog, { ...options, includeIds: new Set(["prd_006"]) }), []);
+  assert.deepEqual(spellingOptions(catalog, { ...options, category: "Sport" }), []);
+  assert.deepEqual(spellingOptions(catalog, { ...options, query: "koptelefon 99999" }), []);
+  assert.deepEqual(spellingOptions(catalog, { ...options, query: "zzz-nothing" }), []);
+  assert.deepEqual(spellingOptions(catalog, { ...options, query: "x".repeat(200) }), []);
+  for (const o of catalog.offers.filter((x) => x.productId === "prd_015")) o.countries = ["NL"];
+  assert.deepEqual(spellingOptions(catalog, { ...options, country: "BE" }), []);
+  assert.deepEqual(spellingOptions(catalog, { ...options, country: "NL" }), ["koptelefoon"]);
+  for (const o of catalog.offers.filter((x) => x.productId === "prd_015")) o.state = "draft";
+  assert.deepEqual(spellingOptions(catalog, options), []);
+});
+
+test("German ae, oe, ue spelling aliases still find their exact items", () => {
+  const catalog = createCommercialDemoAdapter().getSnapshot();
+  const matches = listProducts(catalog, { ...listing, language: "de", query: "Kopfhoerer" });
+  assert.deepEqual(
+    matches.map(({ product }) => product.id),
+    ["prd_015"],
+  );
+  assert.equal(
+    listProducts(catalog, { ...listing, language: "de", query: "Kopfhöer" })[0].product.id,
+    "prd_015",
+  );
 });

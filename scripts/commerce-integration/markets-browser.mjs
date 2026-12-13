@@ -169,6 +169,22 @@ async function visit([country, lang, width, term, expectedMethod]) {
     );
     await shot("menu");
     await page.keyboard.press("Escape");
+    const typo = {
+      nl: "koptelefon",
+      de: "Kopfhörre",
+      fr: "casqeu sans fil",
+      en: "headphxnes",
+      ar: "سمعات",
+    }[locale.slice(0, 2)];
+    await test("search-input").fill(typo);
+    await test("search-submit").click();
+    await test("spelling-option-0").waitFor();
+    assert.equal(new URL(page.url()).searchParams.get("q"), typo);
+    assert.equal(await test("discovery-product").count(), 0);
+    await shot("spelling");
+    await test("spelling-option-0").click();
+    await test("product-link-prd_015").waitFor();
+    assert.notEqual(new URL(page.url()).searchParams.get("q"), typo);
     await test("search-input").fill(term);
     await test("search-suggestion-prd_006").waitFor();
     await page.keyboard.press("ArrowDown");

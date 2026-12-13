@@ -2045,3 +2045,21 @@ a.bv-option[aria-current="page"]:before {
     display: none;
   }
 }
+
+.bv-corrections {
+  background: #edf4ff;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 20px;
+  border-radius: 12px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.bv-corrections .bv-link {
+  font-size: 17px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

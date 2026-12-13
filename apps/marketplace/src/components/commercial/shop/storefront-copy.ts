@@ -1,5 +1,6 @@
 import type { Translations } from "../../../lib/commercial/catalog-locale";
 export const storefrontCopy: Translations = {
+  "Bedoel je misschien": ["Meintest du", "Essayez plutôt", "Did you mean", "هل تقصد"],
   Uitgenodigd: ["Eingeladen", "Invitation reçue", "Invited", "دعوة للتقديم"],
   "Aanpassing gevraagd": [
     "Änderung angefordert",

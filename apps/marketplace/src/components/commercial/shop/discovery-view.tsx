@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import {
   orderedItems,
+  spellingOptions,
   listProducts,
   type ProductQuery,
   type ProductListing,
@@ -334,6 +335,7 @@ export function DiscoveryView() {
         : undefined,
   };
   const rows = listProducts(catalog, options);
+  const corrections = !rows.length && route.query ? spellingOptions(catalog, options) : [];
   const merchantRows =
     route.merchant && !route.gifts && !route.saved
       ? listProducts(catalog, {
@@ -523,6 +525,21 @@ export function DiscoveryView() {
             <div className="bv-empty" data-testid={savedEmpty ? "saved-empty" : "no-results"}>
               {savedEmpty ? <Heart /> : <SearchX />}
               <h2>{savedEmpty ? copy("Je favorieten zijn nog leeg") : t.noResults}</h2>
+              {corrections.length > 0 && (
+                <div className="bv-corrections">
+                  <strong>{copy("Bedoel je misschien")}</strong>
+                  {corrections.map((q, i) => (
+                    <LocalLink
+                      key={q}
+                      className="bv-link"
+                      data-testid={"spelling-option-" + i}
+                      href={link("/discover", { q })}
+                    >
+                      <bdi>{q}</bdi>
+                    </LocalLink>
+                  ))}
+                </div>
+              )}
               <p>
                 {savedEmpty
                   ? copy("Tik op het hartje bij een product om het hier te bewaren.")
