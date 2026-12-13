@@ -657,3 +657,50 @@ test("server checkout rejects malformed address fields independently of browser 
   assert.equal(saved.checkout.email, "buyer@example.test");
   assert.equal(h.store.place(h.guest, body).id, saved.id);
 });
+
+test("quotes bind the delivery market and the server validates all four postal formats", async (t) => {
+  const h = harness(t);
+  for (const [country, postalCode, phone] of [
+    ["NL", "1234 AB", "+31 6 12345678"],
+    ["DE", "01067", "+49 30 1234567"],
+    ["BE", "1000", "+32 470 123456"],
+    ["FR", "75001", "+33 1 23 45 67 89"],
+  ]) {
+    const q = await h.store.quote(h.guest, { ...cart, country });
+    assert.equal(q.country, country);
+    const request = {
+      quoteId: q.id,
+      idempotencyKey: "destination-" + country,
+      checkout: { ...checkout, country, phone, postalCode },
+    };
+    assert.throws(
+      () =>
+        h.store.place(h.guest, {
+          ...request,
+          checkout: { ...request.checkout, postalCode: "00000" },
+        }),
+      /INVALID_ADDRESS/,
+    );
+    assert.throws(
+      () =>
+        h.store.place(h.guest, {
+          ...request,
+          checkout: {
+            ...checkout,
+            country: country === "NL" ? "BE" : "NL",
+            postalCode: country === "NL" ? "1000" : "1234 AB",
+          },
+        }),
+      /QUOTE_CHANGED/,
+    );
+    const order = h.store.place(h.guest, request);
+    assert.equal(order.checkout.country, country);
+    assert.equal(order.checkout.postalCode, postalCode);
+    assert.equal(h.store.place(h.guest, request).id, order.id);
+  }
+  await assert.rejects(
+    h.store.quote(h.guest, { ...cart, country: "ZZ" }),
+    /INVALID_CART/,
+  );
+  assert.equal(h.store.list(h.guest).length, 4);
+});

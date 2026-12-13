@@ -1,4 +1,9 @@
 /** Isolated test order service. Stock and financial documents are external references only. */
+import {
+  acceptsPostalCode,
+  acceptsPhone,
+  isCountry,
+} from "../markets/index.mjs";
 import { DatabaseSync } from "node:sqlite";
 import {
   createHash,
@@ -309,10 +314,11 @@ export class CommerceStore {
       .all()
       .map((o) => ({ ...o, info: parse(o.info) }));
   }
-  async quote(token, { lines, shippingMethod = "standaard" }) {
+  async quote(token, { lines, shippingMethod = "standaard", country = "NL" }) {
     const p = this.require(token);
     if (
       !Array.isArray(lines) ||
+      !isCountry(country) ||
       lines.length < 1 ||
       lines.length > 30 ||
       new Set(lines.map((l) => l?.offerId)).size !== lines.length ||
@@ -322,7 +328,8 @@ export class CommerceStore {
     const offers = this.catalog();
     const accepted = lines.map((l) => {
       const o = offers.find((o) => o.id === l.offerId);
-      if (!o) fail("OFFER_UNAVAILABLE", 409);
+      if (!o || (o.info.countries && !o.info.countries.includes(country)))
+        fail("OFFER_UNAVAILABLE", 409);
       return {
         offerId: o.id,
         productId: o.product,
@@ -362,6 +369,7 @@ export class CommerceStore {
     const quote = {
       id: "quote-" + randomUUID(),
       lines: accepted,
+      country,
       subtotalCents: subtotal,
       shippingCents: shipping,
       totalCents: subtotal + shipping,
@@ -422,20 +430,14 @@ export class CommerceStore {
       checkout.phone.length > 30 ||
       !/^\d{1,5}$/.test(checkout.houseNumber) ||
       (checkout.addition && !/^[\p{L}\d-]{1,6}$/u.test(checkout.addition)) ||
-      !/^(\+31|\+32|0031|0032|0)[1-9]\d{7,9}$/.test(
-        checkout.phone.replace(/[\s()-]/g, ""),
-      )
+      !acceptsPhone(checkout.phone, checkout.country)
     )
       fail("INVALID_ADDRESS");
-    if (
-      checkout.country === "NL"
-        ? !/^[1-9]\d{3}\s?[A-Z]{2}$/.test(checkout.postalCode)
-        : !/^[1-9]\d{3}$/.test(checkout.postalCode)
-    )
+    if (!acceptsPostalCode(checkout.country, checkout.postalCode))
       fail("INVALID_ADDRESS");
     if (
       !/^[^\s@]+@[^\s@]+[.]test$/.test(checkout.email) ||
-      !["NL", "BE"].includes(checkout.country)
+      !isCountry(checkout.country)
     )
       fail("SYNTHETIC_ADDRESS_REQUIRED");
     const bodyHash = hash(canonical({ quoteId, checkout }));
@@ -454,6 +456,8 @@ export class CommerceStore {
       if (this.db.prepare("SELECT 1 FROM orders WHERE quote_id=?").get(quoteId))
         fail("QUOTE_ALREADY_USED", 409);
       const quote = parse(q.body);
+      if ((quote.country ?? "NL") !== checkout.country)
+        fail("QUOTE_CHANGED", 409);
       for (const l of quote.lines) {
         const offer = this.db
           .prepare(
@@ -536,7 +540,9 @@ export class CommerceStore {
       0,
     );
     const { provider: paymentProvider, ...payment } = this.db
-      .prepare("SELECT status,reference,provider FROM payments WHERE order_id=?")
+      .prepare(
+        "SELECT status,reference,provider FROM payments WHERE order_id=?",
+      )
       .get(orderId);
     const lifecycle = this.db
       .prepare("SELECT * FROM order_lifecycle WHERE order_id=?")
@@ -555,7 +561,9 @@ export class CommerceStore {
       tax: body.tax,
       payment: {
         ...payment,
-        mode: paymentProvider ? "provider:" + paymentProvider : "simulator-no-provider",
+        mode: paymentProvider
+          ? "provider:" + paymentProvider
+          : "simulator-no-provider",
       },
       checkout: sellerView
         ? {
@@ -1083,7 +1091,9 @@ export class CommerceStore {
     if (
       status === "succeeded" &&
       this.db
-        .prepare("SELECT cancel_requested FROM order_lifecycle WHERE order_id=?")
+        .prepare(
+          "SELECT cancel_requested FROM order_lifecycle WHERE order_id=?",
+        )
         .get(orderId).cancel_requested
     )
       fail("ORDER_CANCELLATION_PENDING", 409);
@@ -1236,12 +1246,17 @@ export class CommerceStore {
           providerName,
           this.now(),
         );
-      this.audit("provider:" + providerName, "payment-exception", event.orderId, {
-        kind,
-        eventId: event.eventId,
-        status: event.status,
-        reference: event.reference,
-      });
+      this.audit(
+        "provider:" + providerName,
+        "payment-exception",
+        event.orderId,
+        {
+          kind,
+          eventId: event.eventId,
+          status: event.status,
+          reference: event.reference,
+        },
+      );
       return { outcome: "exception", kind };
     };
     return this.tx(() => {
@@ -1251,7 +1266,9 @@ export class CommerceStore {
           .get(event.eventId)
       )
         return { outcome: "duplicate" };
-      if (!this.db.prepare("SELECT 1 FROM orders WHERE id=?").get(event.orderId))
+      if (
+        !this.db.prepare("SELECT 1 FROM orders WHERE id=?").get(event.orderId)
+      )
         return record("UNKNOWN_ORDER");
       try {
         const out = this.applyPaymentEvent(event.orderId, {
@@ -1278,7 +1295,10 @@ export class CommerceStore {
     } catch (e) {
       if (!(e instanceof PaymentProviderError)) throw e;
       if (e.code === "WEBHOOK_SECRET_NOT_CONFIGURED") fail(e.code, 503);
-      if (e.code.startsWith("WEBHOOK_SIGNATURE") || e.code.includes("TIMESTAMP"))
+      if (
+        e.code.startsWith("WEBHOOK_SIGNATURE") ||
+        e.code.includes("TIMESTAMP")
+      )
         fail(e.code, 401);
       fail(e.code, 400);
     }
@@ -1344,7 +1364,10 @@ export class CommerceStore {
       if (out.outcome === "exception")
         report.exceptions.push({ orderId: row.order_id, kind: out.kind });
       else report.applied.push({ orderId: row.order_id, status: view.status });
-      if (out.outcome === "applied" && ["failed", "cancelled"].includes(view.status))
+      if (
+        out.outcome === "applied" &&
+        ["failed", "cancelled"].includes(view.status)
+      )
         report.release.push(row.order_id);
     }
     // Paid orders the provider no longer reports as paid are surfaced, never auto-changed.
