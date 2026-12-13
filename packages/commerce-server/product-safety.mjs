@@ -47,11 +47,12 @@ export function sheetIssue(sheet) {
 }
 export function installSheets(db, sheets, offers) {
   const insert = db.prepare("INSERT INTO product_sheets VALUES(?,?,?,?)");
+  const listed = new Set(offers.map((o) => o.product));
   const ids = new Set(),
     models = new Set();
   for (const sheet of sheets) {
     const key = sheet?.productId;
-    if (!validId(key) || ids.has(key) || !offers.some((o) => o.product === key))
+    if (!validId(key) || ids.has(key) || !listed.has(key))
       fail("INVALID_PRODUCT_SHEET");
     ids.add(key);
     const issue = sheetIssue(sheet);

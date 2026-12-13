@@ -1,8 +1,5 @@
-import {
-  writeReview,
-  decideReview,
-  publishedReviews,
-} from "./product-reviews.mjs";
+import { writeReview, decideReview } from "./product-reviews.mjs";
+import { publicCatalog } from "./catalog.mjs";
 import { recallProduct, acknowledgeRecall } from "./product-safety.mjs";
 import { CommerceError } from "./commerce-errors.mjs";
 import { orderQuery, orderWindow } from "./order-feed.mjs";
@@ -48,6 +45,7 @@ export function createCommerceHandler({
       ))
   )
     throw Error("Explicit HTTPS or loopback origin required");
+  const catalog = publicCatalog(store, collections);
   const secure = url.protocol === "https:";
   const cookieName = secure ? "__Host-borvat-test" : "borvat-test";
   const headers = {
@@ -151,23 +149,20 @@ export function createCommerceHandler({
         return response({ loggedOut: true }, 200, "deleted");
       }
       if (path === "/api/commerce/catalog" && request.method === "GET") {
-        const offers = store.catalog();
-        const availability = {};
-        for (const company of new Set(offers.map((o) => o.company))) {
-          const receiver = store.receivers[company];
-          if (!receiver) throw new CommerceError("WMS_NOT_CONNECTED", 503);
-          availability[company] = await receiver.availability();
-        }
-        return response({
-          checkoutPolicy: store.checkoutPolicy,
-          collections,
-          reviews: publishedReviews(store.db, offers),
-          offers: offers.map((o) => ({
-            ...o,
-            available: Math.floor(
-              (availability[o.company][o.sku] ?? 0) / o.pack,
-            ),
-          })),
+        const grouped =
+          new URL(request.url).searchParams.get("view") === "grouped";
+        // Compress only the public catalog when the client explicitly accepts gzip.
+        const gzip = (request.headers.get("accept-encoding") ?? "")
+          .split(",")
+          .some((s) => s.trim().toLowerCase() === "gzip");
+        const { bytes, compressed } = await catalog(grouped, gzip);
+        return new Response(bytes, {
+          status: 200,
+          headers: {
+            ...headers,
+            vary: "Cookie, Accept-Encoding",
+            ...(compressed ? { "content-encoding": "gzip" } : {}),
+          },
         });
       }
       if (path === "/api/commerce/checkout-result" && request.method === "POST")

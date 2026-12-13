@@ -84,6 +84,10 @@ const integer = (value, min, max) =>
     : fail("INVALID_NUMBER");
 const secret = () => randomBytes(32).toString("base64url");
 const parse = (text) => JSON.parse(text);
+const publicOffers = `FROM offers o JOIN sellers s ON s.id=o.seller
+        JOIN product_sheets p ON p.product=o.product
+        LEFT JOIN product_recalls r ON r.product=o.product
+        WHERE o.state='published' AND s.state='approved' AND p.issue IS NULL AND p.public_info IS NOT NULL AND r.product IS NULL`;
 
 /** Only an explicitly compatible test document receiver can carry a whole-order delivery fee.
  * Mixed-seller allocation and receivers without an explicit binding stay blocked. */
@@ -482,23 +486,30 @@ export class CommerceStore {
       };
     });
   }
+  catalogCompanies() {
+    return this.db
+      .prepare(`SELECT DISTINCT s.company ${publicOffers} ORDER BY s.company`)
+      .all()
+      .map((row) => row.company);
+  }
   catalog(offerIds) {
+    const sheets = new Map();
     const scope = offerIds
       ? `AND o.id IN (${offerIds.map(() => "?").join(",")})`
       : "";
     return this.db
       .prepare(
-        `SELECT o.*,s.company,s.name seller_name,p.public_info FROM offers o JOIN sellers s ON s.id=o.seller
-        JOIN product_sheets p ON p.product=o.product
-        LEFT JOIN product_recalls r ON r.product=o.product
-        WHERE o.state='published' AND s.state='approved' AND p.issue IS NULL AND p.public_info IS NOT NULL AND r.product IS NULL ${scope} ORDER BY o.id`,
+        `SELECT o.*,s.company,s.name seller_name,p.public_info ${publicOffers} ${scope} ORDER BY o.id`,
       )
       .all(...(offerIds ?? []))
-      .map(({ public_info, ...o }) => ({
-        ...o,
-        info: parse(o.info),
-        productInfo: parse(public_info),
-      }));
+      .map(({ public_info, ...o }) => {
+        if (!sheets.has(o.product)) sheets.set(o.product, parse(public_info));
+        return {
+          ...o,
+          info: parse(o.info),
+          productInfo: sheets.get(o.product),
+        };
+      });
   }
   priceLines(lines, country, unavailable = "OFFER_UNAVAILABLE") {
     const offers = this.catalog(lines.map((l) => l.offerId));

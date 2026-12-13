@@ -19,13 +19,21 @@ export function simulatedWarehouse(dir, records) {
  CREATE TABLE IF NOT EXISTS holds(company TEXT NOT NULL,order_id TEXT NOT NULL,sku TEXT NOT NULL,units INTEGER NOT NULL CHECK(units>0),disposition TEXT NOT NULL CHECK(disposition IN ('quarantine','released','held')),PRIMARY KEY(company,order_id));
  CREATE TABLE IF NOT EXISTS moves(company TEXT NOT NULL,order_id TEXT NOT NULL,stage TEXT NOT NULL,lines TEXT NOT NULL,PRIMARY KEY(company,order_id));
  `);
-  for (const r of records) {
-    assert.ok(Number.isSafeInteger(r.units) && r.units >= 0);
-    db.prepare("INSERT OR IGNORE INTO stock VALUES(?,?,?)").run(
-      r.company,
-      r.sku,
-      r.units,
-    );
+  const catalog = new Set();
+  const binding = (company, sku, pack) => JSON.stringify([company, sku, pack]);
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const put = db.prepare("INSERT OR IGNORE INTO stock VALUES(?,?,?)");
+    for (const r of records) {
+      assert.ok(Number.isSafeInteger(r.units) && r.units >= 0);
+      catalog.add(binding(r.company, r.sku, r.pack));
+      put.run(r.company, r.sku, r.units);
+    }
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    db.close();
+    throw error;
   }
   function receiver(company) {
     const read = () =>
@@ -179,10 +187,7 @@ export function simulatedWarehouse(dir, records) {
       shipmentContract: SHIPMENT_CONTRACT,
       availability: async () => read(),
       supportsOffer: (o) =>
-        o.company === company &&
-        records.some(
-          (r) => r.company === company && r.sku === o.sku && r.pack === o.pack,
-        ),
+        o.company === company && catalog.has(binding(company, o.sku, o.pack)),
       lookup: async (e) => {
         const result = known(e);
         return result

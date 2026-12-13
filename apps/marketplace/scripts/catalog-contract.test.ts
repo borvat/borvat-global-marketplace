@@ -1,4 +1,6 @@
 import { test } from "node:test";
+import { readGroupedCatalog, type GroupedCatalog } from "../src/lib/commercial/grouped-catalog";
+import { demoProduct } from "../../../packages/markets/demo-product.mjs";
 import assert from "node:assert/strict";
 import {
   catalogPage,
@@ -415,4 +417,63 @@ test("WMS availability mapping requires explicit company and SKU identities and 
     { company: "TEST-A", products: [] },
   );
   assert.deepEqual(missing.missingProjectionSkuIds, [sku.id]);
+});
+
+test("grouped data keeps variant, destination, seller, price and inventory together or rejects the batch", () => {
+  const catalog: GroupedCatalog = {
+    format: "grouped-v1",
+    checkoutPolicy: "separate",
+    reviews: {},
+    products: [{ id: "p1", title: "Test", category: "Sport", productInfo: demoProduct("p1") }],
+    skus: [{ id: "v", product: "p1", pack: 2, variant: "Orange" }],
+    sellers: [
+      { id: "shop", name: "Test shop" },
+      { id: "two", name: "Second" },
+    ],
+    offers: [
+      { id: "a", sku: "v", seller: "shop", price: 1000, available: 2, countries: ["BE", "FR"] },
+      { id: "b", sku: "v", seller: "two", price: 1200, available: 0 },
+    ],
+  };
+  const data = readGroupedCatalog(catalog);
+  assert.equal(data.products.length, 1);
+  assert.equal(data.offers.length, 2);
+  assert.equal(data.offers[0].packQuantity, 2);
+  assert.equal(data.offers[1].skuId, "v");
+  assert.equal(data.offers[1].variant, "Orange");
+  assert.equal(data.offers[1].sellerName, "Second");
+  assert.equal(data.offers[1].availabilityExample, 0);
+  assert.deepEqual(data.offers[0].countries, ["BE", "FR"]);
+  assert.equal(data.productSheets?.p1.model, "TEST-P1");
+  const breaks = [
+    (x) => {
+      x.skus.length = 0;
+    },
+    (x) => {
+      x.products[0].productInfo.productId = "absent";
+    },
+    (x) => {
+      x.products.push(x.products[0]);
+    },
+    (x) => {
+      x.sellers[0].id = "other";
+    },
+    (x) => {
+      x.offers[0].id = "b";
+    },
+    (x) => {
+      x.offers[0].available = 0.25;
+    },
+    (x) => {
+      x.skus[0].pack = 0;
+    },
+    (x) => {
+      x.offers[1].price = -5;
+    },
+  ] satisfies ((data: GroupedCatalog) => void)[];
+  for (const edit of breaks) {
+    const copy = structuredClone(catalog);
+    edit(copy);
+    assert.throws(() => readGroupedCatalog(copy), /SERVICE_UNAVAILABLE/);
+  }
 });

@@ -1,10 +1,7 @@
 import type { SupportCase } from "../../../../../packages/markets/support.mjs";
-import type { FeedbackOptions, PublicFeedback } from "../../../../../packages/markets/reviews.mjs";
-import {
-  isCheckoutPolicy,
-  type CheckoutPolicy,
-} from "../../../../../packages/markets/delivery.mjs";
-import type { ProductSheet } from "../../../../../packages/markets/demo-product.mjs";
+import { readGroupedCatalog, type GroupedCatalog } from "./grouped-catalog";
+import type { FeedbackOptions } from "../../../../../packages/markets/reviews.mjs";
+import { type CheckoutPolicy } from "../../../../../packages/markets/delivery.mjs";
 import {
   createCommercialDemoAdapter,
   type CommercialDemoAdapter,
@@ -194,18 +191,6 @@ export async function commerceApi<T>(path: string, body?: unknown): Promise<T> {
   }
   return value as T;
 }
-type ServerOffer = {
-  id: string;
-  product: string;
-  sku: string;
-  seller: string;
-  seller_name: string;
-  price: number;
-  pack: number;
-  available: number;
-  productInfo: ProductSheet;
-  info: { title: string; variant: string; countries?: BuyerCountry[]; category?: string };
-};
 
 /** Browser retains only cart preferences. Orders, quotes, identity and roles come from the server. */
 export function createServerCommerceAdapter(): CommercialDemoAdapter {
@@ -280,49 +265,13 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
       const session = await commerceApi<{ role: "guest" | "seller" | "admin" }>("session", {});
       const operator = session.role === "guest" ? undefined : session.role;
       if (!checkoutBusy && !operator) await recoverInterrupted();
-      const { offers, checkoutPolicy, reviews, collections } = await commerceApi<{
-        offers: ServerOffer[];
-        checkoutPolicy: CheckoutPolicy;
-        reviews: PublicFeedback;
-        collections?: boolean;
-      }>("catalog");
-      if (!isCheckoutPolicy(checkoutPolicy)) throw new Error("Onbekende bestelwijze.");
+      const catalog = await commerceApi<GroupedCatalog>("catalog?view=grouped");
       snapshot = {
         ...snapshot,
+        ...readGroupedCatalog(catalog),
         restored: true,
         connectionError: undefined,
-        checkoutPolicy,
         operator,
-        publicFeedback: reviews,
-        collections: collections === true,
-        productSheets: Object.fromEntries(offers.map((o) => [o.product, o.productInfo])),
-        products: [
-          ...new Map(
-            offers.map((o) => [
-              o.product,
-              {
-                id: o.product,
-                title: o.info.title,
-                category: o.info.category ?? "Wonen",
-                image: null,
-              },
-            ]),
-          ).values(),
-        ],
-        offers: offers.map((o) => ({
-          id: o.id,
-          productId: o.product,
-          skuId: o.sku,
-          sellerId: o.seller,
-          sellerName: o.seller_name,
-          priceCents: o.price,
-          countries: o.info.countries,
-          packQuantity: o.pack,
-          availabilityExample: o.available,
-          variant: o.info.variant,
-          delivery: "Native test · geen vervoerder",
-          state: "published",
-        })),
       };
     } catch (error) {
       snapshot = {
