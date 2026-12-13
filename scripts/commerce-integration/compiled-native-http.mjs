@@ -1,8 +1,11 @@
-/** Real compiled TanStack/Nitro server + real native WMS API; no browser or fake provider. */
+/** Disposable native WMS, compiled Nitro and an explicit Playwright profile. No PSP. */
+import { nativeBuyerCycle } from "./native-browser.mjs";
+import { nativeReceiver } from "../../packages/commerce-server/native-receiver.mjs";
+import { fileURLToPath } from "node:url";
 import { demoProduct } from "../../packages/markets/demo-product.mjs";
 import { createServer } from "node:http";
 import { mkdtempSync, writeFileSync, rmSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { spawn, execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
@@ -11,7 +14,7 @@ import { CommerceStore } from "../../packages/commerce-server/store.mjs";
 const input = [];
 for await (const chunk of process.stdin) input.push(chunk);
 const config = JSON.parse(Buffer.concat(input));
-const root = new URL("../../", import.meta.url).pathname,
+const root = fileURLToPath(new URL("../../", import.meta.url)),
   dir = mkdtempSync(join(tmpdir(), "borvat-compiled-native-"));
 writeFileSync(join(dir, ".borvat-synthetic-only"), "");
 const bindingFile = join(dir, "native-bindings.json");
@@ -26,6 +29,13 @@ store.bootstrap({
   ],
   users: [
     { id: "admin", email: "admin@example.test", password, role: "admin" },
+    {
+      id: "a",
+      email: "a@example.test",
+      password,
+      role: "seller",
+      seller: "seller-a",
+    },
     {
       id: "b",
       email: "b@example.test",
@@ -63,7 +73,7 @@ const report = {
     .update(readFileSync(app))
     .digest("hex"),
   scope:
-    "actual compiled HTTP/SSR and native reservation; no rendered browser; no provider",
+    "Compiled shop with native ERPNext documents. Synthetic data, test payment simulator, no PSP or carrier.",
   cases: [],
 };
 const save = () =>
@@ -207,9 +217,26 @@ try {
     name: "compiled-server-process-restart-keeps-order-cookie-and-native-reference",
     status: "PASS",
   });
-  const html = (await ok("/discover?lang=ar")).value;
-  assert.ok(html.includes('dir="rtl"'));
-  assert.ok(html.includes("لبيتك وحديقتك، على ذوقك."));
+  // The retired home-and-garden slogan is no longer part of the four-market catalog.
+  for (const [query, locale, placeholder] of [
+    ["", "nl-NL", "Waar ben je naar op zoek?"],
+    ["?country=DE", "de-DE", "Wonach suchst du?"],
+    ["?country=BE", "nl-BE", "Waar ben je naar op zoek?"],
+    ["?country=BE&lang=fr", "fr-BE", "Que recherchez-vous ?"],
+    ["?country=FR", "fr-FR", "Que recherchez-vous ?"],
+    ["?lang=ar", "ar-NL", "عمّ تبحث؟"],
+  ]) {
+    const html = (await ok("/discover" + query)).value;
+    assert.ok(html.includes('lang="' + locale + '"'), locale + " SSR language");
+    assert.ok(
+      html.includes('dir="' + (locale.startsWith("ar") ? "rtl" : "ltr") + '"'),
+      locale + " SSR direction",
+    );
+    assert.ok(
+      html.includes('placeholder="' + placeholder + '"'),
+      locale + " SSR search",
+    );
+  }
   assert.equal(
     (await call("/api/email/send", { to: "nobody@example.test" }, admin))
       .status,
@@ -217,22 +244,57 @@ try {
   );
   assert.equal((await call("/account")).status, 404);
   report.cases.push({
-    name: "compiled-Arabic-SSR-and-operational-route-denial",
+    name: "compiled-six-locales-SSR-and-operational-route-denial",
     status: "PASS",
-    browser: "NOT_RUN",
   });
+  save();
+  report.browser = {
+    status: "BLOCKED",
+    scope:
+      "Explicit local Chromium with guest, seller and administrator. Native warehouse and accounting, simulated payment.",
+  };
+  if (config.browser?.playwright && config.browser?.executable) {
+    const receiver = nativeReceiver(config.bindings["TEST-A"]);
+    report.browser.status = "RUNNING";
+    await nativeBuyerCycle({
+      settings: config.browser,
+      origin,
+      out: dirname(config.output),
+      password,
+      restart: async () => {
+        await stop();
+        await start();
+      },
+      getOrder: async (id) =>
+        (await ok("/api/commerce/orders/" + id, undefined, admin)).value,
+      inspect: receiver.inspect,
+      evidence: report.browser,
+    });
+  } else {
+    throw Error(
+      "Explicit local browser settings are required for rendered native acceptance",
+    );
+  }
   report.status = "PASS";
   save();
   console.log(JSON.stringify({ status: "PASS", cases: report.cases.length }));
 } catch (error) {
-  report.status = "FAIL";
+  if (report.browser?.status === "RUNNING") report.browser.status = "FAIL";
+  report.status = report.browser?.status === "BLOCKED" ? "BLOCKED" : "FAIL";
   report.cases.push({
     name: "compiled-server-acceptance",
-    status: "FAIL",
-    error: error.message,
+    status: report.status,
+    error: report.browser
+      ? "Native browser halted during " + (report.browser.stage ?? "launch")
+      : error.message,
   });
   save();
-  console.log(JSON.stringify({ status: "FAIL", error: error.message }));
+  console.log(
+    JSON.stringify({
+      status: report.status,
+      stage: report.browser?.stage ?? "compiled HTTP",
+    }),
+  );
   process.exitCode = 1;
 } finally {
   await stop();

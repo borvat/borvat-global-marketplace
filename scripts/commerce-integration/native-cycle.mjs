@@ -1,4 +1,5 @@
 /** Actual fresh ERPNext HTTP acceptance. Contains no fake stock/financial receiver. */
+import { fileURLToPath } from "node:url";
 import { demoProduct } from "../../packages/markets/demo-product.mjs";
 import { createServer } from "node:http";
 import { mkdtempSync, writeFileSync, rmSync, readFileSync } from "node:fs";
@@ -67,7 +68,7 @@ let clock = Date.now(),
   store = new CommerceStore({ path, receivers, now: () => clock });
 const password = "synthetic-only-" + crypto.randomUUID();
 store.bootstrap({
-  products: ["native-product","native-last-unit"].map(demoProduct),
+  products: ["native-product", "native-last-unit"].map(demoProduct),
   sellers: [
     { id: "seller-a", company: "TEST-A", name: "Synthetic seller A" },
     { id: "seller-b", company: "TEST-B", name: "Synthetic seller B" },
@@ -142,7 +143,7 @@ const server = createServer(async (req, res) => {
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 origin = "http://127.0.0.1:" + server.address().port;
 handler = createCommerceHandler({ store, origin });
-const root = new URL("../../", import.meta.url).pathname;
+const root = fileURLToPath(new URL("../../", import.meta.url));
 const sourceFiles = [
   "packages/commerce-server/store.mjs",
   "packages/commerce-server/http.mjs",
@@ -151,6 +152,9 @@ const sourceFiles = [
   "integrations/native-test/borvat_native_test/api.py",
   "scripts/commerce-integration/native-cycle.mjs",
   "scripts/commerce-integration/native-installer.py",
+  "scripts/commerce-integration/compiled-native-http.mjs",
+  "scripts/commerce-integration/native-browser.mjs",
+  "scripts/commerce-integration/native-bootstrap.py",
 ];
 const rows = [],
   summary = {

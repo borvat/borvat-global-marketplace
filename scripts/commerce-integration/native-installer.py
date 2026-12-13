@@ -13,7 +13,13 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 WMS = Path(os.environ["SUROOH_WMS_ROOT"])
 sys.path.insert(0, str(WMS / "verification/native_integration"))
-sys.path.insert(0, str(ROOT / "integrations/native-test"))
+if os.environ.get("WMS_TEST_ISOLATED") != "true" or os.environ.get("SUROOH_NATIVE_INTEGRATION") != "true":
+    raise RuntimeError("Run only through the disposable WMS native bootstrap")
+# Frappe's HTTP process and workers launch fresh Python interpreters. Keep the
+# existing Accounting/guard paths and supply the same exact local app there.
+test_app = str(ROOT / "integrations/native-test")
+sys.path.insert(0, test_app)
+os.environ["PYTHONPATH"] = os.pathsep.join(filter(None, [os.environ.get("PYTHONPATH"), test_app]))
 import native_cases
 
 original_browser = native_cases.run_browser
@@ -87,8 +93,13 @@ def commerce_then_browser(browser_config, output):
         raise RuntimeError('BORVAT native cycle failed; see borvat-native-cycle.json')
     compiled = subprocess.run(
         [str(Path(os.environ['SUROOH_BROWSER_NODE'])),str(ROOT/'scripts/commerce-integration/compiled-native-http.mjs')],
-        input=json.dumps({"bindings":bindings,"output":str(output.parent/'borvat-compiled-http.json')}),
-        text=True,capture_output=True,timeout=120,
+        input=json.dumps({
+            "bindings":bindings,
+            "output":str(output.parent/'borvat-compiled-http.json'),
+            # Expose only explicit executable paths. The upstream browser fixture stays private.
+            "browser":{k: browser_config.get(k) for k in ("executable", "playwright")},
+        }),
+        text=True,capture_output=True,timeout=300,
     )
     if compiled.returncode:
         raise RuntimeError('BORVAT compiled HTTP acceptance failed; see borvat-compiled-http.json')
