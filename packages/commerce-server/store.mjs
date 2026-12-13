@@ -77,6 +77,7 @@ export class CommerceStore {
       CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,owner TEXT NOT NULL,user TEXT REFERENCES users(id),expires INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS login_attempts(key TEXT PRIMARY KEY,attempts INTEGER NOT NULL,until_at INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS offers(id TEXT PRIMARY KEY,product TEXT NOT NULL,sku TEXT NOT NULL,seller TEXT NOT NULL REFERENCES sellers(id),price INTEGER NOT NULL CHECK(price>0),pack INTEGER NOT NULL CHECK(pack>0),version INTEGER NOT NULL,state TEXT NOT NULL CHECK(state IN ('draft','published')),info TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS offer_submissions(offer_id TEXT PRIMARY KEY REFERENCES offers(id),version INTEGER NOT NULL,submitted_by TEXT NOT NULL REFERENCES users(id),submitted_at INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS quotes(id TEXT PRIMARY KEY,owner TEXT NOT NULL,body TEXT NOT NULL,expires INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY,owner TEXT NOT NULL,external_key TEXT NOT NULL,body_hash TEXT NOT NULL,quote_id TEXT NOT NULL UNIQUE REFERENCES quotes(id),body TEXT NOT NULL,created INTEGER NOT NULL,UNIQUE(owner,external_key));
       CREATE TABLE IF NOT EXISTS portions(order_id TEXT NOT NULL REFERENCES orders(id),seller TEXT NOT NULL REFERENCES sellers(id),company TEXT NOT NULL,state TEXT NOT NULL,refs TEXT NOT NULL,PRIMARY KEY(order_id,seller));
@@ -281,29 +282,119 @@ export class CommerceStore {
       this.audit(p.user, "user-enabled", user, { enabled });
     });
   }
-  setPrice(token, offerId, price, version) {
+  /** The existing published/draft schema stays readable. Review is a versioned draft submission. */
+  operatorOffers(token) {
     const p = this.require(token);
-    integer(price, 1, 100_000_000);
+    if (!["seller", "admin"].includes(p.role)) fail("FORBIDDEN", 403);
+    const sql = `SELECT o.*,s.company,s.name AS seller_name,s.state AS seller_state,
+      r.submitted_at FROM offers o JOIN sellers s ON s.id=o.seller
+      LEFT JOIN offer_submissions r ON r.offer_id=o.id AND r.version=o.version`;
+    const rows =
+      p.role === "admin"
+        ? this.db.prepare(sql + " ORDER BY o.id").all()
+        : this.db
+            .prepare(sql + " WHERE o.seller=? ORDER BY o.id")
+            .all(p.seller);
+    return rows.map(({ info, ...row }) => ({
+      ...row,
+      info: parse(info),
+      state: row.submitted_at !== null ? "review" : row.state,
+      supported: this.isBoundOffer(row),
+    }));
+  }
+  isBoundOffer(offer) {
+    const receiver = this.receivers[offer.company];
+    return (
+      !!receiver &&
+      (!receiver.supportsOffer || receiver.supportsOffer(offer) === true)
+    );
+  }
+  setPrice(token, offerId, price, version) {
+    return this.offerDecision(token, offerId, version, "edit", price);
+  }
+  submitOffer(token, offerId, version) {
+    return this.offerDecision(token, offerId, version, "submit");
+  }
+  reviewOffer(token, offerId, version, decision) {
+    if (!["publish", "return"].includes(decision)) fail("INVALID_ACTION");
+    return this.offerDecision(token, offerId, version, decision);
+  }
+  offerDecision(token, offerId, version, action, price) {
+    const actor = this.require(token);
+    const reviewing = action === "publish" || action === "return";
+    if (!["submit", "edit", "publish", "return"].includes(action))
+      fail("INVALID_ACTION");
+    if (
+      (reviewing && actor.role !== "admin") ||
+      (action === "submit" && actor.role !== "seller")
+    )
+      fail("FORBIDDEN", 403);
+    if (action === "edit") integer(price, 1, 100_000_000);
     integer(version, 1, 1_000_000);
     return this.tx(() => {
-      const o = this.db
-        .prepare("SELECT * FROM offers WHERE id=?")
+      const offer = this.db
+        .prepare(
+          `SELECT o.*,s.company,s.state AS seller_state,r.submitted_by
+        FROM offers o JOIN sellers s ON s.id=o.seller
+        LEFT JOIN offer_submissions r ON r.offer_id=o.id AND r.version=o.version
+        WHERE o.id=?`,
+        )
         .get(id(offerId));
       if (
-        !o ||
-        (p.role !== "admin" && (p.role !== "seller" || p.seller !== o.seller))
+        !offer ||
+        (actor.role !== "admin" &&
+          (actor.role !== "seller" || actor.seller !== offer.seller))
       )
         fail("NOT_FOUND", 404);
-      if (o.version !== version) fail("STALE_OFFER", 409);
+      if (offer.version !== version) fail("STALE_OFFER", 409);
+      if (offer.seller_state !== "approved" && action !== "return")
+        fail("SELLER_SUSPENDED", 403);
+      if (
+        (action === "submit" &&
+          (offer.state !== "draft" || offer.submitted_by)) ||
+        (reviewing &&
+          (!offer.submitted_by ||
+            offer.state !== "draft" ||
+            offer.submitted_by === actor.user))
+      )
+        fail("INVALID_TRANSITION", 409);
+      if (action === "publish" && !this.isBoundOffer(offer))
+        fail("OFFER_BINDING_REQUIRED", 409);
+      const state = action === "publish" ? "published" : "draft";
+      const before = offer.submitted_by ? "review" : offer.state;
+      const after = action === "submit" ? "review" : state;
+      const nextPrice = action === "edit" ? price : offer.price;
       this.db
-        .prepare("UPDATE offers SET price=?,version=version+1 WHERE id=?")
-        .run(price, offerId);
-      this.audit(p.user, "offer-price", offerId, {
-        before: o.price,
-        after: price,
+        .prepare(
+          "UPDATE offers SET state=?,price=?,version=version+1 WHERE id=?",
+        )
+        .run(state, nextPrice, offer.id);
+      this.db
+        .prepare("DELETE FROM offer_submissions WHERE offer_id=?")
+        .run(offer.id);
+      if (action === "submit") {
+        this.db
+          .prepare("INSERT INTO offer_submissions VALUES (?,?,?,?)")
+          .run(offer.id, version + 1, actor.user, this.now());
+      }
+      this.audit(
+        actor.user,
+        action === "edit" ? "offer-price" : "offer-" + action,
+        offer.id,
+        {
+          before: offer.price,
+          after: nextPrice,
+          from: before,
+          to: after,
+          version: version + 1,
+        },
+      );
+      return {
+        id: offer.id,
+        price: nextPrice,
+        state: after,
         version: version + 1,
-      });
-      return { id: offerId, price, version: version + 1 };
+      };
     });
   }
   catalog() {
@@ -328,6 +419,8 @@ export class CommerceStore {
     const offers = this.catalog();
     const accepted = lines.map((l) => {
       const o = offers.find((o) => o.id === l.offerId);
+      if (o && this.receivers[o.company] && !this.isBoundOffer(o))
+        fail("OFFER_BINDING_REQUIRED", 409);
       if (!o || (o.info.countries && !o.info.countries.includes(country)))
         fail("OFFER_UNAVAILABLE", 409);
       return {
@@ -509,6 +602,23 @@ export class CommerceStore {
       return this.order(token, orderId);
     });
   }
+  /** Resolve one interrupted checkout for its original buyer, with no address or payment data. */
+  checkoutResult(token, key) {
+    const { owner } = this.require(token);
+    const row = this.db
+      .prepare("SELECT id,body FROM orders WHERE owner=? AND external_key=?")
+      .get(owner, id(key));
+    if (!row) return { order: null };
+    return {
+      order: {
+        id: row.id,
+        lines: parse(row.body).lines.map(({ offerId, quantity }) => ({
+          offerId,
+          quantity,
+        })),
+      },
+    };
+  }
   order(token, orderId) {
     const p = this.require(token);
     const row = this.db
@@ -559,6 +669,8 @@ export class CommerceStore {
       totalCents: sellerView ? subtotal : body.totalCents,
       currency: "EUR",
       tax: body.tax,
+      country: body.country ?? body.checkout.country,
+      shippingMethod: body.shippingMethod,
       payment: {
         ...payment,
         mode: paymentProvider
@@ -952,6 +1064,19 @@ export class CommerceStore {
       )
     )
       fail("INVALID_ACTION_PAYLOAD");
+    if (action === "return") {
+      // The test receiver accepts one distinct SKU in the selected seller's delivery.
+      const matches = commandPayload.lines.filter(
+        (line) => line.skuId === payload.lineId,
+      );
+      if (
+        matches.length !== 1 ||
+        !Number.isSafeInteger(payload.quantity) ||
+        payload.quantity < 1 ||
+        payload.quantity > matches[0].quantity * matches[0].packQuantity
+      )
+        fail("INVALID_RETURN_QUANTITY");
+    }
     const oldCommand = this.db
       .prepare(
         "SELECT id,state,envelope FROM channel_commands WHERE company=? AND source=? AND operation=? AND external_key=?",

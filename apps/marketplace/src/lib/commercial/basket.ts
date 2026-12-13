@@ -114,11 +114,13 @@ export type ServerQuote = PriceAgreement & {
 export function matchesQuote(quote: ServerQuote, agreement: PriceAgreement) {
   if (
     !quote ||
+    typeof quote.id !== "string" ||
     !quote.id ||
     quote.currency !== "EUR" ||
     !Number.isSafeInteger(quote.expiresAt) ||
     quote.tax !== "synthetic-native-zero-v1" ||
     !Array.isArray(quote.lines) ||
+    quote.lines.some((line) => !line || typeof line.offerId !== "string") ||
     quote.country !== agreement.country ||
     quote.shippingMethod !== agreement.shippingMethod ||
     quote.subtotalCents !== agreement.subtotalCents ||

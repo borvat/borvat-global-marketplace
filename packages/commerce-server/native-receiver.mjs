@@ -105,6 +105,11 @@ export function nativeReceiver({
   return {
     mode: "test",
     durableIdempotency: true,
+    // Synthetic receiver contract in integrations/native-test/borvat_native_test/api.py.
+    supportsOffer: ({ sku, price, pack }) =>
+      ["TEST-C1", "TEST-C2", "BORVAT-LAST"].includes(sku) &&
+      price === 2000 &&
+      pack === 1,
     document: async (data) => call("document", { ...data, company }),
     inspect: async (sales_order) =>
       call("inspect_order", { company, sales_order }),

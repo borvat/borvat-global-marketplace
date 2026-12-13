@@ -25,7 +25,9 @@ export function OperationsHeader() {
     <header className="op-top">
       <div className="bv-shell">
         {shop ? <Wordmark /> : <b>BORVAT</b>}
-        <span className="op-demo">{copy("LOKALE DEMO")}</span>
+        <span className="op-demo">
+          {copy(shop?.snapshot.mode === "connected-test" ? "TESTSERVER" : "LOKALE DEMO")}
+        </span>
         {shop && (
           <>
             <MarketControls />

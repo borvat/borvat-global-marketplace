@@ -188,7 +188,13 @@ function BuyerJourneyView({
         >
           {CONNECTED_TEST_COMMERCE ? (
             <>
-              <ServerWorkspace />
+              {snapshot.restored ? (
+                <ServerWorkspace />
+              ) : (
+                <main className="bv-shell" role="main">
+                  <p role="status">{nl.loading}</p>
+                </main>
+              )}
               <div className="bv-shell pb-8">
                 <LocalLink href={link("/")}>{nl.backToShop}</LocalLink>
               </div>
@@ -221,7 +227,7 @@ function BuyerJourneyView({
           {snapshot.connectionError && (
             <div role="alert" className="mb-4 rounded-lg border border-destructive p-4 text-sm">
               {copy(
-                "De testserver of het WMS is niet bereikbaar. Er is geen bestelling bevestigd.",
+                "De testserver of voorraad is niet bereikbaar. Controleer je bestellingen voordat je opnieuw probeert.",
               )}{" "}
               <button className="underline" onClick={() => void adapter.refresh?.()}>
                 {nl.retry}
@@ -238,7 +244,21 @@ function BuyerJourneyView({
           {preferences.temporary && (
             <p role="status">{copy("Opslag is niet beschikbaar. Je favorieten zijn tijdelijk.")}</p>
           )}
-          <ShopRoute path={route.path} />
+          {snapshot.recoveredOrder && snapshot.recoveredOrder !== route.orderId && (
+            <div role="status" className="bv-notice mb-4" data-testid="recovered-order">
+              {copy(
+                "Je eerdere bestelling is teruggevonden. Controleer je mandje. Er is geen tweede bestelling geplaatst.",
+              )}{" "}
+              <LocalLink href={link("/bestelling/" + snapshot.recoveredOrder)}>
+                {copy("Bestelling bekijken")}
+              </LocalLink>
+            </div>
+          )}
+          {CONNECTED_TEST_COMMERCE && !snapshot.restored ? (
+            <p role="status">{nl.loading}</p>
+          ) : (
+            <ShopRoute path={route.path} />
+          )}
         </main>
         <ShopFooter />
       </div>

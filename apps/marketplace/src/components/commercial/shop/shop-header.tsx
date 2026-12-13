@@ -426,9 +426,7 @@ export function ShopHeader() {
   const [panel, setPanel] = useState("");
   const close = () => setPanel("");
   const qty = snapshot.cart.reduce((n, line) => n + line.quantity, 0);
-  const test = CONNECTED_TEST_COMMERCE
-    ? copy("NATIVE TEST · Synthetische gegevens · Betaling gesimuleerd · Geen vervoerder")
-    : copy("TESTOMGEVING");
+  const test = CONNECTED_TEST_COMMERCE ? copy("TESTSERVER") : copy("TESTOMGEVING");
   return (
     <header className="bv-header">
       <div className="bv-shell bv-utility">

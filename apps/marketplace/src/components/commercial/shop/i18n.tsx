@@ -232,7 +232,43 @@ export function useShopDate() {
     timeZone: "Europe/" + city,
   });
 }
+const dutchStatuses: Record<string, string> = {
+  guest: "Gast",
+  seller: "Verkoper",
+  admin: "Beheerder",
+  approved: "Goedgekeurd",
+  suspended: "Opgeschort",
+  review: "Ter beoordeling",
+  pending: "In behandeling",
+  not_started: "Niet gestart",
+  succeeded: "Geslaagd",
+  failed: "Mislukt",
+  cancelled: "Geannuleerd",
+  refunded: "Terugbetaald",
+  refund_pending: "Terugbetaling in behandeling",
+  pending_reservation: "Reservering in behandeling",
+  reservation_rejected: "Reservering geweigerd",
+  reserved: "Gereserveerd",
+  picked: "Verzameld",
+  packed: "Verpakt",
+  shipped: "Leverbon geboekt",
+  invoiced: "Factuur geboekt",
+  receipted: "Ontvangst geboekt",
+  returned: "Retour ontvangen",
+  credited: "Creditnota geboekt",
+  refund_recorded: "Terugbetaling geboekt",
+  "offer-price": "Prijswijziging",
+  "offer-publish": "Aanbod gepubliceerd",
+  "offer-submit": "Ter beoordeling ingediend",
+  "offer-return": "Terug naar concept",
+  "seller-review": "Winkel beoordeeld",
+  "order-created": "Bestelling aangemaakt",
+  "simulator-payment": "Betaling gesimuleerd",
+  login: "Aangemeld",
+  initialize: "Ingesteld",
+};
 export function copyFor(source: string, language: MarketLanguage) {
+  if (language === "nl" && Object.hasOwn(dutchStatuses, source)) return dutchStatuses[source];
   return translated(storefrontCopy, source, language) ?? catalogText(source, language);
 }
 export function useShopCopy() {

@@ -151,6 +151,8 @@ export function createCommerceHandler({ store, origin, payments = null }) {
           })),
         });
       }
+      if (path === "/api/commerce/checkout-result" && request.method === "POST")
+        return response(store.checkoutResult(token, body.idempotencyKey));
       if (path === "/api/commerce/quote" && request.method === "POST")
         return response(await store.quote(token, body), 201);
       if (path === "/api/commerce/orders" && request.method === "POST") {
@@ -180,11 +182,16 @@ export function createCommerceHandler({ store, origin, payments = null }) {
         report.releaseErrors = [];
         for (const orderId of report.release) {
           try {
-            await store.cancelUnpaid(token, orderId, "payment-reconciled-failed");
+            await store.cancelUnpaid(
+              token,
+              orderId,
+              "payment-reconciled-failed",
+            );
           } catch (e) {
             report.releaseErrors.push({
               orderId,
-              code: e instanceof CommerceError ? e.message : "SERVICE_UNAVAILABLE",
+              code:
+                e instanceof CommerceError ? e.message : "SERVICE_UNAVAILABLE",
             });
           }
         }
@@ -196,6 +203,14 @@ export function createCommerceHandler({ store, origin, payments = null }) {
         store.setUserEnabled(token, body.user, body.enabled);
         return response({ saved: true });
       }
+      if (path === "/api/commerce/offers" && request.method === "GET")
+        return response({ offers: store.operatorOffers(token) });
+      if (path === "/api/commerce/offers/submit" && request.method === "POST")
+        return response(store.submitOffer(token, body.offerId, body.version));
+      if (path === "/api/commerce/offers/review" && request.method === "POST")
+        return response(
+          store.reviewOffer(token, body.offerId, body.version, body.decision),
+        );
       if (path === "/api/commerce/offers/price" && request.method === "POST")
         return response(
           store.setPrice(token, body.offerId, body.price, body.version),

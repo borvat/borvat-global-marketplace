@@ -69,6 +69,7 @@ export type DemoSnapshot = {
   restored?: boolean;
   storageStatus?: "memory" | "saved" | "unavailable";
   connectionError?: string;
+  recoveredOrder?: string;
 };
 export type DemoQuote = {
   lines: (DemoCartLine & { offer: DemoOffer; product: DemoProduct; lineTotalCents: number })[];

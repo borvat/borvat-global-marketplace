@@ -1,0 +1,590 @@
+/**
+ * Compiled Nitro + SQLite, with a deliberately simulated loopback command receiver.
+ * No ERPNext, payment provider, carrier or external environment is exercised.
+ */
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { join, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { randomUUID } from "node:crypto";
+import { CommerceStore } from "../../packages/commerce-server/store.mjs";
+
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const app = join(root, "apps/marketplace"),
+  host = "127.0.0.1";
+const output = resolve(
+  process.env.BROWSER_EVIDENCE_DIR ??
+    join(tmpdir(), "borvat-connected-browser"),
+);
+if (!process.env.PLAYWRIGHT_MODULE || !process.env.AXE_MODULE)
+  throw Error(
+    "Set PLAYWRIGHT_MODULE and AXE_MODULE to installed local modules",
+  );
+const { chromium } = await import(
+  pathToFileURL(resolve(process.env.PLAYWRIGHT_MODULE))
+);
+const evidence = {
+  scope:
+    "Local connected-test compiled app, temporary SQLite, simulated inventory, document and payment services. No native acceptance.",
+  checks: [],
+  accessibility: [],
+  errors: [],
+  outbound: [],
+};
+await mkdir(output, { recursive: true });
+const dir = await mkdtemp(join(tmpdir(), "borvat-connected-"));
+let browser, child, port, origin, active;
+const controllers = new Map(),
+  commands = [];
+const check = (name) => {
+  evidence.checks.push(name);
+  console.log("PASS", name);
+};
+const listen = async (server) => {
+  server.listen(0, host);
+  await once(server, "listening");
+  return server.address().port;
+};
+const stop = async () => {
+  if (!child || child.exitCode !== null) return;
+  const exit = once(child, "exit");
+  child.kill("SIGTERM");
+  await exit;
+};
+const start = async () => {
+  child = spawn(process.execPath, [".output/server/index.mjs"], {
+    cwd: app,
+    env: {
+      PATH: process.env.PATH,
+      HOME: process.env.HOME,
+      TMPDIR: dir,
+      NITRO_HOST: host,
+      NITRO_PORT: String(port),
+      BORVAT_TEST_DATA_DIR: dir,
+      BORVAT_TEST_ORIGIN: origin,
+      BORVAT_NATIVE_BINDINGS_FILE: join(dir, "fixtures.json"),
+      NODE_OPTIONS:
+        "--import=" + join(root, "scripts/foundation/no-external-network.mjs"),
+    },
+    stdio: ["ignore", "ignore", "inherit"],
+  });
+  for (let i = 0; i < 80; i++) {
+    if (child.exitCode !== null)
+      throw Error("The compiled server exited before startup");
+    try {
+      const r = await fetch(origin + "/");
+      if (r.ok && (await r.text()).includes("TESTSERVER")) return;
+    } catch {
+      /* Local Nitro may still be starting. */
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw Error("Build the connected-test profile first.");
+};
+
+const receiver = createServer(async (req, res) => {
+  try {
+    const chunks = [];
+    for await (const c of req) chunks.push(c);
+    const input = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    const method = req.url.split(".").at(-1);
+    const company = input.company ?? input.envelope?.company;
+    assert.ok(["TEST-A", "TEST-B"].includes(company));
+    const data = controllers.get(company),
+      command = input.envelope;
+    let message;
+    if (method === "availability") message = { available: data.stock };
+    else if (method === "lookup")
+      message = {
+        found: data.records.has(command.request_id),
+        result: data.records.get(command.request_id),
+      };
+    else if (method === "command") {
+      if (data.records.has(command.request_id))
+        message = data.records.get(command.request_id);
+      else {
+        const { operation, payload } = command;
+        assert.ok(
+          payload.lines.every(
+            (l) =>
+              l.company === company &&
+              l.sellerId === payload.sellerId &&
+              l.unitPriceCents === 2000 &&
+              l.packQuantity === 1,
+          ),
+        );
+        commands.push({
+          company,
+          operation,
+          order: payload.orderId,
+          line: payload.lineId,
+          count: payload.quantity,
+        });
+        message = {
+          reference: "SIM-" + company + "-" + operation + "-" + commands.length,
+        };
+        if (operation === "reserve" && data.rejectNext) {
+          data.rejectNext = false;
+          message = { rejected: "SIMULATED-UNAVAILABLE" };
+        } else if (operation === "reserve" || operation === "cancel")
+          for (const line of payload.lines) {
+            data.stock[line.skuId] +=
+              (operation === "reserve" ? -1 : 1) * line.quantity;
+            assert.ok(data.stock[line.skuId] >= 0);
+          }
+        data.records.set(command.request_id, message);
+      }
+    } else throw Error("Unknown synthetic method");
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ message }));
+  } catch (e) {
+    evidence.errors.push(e.message);
+    res.writeHead(400);
+    res.end("{}");
+  }
+});
+const contexts = [];
+async function newPage(width) {
+  const context = await browser.newContext({
+    viewport: { width, height: 900 },
+    reducedMotion: "reduce",
+  });
+  contexts.push(context);
+  const page = await context.newPage();
+  page.setDefaultTimeout(7500);
+  page.on("pageerror", (error) => evidence.errors.push(error.message));
+  page.on("console", (log) => {
+    if (/hydration|hydrating|Minified React error/i.test(log.text()))
+      evidence.errors.push(log.text());
+  });
+  await context.route("**/*", (route) => {
+    if (new URL(route.request().url()).origin === origin)
+      return route.continue();
+    evidence.outbound.push(new URL(route.request().url()).origin);
+    return route.abort();
+  });
+  return page;
+}
+const tid = (scope, id) => scope.getByTestId(id);
+async function shot(page, name) {
+  await page.evaluate(() => document.fonts.ready);
+  assert.equal(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+    true,
+    name + " overflow",
+  );
+  assert.equal(await page.locator("main").count(), 1);
+  if (!(await page.evaluate(() => !!window.axe)))
+    await page.addScriptTag({ path: resolve(process.env.AXE_MODULE) });
+  const issues = await page.evaluate(async () =>
+    (
+      await window.axe.run({
+        runOnly: {
+          type: "tag",
+          values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
+        },
+      })
+    ).violations.map((v) => [
+      v.id,
+      v.nodes.length,
+      v.nodes[0].target,
+      v.nodes[0].failureSummary,
+    ]),
+  );
+  evidence.accessibility.push({ name, issues });
+  if (issues.length) console.error(name, JSON.stringify(issues));
+  await page.screenshot({ path: join(output, name + ".jpg"), quality: 90 });
+}
+const users = ["admin", "seller-a", "seller-b"].map((id) => ({
+  id,
+  email: id + "@example.test",
+  password: randomUUID(),
+  role: id === "admin" ? "admin" : "seller",
+  ...(id === "admin" ? {} : { seller: id }),
+}));
+async function operator(page, user) {
+  active = page;
+  await page.goto(origin + "/workbench?country=NL");
+  const form = tid(page, "server-login");
+  await form.locator('input[name="email"]').fill(user.email);
+  await form.locator('input[name="password"]').fill(user.password);
+  await form.locator("button").click();
+  await tid(page, "operator-refresh").waitFor();
+}
+const idle = async (page) => page.locator('main[aria-busy="false"]').waitFor();
+const refresh = async (page) => {
+  await Promise.all([
+    page.waitForResponse(
+      (r) => r.url() === origin + "/api/commerce/offers" && r.ok(),
+    ),
+    tid(page, "operator-refresh").click(),
+  ]);
+  await idle(page);
+};
+const visit = async (page, path, query = "country=BE&lang=fr") => {
+  active = page;
+  await page.goto(origin + path + "?" + query);
+};
+const add = async (page, product, offer, qty = 1) => {
+  await visit(page, "/product/" + product, "country=BE&lang=fr&offer=" + offer);
+  await tid(page, "product-price").waitFor();
+  for (let n = 1; n < qty; n++) await tid(page, "product-qty-increase").click();
+  await tid(page, "add-to-cart-button").click();
+  await tid(page, "add-to-cart-notice").waitFor();
+};
+const enterDetails = async (page) => {
+  await tid(page, "fill-example").click();
+  await tid(page, "checkout-acceptTest").check();
+};
+const card = (page, id) => tid(page, "server-order").filter({ hasText: id });
+const expectPortion = async (scope, seller, state) =>
+  scope
+    .locator(
+      '[data-testid="portion-' + seller + '"][data-state="' + state + '"]',
+    )
+    .waitFor();
+const step = async (scope, seller, action, state) => {
+  await tid(scope, "step-" + seller + "-" + action).click();
+  await expectPortion(scope, seller, state);
+};
+try {
+  await writeFile(join(dir, ".borvat-synthetic-only"), "");
+  const receiverPort = await listen(receiver);
+  const bindings = {};
+  for (const company of ["TEST-A", "TEST-B"]) {
+    const suffix = company.at(-1).toLowerCase();
+    controllers.set(company, {
+      stock: { "TEST-C1": 30, "TEST-C2": 30 },
+      records: new Map(),
+      rejectNext: false,
+    });
+    bindings[company] = {
+      url: "http://" + host + ":" + receiverPort,
+      site: "wms-native-" + suffix + ".invalid",
+      company,
+      actor: "simulation@example.invalid",
+      signingKey: randomUUID(),
+    };
+  }
+  await writeFile(join(dir, "fixtures.json"), JSON.stringify(bindings), {
+    mode: 0o600,
+  });
+  const db = new CommerceStore({ path: join(dir, "orders.sqlite") });
+  const offer = (id, product, title, sku, seller) => ({
+    id,
+    product,
+    sku,
+    seller,
+    price: 2000,
+    pack: 1,
+    info: { title, variant: "Voorbeeldvariant", category: "Sport" },
+  });
+  db.bootstrap({
+    users,
+    sellers: [
+      { id: "seller-a", name: "Voorbeeldwinkel A", company: "TEST-A" },
+      { id: "seller-b", name: "Voorbeeldwinkel B", company: "TEST-B" },
+    ],
+    offers: [
+      offer(
+        "a-bottle",
+        "prd_025",
+        "Thermosfles 500 ml, lila",
+        "TEST-C1",
+        "seller-a",
+      ),
+      offer(
+        "a-mat",
+        "prd_024",
+        "Yogamat met draagriem, groen",
+        "TEST-C2",
+        "seller-a",
+      ),
+      offer(
+        "b-bottle",
+        "prd_025",
+        "Thermosfles 500 ml, lila",
+        "TEST-C1",
+        "seller-b",
+      ),
+    ],
+  });
+  db.close();
+  const probe = createServer();
+  port = await listen(probe);
+  await new Promise((r) => probe.close(r));
+  origin = "http://" + host + ":" + port;
+  await start();
+  browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+    headless: true,
+  });
+  const admin = await newPage(1440),
+    seller = await newPage(390),
+    guest = await newPage(390);
+  await operator(admin, users[0]);
+  for (const id of ["seller-a", "seller-b"]) {
+    await tid(admin, "seller-review-" + id).click();
+    await idle(admin);
+    await admin
+      .getByText("Opschorten", { exact: true })
+      .nth(id === "seller-a" ? 0 : 1)
+      .waitFor();
+  }
+  check("Two synthetic sellers approved through the compiled admin page");
+  await operator(seller, users[1]);
+  assert.equal(await tid(seller, "server-offer-b-bottle").count(), 0);
+  await tid(seller, "server-price-a-bottle").fill("21,00");
+  await tid(seller, "server-draft-a-bottle").click();
+  await tid(seller, "server-submit-a-bottle").click();
+  await tid(seller, "server-offer-state-a-bottle")
+    .filter({ hasText: "Ter beoordeling" })
+    .waitFor();
+  await refresh(admin);
+  assert.equal(await tid(admin, "server-publish-a-bottle").isDisabled(), true);
+  await tid(admin, "server-return-a-bottle").click();
+  await idle(admin);
+  await refresh(seller);
+  await tid(seller, "server-price-a-bottle").fill("20,00");
+  await tid(seller, "server-draft-a-bottle").click();
+  await tid(seller, "server-submit-a-bottle").click();
+  await tid(seller, "server-offer-state-a-bottle")
+    .filter({ hasText: "Ter beoordeling" })
+    .waitFor();
+  await refresh(admin);
+  await tid(admin, "server-publish-a-bottle").click();
+  await tid(admin, "server-publish-a-bottle").waitFor({ state: "detached" });
+  check(
+    "Seller edits, unsupported price rejection, review and publication of a compatible draft",
+  );
+
+  await add(guest, "prd_025", "a-bottle", 2);
+  await add(guest, "prd_024", "a-mat", 2);
+  await add(guest, "prd_025", "b-bottle", 1);
+  await tid(guest, "nav-cart").click();
+  await tid(guest, "cart-seller-seller-a").waitFor();
+  await tid(guest, "cart-seller-seller-b").waitFor();
+  await shot(guest, "fr-BE-server-cart");
+  await tid(guest, "cart-checkout-button").click();
+  await enterDetails(guest);
+  assert.equal(await tid(guest, "payment-test-bancontact").isChecked(), true);
+  assert.match(await tid(guest, "checkout-total").innerText(), /100[,.]00/);
+  await shot(guest, "fr-BE-server-checkout");
+
+  let posts = 0,
+    quotes = 0;
+  guest.on("request", (r) => {
+    if (r.method() === "POST" && r.url() === origin + "/api/commerce/orders")
+      posts++;
+    if (r.url() === origin + "/api/commerce/quote") quotes++;
+  });
+  // A simulated response that does not agree with the basket must never reach placement.
+  await guest.route(
+    "**/api/commerce/quote",
+    async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      await route.fulfill({
+        response,
+        json: {
+          ...body,
+          shippingCents: 495,
+          totalCents: body.totalCents + 495,
+        },
+      });
+    },
+    { times: 1 },
+  );
+  await tid(guest, "place-order-button").click();
+  await tid(guest, "checkout-submit-error").waitFor();
+  assert.equal(posts, 0);
+  assert.equal(await tid(guest, "checkout-acceptTest").isChecked(), false);
+  check(
+    "Unexpected new shipping quote requires fresh consent and produces zero order posts",
+  );
+
+  // Simulate a connection drop after the server has already committed.
+  await tid(guest, "checkout-acceptTest").check();
+  let savedOrder;
+  await guest.route(
+    "**/api/commerce/orders",
+    async (route) => {
+      const response = await route.fetch();
+      savedOrder = await response.json();
+      await route.abort("connectionclosed");
+    },
+    { times: 1 },
+  );
+  await tid(guest, "place-order-button").click();
+  await tid(guest, "checkout-submit-error").waitFor();
+  assert.equal(posts, 1);
+  assert.equal(quotes, 2);
+  assert.match(savedOrder.id, /^BVT-TEST-/);
+  assert.equal(savedOrder.country, "BE");
+  assert.equal(savedOrder.totalCents, 10000);
+  assert.deepEqual(
+    savedOrder.portions.map((p) => p.state),
+    ["reserved", "reserved"],
+  );
+  const orderId = savedOrder.id;
+  await stop();
+  await start();
+  await guest.reload();
+  await tid(guest, "recovered-order").waitFor();
+  await tid(guest, "checkout-empty").waitFor();
+  await tid(guest, "recovered-order").getByRole("link").click();
+  await expectPortion(guest, "seller-a", "reserved");
+  await expectPortion(guest, "seller-b", "reserved");
+  assert.equal(await tid(guest, "server-order-id").innerText(), orderId);
+  assert.equal(posts, 1);
+  assert.equal(commands.filter((c) => c.operation === "reserve").length, 2);
+  assert.equal(
+    await tid(guest, "server-payment").getAttribute("data-status"),
+    "not_started",
+  );
+  assert.equal(await tid(guest, "simulate-payment").count(), 0);
+  await shot(guest, "fr-BE-recovered");
+  check(
+    "Lost placement response followed by a Nitro restart and browser reload recovers exactly one order with two reservations",
+  );
+
+  active = seller;
+  await refresh(seller);
+  const sellerOrder = card(seller, orderId);
+  await expectPortion(sellerOrder, "seller-a", "reserved");
+  assert.equal(await tid(sellerOrder, "portion-seller-b").count(), 0);
+  assert.equal(await tid(sellerOrder, "step-seller-a-pick").count(), 0);
+  assert.match(await tid(sellerOrder, "server-total").innerText(), /80[,.]00/);
+  await shot(seller, "nl-NL-merchant");
+  active = admin;
+  await refresh(admin);
+  const management = card(admin, orderId);
+  assert.equal(await tid(admin, "server-order").count(), 1);
+  await tid(management, "simulate-payment").click();
+  await management.locator('[data-status="succeeded"]').waitFor();
+  await shot(admin, "nl-NL-operations");
+  check(
+    "Merchant sees only own subtotal. Fulfilment waits for simulated payment",
+  );
+  active = seller;
+  await refresh(seller);
+  await step(sellerOrder, "seller-a", "pick", "picked");
+  active = admin;
+  await refresh(admin);
+  for (const [action, state] of [
+    ["pick", "picked"],
+    ["pack", "packed"],
+    ["ship", "shipped"],
+    ["invoice", "invoiced"],
+    ["receipt", "receipted"],
+  ]) {
+    for (const id of ["seller-a", "seller-b"]) {
+      if (id === "seller-a" && action === "pick") continue;
+      await step(management, id, action, state);
+    }
+  }
+  await tid(management, "return-line-seller-a").selectOption("a-mat");
+  await tid(management, "return-count-seller-a").fill("3");
+  assert.equal(
+    await tid(management, "step-seller-a-return").isDisabled(),
+    true,
+  );
+  await tid(management, "return-count-seller-a").fill("1");
+  await step(management, "seller-a", "return", "returned");
+  assert.ok(
+    commands.some(
+      (c) =>
+        c.order === orderId &&
+        c.operation === "return" &&
+        c.company === "TEST-A" &&
+        c.line === "TEST-C2" &&
+        c.count === 1,
+    ),
+  );
+  await step(management, "seller-a", "credit", "credited");
+  await step(management, "seller-a", "refund", "refund_recorded");
+  active = guest;
+  await tid(guest, "buyer-refresh").click();
+  await expectPortion(guest, "seller-a", "refund_recorded");
+  await expectPortion(guest, "seller-b", "receipted");
+  await shot(guest, "fr-BE-partial-return");
+  check(
+    "Two seller portions processed independently. Return one unit of the second SKU, credit and test refund reference",
+  );
+
+  const cancellation = await newPage(320);
+  await add(cancellation, "prd_025", "b-bottle");
+  await visit(cancellation, "/afrekenen", "country=DE");
+  await enterDetails(cancellation);
+  await tid(cancellation, "place-order-button").click();
+  await expectPortion(cancellation, "seller-b", "reserved");
+  assert.match(await tid(cancellation, "server-total").innerText(), /24[,.]95/);
+  const cancellationId = await tid(cancellation, "server-order-id").innerText();
+  await tid(cancellation, "server-cancel").click();
+  await expectPortion(cancellation, "seller-b", "cancelled");
+  await cancellation.reload();
+  await expectPortion(cancellation, "seller-b", "cancelled");
+  assert.equal(
+    commands.filter(
+      (c) => c.order === cancellationId && c.operation === "cancel",
+    ).length,
+    1,
+  );
+  await shot(cancellation, "de-DE-cancelled");
+  check("Guest cancels a held unpaid order and the release is recorded once");
+
+  const rejected = await newPage(390);
+  await add(rejected, "prd_025", "a-bottle");
+  await add(rejected, "prd_025", "b-bottle");
+  await visit(rejected, "/afrekenen", "country=FR");
+  await enterDetails(rejected);
+  controllers.get("TEST-B").rejectNext = true;
+  await tid(rejected, "place-order-button").click();
+  await expectPortion(rejected, "seller-a", "cancelled");
+  await expectPortion(rejected, "seller-b", "reservation_rejected");
+  const rejectedId = await tid(rejected, "server-order-id").innerText();
+  assert.equal(
+    commands.filter((c) => c.order === rejectedId && c.operation === "cancel")
+      .length,
+    1,
+  );
+  assert.equal(
+    await tid(rejected, "server-payment").getAttribute("data-status"),
+    "not_started",
+  );
+  await shot(rejected, "fr-FR-unavailable");
+  check(
+    "One failed seller reservation compensates the other without a payment",
+  );
+  assert.deepEqual(evidence.outbound, []);
+  assert.deepEqual(evidence.errors, []);
+  assert.deepEqual(
+    evidence.accessibility.flatMap((c) => c.issues),
+    [],
+  );
+  evidence.status = "PASS";
+} catch (error) {
+  evidence.status = "FAIL";
+  if (active && !active.isClosed())
+    await active
+      .screenshot({ path: join(output, "failure.jpg"), quality: 90 })
+      .catch(() => {});
+  console.error(error.stack);
+  process.exitCode = 1;
+} finally {
+  await Promise.allSettled(contexts.map((c) => c.close()));
+  await browser?.close();
+  await stop();
+  if (receiver.listening) await new Promise((r) => receiver.close(r));
+  await writeFile(
+    join(output, "connected-result.json"),
+    JSON.stringify(evidence, null, 2) + "\n",
+  );
+  await rm(dir, { recursive: true, force: true });
+}

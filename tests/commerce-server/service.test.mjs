@@ -704,3 +704,151 @@ test("quotes bind the delivery market and the server validates all four postal f
   );
   assert.equal(h.store.list(h.guest).length, 4);
 });
+
+test("interrupted checkout recovery is limited to the buyer and returns only purchased quantities on restart", async (t) => {
+  const h = harness(t);
+  const quote = await h.store.quote(h.guest, cart);
+  const key = "interrupted-response";
+  assert.deepEqual(h.store.checkoutResult(h.guest, key), { order: null });
+  const order = h.store.place(h.guest, {
+    quoteId: quote.id,
+    checkout,
+    idempotencyKey: key,
+  });
+  const reopened = new CommerceStore({ path: join(h.dir, "orders.sqlite") });
+  try {
+    const result = reopened.checkoutResult(h.guest, key);
+    assert.deepEqual(result, { order: { id: order.id, lines: cart.lines } });
+    assert.deepEqual(reopened.checkoutResult(h.b, key), { order: null });
+    assert.deepEqual(reopened.checkoutResult(h.admin, key), { order: null });
+    const retried = reopened.place(h.guest, {
+      quoteId: quote.id,
+      checkout,
+      idempotencyKey: key,
+    });
+    assert.equal(retried.id, order.id);
+    assert.equal(reopened.list(h.guest).length, 1);
+    assert.equal(retried.shippingMethod, quote.shippingMethod);
+    assert.equal(retried.country, quote.country);
+  } finally {
+    reopened.close();
+  }
+});
+test("return selections must belong to the seller portion and fit the order", async (t) => {
+  const h = harness(t);
+  const q = await h.store.quote(h.guest, cart);
+  const order = h.store.place(h.guest, {
+    quoteId: q.id,
+    checkout,
+    idempotencyKey: "return-validation",
+  });
+  for (const payload of [
+    {},
+    { lineId: "TEST-C1", quantity: 0 },
+    { lineId: "TEST-C1", quantity: 1.9 },
+    { lineId: "TEST-C1", quantity: 3 },
+    { lineId: "TEST-C2", quantity: 1 },
+  ]) {
+    await assert.rejects(
+      h.store.executePortion(h.admin, order.id, "seller-a", "return", payload),
+      /INVALID_RETURN_QUANTITY/,
+    );
+  }
+  assert.equal(
+    h.store.order(h.guest, order.id).portions[0].state,
+    "pending_reservation",
+  );
+});
+
+test("offer edits leave the buyer catalog until the exact submitted version is approved", async (t) => {
+  const h = harness(t);
+  const id = "demo-offer-1";
+  const listed = () => h.store.catalog().find((o) => o.id === id);
+  const managed = () => h.store.operatorOffers(h.a).find((o) => o.id === id);
+  const available = await h.store.quote(h.guest, cart);
+  assert.equal(available.totalCents, 8000);
+  assert.equal(h.store.operatorOffers(h.a).length, 1);
+  assert.equal(h.store.operatorOffers(h.b).length, 1);
+  assert.equal(h.store.operatorOffers(h.admin).length, 2);
+  assert.equal(managed().state, "published");
+  assert.throws(() => h.store.submitOffer(h.a, id, 1), /INVALID_TRANSITION/);
+  const draft = h.store.setPrice(h.a, id, 2050, 1);
+  assert.equal(draft.state, "draft");
+  assert.equal(listed(), undefined);
+  assert.throws(
+    () =>
+      h.store.place(h.guest, {
+        quoteId: available.id,
+        checkout,
+        idempotencyKey: "draft",
+      }),
+    /QUOTE_CHANGED/,
+  );
+  assert.throws(() => h.store.submitOffer(h.b, id, 2), /NOT_FOUND/);
+  assert.throws(() => h.store.reviewOffer(h.a, id, 2, "publish"), /FORBIDDEN/);
+  assert.throws(
+    () => h.store.reviewOffer(h.admin, id, 2, "publish"),
+    /INVALID_TRANSITION/,
+  );
+  assert.equal(h.store.submitOffer(h.a, id, 2).state, "review");
+  assert.equal(managed().state, "review");
+  assert.equal(listed(), undefined);
+  const reopened = new CommerceStore({
+    path: join(h.dir, "orders.sqlite"),
+    receivers: h.store.receivers,
+  });
+  try {
+    assert.equal(reopened.operatorOffers(h.a)[0].state, "review");
+    assert.equal(reopened.reviewOffer(h.admin, id, 3, "return").state, "draft");
+  } finally {
+    reopened.close();
+  }
+  assert.equal(managed().state, "draft");
+  h.store.submitOffer(h.a, id, 4);
+  h.store.setPrice(h.a, id, 2125, 5);
+  assert.throws(
+    () => h.store.reviewOffer(h.admin, id, 5, "publish"),
+    /STALE_OFFER/,
+  );
+  assert.equal(listed(), undefined);
+  h.store.submitOffer(h.a, id, 6);
+  h.store.reviewOffer(h.admin, id, 7, "publish");
+  assert.equal(listed().price, 2125);
+  assert.equal(listed().version, 8);
+  assert.equal((await h.store.quote(h.guest, cart)).totalCents, 8250);
+  const timeline = h.store
+    .admin(h.admin)
+    .audit.filter((a) => a.resource === id);
+  assert.deepEqual(
+    timeline.map((a) => a.change.to),
+    ["published", "review", "draft", "review", "draft", "review", "draft"],
+  );
+});
+
+test("a receiver's commercial binding and current seller approval are required before publication", (t) => {
+  const h = harness(t),
+    id = "demo-offer-1";
+  h.store.receivers["TEST-A"].supportsOffer = (o) =>
+    o.price === 2000 && o.sku === "TEST-C1" && o.pack === 1;
+  h.store.setPrice(h.a, id, 2025, 1);
+  h.store.submitOffer(h.a, id, 2);
+  assert.throws(
+    () => h.store.reviewOffer(h.admin, id, 3, "publish"),
+    /OFFER_BINDING_REQUIRED/,
+  );
+  assert.equal(h.store.operatorOffers(h.a)[0].supported, false);
+  h.store.reviewOffer(h.admin, id, 3, "return");
+  h.store.setPrice(h.a, id, 2000, 4);
+  h.store.submitOffer(h.a, id, 5);
+  h.store.approve(h.admin, "seller-a", "suspended");
+  assert.throws(() => h.store.setPrice(h.a, id, 2000, 6), /SELLER_SUSPENDED/);
+  assert.throws(
+    () => h.store.reviewOffer(h.admin, id, 6, "publish"),
+    /SELLER_SUSPENDED/,
+  );
+  h.store.approve(h.admin, "seller-a", "approved");
+  assert.equal(
+    h.store.reviewOffer(h.admin, id, 6, "publish").state,
+    "published",
+  );
+});
