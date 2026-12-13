@@ -1,13 +1,14 @@
 /** A deliberately simulated inventory receiver. Runs only inside a disposable test directory. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DatabaseSync } from "node:sqlite";
+import { backup, DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { setImmediate as yieldTurn } from "node:timers/promises";
 import { CommerceStore } from "../../packages/commerce-server/store.mjs";
+import { SimulatedPaymentProvider } from "../../packages/commerce-server/payment-provider.mjs";
 import { checkout } from "./_payments-support.mjs";
 
 function inventory(db, company) {
@@ -129,8 +130,8 @@ function laboratory(t, size, quantity) {
       return [company, inventory(stock, company)];
     }),
   );
-  const createStore = () =>
-    new CommerceStore({ path: join(dir, "shop.sqlite"), receivers });
+  const createStore = (file = "shop.sqlite") =>
+    new CommerceStore({ path: join(dir, file), receivers });
   const store = createStore();
   store.bootstrap({ sellers, users: [manager, ...actors], offers });
   const login = (actor) =>
@@ -145,6 +146,20 @@ function laboratory(t, size, quantity) {
     receivers,
     stock,
     login,
+    async restoreBackup() {
+      const file = "restored.sqlite";
+      await backup(lab.store.db, join(dir, file));
+      lab.store.close();
+      lab.store = createStore(file);
+      assert.equal(
+        lab.store.db.prepare("PRAGMA integrity_check").get().integrity_check,
+        "ok",
+      );
+      assert.deepEqual(
+        lab.store.db.prepare("PRAGMA foreign_key_check").all(),
+        [],
+      );
+    },
     restart() {
       lab.store.close();
       lab.store = createStore();
@@ -220,13 +235,13 @@ test("seven companies can sell one SKU independently with no special branch for 
   assert.equal(store.order(buyer, order.id).totalCents, 17521);
 });
 
-test("32 overlapping holds for a single simulated unit give one reservation and one release", async (t) => {
+test("100 overlapping holds for a single simulated unit give one reservation and one release", async (t) => {
   const h = laboratory(t, 1, 1);
   const { store, admin } = h;
   store.approve(admin, "seller-1", "approved");
   const lines = [{ offerId: "offer-1", quantity: 1 }];
   const inputs = await Promise.all(
-    Array.from({ length: 32 }, async (_, i) => {
+    Array.from({ length: 100 }, async (_, i) => {
       const owner = store.createSession().token;
       const quote = await store.quote(owner, { lines });
       return {
@@ -251,7 +266,7 @@ test("32 overlapping holds for a single simulated unit give one reservation and 
   const losers = held.filter(
     (r) => r.order.portions[0].state === "reservation_rejected",
   );
-  assert.equal(losers.length, 31);
+  assert.equal(losers.length, 99);
   assert.equal((await h.receivers["COMPANY-1"].availability())["TEST-C1"], 0);
   await assert.rejects(
     store.quote(winner.owner, { lines }),
@@ -266,6 +281,47 @@ test("32 overlapping holds for a single simulated unit give one reservation and 
       }),
     /RESERVATION_NOT_CONFIRMED/,
   );
+  // Every buyer tries to pay. Only a confirmed hold may reach the simulated provider.
+  const provider = new SimulatedPaymentProvider({
+    webhookSecret: randomUUID(),
+  });
+  const intent = t.mock.method(provider, "createIntent");
+  const starts = await Promise.allSettled(
+    inputs.map(({ owner, id }) => store.startPayment(owner, id, provider)),
+  );
+  const paidStarts = starts.filter((s) => s.status === "fulfilled");
+  assert.equal(paidStarts.length, 1);
+  assert.equal(paidStarts[0].value.id, winner.id);
+  for (const reject of starts.filter((s) => s.status === "rejected"))
+    assert.match(reject.reason.message, /RESERVATION_NOT_CONFIRMED/);
+  const retryStart = await store.startPayment(
+    winner.owner,
+    winner.id,
+    provider,
+  );
+  assert.equal(retryStart.payment.status, "pending");
+  assert.equal(intent.mock.callCount(), 1);
+  assert.equal(intent.mock.calls[0].arguments[0].amountCents, 2495);
+  t.diagnostic(
+    JSON.stringify({
+      attempts: inputs.length,
+      held: winners.length,
+      rejected: losers.length,
+      warehouseAfterHolds: (await h.receivers["COMPANY-1"].availability())[
+        "TEST-C1"
+      ],
+      simulatedIntentCalls: intent.mock.callCount(),
+    }),
+  );
+  const reference = retryStart.payment.reference;
+  provider.settle(reference, "cancelled");
+  const event = {
+    eventId: "synthetic-last-void",
+    orderId: winner.id,
+    ...(await provider.fetchStatus(reference)),
+  };
+  const { rawBody, headers } = provider.signedWebhook(event);
+  store.applyProviderWebhook(provider, rawBody, headers);
   const retry = await store.reserveOrder(winner.owner, winner.id);
   assert.equal(retry.portions[0].state, "reserved");
   await Promise.all([
@@ -318,4 +374,55 @@ test("lost reservation response is recovered from the independent simulated rece
       .get().dispatches,
     1,
   );
+});
+
+test("restoring a WAL snapshot after a lost receiver response retains the quote, owner and pending command", async (t) => {
+  const lab = laboratory(t, 2, 3);
+  for (const seller of lab.sellers)
+    lab.store.approve(lab.admin, seller.id, "approved");
+  const owner = lab.store.createSession().token;
+  const quote = await lab.store.quote(owner, {
+    lines: lab.offers.map((o) => ({ offerId: o.id, quantity: 2 })),
+  });
+  const body = {
+    quoteId: quote.id,
+    checkout,
+    idempotencyKey: "snapshot-checkout",
+  };
+  const placed = lab.store.place(owner, body);
+  lab.receivers["COMPANY-2"].loseResponse = true;
+  const waiting = await lab.store.reserveOrder(owner, placed.id);
+  assert.ok(waiting.portions.some((p) => p.state === "pending_reservation"));
+  const before = lab.store.db
+    .prepare("SELECT COUNT(*) AS n FROM audit")
+    .get().n;
+  await lab.restoreBackup();
+  assert.equal(
+    lab.store.db.prepare("SELECT COUNT(*) AS n FROM audit").get().n,
+    before,
+  );
+  assert.deepEqual(lab.store.place(owner, body), waiting);
+  const recovered = await lab.store.reserveOrder(owner, placed.id);
+  assert.equal(recovered.totalCents, 8000);
+  assert.ok(recovered.portions.every((p) => p.state === "reserved"));
+  assert.equal(lab.store.list(owner).length, 1);
+  assert.equal(
+    lab.stock
+      .prepare("SELECT COUNT(*) AS n FROM results WHERE action='reserve'")
+      .get().n,
+    2,
+  );
+  assert.equal(
+    lab.store.db
+      .prepare(
+        "SELECT SUM(dispatches) AS n FROM channel_commands WHERE operation='reserve'",
+      )
+      .get().n,
+    2,
+  );
+  for (const receiver of Object.values(lab.receivers))
+    assert.equal((await receiver.availability())["TEST-C1"], 1);
+  await lab.store.cancelUnpaid(owner, placed.id);
+  for (const receiver of Object.values(lab.receivers))
+    assert.equal((await receiver.availability())["TEST-C1"], 3);
 });
