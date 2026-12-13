@@ -4,6 +4,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
+import { checkShopNavigation } from "./shop-navigation.mjs";
 import { MARKETS } from "../../packages/markets/index.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -124,6 +125,7 @@ async function visit([country, lang, width, term, expectedMethod]) {
     assert.ok(await test("country-select").isVisible());
     assert.equal(await test("country-select").inputValue(), country);
     await shot("home");
+    // Capture geometry before secondary journeys touch navigation and viewport position.
     report.geometry = await page.evaluate(() => {
       const dimensions = (selector) => {
         const { x, y, width, height } = document
@@ -235,6 +237,29 @@ async function visit([country, lang, width, term, expectedMethod]) {
     await test("cart-line-demo-offer-1").waitFor();
     assert.equal(await test("cart-line-demo-offer-6-medium").count(), 0);
     await page.goto(origin + "/discover" + params + "&category=Elektronica");
+    const featured = test("category-highlight");
+    await featured.waitFor();
+    assert.equal(
+      new URL(await featured.getAttribute("href"), origin).pathname,
+      "/product/prd_015",
+    );
+    assert.equal(
+      await featured.getAttribute("href"),
+      await test("product-link-prd_015").getAttribute("href"),
+    );
+    assert.equal(await page.locator(".bv-guide-links a").count(), 4);
+    await shot("department");
+    const launch = await featured.boundingBox();
+    assert.equal(Math.round(launch.height), 230);
+    if (width === 1440)
+      assert.deepEqual(
+        [Math.round(launch.x), Math.round(launch.width)],
+        [400, 896],
+      );
+    await test("expand-guide").click();
+    assert.ok(await page.locator("#bv-guide-hint").isVisible());
+    await test("expand-guide").click();
+    assert.equal(await page.locator("#bv-guide-hint").isVisible(), false);
     await test("compare-prd_015").check();
     await test("compare-prd_016").check();
     await test("compare-open").click();
@@ -346,6 +371,13 @@ async function visit([country, lang, width, term, expectedMethod]) {
       document.documentElement.lang.startsWith("fr-"),
     );
     assert.equal(await test("checkout-country").inputValue(), country);
+    report.navigation = await checkShopNavigation(
+      page,
+      origin,
+      params,
+      width,
+      locale,
+    );
     assert.deepEqual(errors, []);
     assert.deepEqual(requests, []);
     assert.deepEqual(failures, []);

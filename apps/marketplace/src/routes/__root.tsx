@@ -11,6 +11,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 
+import signatureIcon from "../assets/borvat-signature.svg?inline";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteHeader, SiteFooter } from "@/components/site-header";
@@ -106,7 +107,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     links: [
       { rel: "stylesheet", href: appCss },
       ...(ISOLATED_COMMERCE
-        ? [{rel:"icon",type:"image/svg+xml",href:"/demo/signature/mark.svg"}]
+        ? [{rel:"icon",type:"image/svg+xml",href:signatureIcon}]
         : [
             { rel: "preconnect", href: "https://fonts.googleapis.com" },
             {

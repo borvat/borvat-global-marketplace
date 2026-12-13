@@ -18,6 +18,7 @@ import {
   type ProductListing,
 } from "../../../lib/commercial/product-listing";
 import { productDetails } from "../../../lib/commercial/demo-product-details";
+import { CategoryIntro } from "./category-intro";
 import { collectionKeys } from "../../../lib/commercial/catalog-locale";
 import { cleanSearch, productLink, useShop } from "./shop-context";
 import { useShopCopy, useShopText, useShopMoney } from "./i18n";
@@ -348,6 +349,19 @@ export function DiscoveryView() {
               : route.category,
       );
   const savedEmpty = route.saved && !preferences.saved.length;
+  const landing =
+    !CONNECTED_TEST_COMMERCE &&
+    !route.gifts &&
+    !route.saved &&
+    !route.query &&
+    !route.inStock &&
+    !route.merchant &&
+    route.minPrice === null &&
+    route.maxPrice === null &&
+    page === 1 &&
+    rows.some((r) => r.offer.availabilityExample > 0)
+      ? collectionKeys.find((key) => key === route.category)
+      : undefined;
   const maxPageLinks = 7;
   const firstPage = Math.max(1, Math.min(pages - maxPageLinks + 1, page - 3));
   function toPage(next: number) {
@@ -355,12 +369,18 @@ export function DiscoveryView() {
     document.getElementById("listing-title")?.focus();
   }
   return (
-    <div className="bv-listing">
+    <div className={landing ? "bv-listing bv-department" : "bv-listing"}>
       <nav className="bv-crumbs" aria-label={copy("Kruimelpad")}>
         <LocalLink href={link("/")} aria-label={copy("Home")} className="bv-home-icon">
           <House size={17} />
         </LocalLink>
         <ChevronRight className="bv-forward" size={14} />
+        {landing && (
+          <>
+            <LocalLink href={link("/discover", cleanSearch)}>{copy("Alle categorieën")}</LocalLink>
+            <ChevronRight className="bv-forward" size={14} />
+          </>
+        )}
         <span>{label}</span>
       </nav>
       <div className="bv-listing-layout">
@@ -381,7 +401,11 @@ export function DiscoveryView() {
               </div>
             </>
           )}
-          <ActiveFilters />
+          {landing ? (
+            <CategoryIntro key={landing} category={landing} rows={rows} />
+          ) : (
+            <ActiveFilters />
+          )}
           {!savedEmpty && (
             <div className="bv-sort">
               <p role="status" data-testid="results-count">
@@ -397,6 +421,7 @@ export function DiscoveryView() {
               >
                 <SlidersHorizontal size={17} />
                 {t.filters}
+                <span className="bv-filter-count">{t.results(rows.length)}</span>
               </button>
               <label>
                 <span>{t.sort}</span>
