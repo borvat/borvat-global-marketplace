@@ -229,7 +229,22 @@ try {
   await tid(seller, "seen-demo-b").waitFor();
   assert.equal(await stock(), 19);
   await step(seller, "return", "returned");
+  assert.equal(await stock(), 19);
+  const inspection = tid(seller, "inspection-demo-b");
+  assert.equal(await inspection.getAttribute("data-state"), "quarantine");
+  const saveInspection = inspection.getByRole("button");
+  assert.ok(await saveInspection.isDisabled());
+  await inspection.locator('input[value="released"]').check();
+  await inspection.evaluate((el) => el.scrollIntoView({ block: "start" }));
+  await shot(seller, "nl-NL-lab-hold");
+  await saveInspection.click();
+  await seller
+    .locator('[data-testid="inspection-demo-b"][data-state="released"]')
+    .waitFor();
   assert.equal(await stock(), 20);
+  pass(
+    "Returned units enter quarantine. A completed inspection can release them to available stock once.",
+  );
   await step(seller, "credit", "credited");
   await step(seller, "refund", "refund_recorded");
   active = buyer;
@@ -241,7 +256,7 @@ try {
     .waitFor({ state: "attached" });
   await shot(buyer, "fr-BE-lab-return");
   pass(
-    "One physical return restores one test unit. A notice and an acknowledgment restore none. The buyer keeps the original order total.",
+    "The buyer keeps the original order total after simulated credit and refund. A notice and an acknowledgment do not change stock.",
   );
   active = seller;
   await tid(seller, "server-offers").getByRole("searchbox").fill(pot);

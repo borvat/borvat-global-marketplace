@@ -65,6 +65,7 @@ export type ServerOrder = {
     state: string;
     canRequestReturn?: boolean;
     invoiceBlocked?: boolean;
+    inspection?: "held" | "quarantine" | "released";
     returnNotice?: ReturnNotice;
     references: Record<string, Record<string, string | number>>;
   }[];
@@ -146,6 +147,7 @@ export async function commerceApi<T>(path: string, body?: unknown): Promise<T> {
       INVALID_TRANSITION:
         "Deze actie is niet toegestaan in de huidige status. Vernieuw de bestelling.",
       SELLER_SUSPENDED: "Dit verkopersaccount is opgeschort.",
+      INSPECTION_MISMATCH: "De retourcontrole kon niet worden bevestigd. Controleer het magazijn.",
       SHIPPING_CONFIRMATION_MISMATCH:
         "Controleer het factuurbedrag en de verzendkosten in de testadministratie.",
       SHIPPING_ACCOUNTING_BINDING_REQUIRED:

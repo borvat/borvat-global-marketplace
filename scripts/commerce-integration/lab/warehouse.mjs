@@ -11,6 +11,7 @@ export function simulatedWarehouse(dir, records) {
   db.exec(`
  CREATE TABLE IF NOT EXISTS stock(company TEXT NOT NULL,sku TEXT NOT NULL,units INTEGER NOT NULL CHECK(units>=0),PRIMARY KEY(company,sku));
  CREATE TABLE IF NOT EXISTS commands(company TEXT NOT NULL,command TEXT NOT NULL,request_hash TEXT NOT NULL,result TEXT NOT NULL,PRIMARY KEY(company,command));
+ CREATE TABLE IF NOT EXISTS holds(company TEXT NOT NULL,order_id TEXT NOT NULL,sku TEXT NOT NULL,units INTEGER NOT NULL CHECK(units>0),disposition TEXT NOT NULL CHECK(disposition IN ('quarantine','released','held')),PRIMARY KEY(company,order_id));
  CREATE TABLE IF NOT EXISTS moves(company TEXT NOT NULL,order_id TEXT NOT NULL,stage TEXT NOT NULL,lines TEXT NOT NULL,PRIMARY KEY(company,order_id));
  `);
   for (const r of records) {
@@ -85,6 +86,36 @@ export function simulatedWarehouse(dir, records) {
         );
         return true;
       }
+      // Physical inspection is independent of credit and refund recording. It is
+      // the only action that can release a returned unit to sellable stock.
+      if (op === "inspect") {
+        const held = db
+          .prepare(
+            "SELECT sku,units,disposition FROM holds WHERE company=? AND order_id=?",
+          )
+          .get(company, orderId);
+        if (
+          !held ||
+          held.disposition !== "quarantine" ||
+          previous?.lines !== digest(lines) ||
+          !["released", "held"].includes(payload.disposition) ||
+          payload.references.return?.lineId !== held.sku ||
+          payload.references.return.quantity !== held.units
+        )
+          return false;
+        db.prepare(
+          "UPDATE holds SET disposition=? WHERE company=? AND order_id=?",
+        ).run(payload.disposition, company, orderId);
+        if (payload.disposition === "released")
+          db.prepare(
+            "UPDATE stock SET units=units+? WHERE company=? AND sku=?",
+          ).run(held.units, company, held.sku);
+        return {
+          disposition: payload.disposition,
+          lineId: held.sku,
+          quantity: held.units,
+        };
+      }
       const required = {
         cancel: "reserve",
         pick: "reserve",
@@ -114,21 +145,31 @@ export function simulatedWarehouse(dir, records) {
             payload.quantity > 0 &&
             payload.quantity <= units.get(payload.lineId),
         );
-        db.prepare(
-          "UPDATE stock SET units=units+? WHERE company=? AND sku=?",
-        ).run(payload.quantity, company, payload.lineId);
+        db.prepare("INSERT INTO holds VALUES (?,?,?,?,'quarantine')").run(
+          company,
+          orderId,
+          payload.lineId,
+          payload.quantity,
+        );
       }
       db.prepare("UPDATE moves SET stage=? WHERE company=? AND order_id=?").run(
         op,
         company,
         orderId,
       );
-      return true;
+      return op === "return"
+        ? {
+            lineId: payload.lineId,
+            quantity: payload.quantity,
+            disposition: "quarantine",
+          }
+        : true;
     }
     return {
       mode: "test",
       durableIdempotency: true,
       shippingContract: "single-seller-test-v1",
+      returnInspection: "test-quarantine-v1",
       availability: async () => read(),
       supportsOffer: (o) =>
         o.company === company &&
@@ -168,6 +209,7 @@ export function simulatedWarehouse(dir, records) {
             references: accepted ? [reference] : [],
             native: {
               reference,
+              ...(typeof accepted === "object" ? accepted : {}),
               ...(invoice
                 ? {
                     currency: invoice.currency,

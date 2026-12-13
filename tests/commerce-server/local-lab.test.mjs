@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { recallProduct } from "../../packages/commerce-server/product-safety.mjs";
 import { checkout } from "./_payments-support.mjs";
 import { setupLab } from "../../scripts/commerce-integration/lab/setup.mjs";
 
@@ -79,6 +80,7 @@ function start(t) {
     s,
     a,
     b,
+    admin,
     buyer,
     place,
     ship,
@@ -105,6 +107,14 @@ test("a local €29.95 item uses exactly one €4.95 delivery charge in the simu
     lineId: "pot-single",
     quantity: 1,
   });
+  assert.equal((await read())["pot-single"], 1);
+  assert.equal(s.order(a, id).portions[0].inspection, "quarantine");
+  const release = () =>
+    s.executePortion(a, id, "seller-a", "inspect", { disposition: "released" });
+  await release();
+  assert.equal((await read())["pot-single"], 2);
+  assert.equal(s.order(a, id).portions[0].inspection, "released");
+  await release();
   assert.equal((await read())["pot-single"], 2);
   for (const step of ["credit", "refund"])
     await s.executePortion(a, id, "seller-a", step);
@@ -144,4 +154,72 @@ test("packs reserve physical units with independent counters and cancellation re
     await s.cancelUnpaid(buyer, order.id, "buyer-request");
   assert.equal((await read())["pot-pack"], 4);
   assert.equal((await read("b"))["pot-pack"], 4);
+});
+
+async function received(t) {
+  const x = start(t),
+    { s, ship, a } = x,
+    id = await ship();
+  const act = (action, payload) =>
+    s.executePortion(a, id, "seller-a", action, payload);
+  await act("invoice");
+  await act("receipt");
+  await act("return", { lineId: "pot-single", quantity: 1 });
+  assert.equal((await x.read())["pot-single"], 1);
+  return { ...x, id, act };
+}
+test("a credit and a simulated refund keep a damaged return quarantined and are never reversed by inspection", async (t) => {
+  const { s, a, b, id, act, read } = await received(t);
+  await act("credit");
+  await act("refund");
+  assert.equal((await read())["pot-single"], 1);
+  await assert.rejects(
+    s.executePortion(b, id, "seller-a", "inspect", { disposition: "released" }),
+    /NOT_FOUND|FORBIDDEN/,
+  );
+  await assert.rejects(
+    act("inspect", { disposition: "released", quantity: 2 }),
+    /INVALID_ACTION_PAYLOAD/,
+  );
+  await act("inspect", { disposition: "held" });
+  await assert.rejects(
+    act("inspect", { disposition: "released" }),
+    /IDEMPOTENCY_CONFLICT/,
+  );
+  const portion = s.order(a, id).portions[0];
+  assert.equal(portion.inspection, "held");
+  assert.equal(portion.state, "refund_recorded");
+  assert.equal((await read())["pot-single"], 1);
+});
+test("an inspection can be retried after a lost reply. A concurrent credit persists without restocking twice", async (t) => {
+  const { s, a, id, act, read } = await received(t);
+  const receiver = s.receivers["test-a"],
+    forward = receiver.execute;
+  let releases = 0;
+  receiver.execute = async (input) => {
+    const result = await forward(input);
+    if (input.operation === "inspect") {
+      releases++;
+      await act("credit");
+      throw Error("lost inspection");
+    }
+    return result;
+  };
+  const again = () => act("inspect", { disposition: "released" });
+  assert.equal((await again()).command.state, "unknown");
+  assert.equal(s.order(a, id).portions[0].state, "credited");
+  assert.equal((await again()).command.state, "completed");
+  assert.equal(s.order(a, id).portions[0].state, "credited");
+  assert.equal((await read())["pot-single"], 2);
+  assert.equal(releases, 1);
+});
+test("a recalled product cannot be released for sale even after its return. A hold remains available", async (t) => {
+  const { s, admin, act, read } = await received(t);
+  recallProduct(s, admin, { productId: "pot", reason: "safety" });
+  await assert.rejects(
+    act("inspect", { disposition: "released" }),
+    /PRODUCT_RECALLED/,
+  );
+  await act("inspect", { disposition: "held" });
+  assert.equal((await read())["pot-single"], 1);
 });

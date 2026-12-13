@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { commerceApi } from "../../../lib/commercial/server-adapter";
 import { Check, FileText } from "lucide-react";
 import type { ServerOrder } from "../../../lib/commercial/server-adapter";
 import { useShopCopy, useShopMoney, useShopText } from "../shop/i18n";
@@ -12,10 +14,14 @@ const documents: Record<string, string> = {
   invoice: "Factuur",
   receipt: "Ontvangstboeking",
   return: "Retourbon",
+  inspect: "Retourcontrole",
   credit: "Creditnota",
   refund: "Terugbetaling",
 };
 const names: Record<string, string> = {
+  quantity: "Aantal stuks",
+  lineId: "Artikel",
+  disposition: "Voorraadstatus",
   reference: "Referenties",
   currency: "Valuta",
   warehouse: "Magazijn",
@@ -30,6 +36,11 @@ const names: Record<string, string> = {
   provider: "Betaaldienst",
   return_note: "Retourbon",
   credit_note: "Creditnota",
+};
+const dispositionLabels: Record<string, string> = {
+  quarantine: "Wacht op controle in het magazijn",
+  held: "Apart gehouden",
+  released: "Terug op voorraad",
 };
 const rank = Object.keys(documents);
 export function OrderEvidence({ portion }: { portion: Portion }) {
@@ -85,7 +96,13 @@ export function OrderEvidence({ portion }: { portion: Portion }) {
                             : "break-all font-mono text-[11px] leading-4"
                         }
                       >
-                        <bdi>{money ? format(value) : String(value)}</bdi>
+                        <bdi>
+                          {money
+                            ? format(value)
+                            : kind === "disposition"
+                              ? copy(dispositionLabels[value] ?? String(value))
+                              : String(value)}
+                        </bdi>
                       </dd>
                     </div>
                   );
@@ -157,5 +174,87 @@ export function OrderRoute({ portion }: { portion: Portion }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+export function Inspection({
+  order,
+  portion,
+  run,
+  reload,
+}: {
+  order: ServerOrder;
+  portion: Portion;
+  run: (fn: () => Promise<unknown>) => Promise<void>;
+  reload: () => Promise<void>;
+}) {
+  const copy = useShopCopy();
+  const [disposition, setDisposition] = useState("");
+  const item = portion.references.return;
+  const lines = order.lines.filter((l) => l.sellerId === portion.sellerId);
+  const title = lines.find((l) => l.skuId === item?.lineId)?.title;
+  const recalled = order.productNotices?.some((n) =>
+    lines.some((l) => l.productId === n.productId),
+  );
+  if (!portion.inspection || !item || !title) return null;
+  const valid = disposition === "held" || (disposition === "released" && !recalled);
+  const record = async () => {
+    if (!valid) return;
+    const result = await commerceApi<{ command: { state: string } }>(
+      "orders/" + order.id + "/action",
+      {
+        sellerId: portion.sellerId,
+        action: "inspect",
+        payload: { disposition },
+      },
+    );
+    if (result.command.state !== "completed")
+      throw Error("De retourcontrole kon niet worden bevestigd. Controleer het magazijn.");
+    await reload();
+  };
+  return (
+    <div
+      data-testid={"inspection-" + portion.sellerId}
+      data-state={portion.inspection}
+      className="space-y-2 rounded-xl border border-border p-3 text-sm"
+    >
+      <h4 className="font-bold">{copy("Retourcontrole")}</h4>
+      <p>
+        {item.quantity} × {copy(title)} · <bdi>{item.lineId}</bdi>
+      </p>
+      <p role="status" className="rounded-lg bg-surface px-2 py-2 font-semibold">
+        {copy(dispositionLabels[portion.inspection])}
+      </p>
+      {portion.inspection === "quarantine" && (
+        <>
+          <p className="text-xs text-muted-foreground">
+            {copy(
+              "Dit besluit geldt voor alle ontvangen stuks van dit artikel. Je kunt het niet wijzigen.",
+            )}
+          </p>
+          {(["held", "released"] as const).map((value) => (
+            <label key={value} className="flex items-center gap-2 py-1">
+              <input
+                type="radio"
+                name={"inspection-" + order.id + "-" + portion.sellerId}
+                value={value}
+                disabled={value === "released" && recalled}
+                checked={value === disposition}
+                onChange={() => setDisposition(value)}
+              />
+              {copy(value === "released" ? "Na controle weer verkoopbaar" : "Apart houden")}
+            </label>
+          ))}
+          <button
+            className="brv-cta-quiet"
+            type="button"
+            disabled={!valid}
+            onClick={() => void run(record)}
+          >
+            {copy("Controle vastleggen")}
+          </button>
+        </>
+      )}
+    </div>
   );
 }

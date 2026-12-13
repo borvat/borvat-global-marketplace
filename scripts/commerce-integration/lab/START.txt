@@ -24,6 +24,8 @@ Place one test order with shop B. Keep other products in your basket.
 The administrator can mark a simulated payment. Shop B can then pick, pack and ship.
 Use the refresh button in each window to see the last action. Try a product review after dispatch.
 Return a single unit after completing the other test document steps.
+The warehouse initially quarantines the return. Test holding a damaged item or releasing an inspected unit.
+The inspection decision is final and independent of credit and simulated refund.
 Open a service request, reply as the seller, ask BORVAT for help and test an appeal.
 Only the other administrator can decide the appeal.
 An approved price edit affects future quotes. Historical order totals stay fixed.
@@ -39,5 +41,6 @@ A new run starts a fresh store. A browser may remember its own basket and favori
 افتح كل دور بملفّ شخصي مستقل بالمتصفّح. أبقِ المشتري ضيفاً واستعمل البيانات التجريبية الجاهزة فقط.
 تظهر حسابات البائعين والمدير ومراجع الاعتراض في نافذة التشغيل وتتبدّل مع كل تشغيل.
 راجع الطلب من الإدارة وسجّل الدفع التجريبي، ثم حدّث شاشة البائع ونفّذ خطوات التجهيز والتسليم.
+عند الإرجاع تبقى القطعة معزولة. من حساب البائع سجّل نتيجة الفحص إما بإبقاء القطعة معزولة أو بإتاحتها للبيع بعد الفحص.
 افتح شكوى من شاشة المشتري وردّ عليها من حساب البائع. الاعتراض يتطلّب مراجعاً مختلفاً.
 جميع الحركات محاكاة محلية. أوقف التشغيل باستخدام Ctrl+C لحذف قواعد الاختبار المؤقّتة.

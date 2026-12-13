@@ -13,7 +13,7 @@ import {
 import { useCallback, useEffect, useState, useRef, type FormEvent } from "react";
 import { commerceApi, type ServerOrder } from "../../lib/commercial/server-adapter";
 import { useShopCopy, useShopDate, useShopMoney, useShopText } from "./shop/i18n";
-import { OrderRoute, OrderEvidence } from "./operations/order-evidence";
+import { OrderRoute, OrderEvidence, Inspection } from "./operations/order-evidence";
 import { demoMedia } from "./shop/demo-media";
 import { primaryButton, ProductImage } from "./shop/shop-parts";
 
@@ -189,6 +189,9 @@ function OrderCard({
               )
             )}
             {operator && Object.keys(p.references).length > 0 && <OrderEvidence portion={p} />}
+            {operator && operator.role !== "guest" && p.inspection && (
+              <Inspection order={order} portion={p} run={run} reload={reload} />
+            )}
             {operator && operator.role !== "guest" && (
               <ServerStep
                 key={p.returnNotice?.offerId ?? ""}

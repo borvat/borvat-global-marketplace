@@ -866,6 +866,12 @@ export class CommerceStore {
       lines,
       portions: portions.map((part) => ({
         ...part,
+        ...(p.role !== "guest" &&
+          this.receivers[part.company]?.returnInspection ===
+            "test-quarantine-v1" &&
+          part.references.return?.disposition === "quarantine" && {
+            inspection: part.references.inspect?.disposition ?? "quarantine",
+          }),
         invoiceBlocked:
           !!body.shippingCents &&
           !deliveryCharge(this.receivers[part.company], body, part.sellerId),
@@ -1254,8 +1260,29 @@ export class CommerceStore {
     };
     if (["reserve", "pick", "pack", "ship"].includes(action))
       checkOrderProducts(this.db, orderId, sellerId);
-    const transition = transitions[action];
-    if (!transition) fail("INVALID_ACTION");
+    // An inspected return is a stock decision. Recording it must never move
+    // a credit or a refund back to an earlier state, even when they overlap.
+    const inspection = action === "inspect";
+    if (inspection) {
+      if (receiver.returnInspection !== "test-quarantine-v1")
+        fail("INVALID_ACTION");
+      if (
+        !["returned", "credited", "refund_recorded"].includes(portion.state) ||
+        refs.return?.disposition !== "quarantine"
+      )
+        fail("INVALID_TRANSITION", 409);
+      if (
+        externalKey !== action ||
+        !["held", "released"].includes(payload?.disposition)
+      )
+        fail("INVALID_ACTION_PAYLOAD");
+      if (payload.disposition === "released")
+        checkOrderProducts(this.db, orderId, sellerId);
+    }
+    const transition = inspection
+      ? [portion.state, portion.state]
+      : transitions[action];
+    if (!Array.isArray(transition)) fail("INVALID_ACTION");
     const commandKey = orderId + ":" + sellerId + ":" + id(externalKey);
     const commandPayload = {
       orderId,
@@ -1266,8 +1293,10 @@ export class CommerceStore {
     };
     // Refuse client field overriding the trusted order/identity/document bindings.
     if (
-      Object.keys(payload).some(
-        (k) => !["quantity", "lineId", "reason"].includes(k),
+      Object.keys(payload).some((k) =>
+        inspection
+          ? k !== "disposition"
+          : !["quantity", "lineId", "reason"].includes(k),
       )
     )
       fail("INVALID_ACTION_PAYLOAD");
@@ -1370,13 +1399,29 @@ export class CommerceStore {
             native.shippingCents !== frozen.deliveryCharge.shippingCents)
         )
           fail("SHIPPING_CONFIRMATION_MISMATCH", 409);
-        if (current.state === transition[0]) {
+        if (
+          receiver.returnInspection === "test-quarantine-v1" &&
+          (inspection || action === "return")
+        ) {
+          const item = inspection ? frozen.references.return : frozen;
+          if (
+            !native.reference ||
+            native.lineId !== item.lineId ||
+            native.quantity !== item.quantity ||
+            native.disposition !==
+              (inspection ? frozen.disposition : "quarantine")
+          )
+            fail("INSPECTION_MISMATCH", 409);
+        }
+        if (
+          inspection ? !currentRefs.inspect : current.state === transition[0]
+        ) {
           this.db
             .prepare(
               "UPDATE portions SET state=?,refs=? WHERE order_id=? AND seller=?",
             )
             .run(
-              transition[1],
+              inspection ? current.state : transition[1],
               canonical({ ...currentRefs, [action]: native }),
               orderId,
               sellerId,
