@@ -13,7 +13,7 @@ export const Route = createFileRoute("/_authenticated/orders")({
   head: () => ({
     meta: [
       { title: "Mijn bestellingen — Borvat" },
-      { name: "description", content: "Volg je bestellingen van betaald tot geleverd." },
+      { name: "description", content: "Volg je bestellingen vanaf de ontvangst van je order." },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "Mijn bestellingen — Borvat" },
       { property: "og:description", content: "Je aankopen bij Borvat." },
@@ -76,18 +76,13 @@ function Timeline({ item, createdAt }: { item: Item; createdAt: string }) {
         const active = i <= currentIdx;
         return (
           <li key={s} className="flex-1 text-center">
-            <div
-              className={`h-1.5 rounded ${active ? "bg-brand" : "bg-border"}`}
-              aria-hidden
-            />
+            <div className={`h-1.5 rounded ${active ? "bg-brand" : "bg-border"}`} aria-hidden />
             <div
               className={`text-[11px] mt-1 ${active ? "text-foreground font-medium" : "text-muted-foreground"}`}
             >
               {STATUS_LABEL[s]}
             </div>
-            <div className="text-[10px] text-muted-foreground">
-              {fmtDate(stamps[s]) ?? "—"}
-            </div>
+            <div className="text-[10px] text-muted-foreground">{fmtDate(stamps[s]) ?? "—"}</div>
           </li>
         );
       })}
@@ -116,15 +111,25 @@ function Orders() {
   }, []);
 
   if (orders === null) {
-    return <div className="max-w-4xl mx-auto px-3 py-8 text-muted-foreground" aria-busy="true">Bestellingen laden…</div>;
+    return (
+      <div className="max-w-4xl mx-auto px-3 py-8 text-muted-foreground" aria-busy="true">
+        Bestellingen laden…
+      </div>
+    );
   }
   if (error) {
-    return <div className="max-w-4xl mx-auto px-3 py-8 text-destructive">Bestellingen konden niet worden geladen.</div>;
+    return (
+      <div className="max-w-4xl mx-auto px-3 py-8 text-destructive">
+        Bestellingen konden niet worden geladen.
+      </div>
+    );
   }
 
   return (
     <div className="max-w-4xl mx-auto px-3 py-4">
-      <Link to="/account" className="text-sm text-brand hover:underline">← Mijn account</Link>
+      <Link to="/account" className="text-sm text-brand hover:underline">
+        ← Mijn account
+      </Link>
       <h1 className="text-2xl font-bold mb-4 mt-2">Mijn bestellingen</h1>
       {orders.length === 0 ? (
         <div className="bg-card border border-border rounded p-8 text-center">
@@ -156,9 +161,7 @@ function Orders() {
                           {i.quantity} × {formatEur(i.price_cents)}
                         </div>
                       </div>
-                      <span
-                        className={`text-xs px-2 py-1 rounded h-fit ${STATUS_BADGE[i.status]}`}
-                      >
+                      <span className={`text-xs px-2 py-1 rounded h-fit ${STATUS_BADGE[i.status]}`}>
                         {STATUS_LABEL[i.status]}
                       </span>
                     </div>

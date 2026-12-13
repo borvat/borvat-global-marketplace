@@ -17,6 +17,7 @@
     "commerce:test:connected": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/connected-browser.mjs",
     "commerce:test:portable": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/portable-browser.mjs",
     "commerce:test:service": "node --import ./scripts/foundation/no-external-network.mjs --test tests/commerce-server/*.test.mjs",
+    "commerce:test:source": "node --test tests/commerce-source/*.test.mjs",
     "commerce:source-review": "node scripts/commerce-integration/source-review.mjs",
     "foundation:check": "node scripts/foundation/check.mjs",
     "test:foundation": "node --test tests/foundation/*.test.mjs",

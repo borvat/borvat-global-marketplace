@@ -25,8 +25,13 @@
     {
       "path": "apps/marketplace/src/lib/buyer-account.ts",
       "before": "3a02d8715388b5303fa327ce0496bb71c611e31b9e1b4ce96767934f3f64e360",
-      "after": "0f6971c884806d2120c95321458c466266d2caaafc29579b7d82d9f7222d915e",
-      "reason": "Narrow query adapter avoids generated-client type recursion while preserving verified-user scope and result limit"
+      "after": "7eea73151def5328606f425d2a32b20e0d7831a1c98c92e786e4e886d22a218f",
+      "reason": "Keep the scoped account query and result limit. Separate received and paid states. Apply repository formatting.",
+      "previousReviewedAfterHashes": [
+        "0f6971c884806d2120c95321458c466266d2caaafc29579b7d82d9f7222d915e"
+      ],
+      "previousReviewedAfter": "0f6971c884806d2120c95321458c466266d2caaafc29579b7d82d9f7222d915e",
+      "integrationBaseAfter": "0f6971c884806d2120c95321458c466266d2caaafc29579b7d82d9f7222d915e"
     },
     {
       "path": "apps/marketplace/src/routeTree.gen.ts",
@@ -38,9 +43,14 @@
     {
       "path": "apps/marketplace/src/routes/__root.tsx",
       "before": "0c765c21fb55c5bf5aead9e492e1544d5577cfb82ee9054eda27a514f264e7ff",
-      "after": "70c05a450e326411105be4dc7288c4ab5e1380a349614594c41b615b49f0838c",
-      "reason": "Explicit isolated shell, original router/provider and country metadata; default backend flow retained; Correct inherited marketplace metadata to the BORVAT identity; repository Prettier formatting",
-      "previousReviewedAfter": "3dc3f4afa1c6402cfa815b2086e04700396f6b7ef78f8816bff1f4c096463334"
+      "after": "0d64c1dde7d7a585865aadc28565f6ac1c39c4b5b86a1966912ed2dc94843f47",
+      "reason": "Use the original TanStack providers and routes. Add locale, direction, noindex metadata and a local icon to test builds only. Apply repository formatting.",
+      "previousReviewedAfter": "70c05a450e326411105be4dc7288c4ab5e1380a349614594c41b615b49f0838c",
+      "previousReviewedAfterHashes": [
+        "3dc3f4afa1c6402cfa815b2086e04700396f6b7ef78f8816bff1f4c096463334",
+        "70c05a450e326411105be4dc7288c4ab5e1380a349614594c41b615b49f0838c"
+      ],
+      "integrationBaseAfter": "70c05a450e326411105be4dc7288c4ab5e1380a349614594c41b615b49f0838c"
     },
     {
       "path": "apps/marketplace/src/routes/account.tsx",
@@ -57,8 +67,13 @@
     {
       "path": "apps/marketplace/src/routes/index.tsx",
       "before": "20d7987ea72b27716b041159a944031ac5a37c211955e998fab467942a561622",
-      "after": "9ede5d4876aa41b4e8da87a607098b2c2aa3d3ed9ad6363b57c5c173a877762a",
-      "reason": "Explicit isolated buyer application; original missing public hero URL is a runtime URL, not a substituted image"
+      "after": "cedc0a993bea964ccf91c6d50f798f57150acdc2ab32d97e633a92b38cbba0fa",
+      "reason": "Preserve original public image location and inherited service copy corrections. Only preload the gift image in the isolated storefront. Keep the original application outside test builds.",
+      "previousReviewedAfterHashes": [
+        "9ede5d4876aa41b4e8da87a607098b2c2aa3d3ed9ad6363b57c5c173a877762a"
+      ],
+      "previousReviewedAfter": "9ede5d4876aa41b4e8da87a607098b2c2aa3d3ed9ad6363b57c5c173a877762a",
+      "integrationBaseAfter": "12a44b4b70cf878c791f38b84329d6296a5694b58d23d229eeda51213b579ae2"
     },
     {
       "path": "apps/marketplace/src/routes/lovable/email/auth/webhook.ts",
@@ -69,21 +84,88 @@
     {
       "path": "apps/marketplace/src/routes/product.$id.tsx",
       "before": "0df360e8b49be6133742186afa2fc38f096bde1638a700947e21fa41697e4cb7",
-      "after": "85aab7f7e22ca79a86c6c40068f53d79dd7b1bf091b0dbcf60fd586d7f30e48b",
-      "reason": "Explicit isolated buyer application; remove redundant any assertion"
+      "after": "3371129e5fab407517b56e3e5803ebf494c0de58dc81b9050737520fc017e6e8",
+      "reason": "Retain the isolated buyer branch and the legacy product view with unsupported delivery and returns claims removed in 53806ae.",
+      "previousReviewedAfterHashes": [
+        "85aab7f7e22ca79a86c6c40068f53d79dd7b1bf091b0dbcf60fd586d7f30e48b"
+      ],
+      "previousReviewedAfter": "85aab7f7e22ca79a86c6c40068f53d79dd7b1bf091b0dbcf60fd586d7f30e48b",
+      "integrationBaseAfter": "3371129e5fab407517b56e3e5803ebf494c0de58dc81b9050737520fc017e6e8"
     },
     {
       "path": "apps/marketplace/src/server.ts",
       "before": "f0ee683067afee145f81a63a3af76b3d3767e2a1f61f0e82582f8da184ad3ef6",
-      "after": "91b7dda42fbc75893d80b831ffa42889a7bedb0914cdc0b378ee4493b3b49f6f",
-      "reason": "Reject isolated write/API dispatch before loading framework handlers; 2026-10-24 explicit connected-test API dispatch only, isolated/default guards preserved; server-only private SQLite/native binding bootstrap",
-      "previousReviewedAfter": "30f744788a136283339dcf7b2a1d8448b998ce58a864538421f5483eadb1d940"
+      "after": "41d95d6337383b4a31b11fd77c135c31ec2392967f9633e7c3db4c32104c3188",
+      "reason": "Retain the prior profile dispatch checks plus response headers from 44a3c54. No server entry change in this branch.",
+      "previousReviewedAfter": "91b7dda42fbc75893d80b831ffa42889a7bedb0914cdc0b378ee4493b3b49f6f",
+      "previousReviewedAfterHashes": [
+        "30f744788a136283339dcf7b2a1d8448b998ce58a864538421f5483eadb1d940",
+        "91b7dda42fbc75893d80b831ffa42889a7bedb0914cdc0b378ee4493b3b49f6f"
+      ],
+      "integrationBaseAfter": "41d95d6337383b4a31b11fd77c135c31ec2392967f9633e7c3db4c32104c3188"
     },
     {
       "path": "apps/marketplace/src/components/site-header.tsx",
       "before": "008e516633cb073d521555bc1013cdb889b3c5c4c8117d635d0cf10350c60384",
       "after": "329c62fbae160d36164a3bee48eabdf98d45b87336c37a35cdda579fb252faa2",
       "reason": "Correct original footer company label to BORVAT; preserve existing components/layout; repository Prettier formatting"
+    },
+    {
+      "path": "apps/marketplace/scripts/phase5-acl-gate/approved-routines.json",
+      "before": "050b28370c04b3f899a15925438a667d0c75f4cb69c94a386b69bed9a2741c69",
+      "after": "ab117ea9a964644acbbd2d977da03b1e887db3401c9fb36c146b0d7759822d1f",
+      "reason": "Existing inventory authority and reviewer rules at 05f865f, 71ef74c and e46a295. Byte provenance only. No routine grant or database gate acceptance.",
+      "integrationBaseAfter": "ab117ea9a964644acbbd2d977da03b1e887db3401c9fb36c146b0d7759822d1f"
+    },
+    {
+      "path": "apps/marketplace/scripts/phase5-m0/scan-artifacts-for-secrets.sh",
+      "before": "2355d3eed3076b79a7412e72040596c756c664f56afff4c9eb6c4899fe00f3fb",
+      "after": "ce68315528ff8c97412b5b66783ff9c7b8fcf6ba3403d74c9210d315bf9df685",
+      "reason": "Existing artifact scanner fixture and grep option handling at 66a7095. Unchanged in this branch.",
+      "integrationBaseAfter": "ce68315528ff8c97412b5b66783ff9c7b8fcf6ba3403d74c9210d315bf9df685"
+    },
+    {
+      "path": "apps/marketplace/scripts/redaction-tests.ts",
+      "before": "283429273c620c52ffc3668c33dc481c9656df858977e2573bb427758155f7a8",
+      "after": "30ae75291837fc710702919d9c749dd141a7d5e369a504bc5726cd8eb6f095c9",
+      "reason": "Test relocation at 66a7095. Only the run path in the file header changed.",
+      "movedTo": "apps/marketplace/tests/redaction.test.ts",
+      "integrationBaseAfter": "30ae75291837fc710702919d9c749dd141a7d5e369a504bc5726cd8eb6f095c9"
+    },
+    {
+      "path": "apps/marketplace/src/lib/order-status.ts",
+      "before": "8b2c658bfc760a39f199484ee16d1f09b61dd8ed5773cd431819402cbfbd4888",
+      "after": "7bbc517fb0fa20543b55416ffba4b6c369c60214d0f62da92f99d881255a59e1",
+      "reason": "Dutch label for a new order is Ontvangen. Payment requires separate evidence.",
+      "integrationBaseAfter": "8b2c658bfc760a39f199484ee16d1f09b61dd8ed5773cd431819402cbfbd4888"
+    },
+    {
+      "path": "apps/marketplace/src/routes/_authenticated/orders.tsx",
+      "before": "918c7e63d685e55d899a3a664563811585c7d6d2c621151d18c56ee162634268",
+      "after": "7624255d29fbeeda9926bac85ba14edbd0a67b4d5ba848174811290531c71a6a",
+      "reason": "Label order creation accurately in the timeline and page description. Apply repository formatting.",
+      "integrationBaseAfter": "918c7e63d685e55d899a3a664563811585c7d6d2c621151d18c56ee162634268"
+    },
+    {
+      "path": "apps/marketplace/src/styles.css",
+      "before": "0345642ea64053e45900789a76d1b07aa069bf9547dd854d5c0c328a77fe7910",
+      "after": "c3fa7b8d3321a090ffe129bed9ddebd9ecc46da8bd779bcd8c3b4d861bc09ebb",
+      "reason": "Keep legacy tokens and navigation animation. Replace the old demo-only styles with scoped storefront, commerce and operator stylesheets.",
+      "integrationBaseAfter": "a784c8ed7ae5979687222a6d168f605d9a13e3f9ea3e20677d615aa9a35869bf"
+    },
+    {
+      "path": "apps/marketplace/supabase/migrations/20260724210701_b6184936-e4a0-410d-8047-f67a2d026319.sql",
+      "before": "ab8671e41862b0f05266b80323d721e84201e18cf8c2cfa14be4ca415353eeef",
+      "after": "03f7bb2b71ef27c6ccfdff4f32f8b514077b058a6278a413c803e3a4d9124ba9",
+      "reason": "Inherited a4a057b local replay bootstrap for sandbox_exec and 81fd5d1 header comment correction. Recorded as found without execution, approval or a migration edit.",
+      "integrationBaseAfter": "03f7bb2b71ef27c6ccfdff4f32f8b514077b058a6278a413c803e3a4d9124ba9"
+    },
+    {
+      "path": "apps/marketplace/supabase/migrations/20260801002900_e4713db2-62c8-471b-b069-bf4dabb3f676.sql",
+      "before": "5334a0531e9ba9e457a0a7aa15a17e29b2f9b4c75ce3bcc6d5083ae559ecea5e",
+      "after": "07ef54b074904bf354ea3854c1237a44a2d92c7906e4bae988ef767d62080bc6",
+      "reason": "Inherited a4a057b temporary table lifetime change to the historic fixture purge. Recorded as found without execution, approval or a migration edit.",
+      "integrationBaseAfter": "07ef54b074904bf354ea3854c1237a44a2d92c7906e4bae988ef767d62080bc6"
     }
   ]
 }

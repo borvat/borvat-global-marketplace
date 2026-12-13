@@ -4,26 +4,42 @@ import { supabase } from "@/integrations/supabase/client";
 import { ProductCard, type ProductCardData } from "@/components/product-card";
 import { Truck, ShieldCheck, RotateCcw, Sparkles, ArrowRight } from "lucide-react";
 import { IsolatedBuyerApplication } from "../components/commercial/application-provider";
-import { ISOLATED_COMMERCE } from "../lib/commercial/runtime-mode";
+import { CONNECTED_TEST_COMMERCE, ISOLATED_COMMERCE } from "../lib/commercial/runtime-mode";
 // Public media keeps its original URL. Missing media is tracked by the asset gate,
 // rather than being a compile-time module or silently replaced with another image.
 const heroImage = "/images/hero.jpg";
 
 export const Route = createFileRoute("/")({
   head: () => ({
-    links: ISOLATED_COMMERCE ? [{ rel: 'preload', as: 'image', href: '/demo/signature/gifts.webp', fetchpriority: 'high' }] : [],
-    meta: ISOLATED_COMMERCE ? [{title:"BORVAT · Marketplace"}] : [
-      { title: "Borvat — Smart living, made affordable" },
-      {
-        name: "description",
-        content:
-          "Ontdek slimme producten voor wonen, elektronica, mode en meer. Snelle bezorging, veilig betalen.",
-      },
-      { property: "og:title", content: "Borvat — Smart living, made affordable" },
-      { property: "og:description", content: "Ontdek slimme producten voor wonen, elektronica, mode en meer. Snelle bezorging, veilig betalen." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
+    links:
+      ISOLATED_COMMERCE && !CONNECTED_TEST_COMMERCE
+        ? [
+            {
+              rel: "preload",
+              as: "image",
+              href: "/demo/signature/gifts.webp",
+              fetchpriority: "high",
+            },
+          ]
+        : [],
+    meta: ISOLATED_COMMERCE
+      ? [{ title: "BORVAT · Marketplace" }]
+      : [
+          { title: "Borvat — Smart living, made affordable" },
+          {
+            name: "description",
+            content:
+              "Ontdek slimme producten voor wonen, elektronica, mode en meer. Snelle bezorging, veilig betalen.",
+          },
+          { property: "og:title", content: "Borvat — Smart living, made affordable" },
+          {
+            property: "og:description",
+            content:
+              "Ontdek slimme producten voor wonen, elektronica, mode en meer. Snelle bezorging, veilig betalen.",
+          },
+          { property: "og:type", content: "website" },
+          { name: "twitter:card", content: "summary_large_image" },
+        ],
   }),
   component: Home,
 });
@@ -80,7 +96,8 @@ function LegacyHome() {
             Smart living, made affordable.
           </h1>
           <p className="opacity-95 mb-6 text-sm md:text-base">
-            Ontdek slimme producten die je huis, je gezondheid en je dagelijks leven een stukje makkelijker maken.
+            Ontdek slimme producten die je huis, je gezondheid en je dagelijks leven een stukje
+            makkelijker maken.
           </p>
           <Link
             to="/c/$slug"
