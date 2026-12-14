@@ -12,6 +12,32 @@ try {
   const p = await open();
   const el = (k) => p.getByTestId(k);
   const nav = async (k) => el("desk-nav-" + k).click();
+  const checkGroups = async () => {
+    for (const [label, stamp, count, day, date] of [
+      ["calc-first-count", "calc-received", 15, "calc-due", 6],
+      ["calc-second-count", "calc-second-received", 5, "calc-next-due", 7],
+    ]) {
+      const group = el(label);
+      assert.equal(await group.innerText(), count + " / 20");
+      assert.equal(await group.getAttribute("dir"), "ltr");
+      const received = el(stamp).locator("time");
+      assert.equal(await received.getAttribute("datetime"), "2026-12-0" + date);
+      assert.equal(
+        await el(day).locator("time").getAttribute("datetime"),
+        date === 6 ? "2026-12-16" : "2026-12-23",
+      );
+      // Keep count and calendar day distinct, including in an RTL paragraph.
+      const a = await group.boundingBox();
+      const b = await received.boundingBox();
+      assert.ok(
+        a.x + a.width + 3 < b.x ||
+          b.x + b.width + 3 < a.x ||
+          a.y + a.height + 3 < b.y ||
+          b.y + b.height + 3 < a.y,
+        "An order count touches the date",
+      );
+    }
+  };
   const amount = async (key, cents) => {
     const raw = await el(key).innerText();
     assert.ok(raw.includes("€"), key + " " + raw);
@@ -60,6 +86,7 @@ try {
   await scenario("open");
   await amount("payout-next", 2500);
   await amount("calc-later", 2500);
+  await checkGroups();
   await shot(p, "nl-NL-split", true);
   await scenario("day19");
   assert.equal(await el("calc-paid").count(), 2);
@@ -207,6 +234,8 @@ try {
     const info = await shot(p, lang + "-calculator", true);
     assert.equal(info.dir, lang === "ar" ? "rtl" : "ltr");
     await el("split-orders").click();
+    await el("split-count").fill("5");
+    await checkGroups();
     await shot(p, lang + "-split", true);
     for (const key of [
       "receipt-date",
@@ -239,6 +268,26 @@ try {
     await nav("invoices");
     await shot(p, lang + "-invoices", true);
     await nav("simulator");
+  }
+  for (const [hash, expected] of [
+    ["#nl-BE", "nl-BE"],
+    ["#fr-BE", "fr-BE"],
+    ["#de-DE", "de-DE"],
+    ["#fr-FR", "fr-FR"],
+    ["#en-NL", "en-NL"],
+    ["#de-FR", "nl-NL"],
+    ["#main", "nl-NL"],
+  ]) {
+    await p.evaluate((v) => {
+      location.hash = v;
+    }, hash);
+    await p.reload();
+    await el("payout-next").waitFor();
+    await p.waitForFunction(
+      (v) => document.documentElement.lang === v,
+      expected,
+    );
+    await amount("payout-next", 5000);
   }
   await p.context().close();
   const a = await open(true);

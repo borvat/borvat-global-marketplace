@@ -228,7 +228,7 @@ export function Calculator({ model, config, change, reset, details }: Props) {
                   <span>
                     {w("defer")} · {date(followingMonday)}
                   </span>
-                  <bdi>
+                  <bdi dir="ltr">
                     {config.deferred} / {config.count}
                   </bdi>
                   <input
@@ -298,10 +298,16 @@ export function Calculator({ model, config, change, reset, details }: Props) {
                 <dd>{date(createdAt)}</dd>
               </div>
               <div>
-                <dt>{t("recent")}</dt>
+                <dt>
+                  {t("recent")}
+                  {split && (
+                    <bdi dir="ltr" className="pv-share" data-testid="calc-first-count">
+                      {config.count - config.deferred} / {config.count}
+                    </bdi>
+                  )}
+                </dt>
                 <dd data-testid="calc-received">
-                  {split && <bdi>{config.count - config.deferred} × </bdi>}
-                  {arrival ? date(arrival) : w("atPoint")}
+                  {arrival ? <time dateTime={config.date}>{date(arrival)}</time> : w("atPoint")}
                 </dd>
               </div>
               {arrival !== null && (
@@ -312,22 +318,30 @@ export function Calculator({ model, config, change, reset, details }: Props) {
                   </div>
                   <div>
                     <dt>{w("original")}</dt>
-                    <dd data-testid="calc-due">{date(week.due, true)}</dd>
+                    <dd data-testid="calc-due">
+                      <time dateTime={week.due}>{date(week.due, true)}</time>
+                    </dd>
                   </div>
                 </>
               )}
               {split && (
                 <>
                   <div>
-                    <dt>{w("second")}</dt>
-                    <dd>
-                      <bdi>{config.deferred} × </bdi>
-                      {date(followingMonday)}
+                    <dt>
+                      {w("second")}
+                      <bdi dir="ltr" className="pv-share" data-testid="calc-second-count">
+                        {config.deferred} / {config.count}
+                      </bdi>
+                    </dt>
+                    <dd data-testid="calc-second-received">
+                      <time dateTime={nextWeek.from}>{date(followingMonday)}</time>
                     </dd>
                   </div>
                   <div>
                     <dt>{w("original")}</dt>
-                    <dd data-testid="calc-next-due">{date(nextWeek.due, true)}</dd>
+                    <dd data-testid="calc-next-due">
+                      <time dateTime={nextWeek.due}>{date(nextWeek.due, true)}</time>
+                    </dd>
                   </div>
                   {!isLate && next && (
                     <div>

@@ -957,6 +957,9 @@
   font-weight: 550;
   margin-bottom: 4px;
 }
+.md-trace-line div:nth-child(2) {
+  text-wrap: balance;
+}
 .md-trace-line div:nth-child(3) time {
   color: var(--md-blue);
 }

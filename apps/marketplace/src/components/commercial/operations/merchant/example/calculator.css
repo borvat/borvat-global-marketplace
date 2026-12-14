@@ -139,6 +139,18 @@
   line-height: 1.5;
   font-size: 14px;
 }
+.pv-sheet .pv-share {
+  display: inline-block;
+  margin-inline-start: 8px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  color: #183696;
+  background: #eaf0ff;
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .pv-sheet .md-totals > div:last-child {
   font-size: 16px;
 }
@@ -312,7 +324,7 @@
   .pv-lab .pv-result .md-hero {
     position: sticky;
     z-index: 5;
-    top: 6px;
+    top: 0;
   }
   .pv-fields :is(input, select, button) {
     scroll-margin-top: 160px;

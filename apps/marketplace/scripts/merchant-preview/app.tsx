@@ -340,7 +340,12 @@ function Preview({ mode, select }: { mode: number; select: (n: number) => void }
   );
 }
 export function App() {
-  const [mode, select] = useState(() => (document.documentElement.lang === "ar" ? 6 : 0));
+  const [mode, select] = useState(() => {
+    // A local guide can select a supported language and country on first load.
+    // Unknown fragments (including the skip link) preserve the file default.
+    const index = modes.findIndex(([lang, region]) => location.hash === "#" + lang + "-" + region);
+    return index < 0 ? (document.documentElement.lang === "ar" ? 6 : 0) : index;
+  });
   const [language, country] = modes[mode];
   useEffect(() => {
     document.documentElement.lang = language === "ar" ? "ar" : language + "-" + country;
