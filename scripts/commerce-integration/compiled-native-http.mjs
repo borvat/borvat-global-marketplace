@@ -1,4 +1,5 @@
 /** Disposable native WMS, compiled Nitro and an explicit Playwright profile. No PSP. */
+import { nativeMerchantChecks } from "./native-merchant.mjs";
 import { nativeParcelChecks } from "./native-parcels.mjs";
 import { nativeBasketChecks } from "./native-basket.mjs";
 import { nativeDeliveryChecks } from "./native-delivery.mjs";
@@ -339,6 +340,16 @@ try {
       await stop();
       await start();
     },
+  });
+  await nativeMerchantChecks({
+    receivers: Object.fromEntries(
+      ["TEST-A", "TEST-B"].map((company) => [
+        company,
+        nativeReceiver(config.bindings[company]),
+      ]),
+    ),
+    report,
+    save,
   });
   report.status = "PASS";
   save();

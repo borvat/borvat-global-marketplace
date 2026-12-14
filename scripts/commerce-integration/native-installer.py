@@ -82,7 +82,10 @@ def commerce_then_browser(browser_config, output):
         # Fresh receipt through the approved WMS native writer, never direct Bin/SLE writes.
         from surooh_accounting.native_lab.api import _native
         _native("location_create",{"label":"BORVAT Return Quarantine","quarantine":True},company)
-        stock = [{"item": "TEST-C1", "qty": 20, "rate": 10}, {"item": "BORVAT-LAST", "qty": 1, "rate": 10}]
+        # The two-site receipt exercise sells 1 + 5 units on A and 2 on B.
+        # These extra units also go through the ordinary native receive writer.
+        handover_units = 6 if company == "TEST-A" else 2
+        stock = [{"item": "TEST-C1", "qty": 20 + handover_units, "rate": 10}, {"item": "BORVAT-LAST", "qty": 1, "rate": 10}]
         if company == "TEST-B":
             stock.append({"item": "TEST-C2", "qty": 6, "rate": 10})
         _native("receive", {"items": stock}, company)

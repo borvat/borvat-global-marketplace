@@ -10,7 +10,7 @@ import json
 import re
 
 import frappe
-from . import delivery as charges, split_native
+from . import delivery as charges, split_native, issuer
 from surooh_accounting.native_lab import api as wms
 
 
@@ -56,6 +56,15 @@ def availability(company):
     return {"available": {x.item_code: max(0, float(x.actual_qty) - float(x.reserved_stock)) for x in bins}}
 
 
+def recorded_invoice(company, key):
+    rows = frappe.db.sql(
+        """SELECT result FROM `tabSurooh Native Command`
+           WHERE name=%s AND company=%s AND source='lab-manual' FOR UPDATE""",
+        (key, company),
+    )
+    return json.loads(rows[0][0]) if rows and rows[0][0] else None
+
+
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 def command(envelope):
     e, actor, digest, key = bind(envelope)
@@ -73,8 +82,11 @@ def command(envelope):
     frappe.db.savepoint("borvat_native_operation")
     try:
         try:
+            source = issuer.assignment(e, recorded_invoice)
             result = dispatch(e["operation"], e["payload"], e["company"])
-        except (frappe.ValidationError, charges.DeliveryMismatch):
+            if source:
+                result["testIssuer"] = source
+        except (frappe.ValidationError, charges.DeliveryMismatch, issuer.IssuerMismatch):
             # Only transaction-local native validation: roll back every document/stock effect
             # before persisting a definite rejection. Transport/deadlock errors stay uncertain.
             frappe.db.rollback(save_point="borvat_native_operation")
