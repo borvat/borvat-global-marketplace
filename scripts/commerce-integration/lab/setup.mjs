@@ -15,8 +15,15 @@ import { simulatedWarehouse } from "./warehouse.mjs";
 
 export function setupLab(
   catalog,
-  { inviteThird = false, dayCheck = false, catalogCheck = false } = {},
+  {
+    inviteThird = false,
+    dayCheck = false,
+    catalogCheck = false,
+    shortfallCheck = false,
+  } = {},
 ) {
+  if ([dayCheck, catalogCheck, shortfallCheck].filter(Boolean).length > 1)
+    throw Error("Choose one lab exercise.");
   if (
     catalog.mode !== "synthetic-memory-only" ||
     catalog.version !== "borvat.catalog.v1" ||
@@ -122,7 +129,11 @@ export function setupLab(
     warehouse = simulatedWarehouse(dir, stock);
     bank = simulatedBank(
       dir,
-      dayCheck ? { statementClock: () => store.now() } : {},
+      dayCheck
+        ? { statementClock: () => store.now() }
+        : shortfallCheck
+          ? { shortfallClock: () => store.now() }
+          : {},
     );
     store = new CommerceStore({
       path: join(dir, "orders.sqlite"),
@@ -173,6 +184,7 @@ export function setupLab(
       close,
       provider: bank.provider,
       ...(dayCheck && { statement: bank.statement }),
+      ...(shortfallCheck && { balances: bank.balances }),
     };
   } catch (error) {
     close();

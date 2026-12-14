@@ -119,7 +119,13 @@ function adapter(provider, authorize) {
     durableIdempotency: provider.durableIdempotency,
     async lookup(command) {
       const known = await provider.fetchRefund(command.command_id);
-      if (known === null) return { kind: "absent", authoritative: true };
+      if (known === null) {
+        // While the test provider explicitly holds this instruction, lookups
+        // never spend another dispatch attempt or imply a completed refund.
+        if (provider.isRefundOnHold?.(command.command_id))
+          return { kind: "unknown" };
+        return { kind: "absent", authoritative: true };
+      }
       return { kind: "found", evidence: verify(command, known) };
     },
     async execute(command) {

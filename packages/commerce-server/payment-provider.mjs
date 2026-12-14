@@ -114,11 +114,13 @@ export class SimulatedPaymentProvider {
   #down = false;
   #refunds = new Map();
   #transaction = (fn) => fn();
+  #testFunds;
   durableIdempotency = false;
 
   constructor({ webhookSecret, now = Date.now, registry } = {}) {
     if (registry) {
       this.#transaction = registry.transaction;
+      this.#testFunds = registry.testFunds;
       this.#intents = registry.intents;
       this.#byKey = registry.keys;
       this.#refunds = registry.refunds;
@@ -208,6 +210,10 @@ export class SimulatedPaymentProvider {
         idempotencyKey,
         status: "refunded",
       };
+      // The optional private exercise records the provider decision and any
+      // debit in this very transaction. A hold has no positive refund receipt.
+      if (this.#testFunds && !this.#testFunds.post(evidence))
+        return { status: "held" };
       this.#refunds.set(idempotencyKey, evidence);
       this.#intents.set(reference, {
         ...intent,
@@ -216,6 +222,11 @@ export class SimulatedPaymentProvider {
       });
       return { ...evidence };
     });
+  }
+
+  isRefundOnHold(idempotencyKey) {
+    this.#guard();
+    return this.#testFunds?.held(idempotencyKey) ?? false;
   }
 
   async fetchRefund(idempotencyKey) {

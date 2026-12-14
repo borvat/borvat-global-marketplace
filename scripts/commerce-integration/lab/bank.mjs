@@ -1,4 +1,5 @@
 /** Payment simulator storage is deliberately separate from the shop and warehouse. */
+import { privateBalances } from "./test-balances.mjs";
 import { dayJournal } from "./day-journal.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { existsSync, statSync, realpathSync } from "node:fs";
@@ -6,7 +7,7 @@ import { isAbsolute, join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { SimulatedPaymentProvider } from "../../../packages/commerce-server/payment-provider.mjs";
 
-export function simulatedBank(dir, { statementClock } = {}) {
+export function simulatedBank(dir, { statementClock, shortfallClock } = {}) {
   if (
     !isAbsolute(dir) ||
     !existsSync(join(dir, ".borvat-synthetic-only")) ||
@@ -54,8 +55,21 @@ export function simulatedBank(dir, { statementClock } = {}) {
       }
     },
   };
+  if (shortfallClock) {
+    registry.testFunds = privateBalances(db, registry, shortfallClock);
+  } else if (
+    db
+      .prepare(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='bank_charges'",
+      )
+      .get()
+  ) {
+    db.close();
+    throw Error("Reopen this exercise with its test balances");
+  }
   return {
     ...(statement && { statement }),
+    ...(registry.testFunds && { balances: registry.testFunds }),
     provider: new SimulatedPaymentProvider({
       now: statementClock,
       webhookSecret: randomBytes(32).toString("hex"),

@@ -1,4 +1,5 @@
 /** Exercise the exported, disposable team shop with separate browser profiles. */
+import { shortfallJourney } from "./shortfall-browser.mjs";
 import { matchingJourney } from "./matching-browser.mjs";
 import { priceExercise } from "./prices-browser.mjs";
 import { crossBrowserList } from "./transfer-cross-browser.mjs";
@@ -24,6 +25,7 @@ import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { checkImagesOn } from "./shop-navigation.mjs";
 const recovery = process.argv.includes("--recovery");
+const shortfallCheck = process.argv.includes("--shortfall");
 const catalogCheck = process.argv.includes("--catalog");
 const dayCheck = process.argv.includes("--day-check");
 const archive = resolve("apps/marketplace/dist/BORVAT-Team-Lab.zip");
@@ -141,7 +143,9 @@ try {
         ? ["--day-check"]
         : catalogCheck
           ? ["--catalog"]
-          : [],
+          : shortfallCheck
+            ? ["--shortfall"]
+            : [],
     {
       cwd,
       env,
@@ -163,7 +167,18 @@ try {
     executablePath: process.env.CHROMIUM_PATH,
     headless: true,
   });
-  if (catalogCheck) {
+  if (shortfallCheck) {
+    evidence.scope =
+      "Extracted lab ZIP with separate test accounts, observed fictional payout and one returned item. No bank or seller transfers.";
+    evidence.shortfall = await shortfallJourney({
+      origin,
+      tab,
+      signIn,
+      shot,
+      pass,
+      watch: (page) => (active = page),
+    });
+  } else if (catalogCheck) {
     evidence.scope =
       "Extracted lab ZIP with synthetic trade numbers and two independent receipts. No supplier registry or live stock.";
     evidence.matches = await matchingJourney({

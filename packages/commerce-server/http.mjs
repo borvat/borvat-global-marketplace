@@ -40,6 +40,7 @@ export function createCommerceHandler({
   origin,
   payments = null,
   testDay = null,
+  testShortfall = null,
   testCatalog = null,
   collections = false,
 }) {
@@ -56,12 +57,14 @@ export function createCommerceHandler({
   const catalog = publicCatalog(store, collections);
   const secure = url.protocol === "https:";
   const matching = !secure && testCatalog?.scope === "test-receipts-v1";
-  const daily =
+  const localBank =
     !secure &&
     payments?.enableTestCapture === true &&
     payments.provider?.simulated === true &&
-    payments.provider?.name === "simulated" &&
-    testDay?.scope === "isolated-day-check-v1";
+    payments.provider?.name === "simulated";
+  const daily = localBank && testDay?.scope === "isolated-day-check-v1";
+  const funded =
+    localBank && testShortfall?.scope === "isolated-refund-balance-v1";
   const cookieName = secure ? "__Host-borvat-test" : "borvat-test";
   const headers = {
     "content-type": "application/json; charset=utf-8",
@@ -201,6 +204,12 @@ export function createCommerceHandler({
         !secure && payments?.enableTestCapture ? payments.provider : undefined;
       const reviewPage = () =>
         Number(new URL(request.url).searchParams.get("commandPage") ?? 1);
+      if (funded && path === "/api/commerce/admin/test-balance") {
+        if (request.method === "GET")
+          return response(testShortfall.read(token));
+        if (request.method === "POST")
+          return response(testShortfall.apply(token, body));
+      }
       if (daily && path === "/api/commerce/admin/day-check") {
         if (request.method === "GET") return response(testDay.read(token));
         if (request.method === "POST")
@@ -221,6 +230,7 @@ export function createCommerceHandler({
             orderQuery(request.url),
           ),
           providerConfigured: Boolean(payments?.provider),
+          ...(funded && { testBalance: testShortfall.summary(token) }),
           ...(daily && { dayCheck: testDay.summary(token) }),
           ...(!secure && {
             commands: commandReview(store, token, reviewPage(), simulator),

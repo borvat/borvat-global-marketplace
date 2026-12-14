@@ -10,6 +10,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import assert from "node:assert/strict";
 import { createCommerceHandler } from "../../../packages/commerce-server/http.mjs";
 import { dayReview, prepareDay } from "./day-review.mjs";
+import { shortfallReview, seedShortfall } from "./shortfall.mjs";
 import { prepareRecovery } from "./interrupted.mjs";
 import { setupLab } from "./setup.mjs";
 
@@ -20,16 +21,21 @@ if (process.platform === "win32")
     "This private test database requires Linux, macOS or WSL2. Use BORVAT-Local-Shop.zip for Windows.",
   );
 const root = new URL("../../../", import.meta.url);
+const shortfallCheck = process.argv.includes("--shortfall");
 const dayCheck = process.argv.includes("--day-check");
 const catalogCheck = process.argv.includes("--catalog");
 if (
-  [dayCheck, catalogCheck, process.argv.includes("--recovery")].filter(Boolean)
-    .length > 1
+  [
+    shortfallCheck,
+    dayCheck,
+    catalogCheck,
+    process.argv.includes("--recovery"),
+  ].filter(Boolean).length > 1
 )
   throw Error("Choose one lab exercise.");
 const lab = setupLab(
   JSON.parse(readFileSync(new URL("catalog.json", root), "utf8")),
-  { inviteThird: true, dayCheck, catalogCheck },
+  { inviteThird: true, dayCheck, catalogCheck, shortfallCheck },
 );
 const host = "127.0.0.1";
 const origin = "http://" + host + ":4175";
@@ -39,6 +45,7 @@ const handler = createCommerceHandler({
   origin,
   collections: true,
   ...(catalogCheck && { testCatalog: lab.catalogReview }),
+  ...(shortfallCheck && { testShortfall: shortfallReview(lab) }),
   ...(dayCheck && { testDay: dayReview(lab) }),
   payments: { provider: lab.provider, enableTestCapture: true },
 });
@@ -137,6 +144,7 @@ try {
   assert.equal((await check.json()).error, "CONNECTED_TEST_NOT_CONFIGURED");
   if (process.argv.includes("--recovery")) await prepareRecovery(lab);
   if (dayCheck) await prepareDay(lab);
+  if (shortfallCheck) await seedShortfall(lab);
   local.listen(4175, host);
   await once(local, "listening");
   const home = await fetch(origin + "/");
@@ -158,6 +166,8 @@ try {
       console.log(
         "BORVAT · Alleen testgegevens · No real payment, delivery or external connections",
       );
+      if (shortfallCheck)
+        console.log("Testsaldo · admin → appeals → demo-a · EUR 60,00 tekort");
       if (dayCheck)
         console.log(
           "Dagcontrole 25-10-2026 · admin → appeals · EUR 128,80 · test",

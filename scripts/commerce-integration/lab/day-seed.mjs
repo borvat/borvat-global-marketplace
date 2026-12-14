@@ -1,11 +1,8 @@
 /** Optional October clock-change exercise, with test sale and refund documents
  * produced by the ordinary provider, warehouse and storefront paths. */
 import assert from "node:assert/strict";
-import { MARKETS } from "../../../packages/markets/index.mjs";
-import {
-  testCapture,
-  refundCredit,
-} from "../../../packages/commerce-server/refunds.mjs";
+import { labSale } from "./lab-sale.mjs";
+import { refundCredit } from "../../../packages/commerce-server/refunds.mjs";
 export const day = "2026-10-25";
 export const sampleSales = [
   // UTC times deliberately span both 02:30s in Amsterdam and both local edges.
@@ -19,64 +16,29 @@ async function sale(
   provider,
   [stamp, country, sellerId, offerId, quantity, total, credit],
 ) {
-  const guest = s.createSession().token,
-    employee = s.createSession(sellerId).token,
-    admin = s.createSession("admin").token;
-  try {
-    const quote = await s.quote(guest, {
+  const order = await labSale(
+    s,
+    provider,
+    {
       country,
-      shippingMethod: "standaard",
-      lines: [{ offerId, quantity }],
-    });
-    const { id, totalCents } = s.place(guest, {
-      quoteId: quote.id,
-      idempotencyKey: "day-check-" + country,
-      checkout: {
-        firstName: "Demo",
-        lastName: "Test",
-        email: "example@example.test",
-        street: "Test",
-        houseNumber: "1",
-        addition: "",
-        postalCode: MARKETS[country].postalExample,
-        city: "Test",
-        phone: "0612345678",
-        country,
-      },
-    });
-    assert.equal(totalCents, total);
-    const reserved = await s.reserveOrder(guest, id);
-    assert.equal(reserved.portions[0].state, "reserved");
-    await testCapture(s, admin, id, provider);
-    const action = async (op, payload = {}) => {
-      const result = await s.executePortion(
-        employee,
-        id,
-        sellerId,
-        op,
-        payload,
-        op,
-        1,
-      );
-      assert.equal(result.command.state, "completed");
-    };
-    for (const op of ["pick", "pack", "ship", "invoice", "receipt"])
-      await action(op);
-    if (credit) {
-      s.now = () => Date.parse(stamp) + 10 * 60 * 1000;
-      s.requestReturn(guest, id, offerId, 1);
-      s.seeReturn(employee, id, sellerId);
-      await action("return", { lineId: reserved.lines[0].skuId, quantity: 1 });
-      await action("credit");
-      await refundCredit(s, admin, id, { sellerId }, provider);
-      await action("refund");
-    }
-    const row = s.order(admin, id).portions[0].illustration;
-    assert.equal(row.state, "matched");
-    assert.equal(row.creditCents, credit);
-  } finally {
-    for (const token of [guest, employee, admin]) s.logout(token);
-  }
+      sellerId,
+      offerId,
+      quantity,
+      total,
+      key: "day-check-" + country,
+    },
+    async ({ returnUnit, admin, id, action }) => {
+      if (credit) {
+        s.now = () => Date.parse(stamp) + 10 * 60 * 1000;
+        await returnUnit();
+        await refundCredit(s, admin, id, { sellerId }, provider);
+        await action("refund");
+      }
+    },
+  );
+  const row = order.portions[0].illustration;
+  assert.equal(row.state, "matched");
+  assert.equal(row.creditCents, credit);
 }
 export async function seedDay({ store, provider, statement }) {
   assert.equal(typeof statement, "function");

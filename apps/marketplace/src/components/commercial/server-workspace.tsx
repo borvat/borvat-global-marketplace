@@ -1,3 +1,4 @@
+import { BalancePanel, type BalanceView } from "./operations/balance-panel";
 import { CommandPanel, type CommandQueue } from "./operations/command-panel";
 import { EarlierReturns } from "./operations/earlier-returns";
 import { confirmedReturns } from "../../lib/commercial/order-summary";
@@ -41,13 +42,21 @@ import { ServerStep } from "./operations/server-step";
 import { OperationsHeader } from "./workspace";
 import { useShop } from "./shop/shop-context";
 type Session = { role: "guest" | "seller" | "admin"; seller: string | null };
+function refundHeld(data: BalanceView | undefined, orderId: string) {
+  if (!data) return false;
+  if (data.stage === "unavailable") return true;
+  return data.orderId === orderId && data.stage !== "retry";
+}
+
 function OrderCard({
+  balance,
   order,
   caseClock,
   operator,
   reload,
   run,
 }: {
+  balance?: BalanceView;
   order: ServerOrder;
   operator?: Session;
   caseClock?: string;
@@ -58,6 +67,7 @@ function OrderCard({
     formatEur = useShopMoney(),
     date = useShopDate();
   const t = useShopText();
+  const awaitingFunds = operator?.role === "admin" && refundHeld(balance, order.id);
   const cancelled = order.portions.every((p) =>
     ["cancelled", "reservation_rejected"].includes(p.state),
   );
@@ -277,10 +287,20 @@ function OrderCard({
                 key={(p.returnRound ?? 1) + "-" + p.refund.state}
                 order={order}
                 portion={p}
-                admin={operator?.role === "admin"}
+                admin={operator?.role === "admin" && !awaitingFunds}
                 run={run}
                 reload={reload}
               />
+            )}
+            {awaitingFunds && p.refund && p.refund.state !== "confirmed" && (
+              <button
+                type="button"
+                data-testid="balance-back"
+                className="brv-cta-quiet"
+                onClick={() => document.getElementById("balance-title")?.focus()}
+              >
+                {copy("Terug naar saldocontrole")}
+              </button>
             )}
             {operator && operator.role !== "guest" && p.illustration && (
               <SellerCalculation order={order} portion={p} />
@@ -487,7 +507,8 @@ export function ServerWorkspace() {
     date = useShopDate();
   const { adapter } = useShop();
   const [queue, setQueue] = useState<
-    (ReviewQueue & { commands?: CommandQueue; dayCheck?: DayView }) | null
+    | (ReviewQueue & { commands?: CommandQueue; dayCheck?: DayView; testBalance?: BalanceView })
+    | null
   >(null);
   const [moderation, setModeration] = useState<ModerationQueue | null>(null);
   const [products, setProducts] = useState<ProductControl[]>([]);
@@ -555,6 +576,7 @@ export function ServerWorkspace() {
               ReviewQueue & {
                 commands?: CommandQueue;
                 dayCheck?: DayView;
+                testBalance?: BalanceView;
                 moderation: ModerationQueue;
                 products: ProductControl[];
                 sellers: typeof sellers;
@@ -716,6 +738,14 @@ export function ServerWorkspace() {
                   {copy("Vernieuwen")}
                 </button>
               </div>
+              {session.role === "admin" && queue?.testBalance && (
+                <BalancePanel
+                  data={queue.testBalance}
+                  run={run}
+                  reload={() => reload(queue.reviewPage, moderation?.page)}
+                  showOrder={showOrder}
+                />
+              )}
               {session.role === "admin" && queue?.dayCheck && (
                 <DayPanel
                   data={queue.dayCheck}
@@ -899,6 +929,7 @@ export function ServerWorkspace() {
                     key={order.id}
                     order={order}
                     operator={session}
+                    balance={queue?.testBalance}
                     caseClock={windowPage?.replies?.asOf}
                     reload={reload}
                     run={run}

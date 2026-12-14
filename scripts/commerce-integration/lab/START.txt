@@ -168,3 +168,29 @@ All sources are synthetic. No transfer is made.
 
 AR · يوم ٢٥ تشرين الأول ٢٠٢٦. افتح /workbench?lang=ar بحساب admin. راجع فرقي السنت والقيد المكمّل
 بقيمة سنتين. أكمل المراجعة بحساب appeals واحفظ التقرير قبل الإغلاق. التجربة لا تحوّل أي أموال.
+
+node start.mjs --shortfall
+
+NL · Open /workbench als admin. Winkel A heeft na een eerdere uitbetaling nog € 9,95 voor
+een terugbetaling van € 69,95. Lees beide testafschriften in. Laat appeals de saldocontrole
+bevestigen en op de bestelling de oorspronkelijke terugbetaling controleren. Winkel demo-a
+boekt daarna de terugbetaling. Winkel B houdt zijn eigen saldo. Geen echte overboekingen.
+
+DE · Öffne /workbench?country=DE als admin. Für eine Erstattung von 69,95 € sind nach einer
+Auszahlung noch 9,95 € verfügbar. Lies beide Testauszüge ein. Lass appeals den Saldo bestätigen
+und die Erstattung in der Bestellung prüfen. Danach verbucht demo-a die Erstattung.
+Das Guthaben von Shop B bleibt getrennt. Es wird kein Geld überwiesen.
+
+FR · Ouvrez /workbench?country=FR avec admin. Après un versement, il reste 9,95 € pour
+un remboursement de 69,95 €. Chargez les deux relevés test. Avec appeals, vérifiez le solde
+puis le remboursement sur la commande. Enregistrez ensuite le remboursement avec demo-a.
+Le solde de la boutique B reste distinct. Aucun transfert réel.
+
+EN · Open /workbench?lang=en as admin. After a prior payout, €9.95 remains for a €69.95 refund.
+Read the two test statement entries. Sign in separately as appeals to verify the balance and
+check the refund on the order. As demo-a record the accounting entry. Shop B’s balance
+is separate. No real funds move.
+
+AR · افتح /workbench?lang=ar بحساب admin. بقي في حساب البائع 9.95 يورو من أصل 69.95 يورو مطلوبة للاسترداد.
+اقرأ الكشف والملحق، ثم راجع الرصيد بحساب appeals وتحقّق من الاسترداد بالطلب.
+أكمل القيد المحاسبي بحساب demo-a. يبقى رصيد المتجر الثاني منفصلاً، ولا تُحوَّل أموال فعلية.

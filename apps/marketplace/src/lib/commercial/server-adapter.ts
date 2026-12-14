@@ -210,6 +210,9 @@ export async function commerceApi<T>(path: string, body?: unknown): Promise<T> {
   });
   if (!r.ok) {
     const errors: Record<string, string> = {
+      TEST_BALANCE_UNAVAILABLE: "Controleer het saldo en de betaalbewijzen.",
+      TEST_BALANCE_CHANGED: "Het saldo is gewijzigd. Controleer de laatste versie.",
+      TEST_OBSERVER_REQUIRED: "Dezelfde beheerder moet de aanvulling inlezen.",
       INVALID_DAY_REVIEW: "Controleer het dagoverzicht en probeer opnieuw.",
       DAY_CHANGED: "Het overzicht is gewijzigd. Bekijk de nieuwste gegevens voordat je verdergaat.",
       INVALID_TEST_STATEMENT:

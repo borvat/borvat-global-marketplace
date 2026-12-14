@@ -1,3 +1,4 @@
+import { balanceCopy } from "./balance-copy";
 import { matchingCopy } from "./matching-copy";
 import { priceCopy } from "./price-copy";
 import { deskCopy } from "./desk-copy";
@@ -14,6 +15,7 @@ import { basketCopy } from "./basket-copy";
 import { deliveryCopy } from "./delivery-copy";
 import type { Translations } from "../../../lib/commercial/catalog-locale";
 export const storefrontCopy: Translations = {
+  ...balanceCopy,
   ...matchingCopy,
   ...priceCopy,
   ...deskCopy,
