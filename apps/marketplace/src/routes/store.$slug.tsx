@@ -10,8 +10,7 @@ const storeQuery = (slug: string) =>
   });
 
 export const Route = createFileRoute("/store/$slug")({
-  loader: ({ context, params }) =>
-    context.queryClient.ensureQueryData(storeQuery(params.slug)),
+  loader: ({ context, params }) => context.queryClient.ensureQueryData(storeQuery(params.slug)),
   head: ({ params }) => ({
     meta: [
       { title: `${params.slug} — Winkel op Borvat` },
@@ -41,9 +40,11 @@ function ComingSoon({ slug }: { slug: string }) {
       </div>
       <h1 className="text-2xl font-semibold tracking-tight">Winkel komt binnenkort</h1>
       <p className="mt-3 text-muted-foreground">
-        {slug ? `De winkel "${slug}" is nog niet gepubliceerd.` : "Deze winkel is nog niet gepubliceerd."}{" "}
-        Zodra de verkoper is geverifieerd en de winkel is vrijgegeven, verschijnt hier de
-        volledige winkelpagina.
+        {slug
+          ? `De winkel "${slug}" is nog niet gepubliceerd.`
+          : "Deze winkel is nog niet gepubliceerd."}{" "}
+        Zodra de verkoper is geverifieerd en de winkel is vrijgegeven, verschijnt hier de volledige
+        winkelpagina.
       </p>
     </main>
   );

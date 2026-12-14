@@ -21,7 +21,10 @@ export const Route = createFileRoute("/_authenticated/admin/orders")({
   head: () => ({
     meta: [
       { title: "Orders — Borvat Admin" },
-      { name: "description", content: "Cross-merchant order flow with status, hand-over and label state." },
+      {
+        name: "description",
+        content: "Cross-merchant order flow with status, hand-over and label state.",
+      },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "Orders — Borvat Admin" },
       { property: "og:description", content: "Cross-merchant order flow." },
@@ -35,15 +38,31 @@ function AdminOrders() {
   const [q, setQ] = useState("");
   const rows = demoOrders
     .filter((o) => (tab === "all" ? true : o.status === tab))
-    .filter((o) => (q ? (o.orderNumber + o.sku + o.productTitle).toLowerCase().includes(q.toLowerCase()) : true));
+    .filter((o) =>
+      q ? (o.orderNumber + o.sku + o.productTitle).toLowerCase().includes(q.toLowerCase()) : true,
+    );
 
   return (
     <div className="space-y-2">
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <Metric label="Orders (demo)" value={String(demoOrders.length)} />
-        <Metric label="Awaiting hand-over" value={String(demoOrders.filter((o) => o.labelStatus !== "handed_over" && o.status !== "cancelled").length)} tone="warn" />
-        <Metric label="Returns" value={String(demoOrders.filter((o) => o.status === "return").length)} tone="bad" />
-        <Metric label="Value" value={formatEur(demoOrders.reduce((s, o) => s + o.amountCents, 0))} />
+        <Metric
+          label="Awaiting hand-over"
+          value={String(
+            demoOrders.filter((o) => o.labelStatus !== "handed_over" && o.status !== "cancelled")
+              .length,
+          )}
+          tone="warn"
+        />
+        <Metric
+          label="Returns"
+          value={String(demoOrders.filter((o) => o.status === "return").length)}
+          tone="bad"
+        />
+        <Metric
+          label="Value"
+          value={formatEur(demoOrders.reduce((s, o) => s + o.amountCents, 0))}
+        />
       </div>
       <Tabs
         tabs={[
@@ -61,7 +80,10 @@ function AdminOrders() {
       <Toolbar>
         <SearchInput value={q} onChange={setQ} placeholder="Search order, SKU or title…" />
       </Toolbar>
-      <DataTable columns={["Order", "Store", "Product", "Qty", "Amount", "Hand-over", "Label", "Status", ""]} minWidth={1040}>
+      <DataTable
+        columns={["Order", "Store", "Product", "Qty", "Amount", "Hand-over", "Label", "Status", ""]}
+        minWidth={1040}
+      >
         {rows.map((o) => (
           <Row key={o.id}>
             <Cell className="font-mono text-[12px]">{o.orderNumber}</Cell>
@@ -71,7 +93,9 @@ function AdminOrders() {
             <Cell className="tabular-nums">{formatEur(o.amountCents)}</Cell>
             <Cell className="text-[12px]">{o.handoverBy}</Cell>
             <Cell>
-              <StatusBadge tone={toneForStatus(o.labelStatus)}>{o.labelStatus.replace(/_/g, " ")}</StatusBadge>
+              <StatusBadge tone={toneForStatus(o.labelStatus)}>
+                {o.labelStatus.replace(/_/g, " ")}
+              </StatusBadge>
             </Cell>
             <Cell>
               <StatusBadge tone={toneForStatus(o.status)}>{o.status}</StatusBadge>

@@ -92,8 +92,7 @@ export function useSellerApplication(companyId?: string | null) {
   return useQuery({
     queryKey: ["seller", "application", companyId],
     enabled: Boolean(companyId),
-    queryFn: () =>
-      rpcOne<SellerApplication>("seller_get_application", { p_company_id: companyId }),
+    queryFn: () => rpcOne<SellerApplication>("seller_get_application", { p_company_id: companyId }),
   });
 }
 
@@ -184,11 +183,9 @@ export function applicationErrorMessage(err: unknown): string {
     not_authorised: "You are not a member of this company.",
     not_authenticated: "Please sign in again.",
     not_platform_admin: "This action is restricted to platform administrators.",
-    self_review_forbidden:
-      "You cannot review an application for a company you are a member of.",
+    self_review_forbidden: "You cannot review an application for a company you are a member of.",
     application_missing: "Save the application before submitting it.",
-    application_incomplete:
-      "Contact name, contact e-mail and at least one category are required.",
+    application_incomplete: "Contact name, contact e-mail and at least one category are required.",
     legal_identity_incomplete:
       "Complete the legal identity (legal name, country, address, city) first.",
     legal_identifiers_incomplete: "An active KvK number and VAT number are required.",

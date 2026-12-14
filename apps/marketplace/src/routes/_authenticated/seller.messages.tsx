@@ -7,7 +7,10 @@ export const Route = createFileRoute("/_authenticated/seller/messages")({
   head: () => ({
     meta: [
       { title: "Messages with Borvat — Seller Manager" },
-      { name: "description", content: "Three-pane merchant inbox for conversations between your shop and Borvat." },
+      {
+        name: "description",
+        content: "Three-pane merchant inbox for conversations between your shop and Borvat.",
+      },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "Messages with Borvat — Seller Manager" },
       { property: "og:description", content: "Merchant \u2194 Borvat conversations." },

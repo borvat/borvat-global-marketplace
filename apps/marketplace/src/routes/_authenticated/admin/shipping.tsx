@@ -1,12 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  DemoBanner,
-  Card,
-  DataTable,
-  Row,
-  Cell,
-  StatusBadge,
-} from "@/components/demo/shell";
+import { DemoBanner, Card, DataTable, Row, Cell, StatusBadge } from "@/components/demo/shell";
 import {
   demoFulfillmentOrigins,
   demoShippingProfiles,
@@ -22,7 +15,10 @@ export const Route = createFileRoute("/_authenticated/admin/shipping")({
   head: () => ({
     meta: [
       { title: "Shipping configuration (demo) — Borvat Admin" },
-      { name: "description", content: "Demo platform view of origins, rate cards and transit profiles." },
+      {
+        name: "description",
+        content: "Demo platform view of origins, rate cards and transit profiles.",
+      },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "Shipping configuration (demo) — Borvat Admin" },
       { property: "og:description", content: "Demo platform shipping configuration." },
@@ -70,7 +66,17 @@ function AdminShipping() {
       </Card>
 
       <Card title="Rate cards and lane bindings">
-        <DataTable columns={["Lane", "Carrier", "Band", "Price", "Transit profile", "Valid from", "Valid to"]}>
+        <DataTable
+          columns={[
+            "Lane",
+            "Carrier",
+            "Band",
+            "Price",
+            "Transit profile",
+            "Valid from",
+            "Valid to",
+          ]}
+        >
           {demoRateCards.map((r) => (
             <Row key={r.id}>
               <Cell className="font-medium">{r.lane}</Cell>

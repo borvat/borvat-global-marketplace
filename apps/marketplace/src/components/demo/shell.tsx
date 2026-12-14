@@ -16,7 +16,6 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useActiveSellerWorkspace } from "@/hooks/useSellerData";
 
-
 export type Classification = "DEMO DATA" | "REAL READ-ONLY" | "PLACEHOLDER";
 
 /* ------------------------------------------------------------------ */
@@ -27,7 +26,15 @@ export type Workspace = "seller" | "admin" | "support";
 
 const workspaceTheme: Record<
   Workspace,
-  { bar: string; sub: string; accent: string; chip: string; label: string; rule: string; ruleAfter: string }
+  {
+    bar: string;
+    sub: string;
+    accent: string;
+    chip: string;
+    label: string;
+    rule: string;
+    ruleAfter: string;
+  }
 > = {
   seller: {
     bar: "bg-ink text-ink-foreground",
@@ -77,8 +84,8 @@ function DemoModeChip() {
       </button>
       {open ? (
         <div className="absolute right-0 top-full z-50 mt-1 w-64 rounded-sm border border-border bg-popover p-3 text-xs text-popover-foreground shadow-xl">
-          Frontend fixtures — no production writes. Nothing on these screens reads
-          from or writes to the database.
+          Frontend fixtures — no production writes. Nothing on these screens reads from or writes to
+          the database.
         </div>
       ) : null}
     </div>
@@ -249,7 +256,6 @@ function ShopSwitcher({ shopName }: { shopName: string }) {
   );
 }
 
-
 export function ManagerShell({
   title,
   subtitle,
@@ -274,11 +280,13 @@ export function ManagerShell({
   tabs?: ReactNode;
 }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const ws: Workspace = workspace ?? (pathname.startsWith("/admin")
-    ? "admin"
-    : pathname.startsWith("/support")
-      ? "support"
-      : "seller");
+  const ws: Workspace =
+    workspace ??
+    (pathname.startsWith("/admin")
+      ? "admin"
+      : pathname.startsWith("/support")
+        ? "support"
+        : "seller");
   const theme = workspaceTheme[ws];
   const [userMenu, setUserMenu] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
@@ -302,7 +310,12 @@ export function ManagerShell({
             <Link to="/" className="shrink-0 text-base font-black tracking-tight">
               borvat<span className={theme.accent}>.</span>
             </Link>
-            <span className={cn("hidden rounded-sm px-1.5 py-0.5 text-[11px] font-semibold sm:inline", theme.chip)}>
+            <span
+              className={cn(
+                "hidden rounded-sm px-1.5 py-0.5 text-[11px] font-semibold sm:inline",
+                theme.chip,
+              )}
+            >
               {theme.label}
             </span>
             {ws === "seller" && shopName ? (
@@ -351,13 +364,22 @@ export function ManagerShell({
                 </button>
                 {userMenu ? (
                   <div className="absolute right-0 top-full z-50 mt-1 w-52 rounded-sm border border-border bg-popover py-1 text-popover-foreground shadow-xl">
-                    <Link to="/owner-review" className="block px-3 py-1.5 text-[13px] hover:bg-muted">
+                    <Link
+                      to="/owner-review"
+                      className="block px-3 py-1.5 text-[13px] hover:bg-muted"
+                    >
                       Owner review hub
                     </Link>
-                    <Link to="/seller/manager" className="block px-3 py-1.5 text-[13px] hover:bg-muted">
+                    <Link
+                      to="/seller/manager"
+                      className="block px-3 py-1.5 text-[13px] hover:bg-muted"
+                    >
                       Seller Manager
                     </Link>
-                    <Link to="/admin/dashboard" className="block px-3 py-1.5 text-[13px] hover:bg-muted">
+                    <Link
+                      to="/admin/dashboard"
+                      className="block px-3 py-1.5 text-[13px] hover:bg-muted"
+                    >
                       Borvat Admin
                     </Link>
                     <Link
@@ -608,10 +630,7 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 export function statusLabel(value: string): string {
-  return (
-    STATUS_LABELS[value] ??
-    value.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase())
-  );
+  return STATUS_LABELS[value] ?? value.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 }
 
 export function StatusBadge({
@@ -670,9 +689,16 @@ export function toneForStatus(status: string): BadgeTone {
   )
     return "warn";
   if (
-    ["expired", "action_required", "unpublished", "not_connected", "superseded", "cancelled", "breached", "failed"].includes(
-      status,
-    )
+    [
+      "expired",
+      "action_required",
+      "unpublished",
+      "not_connected",
+      "superseded",
+      "cancelled",
+      "breached",
+      "failed",
+    ].includes(status)
   )
     return "bad";
   if (["open", "draft", "new", "requested"].includes(status)) return "info";
@@ -698,7 +724,10 @@ export function DataTable({
 }) {
   return (
     <div className="overflow-x-auto rounded-md border border-border bg-card shadow-xs">
-      <table className="w-full text-[13px] [&_tbody_tr]:border-b [&_tbody_tr]:border-border [&_tbody_tr:last-child]:border-0 [&_tbody_tr:hover]:bg-muted/40" style={{ minWidth }}>
+      <table
+        className="w-full text-[13px] [&_tbody_tr]:border-b [&_tbody_tr]:border-border [&_tbody_tr:last-child]:border-0 [&_tbody_tr:hover]:bg-muted/40"
+        style={{ minWidth }}
+      >
         <thead>
           <tr className="border-b border-border bg-muted/70 text-left">
             {columns.map((c, i) => (
@@ -744,7 +773,15 @@ export function Cell({ children, className }: { children: ReactNode; className?:
   return <td className={cn("px-3 py-2.5 align-middle", className)}>{children}</td>;
 }
 
-export function Pagination({ total, page = 1, pageSize = 25 }: { total: number; page?: number; pageSize?: number }) {
+export function Pagination({
+  total,
+  page = 1,
+  pageSize = 25,
+}: {
+  total: number;
+  page?: number;
+  pageSize?: number;
+}) {
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const to = Math.min(total, page * pageSize);
   return (
@@ -754,14 +791,24 @@ export function Pagination({ total, page = 1, pageSize = 25 }: { total: number; 
       </span>
       <div className="flex items-center gap-1">
         <DemoAction label="Previous" size="sm" />
-        <span className="rounded-sm border border-border bg-card px-2 py-1 text-foreground">{page}</span>
+        <span className="rounded-sm border border-border bg-card px-2 py-1 text-foreground">
+          {page}
+        </span>
         <DemoAction label="Next" size="sm" />
       </div>
     </div>
   );
 }
 
-export function EmptyState({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) {
+export function EmptyState({
+  title,
+  hint,
+  action,
+}: {
+  title: string;
+  hint?: string;
+  action?: ReactNode;
+}) {
   return (
     <div className="rounded-md border border-dashed border-border bg-card px-4 py-14 text-center">
       <Info className="mx-auto mb-2 h-5 w-5 text-muted-foreground" />

@@ -39,7 +39,9 @@ function AdminCompanies() {
         <SearchInput value={q} onChange={setQ} placeholder="Search company or VAT…" />
       </div>
 
-      <DataTable columns={["Company", "Country", "VAT", "Chamber", "Verification", "Stores", "Onboarded"]}>
+      <DataTable
+        columns={["Company", "Country", "VAT", "Chamber", "Verification", "Stores", "Onboarded"]}
+      >
         {rows.map((c) => (
           <Row key={c.id}>
             <Cell className="font-medium">{c.name}</Cell>

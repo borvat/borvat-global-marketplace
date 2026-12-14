@@ -54,8 +54,9 @@ const TABS = [
 const PAGE_SIZE = 25;
 
 function isPublished(r: SellerCatalogRow) {
-  return (r.publication_status ?? r.product_status) === "published" ||
-    r.product_status === "active";
+  return (
+    (r.publication_status ?? r.product_status) === "published" || r.product_status === "active"
+  );
 }
 
 function matchTab(r: SellerCatalogRow, tab: string) {
@@ -85,8 +86,7 @@ function SellerCatalog() {
 
   const all = catalog.data ?? [];
   const statuses = useMemo(
-    () =>
-      Array.from(new Set(all.map((r) => r.product_status).filter(Boolean) as string[])).sort(),
+    () => Array.from(new Set(all.map((r) => r.product_status).filter(Boolean) as string[])).sort(),
     [all],
   );
 
@@ -116,7 +116,16 @@ function SellerCatalog() {
       classification="REAL READ-ONLY"
       title="Products"
       subtitle="Live listings from your Borvat catalog · read-only"
-      tabs={<Tabs tabs={TABS} active={tab} onChange={(t) => { setTab(t); setPage(0); }} />}
+      tabs={
+        <Tabs
+          tabs={TABS}
+          active={tab}
+          onChange={(t) => {
+            setTab(t);
+            setPage(0);
+          }}
+        />
+      }
       actions={<DemoAction label="Export CSV" size="sm" />}
     >
       {error ? (
@@ -126,11 +135,21 @@ function SellerCatalog() {
       ) : (
         <>
           <Toolbar>
-            <SearchInput value={q} onChange={(v) => { setQ(v); setPage(0); }} placeholder="Search title, SKU or brand…" />
+            <SearchInput
+              value={q}
+              onChange={(v) => {
+                setQ(v);
+                setPage(0);
+              }}
+              placeholder="Search title, SKU or brand…"
+            />
             <FilterSelect
               label="Status"
               value={status}
-              onChange={(v) => { setStatus(v); setPage(0); }}
+              onChange={(v) => {
+                setStatus(v);
+                setPage(0);
+              }}
               options={[
                 { value: "all", label: "All statuses" },
                 ...statuses.map((s) => ({ value: s, label: s })),
@@ -148,7 +167,16 @@ function SellerCatalog() {
             />
           ) : (
             <DataTable
-              columns={["SKU", "Product", "Brand", "Status", "Price", "Available", "Reserved", "Action"]}
+              columns={[
+                "SKU",
+                "Product",
+                "Brand",
+                "Status",
+                "Price",
+                "Available",
+                "Reserved",
+                "Action",
+              ]}
               minWidth={980}
             >
               {pageRows.map((r) => (
@@ -191,9 +219,7 @@ function SellerCatalog() {
               </button>
               <button
                 type="button"
-                onClick={() =>
-                  setPage((v) => ((v + 1) * PAGE_SIZE >= rows.length ? v : v + 1))
-                }
+                onClick={() => setPage((v) => ((v + 1) * PAGE_SIZE >= rows.length ? v : v + 1))}
                 disabled={(page + 1) * PAGE_SIZE >= rows.length}
                 className="rounded-sm border border-border bg-card px-2 py-1 text-[12px] disabled:opacity-40"
               >
@@ -216,7 +242,10 @@ function SellerCatalog() {
               ["Brand", selected.brand ?? "—"],
               ["Product status", selected.product_status ?? "—"],
               ["SKU status", selected.sku_status ?? "—"],
-              ["Price", selected.price_minor == null ? "—" : formatEur(Number(selected.price_minor))],
+              [
+                "Price",
+                selected.price_minor == null ? "—" : formatEur(Number(selected.price_minor)),
+              ],
               ["Currency", selected.currency_code ?? "—"],
               ["Available", String(selected.available ?? 0)],
               ["Reserved", String(selected.reserved ?? 0)],

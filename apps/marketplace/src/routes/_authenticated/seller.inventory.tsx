@@ -22,7 +22,8 @@ export const Route = createFileRoute("/_authenticated/seller/inventory")({
       { title: "Inventory — Borvat Seller Manager" },
       {
         name: "description",
-        content: "Live read-only stock: on hand, reserved and available units per SKU and warehouse.",
+        content:
+          "Live read-only stock: on hand, reserved and available units per SKU and warehouse.",
       },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "Inventory — Borvat Seller Manager" },
@@ -75,7 +76,11 @@ function SellerInventory() {
       ) : (
         <>
           <Toolbar>
-            <SearchInput value={q} onChange={setQ} placeholder="Search product, SKU or warehouse…" />
+            <SearchInput
+              value={q}
+              onChange={setQ}
+              placeholder="Search product, SKU or warehouse…"
+            />
             <label className="flex items-center gap-2 rounded-sm border border-border bg-card px-3 py-1.5 text-[13px]">
               <input
                 type="checkbox"
@@ -121,12 +126,14 @@ function SellerInventory() {
                     {(r.available ?? 0) <= 5 ? (
                       <StatusBadge tone="warn">{r.available ?? 0}</StatusBadge>
                     ) : (
-                      r.available ?? 0
+                      (r.available ?? 0)
                     )}
                   </Cell>
                   <Cell className="tabular-nums">{r.published_quantity ?? 0}</Cell>
                   <Cell className="text-[12px] text-muted-foreground">
-                    {r.last_movement_at ? new Date(r.last_movement_at).toLocaleString("en-GB") : "—"}
+                    {r.last_movement_at
+                      ? new Date(r.last_movement_at).toLocaleString("en-GB")
+                      : "—"}
                   </Cell>
                 </Row>
               ))}

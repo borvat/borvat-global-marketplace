@@ -16,7 +16,12 @@ export default defineTool({
     image_url: z.string().url().optional(),
     category_id: z.string().uuid().optional(),
   },
-  annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  annotations: {
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: false,
+    openWorldHint: false,
+  },
   handler: async (input, ctx) => {
     const role = await requireRole(ctx, "seller", "admin");
     if (!role) {

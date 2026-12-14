@@ -10,10 +10,16 @@ export const Route = createFileRoute("/_authenticated/owner-review")({
   head: () => ({
     meta: [
       { title: "Owner Review — Borvat" },
-      { name: "description", content: "Owner-only navigation for the Borvat manager visual alpha." },
+      {
+        name: "description",
+        content: "Owner-only navigation for the Borvat manager visual alpha.",
+      },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "Owner Review — Borvat" },
-      { property: "og:description", content: "Owner-only access to Borvat manager review surfaces." },
+      {
+        property: "og:description",
+        content: "Owner-only access to Borvat manager review surfaces.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -81,7 +87,11 @@ const GROUPS: Group[] = [
       { to: "/support/queue", label: "Case queue" },
       { to: "/support/inbox/customers", label: "Customer inbox" },
       { to: "/support/inbox/merchants", label: "Merchant inbox" },
-      { to: "/support/cases/$caseId", label: "Dual-channel case workspace", params: { caseId: "case_1001" } },
+      {
+        to: "/support/cases/$caseId",
+        label: "Dual-channel case workspace",
+        params: { caseId: "case_1001" },
+      },
     ],
   },
   {
@@ -118,7 +128,9 @@ function OwnerReview() {
   }, []);
 
   if (access === "checking") {
-    return <div className="mx-auto max-w-5xl px-4 py-10 text-muted-foreground">Checking access…</div>;
+    return (
+      <div className="mx-auto max-w-5xl px-4 py-10 text-muted-foreground">Checking access…</div>
+    );
   }
 
   if (access === "denied") {
@@ -131,9 +143,17 @@ function OwnerReview() {
           </p>
           {identity ? (
             <div className="mt-4 border-t border-border pt-4 text-left text-xs text-muted-foreground">
-              <div><span className="font-semibold text-foreground">Logged-in user:</span> {identity.email}</div>
-              <div><span className="font-semibold text-foreground">Detected role:</span> {identity.role}</div>
-              <div><span className="font-semibold text-foreground">Build:</span> {REVIEW_BUILD}</div>
+              <div>
+                <span className="font-semibold text-foreground">Logged-in user:</span>{" "}
+                {identity.email}
+              </div>
+              <div>
+                <span className="font-semibold text-foreground">Detected role:</span>{" "}
+                {identity.role}
+              </div>
+              <div>
+                <span className="font-semibold text-foreground">Build:</span> {REVIEW_BUILD}
+              </div>
             </div>
           ) : null}
         </div>
@@ -149,7 +169,9 @@ function OwnerReview() {
             Borvat<span className="text-accent">®</span>
           </span>
           <span className="h-5 w-px bg-white/20" />
-          <span className="text-[13px] font-medium text-ink-foreground/85">Owner visual review</span>
+          <span className="text-[13px] font-medium text-ink-foreground/85">
+            Owner visual review
+          </span>
           <span className="ml-auto rounded-full bg-accent/20 px-2.5 py-0.5 text-[11px] font-semibold">
             Demo data · no writes
           </span>
@@ -160,26 +182,34 @@ function OwnerReview() {
           <p className="text-[12px] font-semibold uppercase tracking-wide text-accent">M1V-0B</p>
           <h1 className="text-2xl font-bold tracking-tight">Owner visual review</h1>
           <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-            Every screen below is UI-only with frontend fixtures: no database writes, no live carrier or
-            channel calls, and every action button is marked as a demo action. Manager surfaces use their
-            own application shell — the public storefront header and footer are not rendered there.
+            Every screen below is UI-only with frontend fixtures: no database writes, no live
+            carrier or channel calls, and every action button is marked as a demo action. Manager
+            surfaces use their own application shell — the public storefront header and footer are
+            not rendered there.
           </p>
           <dl className="mt-5 grid overflow-hidden rounded-md border border-border bg-card text-sm shadow-xs sm:grid-cols-3">
             <div className="border-b border-border px-4 py-3 sm:border-b-0 sm:border-r">
-              <dt className="text-xs font-semibold uppercase text-muted-foreground">Logged-in user</dt>
-              <dd className="mt-1 truncate font-medium">{identity?.email ?? "Authenticated user"}</dd>
+              <dt className="text-xs font-semibold uppercase text-muted-foreground">
+                Logged-in user
+              </dt>
+              <dd className="mt-1 truncate font-medium">
+                {identity?.email ?? "Authenticated user"}
+              </dd>
             </div>
             <div className="border-b border-border px-4 py-3 sm:border-b-0 sm:border-r">
-              <dt className="text-xs font-semibold uppercase text-muted-foreground">Detected role</dt>
+              <dt className="text-xs font-semibold uppercase text-muted-foreground">
+                Detected role
+              </dt>
               <dd className="mt-1 font-medium">{identity?.role ?? "Platform admin / Owner"}</dd>
             </div>
             <div className="px-4 py-3">
-              <dt className="text-xs font-semibold uppercase text-muted-foreground">Build / version</dt>
+              <dt className="text-xs font-semibold uppercase text-muted-foreground">
+                Build / version
+              </dt>
               <dd className="mt-1 font-medium">{REVIEW_BUILD}</dd>
             </div>
           </dl>
         </header>
-
 
         <div className="grid gap-4 lg:grid-cols-2">
           {GROUPS.map((g) => {
@@ -217,4 +247,3 @@ function OwnerReview() {
     </div>
   );
 }
-

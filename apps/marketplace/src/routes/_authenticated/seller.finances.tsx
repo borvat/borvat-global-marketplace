@@ -24,7 +24,10 @@ export const Route = createFileRoute("/_authenticated/seller/finances")({
   head: () => ({
     meta: [
       { title: "Finances — Borvat Seller Manager" },
-      { name: "description", content: "Billing periods, payouts, commission and invoice history for your Borvat shop." },
+      {
+        name: "description",
+        content: "Billing periods, payouts, commission and invoice history for your Borvat shop.",
+      },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "Finances — Borvat Seller Manager" },
       { property: "og:description", content: "Payouts, commission and invoices." },
@@ -98,11 +101,26 @@ function SellerFinances() {
         </div>
         <Card title="Billing period" description="16–31 July 2026">
           <ul className="space-y-1 text-[13px]">
-            <li className="flex justify-between"><span>Gross sales</span><span className="tabular-nums">{formatEur(1345900)}</span></li>
-            <li className="flex justify-between"><span>Commission</span><span className="tabular-nums text-red-700">{formatEur(-221000)}</span></li>
-            <li className="flex justify-between"><span>Shipping contributions</span><span className="tabular-nums">{formatEur(-2500)}</span></li>
-            <li className="flex justify-between"><span>Advertising</span><span className="tabular-nums text-red-700">{formatEur(-18900)}</span></li>
-            <li className="flex justify-between border-t border-border pt-1 font-semibold"><span>Expected payout</span><span className="tabular-nums">{formatEur(1104500)}</span></li>
+            <li className="flex justify-between">
+              <span>Gross sales</span>
+              <span className="tabular-nums">{formatEur(1345900)}</span>
+            </li>
+            <li className="flex justify-between">
+              <span>Commission</span>
+              <span className="tabular-nums text-red-700">{formatEur(-221000)}</span>
+            </li>
+            <li className="flex justify-between">
+              <span>Shipping contributions</span>
+              <span className="tabular-nums">{formatEur(-2500)}</span>
+            </li>
+            <li className="flex justify-between">
+              <span>Advertising</span>
+              <span className="tabular-nums text-red-700">{formatEur(-18900)}</span>
+            </li>
+            <li className="flex justify-between border-t border-border pt-1 font-semibold">
+              <span>Expected payout</span>
+              <span className="tabular-nums">{formatEur(1104500)}</span>
+            </li>
           </ul>
         </Card>
       </div>

@@ -18,9 +18,7 @@ export const Route = createFileRoute("/_authenticated/review")({
   component: ReviewLayout,
 });
 
-const REVIEW_NAV: NavItem[] = [
-  { to: "/review/seller-applications", label: "Seller applications" },
-];
+const REVIEW_NAV: NavItem[] = [{ to: "/review/seller-applications", label: "Seller applications" }];
 
 const PAGE_META: Record<string, { title: string; subtitle?: string }> = {
   "/review/seller-applications": {
@@ -49,7 +47,9 @@ function ReviewLayout() {
   }, []);
 
   if (state === "checking") {
-    return <div className="mx-auto max-w-6xl px-4 py-6 text-muted-foreground">Checking access…</div>;
+    return (
+      <div className="mx-auto max-w-6xl px-4 py-6 text-muted-foreground">Checking access…</div>
+    );
   }
   if (state === "denied") {
     return (

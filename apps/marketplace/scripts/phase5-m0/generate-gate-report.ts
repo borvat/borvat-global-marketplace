@@ -23,23 +23,34 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { execSync } from "node:child_process";
 
 function readJson<T>(path: string, fallback: T): T {
-  try { return JSON.parse(readFileSync(path, "utf8")); } catch { return fallback; }
+  try {
+    return JSON.parse(readFileSync(path, "utf8"));
+  } catch {
+    return fallback;
+  }
 }
 function safe(cmd: string): string {
-  try { return execSync(cmd, { stdio: ["ignore", "pipe", "ignore"] }).toString().trim(); }
-  catch { return "unknown"; }
+  try {
+    return execSync(cmd, { stdio: ["ignore", "pipe", "ignore"] })
+      .toString()
+      .trim();
+  } catch {
+    return "unknown";
+  }
 }
-function fileExists(p: string) { return existsSync(p); }
+function fileExists(p: string) {
+  return existsSync(p);
+}
 
 const runMetadata = readJson<any>("artifacts/run-metadata.json", null);
-const preHotfix   = readJson<any>("artifacts/phase5-m0-pre-hotfix/migration-results.json", null);
+const preHotfix = readJson<any>("artifacts/phase5-m0-pre-hotfix/migration-results.json", null);
 const preIntegrity = readJson<any>("artifacts/phase5-m0-pre-hotfix/manifest-integrity.json", null);
-const current     = readJson<any>("artifacts/phase5-m0-current/migration-results.json", null);
+const current = readJson<any>("artifacts/phase5-m0-current/migration-results.json", null);
 const curIntegrity = readJson<any>("artifacts/phase5-m0-current/manifest-integrity.json", null);
-const suites      = readJson<any>("artifacts/phase5-m0-suites/results.json", null);
+const suites = readJson<any>("artifacts/phase5-m0-suites/results.json", null);
 const m4checkpoint = readJson<any>("artifacts/phase5-m0-m4-checkpoint/results.json", null);
-const diff        = readJson<any>("artifacts/diff/structural-diff.json", null);
-const secretScan  = readJson<any>("artifacts/secret-scan.json", null);
+const diff = readJson<any>("artifacts/diff/structural-diff.json", null);
+const secretScan = readJson<any>("artifacts/secret-scan.json", null);
 
 const requiredArtifacts = {
   "run-metadata.json": !!runMetadata,
@@ -53,18 +64,23 @@ const requiredArtifacts = {
 };
 
 const missingArtifacts = Object.entries(requiredArtifacts)
-  .filter(([, ok]) => !ok).map(([k]) => k);
+  .filter(([, ok]) => !ok)
+  .map(([k]) => k);
 
 // -- Post-M5 compat suite must not be a scaffold. --------------------------
-const compatEntry = (suites ?? []).find((s: any) => s.script === "phase4-m4-post-m5-compat-tests.ts");
-const compatOk = compatEntry && compatEntry.status === "PASS" && Number(compatEntry.assertions_total) >= 10;
+const compatEntry = (suites ?? []).find(
+  (s: any) => s.script === "phase4-m4-post-m5-compat-tests.ts",
+);
+const compatOk =
+  compatEntry && compatEntry.status === "PASS" && Number(compatEntry.assertions_total) >= 10;
 
 // -- M4 checkpoint must include historical suites passing. -----------------
 const m4Names = new Set((m4checkpoint ?? []).map((r: any) => r.script));
-const m4Complete = m4Names.has("phase4-m4-checkpoint-tests.ts")
-  && m4Names.has("phase4-m4-tests.ts")
-  && m4Names.has("phase4-m4-adapter-tests.ts")
-  && (m4checkpoint ?? []).every((r: any) => r.status === "PASS");
+const m4Complete =
+  m4Names.has("phase4-m4-checkpoint-tests.ts") &&
+  m4Names.has("phase4-m4-tests.ts") &&
+  m4Names.has("phase4-m4-adapter-tests.ts") &&
+  (m4checkpoint ?? []).every((r: any) => r.status === "PASS");
 
 // -- Replay outcomes -------------------------------------------------------
 function replayFailed(rows: any[] | null) {
@@ -78,9 +94,11 @@ const suiteFails = (suites ?? []).filter((s: any) => s.status !== "PASS");
 
 // -- Drift -----------------------------------------------------------------
 const dangerous = (diff?.rows ?? []).filter((r: any) => r.classification === "DANGEROUS").length;
-const undocumented = (diff?.rows ?? []).filter((r: any) => r.classification === "UNDOCUMENTED").length;
+const undocumented = (diff?.rows ?? []).filter(
+  (r: any) => r.classification === "UNDOCUMENTED",
+).length;
 const undocumentedWithRuling = (diff?.rows ?? []).filter(
-  (r: any) => r.classification === "UNDOCUMENTED" && r.owner_ruling_ref
+  (r: any) => r.classification === "UNDOCUMENTED" && r.owner_ruling_ref,
 ).length;
 const liveMissing = diff?.status !== "OK";
 
@@ -101,7 +119,7 @@ if (missingArtifacts.length || (secretScan && secretScan.findings?.length)) {
 } else if (!m4Complete || !compatOk) {
   verdict = "TEST VERIFICATION INCOMPLETE — BASELINE FAIL";
   if (!m4Complete) reasons.push("M4 checkpoint suites missing or not PASS");
-  if (!compatOk)   reasons.push("post-M5 compatibility suite missing, scaffold, or FAIL");
+  if (!compatOk) reasons.push("post-M5 compatibility suite missing, scaffold, or FAIL");
 } else if (suiteFails.length) {
   verdict = "TEST FAILURE — BASELINE FAIL";
   reasons.push(`${suiteFails.length} suite failure(s)`);
@@ -116,7 +134,9 @@ if (missingArtifacts.length || (secretScan && secretScan.findings?.length)) {
     verdict = "BASELINE PASS WITH PROPOSED EXCEPTIONS";
   } else {
     verdict = "BASELINE FAIL";
-    reasons.push(`${undocumented - undocumentedWithRuling} UNDOCUMENTED row(s) lack owner_ruling_ref`);
+    reasons.push(
+      `${undocumented - undocumentedWithRuling} UNDOCUMENTED row(s) lack owner_ruling_ref`,
+    );
   }
 }
 

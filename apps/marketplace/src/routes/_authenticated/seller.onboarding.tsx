@@ -39,12 +39,7 @@ export const Route = createFileRoute("/_authenticated/seller/onboarding")({
   component: SellerOnboarding,
 });
 
-const STEP_ORDER = [
-  "draft",
-  "submitted",
-  "under_review",
-  "approved",
-] as const;
+const STEP_ORDER = ["draft", "submitted", "under_review", "approved"] as const;
 
 const STEP_LABEL: Record<string, string> = {
   draft: "Prepare",
@@ -55,13 +50,7 @@ const STEP_LABEL: Record<string, string> = {
 
 function Progress({ status }: { status: string }) {
   const idx =
-    status === "approved"
-      ? 3
-      : status === "under_review"
-        ? 2
-        : status === "submitted"
-          ? 1
-          : 0;
+    status === "approved" ? 3 : status === "under_review" ? 2 : status === "submitted" ? 1 : 0;
   return (
     <div className="flex flex-wrap items-center gap-2">
       {STEP_ORDER.map((s, i) => (
@@ -76,9 +65,7 @@ function Progress({ status }: { status: string }) {
           >
             {STEP_LABEL[s]}
           </span>
-          {i < STEP_ORDER.length - 1 ? (
-            <span className="text-muted-foreground">→</span>
-          ) : null}
+          {i < STEP_ORDER.length - 1 ? <span className="text-muted-foreground">→</span> : null}
         </div>
       ))}
     </div>
@@ -125,7 +112,8 @@ function SellerOnboarding() {
 
   const data = app.data ?? null;
   const status = data?.status ?? "draft";
-  const editable = !data || status === "draft" || status === "information_required" || status === "rejected";
+  const editable =
+    !data || status === "draft" || status === "information_required" || status === "rejected";
 
   useEffect(() => {
     if (!data) return;
@@ -189,7 +177,10 @@ function SellerOnboarding() {
           <p className="text-[13px] text-muted-foreground">{wsError.message}</p>
         </Card>
       ) : !wsLoading && !companyId ? (
-        <EmptyState title="No shop linked" hint="Your account is not linked to a seller company yet." />
+        <EmptyState
+          title="No shop linked"
+          hint="Your account is not linked to a seller company yet."
+        />
       ) : (
         <div className="grid gap-3 lg:grid-cols-3">
           <div className="space-y-3 lg:col-span-2">
@@ -254,7 +245,10 @@ function SellerOnboarding() {
                     disabled={!editable}
                     value={form.expected_monthly_orders}
                     onChange={(e) =>
-                      setForm({ ...form, expected_monthly_orders: e.target.value.replace(/\D/g, "") })
+                      setForm({
+                        ...form,
+                        expected_monthly_orders: e.target.value.replace(/\D/g, ""),
+                      })
                     }
                   />
                 </Field>
@@ -284,7 +278,12 @@ function SellerOnboarding() {
                 />
               </Field>
               <div className="flex flex-wrap gap-2 pt-2">
-                <Button size="sm" variant="outline" disabled={!editable || save.isPending} onClick={onSave}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={!editable || save.isPending}
+                  onClick={onSave}
+                >
                   {save.isPending ? "Saving…" : "Save application"}
                 </Button>
                 <Button

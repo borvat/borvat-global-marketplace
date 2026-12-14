@@ -28,7 +28,11 @@
  *   BOL_DEMO_CLIENT_ID=... BOL_DEMO_CLIENT_SECRET=... \
  *     bunx tsx scripts/phase4-m4-bol-demo-smoke.ts
  */
-import { BolChannelAdapter, type HttpResponseLike, type HttpTransport } from "../src/lib/outbox/bol-adapter";
+import {
+  BolChannelAdapter,
+  type HttpResponseLike,
+  type HttpTransport,
+} from "../src/lib/outbox/bol-adapter";
 
 const CLIENT_ID = process.env.BOL_DEMO_CLIENT_ID;
 const CLIENT_SECRET = process.env.BOL_DEMO_CLIENT_SECRET;
@@ -179,9 +183,7 @@ async function step(name: string, event_type: string, payload: Record<string, an
     const transportOk =
       /poll timeout/.test(msg) &&
       psid &&
-      captured.some(
-        (c) => c.method === "GET" && c.url.includes(psid) && c.status === 200,
-      );
+      captured.some((c) => c.method === "GET" && c.url.includes(psid) && c.status === 200);
     if (transportOk) {
       steps.push({
         name,
@@ -209,12 +211,8 @@ async function step(name: string, event_type: string, payload: Record<string, an
 
 async function main() {
   console.log(`── Bol Demo smoke — base=${BASE_URL} offer=${OFFER_ID}`);
-  console.log(
-    `── Adapter pinned to Bol Retailer API v10 (this environment documents v10 only).`,
-  );
-  console.log(
-    `── Scope: proves OAuth2 + PUT /offers... + process-status transport ONLY.`,
-  );
+  console.log(`── Adapter pinned to Bol Retailer API v10 (this environment documents v10 only).`);
+  console.log(`── Scope: proves OAuth2 + PUT /offers... + process-status transport ONLY.`);
   console.log(
     `── Does NOT prove v11 PATCH request shapes — those need a dedicated tenant + shadow mode.\n`,
   );

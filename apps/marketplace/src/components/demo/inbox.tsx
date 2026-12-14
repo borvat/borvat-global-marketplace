@@ -105,7 +105,9 @@ export function ChannelInbox({
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-[13px] font-semibold">{anonymise(c.participantLabel)}</span>
+                    <span className="truncate text-[13px] font-semibold">
+                      {anonymise(c.participantLabel)}
+                    </span>
                     <span className="shrink-0 text-[10px] text-muted-foreground">
                       {c.lastActivity.slice(5)}
                     </span>
@@ -172,7 +174,9 @@ export function ChannelInbox({
                           mine ? "text-ink-foreground/70" : "text-muted-foreground",
                         )}
                       >
-                        <span className="font-semibold">{m.author === "customer" ? anonymise(m.authorLabel) : m.authorLabel}</span>
+                        <span className="font-semibold">
+                          {m.author === "customer" ? anonymise(m.authorLabel) : m.authorLabel}
+                        </span>
                         <span>{m.at}</span>
                       </div>
                       <p className="leading-relaxed">{m.body}</p>
@@ -238,7 +242,10 @@ export function ChannelInbox({
               )}
               <Field label="SLA remaining" value={active.sla ?? "—"} />
               <Field label="Opened" value={kase.openedAt} />
-              <Field label="Channel" value={channel === "customer_borvat" ? "Customer ↔ Borvat" : "Borvat ↔ Seller"} />
+              <Field
+                label="Channel"
+                value={channel === "customer_borvat" ? "Customer ↔ Borvat" : "Borvat ↔ Seller"}
+              />
             </section>
             {active.tags?.length ? (
               <section>

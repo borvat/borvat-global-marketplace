@@ -125,7 +125,8 @@ function StoreListings() {
   const pageRows = filtered.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
 
-  if (loading) return <div className="max-w-6xl mx-auto px-3 py-6 text-muted-foreground">Loading…</div>;
+  if (loading)
+    return <div className="max-w-6xl mx-auto px-3 py-6 text-muted-foreground">Loading…</div>;
   if (error) {
     return (
       <div className="max-w-lg mx-auto px-3 py-10 text-center">
@@ -151,8 +152,8 @@ function StoreListings() {
       <div className="mb-4 rounded border border-amber-300 bg-amber-50 text-amber-900 px-3 py-2 text-sm flex gap-2">
         <ShieldAlert className="w-4 h-4 mt-0.5 shrink-0" />
         <div>
-          Draft listings — not customer-visible. Quantities shown are diagnostic and do not
-          reflect sellable stock.
+          Draft listings — not customer-visible. Quantities shown are diagnostic and do not reflect
+          sellable stock.
         </div>
       </div>
 

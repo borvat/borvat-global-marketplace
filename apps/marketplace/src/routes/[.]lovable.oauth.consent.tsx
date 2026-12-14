@@ -11,9 +11,15 @@ type AuthorizationDetails = {
 
 // Local wrapper for the beta supabase.auth.oauth namespace.
 type OAuthApi = {
-  getAuthorizationDetails: (id: string) => Promise<{ data: AuthorizationDetails | null; error: Error | null }>;
-  approveAuthorization: (id: string) => Promise<{ data: AuthorizationDetails | null; error: Error | null }>;
-  denyAuthorization: (id: string) => Promise<{ data: AuthorizationDetails | null; error: Error | null }>;
+  getAuthorizationDetails: (
+    id: string,
+  ) => Promise<{ data: AuthorizationDetails | null; error: Error | null }>;
+  approveAuthorization: (
+    id: string,
+  ) => Promise<{ data: AuthorizationDetails | null; error: Error | null }>;
+  denyAuthorization: (
+    id: string,
+  ) => Promise<{ data: AuthorizationDetails | null; error: Error | null }>;
 };
 function oauthApi(): OAuthApi {
   return (supabase.auth as unknown as { oauth: OAuthApi }).oauth;
@@ -44,9 +50,7 @@ export const Route = createFileRoute("/.lovable/oauth/consent")({
   errorComponent: ({ error }) => (
     <main className="max-w-md mx-auto px-4 py-10 text-center">
       <h1 className="text-xl font-bold mb-2">Kan verzoek niet laden</h1>
-      <p className="text-sm text-muted-foreground">
-        {String((error as Error)?.message ?? error)}
-      </p>
+      <p className="text-sm text-muted-foreground">{String((error as Error)?.message ?? error)}</p>
     </main>
   ),
 });
@@ -87,9 +91,9 @@ function Consent() {
           Verbind <span className="text-brand">{clientName}</span> met je Borvat-account
         </h1>
         <p className="text-sm text-muted-foreground mb-4">
-          Hiermee kan {clientName} de tools van Borvat namens jou gebruiken (zoeken,
-          bestellingen bekijken, producten beheren als je verkoper bent).
-          De rechten van je account (RLS-beleid) blijven volledig van kracht.
+          Hiermee kan {clientName} de tools van Borvat namens jou gebruiken (zoeken, bestellingen
+          bekijken, producten beheren als je verkoper bent). De rechten van je account (RLS-beleid)
+          blijven volledig van kracht.
         </p>
         {details?.scopes && details.scopes.length > 0 && (
           <ul className="text-xs text-muted-foreground mb-4 space-y-1">

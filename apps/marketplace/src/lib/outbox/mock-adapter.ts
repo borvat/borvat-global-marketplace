@@ -20,15 +20,18 @@ export interface OutboxEventLike {
 export interface AdapterResult {
   ok: true;
   external_ref: {
-    external_id: string;      // stable per event_id
-    channel_version: number;  // echoes listing_version
+    external_id: string; // stable per event_id
+    channel_version: number; // echoes listing_version
     delivered_at: string;
     replay: boolean;
   };
 }
 
 export class AdapterError extends Error {
-  constructor(message: string, public readonly kind: "transient" | "permanent") {
+  constructor(
+    message: string,
+    public readonly kind: "transient" | "permanent",
+  ) {
     super(message);
     this.name = "AdapterError";
   }
@@ -38,7 +41,10 @@ type ReplayEntry = { result: AdapterResult; sent_at: number };
 
 export class MockChannelAdapter {
   private readonly ledger = new Map<string, ReplayEntry>();
-  private readonly failNext = new Map<string, { kind: "transient" | "permanent"; remaining: number }>();
+  private readonly failNext = new Map<
+    string,
+    { kind: "transient" | "permanent"; remaining: number }
+  >();
   public callCount = 0;
 
   /** Program a controlled failure for the next N deliveries of event_id. */
@@ -75,10 +81,7 @@ export class MockChannelAdapter {
       f.remaining -= 1;
       if (f.remaining === 0) this.failNext.delete(event.id);
       else this.failNext.set(event.id, f);
-      throw new AdapterError(
-        `mock ${f.kind} failure on event ${event.id}`,
-        f.kind,
-      );
+      throw new AdapterError(`mock ${f.kind} failure on event ${event.id}`, f.kind);
     }
 
     const result: AdapterResult = {

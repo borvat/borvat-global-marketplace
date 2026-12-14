@@ -94,7 +94,9 @@ function LegacyCartPage() {
   return (
     <div className="max-w-4xl mx-auto px-3 py-4">
       <h1 className="text-2xl font-bold mb-1">Winkelmandje</h1>
-      <p className="text-sm text-muted-foreground mb-4">{itemCount} artikel{itemCount !== 1 ? "en" : ""}</p>
+      <p className="text-sm text-muted-foreground mb-4">
+        {itemCount} artikel{itemCount !== 1 ? "en" : ""}
+      </p>
 
       {rows.length === 0 ? (
         <div className="bg-card border border-border rounded-xl p-8 text-center">
@@ -109,10 +111,7 @@ function LegacyCartPage() {
           <div className="md:col-span-2 space-y-3">
             {rows.map((r) =>
               r.products ? (
-                <div
-                  key={r.id}
-                  className="bg-card border border-border rounded-xl p-3 flex gap-3"
-                >
+                <div key={r.id} className="bg-card border border-border rounded-xl p-3 flex gap-3">
                   <img
                     src={productImage(r.products.image_url, r.products.id)}
                     alt={r.products.title}

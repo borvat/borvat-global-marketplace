@@ -43,14 +43,29 @@ function SellerPerformance() {
       actions={<DemoAction label="Export report" size="sm" />}
     >
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        <Metric label="Standards met" value={`${demoServiceStandards.length - breached.length}/${demoServiceStandards.length}`} tone={breached.length ? "warn" : "good"} />
+        <Metric
+          label="Standards met"
+          value={`${demoServiceStandards.length - breached.length}/${demoServiceStandards.length}`}
+          tone={breached.length ? "warn" : "good"}
+        />
         <Metric label="Account status" value="Good standing" tone="good" />
-        <Metric label="At risk" value={String(breached.filter((b) => b.status === "at_risk").length)} tone="warn" />
-        <Metric label="Breached" value={String(breached.filter((b) => b.status === "breached").length)} tone="bad" />
+        <Metric
+          label="At risk"
+          value={String(breached.filter((b) => b.status === "at_risk").length)}
+          tone="warn"
+        />
+        <Metric
+          label="Breached"
+          value={String(breached.filter((b) => b.status === "breached").length)}
+          tone="bad"
+        />
       </div>
 
       <div className="mt-2 grid gap-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <DataTable columns={["Service standard", "Your score", "Norm", "Trend", "Status", ""]} minWidth={760}>
+        <DataTable
+          columns={["Service standard", "Your score", "Norm", "Trend", "Status", ""]}
+          minWidth={760}
+        >
           {demoServiceStandards.map((s) => (
             <Row key={s.id}>
               <Cell className="font-medium">{s.metric}</Cell>

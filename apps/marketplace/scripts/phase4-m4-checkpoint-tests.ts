@@ -28,21 +28,30 @@ async function main() {
     {
       const r = await client.query(
         `select count(*)::int as n from information_schema.columns
-         where table_schema='public' and table_name='channel_connections' and column_name='live_authorized_at'`
+         where table_schema='public' and table_name='channel_connections' and column_name='live_authorized_at'`,
       );
-      record("column live_authorized_at absent at M4 checkpoint", r.rows[0].n === 0, `count=${r.rows[0].n}`);
+      record(
+        "column live_authorized_at absent at M4 checkpoint",
+        r.rows[0].n === 0,
+        `count=${r.rows[0].n}`,
+      );
     }
     // 2. shipment_outbox table MUST NOT exist yet.
     {
       const r = await client.query(
-        `select count(*)::int as n from pg_tables where schemaname='public' and tablename='shipment_outbox'`
+        `select count(*)::int as n from pg_tables where schemaname='public' and tablename='shipment_outbox'`,
       );
-      record("table shipment_outbox absent at M4 checkpoint", r.rows[0].n === 0, `count=${r.rows[0].n}`);
+      record(
+        "table shipment_outbox absent at M4 checkpoint",
+        r.rows[0].n === 0,
+        `count=${r.rows[0].n}`,
+      );
     }
     // 3. M4 core tables MUST exist.
     for (const t of ["channel_connections", "outbox_events", "companies", "company_members"]) {
       const r = await client.query(
-        `select count(*)::int as n from pg_tables where schemaname='public' and tablename=$1`, [t]
+        `select count(*)::int as n from pg_tables where schemaname='public' and tablename=$1`,
+        [t],
       );
       record(`table ${t} present at M4 checkpoint`, r.rows[0].n === 1, `count=${r.rows[0].n}`);
     }
@@ -50,9 +59,13 @@ async function main() {
     {
       const r = await client.query(
         `select coalesce(sum(n_live_tup),0)::bigint as tup
-         from pg_stat_user_tables where schemaname='public'`
+         from pg_stat_user_tables where schemaname='public'`,
       );
-      record("no rows in project tables (schema-only replay)", Number(r.rows[0].tup) === 0, `rows=${r.rows[0].tup}`);
+      record(
+        "no rows in project tables (schema-only replay)",
+        Number(r.rows[0].tup) === 0,
+        `rows=${r.rows[0].tup}`,
+      );
     }
     // 5. Migration count applied matches the checkpoint manifest (29).
     //    We can't read the manifest here — but we can assert the boundary
@@ -67,4 +80,7 @@ async function main() {
   if (passed !== results.length) process.exit(1);
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

@@ -157,9 +157,7 @@ function AuthPage() {
           onClick={() => setMode(mode === "in" ? "up" : "in")}
           className="w-full text-sm text-brand mt-4 hover:underline"
         >
-          {mode === "in"
-            ? "Nog geen account? Registreer nu."
-            : "Al een account? Log in."}
+          {mode === "in" ? "Nog geen account? Registreer nu." : "Al een account? Log in."}
         </button>
 
         <Link to="/" className="block text-xs text-center text-muted-foreground mt-4">

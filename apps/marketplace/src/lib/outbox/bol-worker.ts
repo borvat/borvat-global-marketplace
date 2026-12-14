@@ -13,11 +13,7 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import {
-  BolAdapterError,
-  type BolChannelAdapter,
-  type EventInput,
-} from "./bol-adapter";
+import { BolAdapterError, type BolChannelAdapter, type EventInput } from "./bol-adapter";
 
 export type DispatchDecision =
   | "blocked_no_connection"

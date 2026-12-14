@@ -5,7 +5,8 @@ import { requireRole, logAudit } from "../context";
 export default defineTool({
   name: "analyze_catalog",
   title: "Catalogus analyseren (verkoper)",
-  description: "Statistieken over jouw producten: aantal, actief, drafts, gemiddelde prijs, producten zonder afbeelding of beschrijving.",
+  description:
+    "Statistieken over jouw producten: aantal, actief, drafts, gemiddelde prijs, producten zonder afbeelding of beschrijving.",
   inputSchema: {},
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async (_input, ctx) => {
@@ -22,8 +23,17 @@ export default defineTool({
     const noImage = data.filter((p) => !p.image_url).length;
     const noDesc = data.filter((p) => !p.description || p.description.trim().length < 20).length;
     const outOfStock = data.filter((p) => p.stock === 0).length;
-    const avgPrice = total > 0 ? Math.round(data.reduce((s, p) => s + p.price_cents, 0) / total) : 0;
-    const summary = { total, active, drafts, no_image: noImage, weak_description: noDesc, out_of_stock: outOfStock, avg_price_cents: avgPrice };
+    const avgPrice =
+      total > 0 ? Math.round(data.reduce((s, p) => s + p.price_cents, 0) / total) : 0;
+    const summary = {
+      total,
+      active,
+      drafts,
+      no_image: noImage,
+      weak_description: noDesc,
+      out_of_stock: outOfStock,
+      avg_price_cents: avgPrice,
+    };
     await logAudit(ctx, "analyze_catalog", "success", { role, output: summary });
     return ok(`${total} producten, ${active} actief, ${drafts} concepten`, summary);
   },

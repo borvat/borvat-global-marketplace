@@ -96,7 +96,8 @@ function StoreDetail() {
     })();
   }, [storeId]);
 
-  if (loading) return <div className="max-w-4xl mx-auto px-3 py-6 text-muted-foreground">Loading…</div>;
+  if (loading)
+    return <div className="max-w-4xl mx-auto px-3 py-6 text-muted-foreground">Loading…</div>;
   if (error || !store) {
     return (
       <div className="max-w-lg mx-auto px-3 py-10 text-center">
@@ -123,8 +124,8 @@ function StoreDetail() {
       <div className="mb-4 rounded border border-amber-300 bg-amber-50 text-amber-900 px-3 py-2 text-sm flex gap-2">
         <ShieldAlert className="w-4 h-4 mt-0.5 shrink-0" />
         <div>
-          Internal draft environment — this store is not customer-visible, sales are disabled,
-          and no inventory sync is active.
+          Internal draft environment — this store is not customer-visible, sales are disabled, and
+          no inventory sync is active.
         </div>
       </div>
 
@@ -158,8 +159,8 @@ function StoreDetail() {
         <h2 className="font-bold mb-3">Channel accounts</h2>
         {accounts.length === 0 ? (
           <div className="text-sm text-muted-foreground">
-            No channel accounts are accessible to your role. The store may have no linked
-            account, or your role may not permit viewing it.
+            No channel accounts are accessible to your role. The store may have no linked account,
+            or your role may not permit viewing it.
           </div>
         ) : (
           <div className="space-y-3">
@@ -168,9 +169,7 @@ function StoreDetail() {
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                   <div>
                     <div className="font-medium">{a.display_name ?? a.provider}</div>
-                    <div className="text-xs text-muted-foreground">
-                      Provider: {a.provider}
-                    </div>
+                    <div className="text-xs text-muted-foreground">Provider: {a.provider}</div>
                   </div>
                   <div className="flex gap-2">
                     <span className="inline-flex items-center rounded px-2 py-0.5 text-xs font-medium bg-muted text-muted-foreground border border-border">

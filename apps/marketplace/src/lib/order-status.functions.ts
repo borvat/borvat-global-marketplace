@@ -38,8 +38,6 @@ export const updateOrderItemStatus = createServerFn({ method: "POST" })
         : {}),
     };
 
-
-
     const { data: item, error } = await supabase
       .from("order_items")
       .update(update)
@@ -68,12 +66,11 @@ export const updateOrderItemStatus = createServerFn({ method: "POST" })
 
     if (!profile?.email) return { ok: true, emailed: false };
 
-    const siteUrl =
-      process.env.SITE_URL ||
-      process.env.PUBLIC_SITE_URL ||
-      "https://borvatshop.com";
+    const siteUrl = process.env.SITE_URL || process.env.PUBLIC_SITE_URL || "https://borvatshop.com";
 
-    const orderNumber = `ORD-${String((item as any).order_id).slice(0, 8).toUpperCase()}`;
+    const orderNumber = `ORD-${String((item as any).order_id)
+      .slice(0, 8)
+      .toUpperCase()}`;
     const templateData: Record<string, any> = {
       siteUrl,
       orderNumber,

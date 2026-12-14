@@ -18,7 +18,10 @@ export const Route = createFileRoute("/_authenticated/admin/quotes")({
   head: () => ({
     meta: [
       { title: "Manual quotes (demo) — Borvat Admin" },
-      { name: "description", content: "Demo cross-merchant view of manual shipping quote families." },
+      {
+        name: "description",
+        content: "Demo cross-merchant view of manual shipping quote families.",
+      },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "Manual quotes (demo) — Borvat Admin" },
       { property: "og:description", content: "Demo manual shipping quote oversight." },
@@ -32,7 +35,16 @@ function AdminQuotes() {
     <div className="space-y-4">
       <DemoBanner note="Demo quote families. Acceptance is serialized per family in production." />
       <DataTable
-        columns={["Request", "Family / rev", "Store", "Product", "Destination", "Status", "Offers", "Accepted"]}
+        columns={[
+          "Request",
+          "Family / rev",
+          "Store",
+          "Product",
+          "Destination",
+          "Status",
+          "Offers",
+          "Accepted",
+        ]}
       >
         {demoQuoteRequests.map((q) => (
           <Row key={q.id}>

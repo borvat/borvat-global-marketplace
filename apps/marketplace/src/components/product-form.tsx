@@ -191,11 +191,7 @@ export function ProductForm({ productId }: { productId?: string }) {
           />
           {uploading && <p className="text-xs text-muted-foreground">Bezig met uploaden…</p>}
           {form.image_url && (
-            <img
-              src={form.image_url}
-              alt=""
-              className="w-32 h-32 object-cover rounded mt-2"
-            />
+            <img src={form.image_url} alt="" className="w-32 h-32 object-cover rounded mt-2" />
           )}
         </div>
         <label className="flex items-center gap-2 text-sm">

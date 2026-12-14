@@ -6,7 +6,10 @@ export const Route = createFileRoute("/_authenticated/admin/health")({
   head: () => ({
     meta: [
       { title: "Platform health — Borvat Admin" },
-      { name: "description", content: "Outbox throughput, job queues and gate status for the Borvat platform." },
+      {
+        name: "description",
+        content: "Outbox throughput, job queues and gate status for the Borvat platform.",
+      },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "Platform health — Borvat Admin" },
       { property: "og:description", content: "Outbox, jobs and gate status." },
@@ -20,7 +23,11 @@ const components = [
   { name: "Order status e-mails", state: "healthy", detail: "12 sent / 24h" },
   { name: "Bol sync (sandbox)", state: "degraded", detail: "Read-only shadow mode" },
   { name: "Manual quote expiry", state: "healthy", detail: "Evaluated at read time" },
-  { name: "ACL normalization", state: "attention", detail: "Re-run required after each deploy (R-T21)" },
+  {
+    name: "ACL normalization",
+    state: "attention",
+    detail: "Re-run required after each deploy (R-T21)",
+  },
 ];
 
 const throughput = [
@@ -47,7 +54,9 @@ function AdminHealth() {
             <Row key={c.name}>
               <Cell className="font-medium">{c.name}</Cell>
               <Cell>
-                <StatusBadge tone={c.state === "healthy" ? "good" : c.state === "degraded" ? "info" : "warn"}>
+                <StatusBadge
+                  tone={c.state === "healthy" ? "good" : c.state === "degraded" ? "info" : "warn"}
+                >
                   {c.state}
                 </StatusBadge>
               </Cell>

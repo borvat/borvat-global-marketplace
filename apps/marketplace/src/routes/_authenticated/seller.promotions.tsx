@@ -21,7 +21,10 @@ export const Route = createFileRoute("/_authenticated/seller/promotions")({
   head: () => ({
     meta: [
       { title: "Promotions — Borvat Seller Manager" },
-      { name: "description", content: "Campaign calendar, deals and price drops for your Borvat shop." },
+      {
+        name: "description",
+        content: "Campaign calendar, deals and price drops for your Borvat shop.",
+      },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "Promotions — Borvat Seller Manager" },
       { property: "og:description", content: "Campaigns, deals and price drops." },
@@ -47,10 +50,26 @@ function SellerPromotions() {
       tabs={
         <Tabs
           tabs={[
-            { id: "active", label: "Active", count: demoPromotions.filter((p) => p.status === "active").length },
-            { id: "pending", label: "Pending", count: demoPromotions.filter((p) => p.status === "pending").length },
-            { id: "draft", label: "Draft", count: demoPromotions.filter((p) => p.status === "draft").length },
-            { id: "expired", label: "Expired", count: demoPromotions.filter((p) => p.status === "expired").length },
+            {
+              id: "active",
+              label: "Active",
+              count: demoPromotions.filter((p) => p.status === "active").length,
+            },
+            {
+              id: "pending",
+              label: "Pending",
+              count: demoPromotions.filter((p) => p.status === "pending").length,
+            },
+            {
+              id: "draft",
+              label: "Draft",
+              count: demoPromotions.filter((p) => p.status === "draft").length,
+            },
+            {
+              id: "expired",
+              label: "Expired",
+              count: demoPromotions.filter((p) => p.status === "expired").length,
+            },
             { id: "all", label: "All", count: demoPromotions.length },
           ]}
           active={tab}
@@ -59,14 +78,21 @@ function SellerPromotions() {
       }
     >
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        <Metric label="Active promotions" value={String(demoPromotions.filter((p) => p.status === "active").length)} tone="good" />
+        <Metric
+          label="Active promotions"
+          value={String(demoPromotions.filter((p) => p.status === "active").length)}
+          tone="good"
+        />
         <Metric label="Articles in promo" value="7" />
         <Metric label="Promo revenue (30d)" value="€ 4.120,00" />
         <Metric label="Upcoming deals" value="1" tone="warn" />
       </div>
 
       <div className="mt-2 grid gap-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <DataTable columns={["Promotion", "Type", "Window", "Articles", "Discount", "Status", ""]} minWidth={800}>
+        <DataTable
+          columns={["Promotion", "Type", "Window", "Articles", "Discount", "Status", ""]}
+          minWidth={800}
+        >
           {rows.map((p) => (
             <Row key={p.id}>
               <Cell className="font-medium">{p.name}</Cell>

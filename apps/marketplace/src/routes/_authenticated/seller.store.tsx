@@ -87,13 +87,22 @@ function SellerStore() {
             />
             <Field label="Primary store" value={p?.is_primary ? "Yes" : "No"} />
             <Field label="Country" value={p?.country_code ?? "—"} />
-            <Field label="Locale / currency" value={`${p?.default_locale ?? "—"} · ${p?.default_currency ?? "—"}`} />
+            <Field
+              label="Locale / currency"
+              value={`${p?.default_locale ?? "—"} · ${p?.default_currency ?? "—"}`}
+            />
           </Card>
 
           <Card title="Company">
             <Field label="Legal entity" value={p?.company_name ?? "—"} />
-            <Field label="Company ID" value={<span className="font-mono text-xs">{active?.company_id ?? "—"}</span>} />
-            <Field label="Store ID" value={<span className="font-mono text-xs">{p?.store_id ?? "—"}</span>} />
+            <Field
+              label="Company ID"
+              value={<span className="font-mono text-xs">{active?.company_id ?? "—"}</span>}
+            />
+            <Field
+              label="Store ID"
+              value={<span className="font-mono text-xs">{p?.store_id ?? "—"}</span>}
+            />
             <Field
               label="Created"
               value={p?.created_at ? new Date(p.created_at).toLocaleDateString("en-GB") : "—"}
@@ -103,7 +112,10 @@ function SellerStore() {
           <Card title="Operational summary">
             <Field label="Active listings" value={String(overview.data?.active_listings ?? 0)} />
             <Field label="Draft listings" value={String(overview.data?.draft_listings ?? 0)} />
-            <Field label="Fulfilment origins" value={String(overview.data?.fulfillment_origins ?? 0)} />
+            <Field
+              label="Fulfilment origins"
+              value={String(overview.data?.fulfillment_origins ?? 0)}
+            />
             <Field label="Available units" value={String(overview.data?.total_available ?? 0)} />
             <Field label="Reserved units" value={String(overview.data?.total_reserved ?? 0)} />
           </Card>
@@ -111,7 +123,10 @@ function SellerStore() {
           <Card title="Policies & channels">
             <Field label="Sales terms" value={p?.sales_terms_url ?? "—"} />
             <Field label="Returns policy" value={p?.returns_policy_url ?? "—"} />
-            <Field label="Bol live mode" value={<StatusBadge tone="bad">blocked by governance gate</StatusBadge>} />
+            <Field
+              label="Bol live mode"
+              value={<StatusBadge tone="bad">blocked by governance gate</StatusBadge>}
+            />
           </Card>
         </div>
       )}

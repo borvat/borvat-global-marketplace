@@ -80,7 +80,6 @@ function SellerManagerDashboard() {
           hint="This account is not an active member of any Borvat company yet."
         />
       ) : (
-
         <>
           <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
             <Metric
@@ -134,15 +133,16 @@ function SellerManagerDashboard() {
                       <Cell className="font-mono text-[12px]">{r.sku_code ?? "—"}</Cell>
                       <Cell className="max-w-[260px] truncate">{r.title ?? "—"}</Cell>
                       <Cell>
-                        <StatusBadge tone={toneForStatus("review")}>
-                          {r.action_reason}
-                        </StatusBadge>
+                        <StatusBadge tone={toneForStatus("review")}>{r.action_reason}</StatusBadge>
                       </Cell>
                     </Row>
                   ))}
                 </DataTable>
               )}
-              <Link to="/seller/catalog" className="mt-2 inline-block text-[12px] text-brand hover:underline">
+              <Link
+                to="/seller/catalog"
+                className="mt-2 inline-block text-[12px] text-brand hover:underline"
+              >
                 Open products
               </Link>
             </Card>
@@ -166,7 +166,10 @@ function SellerManagerDashboard() {
                   ))}
                 </DataTable>
               )}
-              <Link to="/seller/inventory" className="mt-2 inline-block text-[12px] text-brand hover:underline">
+              <Link
+                to="/seller/inventory"
+                className="mt-2 inline-block text-[12px] text-brand hover:underline"
+              >
                 Open inventory
               </Link>
             </Card>

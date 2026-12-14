@@ -235,7 +235,10 @@ export class BolChannelAdapter {
           throw new BolAdapterError("shipment.confirm payload missing order_item_id", "permanent");
         }
         if (!transporterCode) {
-          throw new BolAdapterError("shipment.confirm payload missing transporter_code", "permanent");
+          throw new BolAdapterError(
+            "shipment.confirm payload missing transporter_code",
+            "permanent",
+          );
         }
         const transport: Record<string, unknown> = { transporterCode };
         if (typeof p.track_and_trace === "string" && p.track_and_trace.length > 0) {
@@ -284,9 +287,7 @@ export class BolChannelAdapter {
     if (!force && this.tokenCache && this.tokenCache.expiresAt > this.now() + 60_000) {
       return this.tokenCache.token;
     }
-    const basic = Buffer.from(`${this.opts.clientId}:${this.opts.clientSecret}`).toString(
-      "base64",
-    );
+    const basic = Buffer.from(`${this.opts.clientId}:${this.opts.clientSecret}`).toString("base64");
     const r = await this.callHttp(
       "POST",
       this.tokenUrl,
@@ -324,10 +325,20 @@ export class BolChannelAdapter {
     const request_started_at = new Date().toISOString();
 
     let token = await this.getToken();
-    let r = await this.callHttp(plan.method, plan.url, this.authHeaders(token, plan), JSON.stringify(plan.body));
+    let r = await this.callHttp(
+      plan.method,
+      plan.url,
+      this.authHeaders(token, plan),
+      JSON.stringify(plan.body),
+    );
     if (r.status === 401) {
       token = await this.getToken(true);
-      r = await this.callHttp(plan.method, plan.url, this.authHeaders(token, plan), JSON.stringify(plan.body));
+      r = await this.callHttp(
+        plan.method,
+        plan.url,
+        this.authHeaders(token, plan),
+        JSON.stringify(plan.body),
+      );
     }
     this.classifyOrThrow(r);
     if (r.status !== 202) {
@@ -336,7 +347,13 @@ export class BolChannelAdapter {
 
     const accepted = await r.json();
     const psid = String(accepted?.processStatusId ?? accepted?.id ?? "");
-    if (!psid) throw new BolAdapterError("bol response missing processStatusId", "transient", undefined, accepted);
+    if (!psid)
+      throw new BolAdapterError(
+        "bol response missing processStatusId",
+        "transient",
+        undefined,
+        accepted,
+      );
 
     // Prefer the HATEOAS self link Bol returns (Bol Demo serves process-status
     // under /shared-demo/process-status/... instead of the base path). Fall
@@ -344,8 +361,7 @@ export class BolChannelAdapter {
     // api.bol.com hosts to prevent host redirection abuse.
     const selfLink = String(
       (Array.isArray(accepted?.links) &&
-        accepted.links.find((l: any) => l?.rel === "self" && typeof l?.href === "string")
-          ?.href) ||
+        accepted.links.find((l: any) => l?.rel === "self" && typeof l?.href === "string")?.href) ||
         "",
     );
     let psUrl = `${this.opts.baseUrl}/process-status/${encodeURIComponent(psid)}`;

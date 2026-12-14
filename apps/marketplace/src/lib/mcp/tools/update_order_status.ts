@@ -15,7 +15,12 @@ export default defineTool({
     tracking_code: z.string().max(100).optional(),
     tracking_url: z.string().url().optional(),
   },
-  annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  annotations: {
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: false,
+    openWorldHint: false,
+  },
   handler: async (input, ctx) => {
     const role = await requireRole(ctx, "seller", "admin");
     if (!role) {
@@ -37,7 +42,10 @@ export default defineTool({
       await logAudit(ctx, "update_order_status", "error", { role, error: error.message });
       return err(error.message);
     }
-    await logAudit(ctx, "update_order_status", "success", { role, output: { id: data.id, status: data.status } });
+    await logAudit(ctx, "update_order_status", "success", {
+      role,
+      output: { id: data.id, status: data.status },
+    });
     return ok(`Status → ${input.status}`, { item: data });
   },
 });

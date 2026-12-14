@@ -22,7 +22,10 @@ export const Route = createFileRoute("/_authenticated/admin/dashboard")({
   head: () => ({
     meta: [
       { title: "Platform dashboard — Borvat Admin" },
-      { name: "description", content: "Cross-merchant overview of stores, listings, orders, quotes and gates." },
+      {
+        name: "description",
+        content: "Cross-merchant overview of stores, listings, orders, quotes and gates.",
+      },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "Platform dashboard — Borvat Admin" },
       { property: "og:description", content: "Cross-merchant platform overview." },
@@ -33,7 +36,9 @@ export const Route = createFileRoute("/_authenticated/admin/dashboard")({
 
 function AdminDashboard() {
   const openCases = demoCases.filter((c) => c.status !== "resolved");
-  const attention = demoStores.filter((s) => s.verification !== "verified" || s.status !== "active");
+  const attention = demoStores.filter(
+    (s) => s.verification !== "verified" || s.status !== "active",
+  );
   const gmv = demoOrders.reduce((s, o) => s + o.amountCents, 0);
 
   return (
@@ -45,7 +50,12 @@ function AdminDashboard() {
         <Metric label="Open orders" value={String(demoOrders.length)} to="/admin/orders" />
         <Metric label="GMV (demo)" value={formatEur(gmv)} />
         <Metric label="Manual quotes" value={String(demoQuoteRequests.length)} to="/admin/quotes" />
-        <Metric label="Open cases" value={String(openCases.length)} tone="warn" to="/admin/support" />
+        <Metric
+          label="Open cases"
+          value={String(openCases.length)}
+          tone="warn"
+          to="/admin/support"
+        />
         <Metric label="ACL gate" value="PASS" hint="58/58" tone="good" to="/admin/security" />
       </div>
 
@@ -62,7 +72,11 @@ function AdminDashboard() {
         <Card
           title="Stores requiring attention"
           description={`${attention.length} of ${demoStores.length} stores`}
-          action={<Link to="/admin/companies" className="text-[12px] text-brand underline">Open</Link>}
+          action={
+            <Link to="/admin/companies" className="text-[12px] text-brand underline">
+              Open
+            </Link>
+          }
         >
           <DataTable columns={["Store", "Status", "Verification", ""]} minWidth={0}>
             {attention.map((s) => (
@@ -85,14 +99,22 @@ function AdminDashboard() {
         <Card
           title="Support cases"
           description="Customer and merchant channels"
-          action={<Link to="/support/queue" className="text-[12px] text-brand underline">Queue</Link>}
+          action={
+            <Link to="/support/queue" className="text-[12px] text-brand underline">
+              Queue
+            </Link>
+          }
         >
           <DataTable columns={["Case", "Priority", "Status"]} minWidth={0}>
             {demoCases.map((c) => (
               <Row key={c.id}>
                 <Cell className="max-w-[200px] truncate">{c.title}</Cell>
                 <Cell>
-                  <StatusBadge tone={c.priority === "high" ? "bad" : c.priority === "normal" ? "info" : "neutral"}>
+                  <StatusBadge
+                    tone={
+                      c.priority === "high" ? "bad" : c.priority === "normal" ? "info" : "neutral"
+                    }
+                  >
                     {c.priority}
                   </StatusBadge>
                 </Cell>
@@ -104,13 +126,35 @@ function AdminDashboard() {
           </DataTable>
         </Card>
 
-        <Card title="Governance gates" action={<Link to="/admin/security" className="text-[12px] text-brand underline">Details</Link>}>
+        <Card
+          title="Governance gates"
+          action={
+            <Link to="/admin/security" className="text-[12px] text-brand underline">
+              Details
+            </Link>
+          }
+        >
           <ul className="space-y-1.5 text-[13px]">
-            <li className="flex items-center justify-between gap-2"><span>ACL gate</span><StatusBadge tone="good">PASS</StatusBadge></li>
-            <li className="flex items-center justify-between gap-2"><span>place_order exposure</span><StatusBadge tone="good">fail-closed</StatusBadge></li>
-            <li className="flex items-center justify-between gap-2"><span>Bol live activation</span><StatusBadge tone="warn">blocked</StatusBadge></li>
-            <li className="flex items-center justify-between gap-2"><span>Seller payouts live</span><StatusBadge tone="warn">blocked</StatusBadge></li>
-            <li className="flex items-center justify-between gap-2"><span>Open residual risks</span><StatusBadge tone="warn">4</StatusBadge></li>
+            <li className="flex items-center justify-between gap-2">
+              <span>ACL gate</span>
+              <StatusBadge tone="good">PASS</StatusBadge>
+            </li>
+            <li className="flex items-center justify-between gap-2">
+              <span>place_order exposure</span>
+              <StatusBadge tone="good">fail-closed</StatusBadge>
+            </li>
+            <li className="flex items-center justify-between gap-2">
+              <span>Bol live activation</span>
+              <StatusBadge tone="warn">blocked</StatusBadge>
+            </li>
+            <li className="flex items-center justify-between gap-2">
+              <span>Seller payouts live</span>
+              <StatusBadge tone="warn">blocked</StatusBadge>
+            </li>
+            <li className="flex items-center justify-between gap-2">
+              <span>Open residual risks</span>
+              <StatusBadge tone="warn">4</StatusBadge>
+            </li>
           </ul>
         </Card>
       </div>

@@ -1,5 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { DataTable, Row, Cell, StatusBadge, toneForStatus, Metric, Card } from "@/components/demo/shell";
+import {
+  DataTable,
+  Row,
+  Cell,
+  StatusBadge,
+  toneForStatus,
+  Metric,
+  Card,
+} from "@/components/demo/shell";
 import { demoCases, demoConversations } from "@/demo/messages";
 
 export const Route = createFileRoute("/_authenticated/admin/support")({
@@ -7,7 +15,10 @@ export const Route = createFileRoute("/_authenticated/admin/support")({
   head: () => ({
     meta: [
       { title: "Support oversight — Borvat Admin" },
-      { name: "description", content: "Case load across the customer and merchant support channels." },
+      {
+        name: "description",
+        content: "Case load across the customer and merchant support channels.",
+      },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "Support oversight — Borvat Admin" },
       { property: "og:description", content: "Support case load overview." },
@@ -25,7 +36,10 @@ function AdminSupport() {
         <Metric label="Open cases" value={String(open.length)} tone="warn" />
         <Metric label="High priority" value={String(high.length)} tone="bad" />
         <Metric label="Conversations" value={String(demoConversations.length)} />
-        <Metric label="Unread" value={String(demoConversations.reduce((s, c) => s + c.unread, 0))} />
+        <Metric
+          label="Unread"
+          value={String(demoConversations.reduce((s, c) => s + c.unread, 0))}
+        />
       </div>
       <DataTable columns={["Case", "Type", "Priority", "Status", "Opened", ""]} minWidth={860}>
         {demoCases.map((c) => (
@@ -33,7 +47,9 @@ function AdminSupport() {
             <Cell className="max-w-[280px] truncate font-medium">{c.title}</Cell>
             <Cell className="text-[12px] capitalize">{c.type.replace(/_/g, " ")}</Cell>
             <Cell>
-              <StatusBadge tone={c.priority === "high" ? "bad" : c.priority === "normal" ? "info" : "neutral"}>
+              <StatusBadge
+                tone={c.priority === "high" ? "bad" : c.priority === "normal" ? "info" : "neutral"}
+              >
                 {c.priority}
               </StatusBadge>
             </Cell>
@@ -42,7 +58,11 @@ function AdminSupport() {
             </Cell>
             <Cell className="text-[12px]">{c.openedAt}</Cell>
             <Cell>
-              <Link to="/support/cases/$caseId" params={{ caseId: c.id }} className="text-[12px] text-brand underline">
+              <Link
+                to="/support/cases/$caseId"
+                params={{ caseId: c.id }}
+                className="text-[12px] text-brand underline"
+              >
                 Open case
               </Link>
             </Cell>

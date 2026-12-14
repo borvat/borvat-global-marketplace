@@ -5,7 +5,8 @@ import { requireRole, logAudit } from "../context";
 export default defineTool({
   name: "detect_listing_problems",
   title: "Listingproblemen detecteren (verkoper)",
-  description: "Vindt jouw producten met korte titel, ontbrekende afbeelding, zwakke beschrijving of extreme prijs.",
+  description:
+    "Vindt jouw producten met korte titel, ontbrekende afbeelding, zwakke beschrijving of extreme prijs.",
   inputSchema: {},
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async (_input, ctx) => {
@@ -26,7 +27,10 @@ export default defineTool({
       if (p.price_cents > 500000) issues.push("price_too_high");
       return issues.length ? [{ id: p.id, title: p.title, issues }] : [];
     });
-    await logAudit(ctx, "detect_listing_problems", "success", { role, output: { count: problems.length } });
+    await logAudit(ctx, "detect_listing_problems", "success", {
+      role,
+      output: { count: problems.length },
+    });
     return ok(`${problems.length} product(en) met problemen`, { problems });
   },
 });

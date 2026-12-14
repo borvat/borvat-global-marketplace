@@ -10,7 +10,10 @@ export const Route = createFileRoute("/_authenticated/seller/suggestions")({
   head: () => ({
     meta: [
       { title: "AI-suggesties — Borvat® Verkoper" },
-      { name: "description", content: "Bekijk en accepteer AI-suggesties voor je productcatalogus." },
+      {
+        name: "description",
+        content: "Bekijk en accepteer AI-suggesties voor je productcatalogus.",
+      },
     ],
   }),
   component: SuggestionsPage,
@@ -43,7 +46,9 @@ function SuggestionsPage() {
     else setItems((data ?? []) as Suggestion[]);
     setLoading(false);
   }
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+  }, []);
 
   async function decide(s: Suggestion, accept: boolean) {
     // Route through the secure SECURITY DEFINER RPC — the client cannot update
@@ -74,14 +79,20 @@ function SuggestionsPage() {
           {items.map((s) => (
             <Card key={s.id} className="p-4 space-y-3">
               <div className="flex items-center gap-2 text-sm">
-                <span className="rounded bg-primary/10 px-2 py-0.5 font-medium">{s.suggestion_type}</span>
-                <span className="text-muted-foreground">{new Date(s.created_at).toLocaleString("nl-NL")}</span>
+                <span className="rounded bg-primary/10 px-2 py-0.5 font-medium">
+                  {s.suggestion_type}
+                </span>
+                <span className="text-muted-foreground">
+                  {new Date(s.created_at).toLocaleString("nl-NL")}
+                </span>
               </div>
               {s.suggestion_type === "price" ? (
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div>
                     <div className="text-muted-foreground">Huidig</div>
-                    <div className="font-medium">€{((s.current_value?.price_cents ?? 0) / 100).toFixed(2)}</div>
+                    <div className="font-medium">
+                      €{((s.current_value?.price_cents ?? 0) / 100).toFixed(2)}
+                    </div>
                     {s.current_value?.market_avg_cents ? (
                       <div className="text-xs text-muted-foreground">
                         Markt: €{(s.current_value.market_avg_cents / 100).toFixed(2)}
@@ -119,7 +130,9 @@ function SuggestionsPage() {
                 rows={2}
               />
               <div className="flex gap-2 justify-end">
-                <Button variant="outline" onClick={() => decide(s, false)}>Weigeren</Button>
+                <Button variant="outline" onClick={() => decide(s, false)}>
+                  Weigeren
+                </Button>
                 <Button onClick={() => decide(s, true)}>Accepteren</Button>
               </div>
             </Card>

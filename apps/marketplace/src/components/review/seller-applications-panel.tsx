@@ -91,7 +91,12 @@ export function SellerApplicationsPanel() {
       <Card
         title="Verification queue"
         action={
-          <FilterSelect label="Status" value={status} onChange={setStatus} options={STATUS_OPTIONS} />
+          <FilterSelect
+            label="Status"
+            value={status}
+            onChange={setStatus}
+            options={STATUS_OPTIONS}
+          />
         }
       >
         {list.error ? (
@@ -100,7 +105,16 @@ export function SellerApplicationsPanel() {
           </p>
         ) : (
           <DataTable
-            columns={["Company", "Legal name", "Country", "Store", "Status", "Submitted", "Updated", ""]}
+            columns={[
+              "Company",
+              "Legal name",
+              "Country",
+              "Store",
+              "Status",
+              "Submitted",
+              "Updated",
+              "",
+            ]}
           >
             {list.isLoading ? (
               <LoadingRows rows={4} cols={8} />
@@ -208,7 +222,11 @@ export function SellerApplicationsPanel() {
                       key={a.action}
                       size="sm"
                       variant={
-                        a.destructive ? "destructive" : a.action === "approve" ? "default" : "outline"
+                        a.destructive
+                          ? "destructive"
+                          : a.action === "approve"
+                            ? "default"
+                            : "outline"
                       }
                       disabled={review.isPending}
                       onClick={() => run(a.action, a.needsReason)}

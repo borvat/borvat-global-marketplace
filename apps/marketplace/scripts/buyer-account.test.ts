@@ -7,27 +7,46 @@ describe("recent buyer order privacy and limit", () => {
     const client = {
       from(table: "orders") {
         calls.push(table);
-        return { select(columns: "id,created_at,status,total_cents") {
-          calls.push(columns);
-          return { eq(column: "user_id", value: string) {
-            calls.push([column, value]);
-            return { order(column: "created_at", options: { ascending: false }) {
-              calls.push([column, options]);
-              return { limit(count: number) {
-                calls.push(count);
-                return Promise.resolve({ data: [], error: null });
-              } };
-            } };
-          } };
-        } };
+        return {
+          select(columns: "id,created_at,status,total_cents") {
+            calls.push(columns);
+            return {
+              eq(column: "user_id", value: string) {
+                calls.push([column, value]);
+                return {
+                  order(column: "created_at", options: { ascending: false }) {
+                    calls.push([column, options]);
+                    return {
+                      limit(count: number) {
+                        calls.push(count);
+                        return Promise.resolve({ data: [], error: null });
+                      },
+                    };
+                  },
+                };
+              },
+            };
+          },
+        };
       },
     };
     await readRecentBuyerOrders(client, "signed-in-buyer");
-    expect(calls).toEqual(["orders", "id,created_at,status,total_cents", ["user_id", "signed-in-buyer"], ["created_at", { ascending: false }], 3]);
+    expect(calls).toEqual([
+      "orders",
+      "id,created_at,status,total_cents",
+      ["user_id", "signed-in-buyer"],
+      ["created_at", { ascending: false }],
+      3,
+    ]);
   });
   it("never starts a query without an authenticated identity", () => {
     let queried = false;
-    const client = { from() { queried = true; throw new Error("must not query"); } };
+    const client = {
+      from() {
+        queried = true;
+        throw new Error("must not query");
+      },
+    };
     expect(() => readRecentBuyerOrders(client, " ")).toThrow("Een aangemeld account is vereist.");
     expect(queried).toBe(false);
   });

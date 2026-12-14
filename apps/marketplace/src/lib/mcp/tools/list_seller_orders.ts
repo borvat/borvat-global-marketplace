@@ -15,7 +15,9 @@ export default defineTool({
     if (!ctx.isAuthenticated()) return err("Niet ingelogd");
     let q = supabaseForUser(ctx)
       .from("order_items")
-      .select("id,order_id,title,quantity,price_cents,status,tracking_carrier,tracking_code,tracking_url,created_at")
+      .select(
+        "id,order_id,title,quantity,price_cents,status,tracking_carrier,tracking_code,tracking_url,created_at",
+      )
       .eq("seller_id", ctx.getUserId())
       .order("created_at", { ascending: false });
     if (status) q = q.eq("status", status);

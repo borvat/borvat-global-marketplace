@@ -7,7 +7,6 @@ import { toast } from "sonner";
 import { STATUS_BADGE, STATUS_LABEL, type OrderStatus } from "@/lib/order-status";
 import { updateOrderItemStatus } from "@/lib/order-status.functions";
 
-
 export const Route = createFileRoute("/_authenticated/seller/orders")({
   beforeLoad: () => {
     throw redirect({ to: "/seller/order-desk" });
@@ -67,7 +66,12 @@ function SellerOrders() {
   const updateFn = useServerFn(updateOrderItemStatus);
 
   async function updateStatus(id: string, status: OrderStatus) {
-    if (status === "processing" || status === "shipped" || status === "delivered" || status === "cancelled") {
+    if (
+      status === "processing" ||
+      status === "shipped" ||
+      status === "delivered" ||
+      status === "cancelled"
+    ) {
       try {
         await updateFn({ data: { itemId: id, status } });
         toast.success(`Status: ${STATUS_LABEL[status]}`);
@@ -114,7 +118,6 @@ function SellerOrders() {
     }
   }
 
-
   return (
     <div className="max-w-4xl mx-auto px-3 py-4">
       <h1 className="text-2xl font-bold mb-4">Inkomende bestellingen</h1>
@@ -125,9 +128,12 @@ function SellerOrders() {
       ) : (
         <div className="space-y-2">
           {items.map((i) => {
-            const addr = i.orders?.shipping_address as
-              | { name?: string; street?: string; zip?: string; city?: string }
-              | null;
+            const addr = i.orders?.shipping_address as {
+              name?: string;
+              street?: string;
+              zip?: string;
+              city?: string;
+            } | null;
             const isEditing = editing === i.id;
             return (
               <div key={i.id} className="bg-card border border-border rounded p-3">

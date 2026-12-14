@@ -55,11 +55,7 @@ function LegacyProductPage() {
   useEffect(() => {
     (async () => {
       setLoading(true);
-      const { data: prod } = await supabase
-        .from("products")
-        .select("*")
-        .eq("id", id)
-        .maybeSingle();
+      const { data: prod } = await supabase.from("products").select("*").eq("id", id).maybeSingle();
       if (prod) {
         const [profRes, catRes] = await Promise.all([
           prod.seller_id
@@ -112,11 +108,17 @@ function LegacyProductPage() {
       return;
     }
     if (inWishlist) {
-      await supabase.from("wishlist_items").delete().eq("user_id", sess.session.user.id).eq("product_id", id);
+      await supabase
+        .from("wishlist_items")
+        .delete()
+        .eq("user_id", sess.session.user.id)
+        .eq("product_id", id);
       setInWishlist(false);
       toast.success("Verwijderd uit verlanglijstje");
     } else {
-      await supabase.from("wishlist_items").insert({ user_id: sess.session.user.id, product_id: id });
+      await supabase
+        .from("wishlist_items")
+        .insert({ user_id: sess.session.user.id, product_id: id });
       setInWishlist(true);
       toast.success("Toegevoegd aan verlanglijstje");
     }
@@ -153,9 +155,10 @@ function LegacyProductPage() {
   if (!p) return <div className="max-w-7xl mx-auto px-3 py-4">Product niet gevonden.</div>;
 
   const shopName = p.profiles?.seller_shop_name || p.profiles?.full_name || "Borvat";
-  const discount = p.original_price_cents && p.original_price_cents > p.price_cents
-    ? Math.round(((p.original_price_cents - p.price_cents) / p.original_price_cents) * 100)
-    : 0;
+  const discount =
+    p.original_price_cents && p.original_price_cents > p.price_cents
+      ? Math.round(((p.original_price_cents - p.price_cents) / p.original_price_cents) * 100)
+      : 0;
 
   return (
     <div className="max-w-7xl mx-auto px-3 py-4 space-y-8">
@@ -177,7 +180,11 @@ function LegacyProductPage() {
               {p.categories.name}
             </Link>
           )}
-          {p.brand && <div className="text-xs uppercase tracking-wide text-muted-foreground mt-2">{p.brand}</div>}
+          {p.brand && (
+            <div className="text-xs uppercase tracking-wide text-muted-foreground mt-2">
+              {p.brand}
+            </div>
+          )}
           <h1 className="text-2xl md:text-3xl font-bold mt-1 mb-2">{p.title}</h1>
           <Link
             to="/seller/$id"
@@ -193,7 +200,9 @@ function LegacyProductPage() {
           </div>
 
           <div className="my-4 flex items-end gap-3">
-            <div className="text-3xl md:text-4xl font-bold text-price">{formatEur(p.price_cents)}</div>
+            <div className="text-3xl md:text-4xl font-bold text-price">
+              {formatEur(p.price_cents)}
+            </div>
             {p.original_price_cents && p.original_price_cents > p.price_cents && (
               <>
                 <div className="text-lg text-muted-foreground line-through mb-1">
@@ -255,9 +264,13 @@ function LegacyProductPage() {
             <button
               onClick={toggleWishlist}
               className="px-4 py-3 border border-border rounded-xl hover:bg-muted"
-              aria-label={inWishlist ? "Verwijder uit verlanglijstje" : "Voeg toe aan verlanglijstje"}
+              aria-label={
+                inWishlist ? "Verwijder uit verlanglijstje" : "Voeg toe aan verlanglijstje"
+              }
             >
-              <Heart className={`w-5 h-5 ${inWishlist ? "fill-destructive text-destructive" : ""}`} />
+              <Heart
+                className={`w-5 h-5 ${inWishlist ? "fill-destructive text-destructive" : ""}`}
+              />
             </button>
             <button
               onClick={() => navigator.share?.({ title: p.title, url: window.location.href })}
@@ -273,7 +286,10 @@ function LegacyProductPage() {
               <h2 className="font-bold mb-3">Productkenmerken</h2>
               <ul className="space-y-1.5 text-sm">
                 {p.highlights.map((h, i) => (
-                  <li key={i} className="flex gap-2"><span className="text-brand">•</span><span>{h}</span></li>
+                  <li key={i} className="flex gap-2">
+                    <span className="text-brand">•</span>
+                    <span>{h}</span>
+                  </li>
                 ))}
               </ul>
             </div>
@@ -289,7 +305,10 @@ function LegacyProductPage() {
               <h2 className="font-bold mb-3">Specificaties</h2>
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
                 {Object.entries(p.specs).map(([k, v]) => (
-                  <div key={k} className="flex justify-between gap-3 border-b border-border/50 py-1.5">
+                  <div
+                    key={k}
+                    className="flex justify-between gap-3 border-b border-border/50 py-1.5"
+                  >
                     <dt className="text-muted-foreground">{k}</dt>
                     <dd className="font-medium text-right">{String(v)}</dd>
                   </div>

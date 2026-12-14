@@ -234,12 +234,54 @@ export const demoProducts: DemoProduct[] = [
 ];
 
 export const demoStockMovements: DemoStockMovement[] = [
-  { id: "mv_001", productId: "prd_001", at: "2026-07-24 09:12", type: "reservation", qty: -1, note: "Cart reservation (demo)" },
-  { id: "mv_002", productId: "prd_004", at: "2026-07-24 08:40", type: "shipment", qty: -2, note: "Shipment handed to carrier" },
-  { id: "mv_003", productId: "prd_006", at: "2026-07-23 17:05", type: "receipt", qty: +40, note: "Inbound from supplier" },
-  { id: "mv_004", productId: "prd_002", at: "2026-07-23 11:22", type: "release", qty: +1, note: "Reservation expired" },
-  { id: "mv_005", productId: "prd_003", at: "2026-07-22 14:58", type: "adjustment", qty: -1, note: "Damage write-off" },
-  { id: "mv_006", productId: "prd_007", at: "2026-07-22 10:31", type: "reservation", qty: -1, note: "Manual quote hold" },
+  {
+    id: "mv_001",
+    productId: "prd_001",
+    at: "2026-07-24 09:12",
+    type: "reservation",
+    qty: -1,
+    note: "Cart reservation (demo)",
+  },
+  {
+    id: "mv_002",
+    productId: "prd_004",
+    at: "2026-07-24 08:40",
+    type: "shipment",
+    qty: -2,
+    note: "Shipment handed to carrier",
+  },
+  {
+    id: "mv_003",
+    productId: "prd_006",
+    at: "2026-07-23 17:05",
+    type: "receipt",
+    qty: +40,
+    note: "Inbound from supplier",
+  },
+  {
+    id: "mv_004",
+    productId: "prd_002",
+    at: "2026-07-23 11:22",
+    type: "release",
+    qty: +1,
+    note: "Reservation expired",
+  },
+  {
+    id: "mv_005",
+    productId: "prd_003",
+    at: "2026-07-22 14:58",
+    type: "adjustment",
+    qty: -1,
+    note: "Damage write-off",
+  },
+  {
+    id: "mv_006",
+    productId: "prd_007",
+    at: "2026-07-22 10:31",
+    type: "reservation",
+    qty: -1,
+    note: "Manual quote hold",
+  },
 ];
 
 export const productById = (id: string) => demoProducts.find((p) => p.id === id);

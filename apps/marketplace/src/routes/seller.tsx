@@ -48,10 +48,7 @@ function Seller() {
         <Store className="w-10 h-10 text-brand mx-auto mb-3" />
         <h1 className="text-2xl font-bold mb-2">Word verkoper op marktje</h1>
         <p className="text-muted-foreground mb-4">Log eerst in om verkoper te worden.</p>
-        <Link
-          to="/auth"
-          className="inline-block bg-brand text-brand-foreground px-4 py-2 rounded"
-        >
+        <Link to="/auth" className="inline-block bg-brand text-brand-foreground px-4 py-2 rounded">
           Inloggen
         </Link>
       </div>
@@ -80,13 +77,9 @@ function Seller() {
       const uid = data.user!.id;
       // P0-2: the seller role can only be granted from an approved seller
       // application. There is no client-side INSERT path to user_roles.
-      const { error } = await (supabase as any).rpc(
-        "grant_seller_role_from_approved_application",
-      );
+      const { error } = await (supabase as any).rpc("grant_seller_role_from_approved_application");
       if (error) {
-        toast.error(
-          "Je hebt nog geen goedgekeurde verkopersaanvraag. Dien eerst je aanvraag in.",
-        );
+        toast.error("Je hebt nog geen goedgekeurde verkopersaanvraag. Dien eerst je aanvraag in.");
         navigate({ to: "/seller/onboarding" });
         return;
       }
@@ -99,7 +92,6 @@ function Seller() {
       setBusy(false);
     }
   }
-
 
   return (
     <div className="max-w-md mx-auto px-4 py-10">

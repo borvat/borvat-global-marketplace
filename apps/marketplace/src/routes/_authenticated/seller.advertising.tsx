@@ -23,7 +23,10 @@ export const Route = createFileRoute("/_authenticated/seller/advertising")({
   head: () => ({
     meta: [
       { title: "Advertising — Borvat Seller Manager" },
-      { name: "description", content: "Campaign overview, budget, reports and media plan for Borvat advertising." },
+      {
+        name: "description",
+        content: "Campaign overview, budget, reports and media plan for Borvat advertising.",
+      },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "Advertising — Borvat Seller Manager" },
       { property: "og:description", content: "Ad campaigns, budget and reports." },
@@ -70,7 +73,20 @@ function SellerAdvertising() {
 
       {tab === "overview" || tab === "reports" ? (
         <div className="mt-2">
-          <DataTable columns={["Campaign", "Objective", "Budget", "Spent", "Impressions", "Clicks", "ACoS", "Status", ""]} minWidth={980}>
+          <DataTable
+            columns={[
+              "Campaign",
+              "Objective",
+              "Budget",
+              "Spent",
+              "Impressions",
+              "Clicks",
+              "ACoS",
+              "Status",
+              "",
+            ]}
+            minWidth={980}
+          >
             {demoAdCampaigns.map((c) => (
               <Row key={c.id}>
                 <Cell className="font-medium">{c.name}</Cell>
@@ -96,7 +112,10 @@ function SellerAdvertising() {
         <div className="mt-2 grid gap-2 lg:grid-cols-2">
           <Card title="Budget consumption">
             <BarChart
-              data={demoAdCampaigns.map((c) => ({ label: c.name.split(" ")[0], value: c.spentCents / 100 }))}
+              data={demoAdCampaigns.map((c) => ({
+                label: c.name.split(" ")[0],
+                value: c.spentCents / 100,
+              }))}
               format={(v) => formatEur(v * 100)}
             />
           </Card>
@@ -105,7 +124,9 @@ function SellerAdvertising() {
               {demoAdCampaigns.map((c) => (
                 <li key={c.id} className="flex items-center justify-between gap-2">
                   <span className="truncate">{c.name}</span>
-                  <span className="tabular-nums">{formatEur(Math.round(c.budgetCents / 30))} / day</span>
+                  <span className="tabular-nums">
+                    {formatEur(Math.round(c.budgetCents / 30))} / day
+                  </span>
                 </li>
               ))}
             </ul>
@@ -117,9 +138,18 @@ function SellerAdvertising() {
         <div className="mt-2">
           <Card title="Media plan Q3 2026">
             <ul className="space-y-1.5 text-[13px]">
-              <li className="flex justify-between rounded-sm border border-border px-2 py-1.5"><span>Week 30–32 · Zomer Woonweken homepage banner</span><StatusBadge tone="warn">reserved</StatusBadge></li>
-              <li className="flex justify-between rounded-sm border border-border px-2 py-1.5"><span>Week 33 · Category takeover “Wonen”</span><StatusBadge tone="info">option</StatusBadge></li>
-              <li className="flex justify-between rounded-sm border border-border px-2 py-1.5"><span>Week 35–36 · Newsletter feature</span><StatusBadge>draft</StatusBadge></li>
+              <li className="flex justify-between rounded-sm border border-border px-2 py-1.5">
+                <span>Week 30–32 · Zomer Woonweken homepage banner</span>
+                <StatusBadge tone="warn">reserved</StatusBadge>
+              </li>
+              <li className="flex justify-between rounded-sm border border-border px-2 py-1.5">
+                <span>Week 33 · Category takeover “Wonen”</span>
+                <StatusBadge tone="info">option</StatusBadge>
+              </li>
+              <li className="flex justify-between rounded-sm border border-border px-2 py-1.5">
+                <span>Week 35–36 · Newsletter feature</span>
+                <StatusBadge>draft</StatusBadge>
+              </li>
             </ul>
           </Card>
         </div>

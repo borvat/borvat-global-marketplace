@@ -9,7 +9,13 @@ export default defineTool({
     "Zoek actieve producten in de Borvat-marketplace op titel. Geeft id, titel, prijs (in centen), voorraad en rating terug.",
   inputSchema: {
     query: z.string().min(1).describe("Zoekterm die in productitels moet voorkomen."),
-    limit: z.number().int().min(1).max(50).optional().describe("Maximum aantal resultaten (standaard 20)."),
+    limit: z
+      .number()
+      .int()
+      .min(1)
+      .max(50)
+      .optional()
+      .describe("Maximum aantal resultaten (standaard 20)."),
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async ({ query, limit }, ctx) => {

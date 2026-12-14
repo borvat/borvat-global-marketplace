@@ -47,7 +47,13 @@ export default defineTool({
   description:
     "Haalt de offer-export op uit de Bol.com Retailer API van de ingelogde verkoper en synchroniseert titel, prijs en voorraad naar Borvat. Bol.com credentials moeten eerst met bol_configure opgeslagen zijn.",
   inputSchema: {
-    limit: z.number().int().min(1).max(200).optional().describe("Max aantal offers om te importeren (standaard 50)."),
+    limit: z
+      .number()
+      .int()
+      .min(1)
+      .max(200)
+      .optional()
+      .describe("Max aantal offers om te importeren (standaard 50)."),
   },
   annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
   handler: async ({ limit }, ctx) => {
@@ -110,6 +116,9 @@ export default defineTool({
       if (!upErr) imported++;
     }
 
-    return ok(`${imported} product(en) geïmporteerd uit Bol.com`, { imported, total: offers.length });
+    return ok(`${imported} product(en) geïmporteerd uit Bol.com`, {
+      imported,
+      total: offers.length,
+    });
   },
 });

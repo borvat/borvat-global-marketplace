@@ -13,7 +13,9 @@ export default defineTool({
     const sb = supabaseForUser(ctx);
     const { data: orders, error } = await sb
       .from("orders")
-      .select("id,created_at,total_cents,order_items(id,title,quantity,price_cents,status,tracking_carrier,tracking_code,tracking_url)")
+      .select(
+        "id,created_at,total_cents,order_items(id,title,quantity,price_cents,status,tracking_carrier,tracking_code,tracking_url)",
+      )
       .eq("buyer_id", ctx.getUserId())
       .order("created_at", { ascending: false });
     if (error) return err(error.message);

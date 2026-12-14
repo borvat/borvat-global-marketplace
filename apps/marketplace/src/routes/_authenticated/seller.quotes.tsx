@@ -26,7 +26,10 @@ export const Route = createFileRoute("/_authenticated/seller/quotes")({
   head: () => ({
     meta: [
       { title: "Manual quotes — Borvat Seller Manager" },
-      { name: "description", content: "Handle manual shipping quote requests, offers, expiry and acceptance." },
+      {
+        name: "description",
+        content: "Handle manual shipping quote requests, offers, expiry and acceptance.",
+      },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "Manual quotes — Borvat Seller Manager" },
       { property: "og:description", content: "Manual shipping quote workflow." },
@@ -53,7 +56,13 @@ function SellerQuotes() {
 
   const rows = all
     .filter((x) => (tab === "all" ? true : x.status === tab))
-    .filter((x) => (q ? (x.id + x.destination.city + x.destination.postcodeArea).toLowerCase().includes(q.toLowerCase()) : true));
+    .filter((x) =>
+      q
+        ? (x.id + x.destination.city + x.destination.postcodeArea)
+            .toLowerCase()
+            .includes(q.toLowerCase())
+        : true,
+    );
 
   const latestOffer = (r: DemoQuoteRequest) =>
     [...r.offers].sort((a, b) => b.version - a.version)[0];
@@ -79,7 +88,11 @@ function SellerQuotes() {
       }
     >
       <Toolbar>
-        <SearchInput value={q} onChange={setQ} placeholder="Search quote ID, city or postcode area…" />
+        <SearchInput
+          value={q}
+          onChange={setQ}
+          placeholder="Search quote ID, city or postcode area…"
+        />
         <span className="ml-auto text-[12px] text-muted-foreground">
           Offers are versioned; a new revision supersedes the previous one
         </span>
@@ -116,7 +129,9 @@ function SellerQuotes() {
                   {r.destination.postcodeArea} · {r.destination.country}
                 </span>
               </Cell>
-              <Cell className="text-[12px]">{r.packages.length > 1 ? "Multi-package" : "Single package"}</Cell>
+              <Cell className="text-[12px]">
+                {r.packages.length > 1 ? "Multi-package" : "Single package"}
+              </Cell>
               <Cell className="max-w-[200px] truncate text-[12px]">
                 {r.quantity}× {product?.sku ?? r.productId}
               </Cell>
@@ -140,7 +155,9 @@ function SellerQuotes() {
         open={detail !== null}
         onClose={() => setDetail(null)}
         title={detail ? `${detail.id} · revision ${detail.revision}` : ""}
-        subtitle={detail ? `${detail.destination.city} (${detail.destination.postcodeArea})` : undefined}
+        subtitle={
+          detail ? `${detail.destination.city} (${detail.destination.postcodeArea})` : undefined
+        }
         footer={
           <>
             <DemoAction label="Create offer" variant="primary" size="sm" />
@@ -153,10 +170,16 @@ function SellerQuotes() {
           <>
             <KeyValue
               items={[
-                ["Status", <StatusBadge tone={toneForStatus(detail.status)}>{detail.status}</StatusBadge>],
+                [
+                  "Status",
+                  <StatusBadge tone={toneForStatus(detail.status)}>{detail.status}</StatusBadge>,
+                ],
                 ["Submitted", detail.submittedAt],
                 ["Family", detail.familyId],
-                ["Product", `${detail.quantity}× ${productById(detail.productId)?.title ?? detail.productId}`],
+                [
+                  "Product",
+                  `${detail.quantity}× ${productById(detail.productId)?.title ?? detail.productId}`,
+                ],
                 ["Destination", `${detail.destination.label} · ${detail.destination.city}`],
                 ["Access notes", detail.destination.accessNotes],
               ]}
@@ -176,7 +199,10 @@ function SellerQuotes() {
               </DataTable>
             </Card>
             <Card title="Offer history">
-              <DataTable columns={["v", "Price", "Carrier", "ETA", "Expires", "Status"]} minWidth={520}>
+              <DataTable
+                columns={["v", "Price", "Carrier", "ETA", "Expires", "Status"]}
+                minWidth={520}
+              >
                 {[...detail.offers]
                   .sort((a, b) => b.version - a.version)
                   .map((o) => (
