@@ -9,7 +9,7 @@ import {
 import { cleanSearch, productLink, useShop } from "./shop-context";
 import { useShopCopy, useShopMoney } from "./i18n";
 import { ProductCard, ProductImage } from "./shop-parts";
-import { categoryProducts, giftImage, visibleDepartments } from "./demo-media";
+import { categoryProducts, giftImage, studioImages, visibleDepartments } from "./demo-media";
 import type { CollectionKey } from "../../../lib/commercial/catalog-locale";
 
 export function ProductRail({
@@ -153,7 +153,6 @@ type Promotion = {
   budget?: boolean;
 };
 const promos: Promotion[] = [
-  { bold: "De leukste", sub: "cadeautips", photos: [], color: "blush" },
   {
     bold: "Voor iedereen",
     sub: "tot € 50",
@@ -214,13 +213,37 @@ const features = [
 ];
 
 function Promotions({ items }: { items: ProductListing[] }) {
-  const { link } = useShop(),
+  const { link, stories } = useShop(),
     copy = useShopCopy(),
     money = useShopMoney();
+  const lead = stories[0];
   const byId = new Map(items.map((item) => [item.product.id, item]));
   return (
     <>
       <Rail label={copy("Cadeautips")} type="promo">
+        {lead && (
+          <LocalLink
+            className="bv-promo bv-studio-promo"
+            data-testid="studio-promo"
+            href={link("/discover", { ...cleanSearch, view: "studio" })}
+          >
+            <span>
+              <strong dir="ltr">BORVAT Studio</strong>
+              <br />
+              {copy("Shop de foto")}
+            </span>
+            <img
+              className="bv-promo-photo"
+              src={studioImages[lead.id]}
+              alt=""
+              width={1536}
+              height={1024}
+            />
+            <i aria-hidden="true">
+              <ArrowRight size={18} className="bv-forward" />
+            </i>
+          </LocalLink>
+        )}
         {promos
           .filter((p) => p.photos.every((id) => byId.has(id)))
           .map((p) => (
@@ -232,22 +255,18 @@ function Promotions({ items }: { items: ProductListing[] }) {
                   ? { category: p.category }
                   : p.budget
                     ? { view: "gifts", budget: "50" }
-                    : { view: "gifts" }),
+                    : {}),
               })}
               className={"bv-promo bv-" + p.color}
             >
               <span>
                 <strong>{copy(p.bold)}</strong> {copy(p.sub)}
               </span>
-              {!p.photos.length ? (
-                <img className="bv-promo-photo" src={giftImage} alt="" />
-              ) : (
-                <span className={"bv-composition bv-set-" + p.photos.length}>
-                  {p.photos.map((id) => (
-                    <ProductImage key={id} seed={id} title="" />
-                  ))}
-                </span>
-              )}
+              <span className={"bv-composition bv-set-" + p.photos.length}>
+                {p.photos.map((id) => (
+                  <ProductImage key={id} seed={id} title="" />
+                ))}
+              </span>
             </LocalLink>
           ))}
       </Rail>

@@ -45,6 +45,13 @@ export function buyerLocation(href: string) {
     productId,
     ...marketFromParams(url.searchParams),
     query: (url.searchParams.get("q") ?? "").trim().slice(0, 200),
+    studio: url.searchParams.get("view") === "studio",
+    scene:
+      url.searchParams.get("view") === "studio"
+        ? url.searchParams.getAll("scene").length > 1
+          ? ""
+          : url.searchParams.get("scene")
+        : null,
     lists: url.pathname === "/discover" && url.searchParams.get("view") === "lists",
     saved: url.searchParams.get("view") === "saved",
     gifts: url.searchParams.get("view") === "gifts",
@@ -116,6 +123,7 @@ export function buyerHref(
     if (!value) url.searchParams.delete(key);
     else url.searchParams.set(key, value);
   }
+  if (url.searchParams.get("view") !== "studio") url.searchParams.delete("scene");
   if (url.searchParams.get("view") !== "gifts")
     for (const key of giftParams) url.searchParams.delete(key);
   return url.pathname + url.search;

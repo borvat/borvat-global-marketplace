@@ -1,4 +1,5 @@
 @import "./shopping-lists.css";
+@import "./studio.css";
 /* Shared shopping controls and product grid */
 .bv .brv-cta,
 .bv .brv-cta-quiet {

@@ -2,6 +2,7 @@
 import { dayExercise } from "./day-browser.mjs";
 import { withdrawalJourney } from "./withdrawal-browser.mjs";
 import { parcelJourney } from "./parcels-browser.mjs";
+import { studioJourney, watchStudio } from "./studio-browser.mjs";
 import { listJourney, watchList } from "./lists-browser.mjs";
 import { reviewExercise } from "./verification-browser.mjs";
 import { repeatReturns } from "./returns-browser.mjs";
@@ -236,6 +237,18 @@ async function ordinaryLab() {
   assert.equal(await stock(), 20);
   active = buyer;
   await buyer.goto(origin + "/?country=BE&lang=fr");
+  evidence.studio = await studioJourney({
+    page: buyer,
+    origin,
+    country: "BE",
+    lang: "fr",
+    connected: true,
+    shot: (name) => shot(buyer, "fr-BE-lab-" + name),
+  });
+  assert.equal(await stock(), 20);
+  pass(
+    "The Belgian studio preserves the pot size across both languages. Two toys bought from separate sellers cost 50.80 including two charges. No inventory changes.",
+  );
   evidence.gifts = await giftJourney({
     page: buyer,
     connected: true,
@@ -559,6 +572,13 @@ async function ordinaryLab() {
   pass(
     "The buyer keeps the original order total after simulated credit and refund. A notice and an acknowledgment do not change stock.",
   );
+  const studioWatcher = await tab(390);
+  active = studioWatcher;
+  const recheckStudio = await watchStudio({
+    page: studioWatcher,
+    origin,
+    shot: (name) => shot(studioWatcher, "fr-BE-lab-" + name),
+  });
   const recheckList = await watchList({
     origin,
     tab,
@@ -587,6 +607,12 @@ async function ordinaryLab() {
   await tid(admin, "operator-refresh").click();
   await tid(admin, "server-publish-" + pot).click();
   await tid(admin, "server-publish-" + pot).waitFor({ state: "detached" });
+  active = studioWatcher;
+  evidence.repricedStudio = await recheckStudio();
+  assert.equal(await stock(), 20);
+  pass(
+    "Publishing a lower price while the Studio review is open stops the whole addition. A new confirmation matches the server quote at 33.45.",
+  );
   evidence.repricedList = await recheckList();
   assert.equal(await stock(), 20);
   pass(

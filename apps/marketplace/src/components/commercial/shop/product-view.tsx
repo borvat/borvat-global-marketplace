@@ -222,7 +222,9 @@ function Product({ row, related }: { row: ProductListing; related: ProductListin
           {copy(product.category)}
         </LocalLink>
         <ChevronRight className="bv-forward" size={14} />
-        <LocalLink href={link("/discover")}>{copy("Terug naar resultaten")}</LocalLink>
+        <LocalLink href={link("/discover")} data-testid={route.studio ? "studio-back" : undefined}>
+          {route.studio ? "BORVAT Studio" : copy("Terug naar resultaten")}
+        </LocalLink>
       </nav>
       <h1 data-testid="product-title" tabIndex={-1}>
         {title}

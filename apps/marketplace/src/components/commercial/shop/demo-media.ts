@@ -8,6 +8,12 @@ function asset(path: string) {
 }
 export const giftImage = asset("/demo/signature/gifts.webp");
 
+export const studioImages = {
+  weekend: asset("/demo/signature/weekend.webp"),
+  kitchen: asset("/demo/signature/kitchen.webp"),
+  sports: asset("/demo/signature/sports.webp"),
+  play: asset("/demo/signature/play.webp"),
+};
 const studio = [
   "p01-tafel",
   "p02-bank",

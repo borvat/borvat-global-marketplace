@@ -1,3 +1,4 @@
+import type { StudioStory } from "../../../lib/commercial/studio";
 import type { PublicFeedback } from "../../../../../../packages/markets/reviews.mjs";
 import type { useShoppingLists } from "./use-shopping-lists";
 import type { useShopPreferences } from "./preferences";
@@ -22,6 +23,7 @@ export type ShopValue = {
   snapshot: DemoSnapshot;
   reviews: PublicFeedback;
   showCampaign: boolean;
+  stories: StudioStory[];
   catalog: Catalog;
   load: LoadState;
   retry: () => void;
@@ -38,6 +40,7 @@ export function useShop() {
 
 export const cleanSearch = {
   q: null,
+  scene: null,
   view: null,
   interest: null,
   budget: null,

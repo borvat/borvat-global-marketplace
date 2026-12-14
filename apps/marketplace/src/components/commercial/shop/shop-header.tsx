@@ -300,7 +300,7 @@ export function ShopDialog({
 }
 
 function CategoryMenu({ close }: { close: () => void }) {
-  const { link, route, catalog, showCampaign } = useShop(),
+  const { link, route, catalog, showCampaign, stories } = useShop(),
     copy = useShopCopy();
   const visible = visibleDepartments(
     listProducts(catalog, {
@@ -334,6 +334,14 @@ function CategoryMenu({ close }: { close: () => void }) {
         {showCampaign && (
           <LocalLink href={link("/discover", { ...cleanSearch, view: "gifts" })} onNavigate={close}>
             {copy("Cadeaus & inspiratie")}
+          </LocalLink>
+        )}
+        {stories.length > 0 && (
+          <LocalLink
+            href={link("/discover", { ...cleanSearch, view: "studio" })}
+            onNavigate={close}
+          >
+            BORVAT Studio
           </LocalLink>
         )}
         <LocalLink href={link("/discover", { ...cleanSearch, max: "50" })} onNavigate={close}>
@@ -457,7 +465,7 @@ function DeliveryLabel() {
   );
 }
 export function ShopHeader() {
-  const { link, snapshot, preferences, showCampaign } = useShop(),
+  const { link, snapshot, preferences, showCampaign, stories } = useShop(),
     copy = useShopCopy(),
     t = useShopText();
   const [panel, setPanel] = useState("");
@@ -554,6 +562,15 @@ export function ShopHeader() {
           <LocalLink className="bv-extra" href={link("/discover", { ...cleanSearch, max: "50" })}>
             {copy("Tot en met € 50")}
           </LocalLink>
+          {stories.length > 0 && (
+            <LocalLink
+              className="bv-extra bv-studio-nav"
+              data-testid="studio-nav"
+              href={link("/discover", { ...cleanSearch, view: "studio" })}
+            >
+              BORVAT Studio
+            </LocalLink>
+          )}
           <span className="bv-spacer" />
           <LocalLink href={link("/workbench")} className="bv-aux bv-extra bv-sell">
             {copy("Verkopen")}

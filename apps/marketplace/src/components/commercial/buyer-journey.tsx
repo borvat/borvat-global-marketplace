@@ -1,4 +1,6 @@
 import { useShoppingLists } from "./shop/use-shopping-lists";
+import { StudioView } from "./shop/studio-view";
+import { studioStories } from "../../lib/commercial/studio";
 import { ListView } from "./shop/list-view";
 import { publicFeedback } from "../../../../../packages/markets/reviews.mjs";
 import { giftIds } from "./shop/demo-media";
@@ -69,9 +71,11 @@ function ShopRoute({ path }: { path: string }) {
   const nl = useShopText(),
     copy = useShopCopy();
   const { snapshot, link, route } = useShop();
+  const studio = route.studio && path === "/discover";
   if (
     CONNECTED_TEST_COMMERCE &&
-    (route.lists ||
+    (studio ||
+      route.lists ||
       path === "/requests" ||
       path === "/afrekenen" ||
       path.startsWith("/bestelling/"))
@@ -84,7 +88,7 @@ function ShopRoute({ path }: { path: string }) {
           data-testid="staff-shopping-info"
         >
           <h1 tabIndex={-1} className="text-xl font-bold">
-            {route.lists ? copy("Mijn lijstjes") : nl.orders}
+            {studio ? "BORVAT Studio" : route.lists ? copy("Mijn lijstjes") : nl.orders}
           </h1>
           <p>
             {copy(
@@ -98,6 +102,7 @@ function ShopRoute({ path }: { path: string }) {
       );
   }
   if (route.lists) return <ListView />;
+  if (studio) return <StudioView />;
   if (path === "/" || path === "/discover") return <DiscoveryView />;
   if (path.startsWith("/product/")) return <ProductView />;
   if (path === "/cart") return <CartView />;
@@ -183,6 +188,10 @@ function BuyerJourneyView({
   const shoppingLists = useShoppingLists(
     !!snapshot.restored && !snapshot.operator && route.path !== "/workbench",
   );
+  const stories = useMemo(
+    () => (load.status === "ready" ? studioStories(snapshot, route.country, load.catalog) : []),
+    [load, snapshot, route.country],
+  );
   const title = pageProduct
     ? copy(pageProduct.title)
     : route.path === "/cart"
@@ -197,12 +206,17 @@ function BuyerJourneyView({
               ? nl.workbench
               : route.lists
                 ? copy("Mijn lijstjes")
-                : route.gifts
-                  ? copy("Cadeauvinder")
-                  : route.saved
-                    ? copy("Favorieten")
-                    : route.query ||
-                      copy(route.category === "Alles" ? "Alle producten" : route.category);
+                : route.studio
+                  ? copy(
+                      stories.find((s) => s.id === (route.scene ?? stories[0]?.id))?.title ??
+                        "BORVAT Studio",
+                    )
+                  : route.gifts
+                    ? copy("Cadeauvinder")
+                    : route.saved
+                      ? copy("Favorieten")
+                      : route.query ||
+                        copy(route.category === "Alles" ? "Alle producten" : route.category);
   // Commit document language and direction before either focus or the first painted frame.
   useLayoutEffect(() => {
     if (manageDocument)
@@ -239,6 +253,7 @@ function BuyerJourneyView({
     );
   const value: ShopValue = {
     showCampaign,
+    stories,
     reviews,
     adapter,
     preferences,

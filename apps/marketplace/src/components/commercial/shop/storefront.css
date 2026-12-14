@@ -1103,7 +1103,7 @@
   }
   .bv-utility {
     inset-inline-start: calc(var(--bv-gutter) + 43px);
-    top: 44px;
+    top: 40px;
   }
   .bv-utility > :not(.bv-test-label),
   .bv-nav > :not(.bv-market) {
@@ -1111,6 +1111,7 @@
   }
   .bv-utility .bv-test-label {
     font-size: 9px;
+    min-height: 24px;
     line-height: 14px;
     max-width: 90px;
     white-space: nowrap;
@@ -1151,7 +1152,7 @@
   }
   .bv-logo {
     width: 100px;
-    margin-top: -10px;
+    margin-top: -12px;
     --bv-spark: var(--bv-action);
   }
   .bv-brandbar .bv-quick a:focus-visible,
@@ -1399,7 +1400,7 @@
   }
   .bv-utility {
     inset-inline-start: calc(var(--bv-gutter) + 34px);
-    top: 42px;
+    top: 39px;
   }
   .bv-utility .bv-test-label {
     font-size: 8px;

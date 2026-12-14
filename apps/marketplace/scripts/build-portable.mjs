@@ -9,7 +9,7 @@ import tailwind from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { register } from "tsx/esm/api";
 const unregister = register();
-const { demoMedia, inspiration, giftImage } =
+const { demoMedia, inspiration, giftImage, studioImages } =
   await import("../src/components/commercial/shop/demo-media.ts");
 const { createCommercialDemoAdapter } = await import("../src/lib/commercial/demo-adapter.ts");
 unregister();
@@ -29,7 +29,7 @@ const dataURL = (p) => {
     p.endsWith(".woff2") ? "font/woff2" : p.endsWith(".jpg") ? "image/jpeg" : "image/webp",
   );
 };
-const files = new Set([giftImage]);
+const files = new Set([giftImage, ...Object.values(studioImages)]);
 for (const line of createCommercialDemoAdapter().getSnapshot().offers) {
   const file = demoMedia(line.productId, line.skuId);
   assert.ok(file, "Missing photo for " + line.productId);

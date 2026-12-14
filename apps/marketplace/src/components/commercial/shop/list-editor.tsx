@@ -48,18 +48,20 @@ type Addition = { offer: DemoOffer; quantity: number };
 export function ListEditor({
   editing,
   adding,
+  collection,
   close,
   saved,
 }: {
   editing?: ShoppingList;
   adding?: Addition;
+  collection?: Pick<ShoppingList, "name" | "lines">;
   close: () => void;
   saved: (l: ShoppingList) => void;
 }) {
   const { shoppingLists: store, route, snapshot } = useShop(),
     copy = useShopCopy(),
     t = useShopText();
-  const [name, setName] = useState(editing?.name ?? "");
+  const [name, setName] = useState(editing?.name ?? collection?.name ?? "");
   const [budget, setBudget] = useState(
     editing?.budgetCents
       ? budgetAmount(editing.budgetCents, route.language === "en" ? "." : ",")
@@ -96,7 +98,7 @@ export function ListEditor({
         name: label.data ?? "",
         budgetCents,
         country,
-        lines: editing?.lines ?? [],
+        lines: editing?.lines ?? collection?.lines ?? [],
       };
       const next = adding ? addListItem(draft, listItem(adding.offer, adding.quantity)) : draft;
       await store.save(next, selected ?? editing);
@@ -113,6 +115,16 @@ export function ListEditor({
     <ShopDialog title={title} close={close}>
       {store.status === "ready" ? (
         <form className="bv-list-editor" autoComplete="off" onSubmit={(e) => void submit(e)}>
+          {collection && (
+            <ul className="bv-studio-save-items">
+              {collection.lines.map((l) => (
+                <li key={l.skuId}>
+                  {l.quantity} ×{" "}
+                  {copy(snapshot.products.find((p) => p.id === l.productId)?.title ?? l.productId)}
+                </li>
+              ))}
+            </ul>
+          )}
           {adding && product && (
             <div className="bv-list-pick">
               <ProductImage seed={product.id} title="" sku={adding.offer.skuId} />

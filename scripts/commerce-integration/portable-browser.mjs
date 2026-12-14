@@ -1,4 +1,5 @@
 /** Verify the self-contained review file. No HTTP server or web session is involved. */
+import { studioJourney } from "./studio-browser.mjs";
 import { listJourney } from "./lists-browser.mjs";
 import assert from "node:assert/strict";
 import { giftJourney } from "./gift-browser.mjs";
@@ -134,6 +135,14 @@ try {
       );
       await test("category-tile-wonen").waitFor();
       await shot("home");
+      report.studio = await studioJourney({
+        page,
+        origin: url + "#",
+        country,
+        lang,
+        shot,
+        documentLoad,
+      });
       assert.match(
         await test("gift-campaign").getAttribute("href"),
         /^#\/discover/,

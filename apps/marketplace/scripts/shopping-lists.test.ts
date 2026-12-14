@@ -1,3 +1,5 @@
+import { buyerHref, buyerLocation, projectCatalog } from "../src/lib/commercial/buyer-discovery";
+import { pickOffer, studioSelection, studioStories } from "../src/lib/commercial/studio";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createCommercialDemoAdapter, type DemoSnapshot } from "../src/lib/commercial/demo-adapter";
@@ -241,4 +243,172 @@ test("a changed charge, destination, policy, selected SKU, storage failure or co
   assert.throws(() => adapter.addShoppingList("BE", rows, key), /tabblad/);
   assert.equal(storage.value, "another tab");
   assert.equal(adapter.getSnapshot().cart.length, 0);
+});
+
+test("each buyer market leads its own Studio scene and identifies every visible SKU and pack", () => {
+  const { catalog } = setup();
+  const projection = projectCatalog(catalog);
+  const shapes = {
+    weekend: ["027", "018", "026", "015"],
+    kitchen: ["030", "028", "017", "006-medium"],
+    sports: ["024", "016", "025", "023"],
+    play: ["022", "021", "002-zandbeige"],
+  };
+  for (const [country, lead] of [
+    ["NL", "weekend"],
+    ["DE", "sports"],
+    ["FR", "play"],
+    ["BE", "kitchen"],
+  ] as const) {
+    const scenes = studioStories(catalog, country, projection);
+    assert.equal(scenes[0].id, lead);
+    assert.equal(new Set(scenes.map((s) => s.id)).size, 4);
+    for (const story of scenes) {
+      assert.deepEqual(
+        story.articles.map((p) => p.skuId),
+        shapes[story.id].map((s) => "sku-prd_" + s),
+      );
+      for (const a of story.articles) {
+        assert.ok(a.offers.length > 0);
+        assert.ok(
+          a.offers.every(
+            (o) => o.skuId === a.skuId && o.packQuantity === 1 && o.productId === a.product.id,
+          ),
+        );
+        // Non-overlapping 44 px touch targets even on the 320 px phone.
+        assert.ok(
+          Math.min(a.x, 100 - a.x) * 2.96 >= 22 && (Math.min(a.y, 100 - a.y) * 2.96 * 2) / 3 >= 22,
+        );
+        for (const b of story.articles)
+          if (b !== a)
+            assert.ok(
+              Math.abs(a.x - b.x) * 2.96 >= 44 || (Math.abs(a.y - b.y) * 2.96 * 2) / 3 >= 44,
+            );
+      }
+    }
+  }
+});
+test("a change of size, colour, pack, state, country or availability retires the entire scene even while the projection catches up", () => {
+  const { catalog } = setup(),
+    projection = projectCatalog(catalog);
+  const kitchen = (s: DemoSnapshot) =>
+    studioStories(s, "BE", projection).some((s) => s.id === "kitchen");
+  const change = (patch: Partial<DemoSnapshot["offers"][number]>) => ({
+    ...catalog,
+    offers: catalog.offers.map((o) => (o.skuId === "sku-prd_006-medium" ? { ...o, ...patch } : o)),
+  });
+  assert.ok(kitchen(catalog));
+  for (const patch of [
+    { packQuantity: 2 },
+    { variant: "XL (45 cm)" },
+    { state: "review" as const },
+    { skuId: "sku-prd_006" },
+    { availabilityExample: 0 },
+    { sellerId: "different-seller" },
+  ])
+    assert.ok(!kitchen(change(patch)));
+  const onlyNL = change({ countries: ["NL"] });
+  assert.ok(!kitchen(onlyNL));
+  assert.ok(studioStories(onlyNL, "NL", projection).find((s) => s.id === "kitchen"));
+  assert.equal(studioStories(catalog, "BE", change({ state: "draft" })).length, 3);
+  assert.equal(
+    studioStories(
+      { ...catalog, products: catalog.products.filter((p) => p.id !== "prd_002") },
+      "FR",
+      projection,
+    ).length,
+    3,
+  );
+  const staff = { ...catalog, mode: "connected-test" as const };
+  assert.deepEqual(studioStories(staff, "BE"), []);
+  assert.deepEqual(studioStories({ ...staff, collections: true, operator: "seller" }, "BE"), []);
+  assert.deepEqual(
+    studioStories({ ...staff, collections: true, connectionError: "offline" }, "BE"),
+    [],
+  );
+  assert.equal(studioStories({ ...staff, collections: true }, "BE").length, 4);
+});
+test("studio choices preserve the selected seller when prices move and block an implicit replacement", () => {
+  const { catalog } = setup();
+  const story = studioStories(catalog, "NL")[0];
+  const headphones = story.articles.find((a) => a.productId === "prd_015")!;
+  const alt = headphones.offers[1];
+  const draft = { [headphones.skuId]: pickOffer(alt, true) };
+  const picked = studioSelection(story, draft);
+  assert.deepEqual(picked.entries, [listItem(alt, 1)]);
+  assert.ok(!picked.stale);
+  const changed = structuredClone(catalog);
+  const current = changed.offers.find((o) => o.id === alt.id)!;
+  current.priceCents += 2600;
+  assert.deepEqual(studioSelection(studioStories(changed, "NL")[0], draft).entries, picked.entries);
+  current.availabilityExample = 0;
+  const missing = studioSelection(studioStories(changed, "NL")[0], draft);
+  assert.equal(missing.stale, true);
+  assert.deepEqual(missing.entries, []);
+  current.availabilityExample = 2;
+  current.sellerId = "different-shop";
+  assert.equal(studioSelection(studioStories(changed, "NL")[0], draft).stale, true);
+});
+test("a Studio selection reuses the per-seller and combined standard charges with the shopper's existing items", () => {
+  const { catalog, item } = setup();
+  const play = studioStories(catalog, "FR")[0];
+  const toys = play.articles.slice(0, 2).map((article) => listItem(article.offers[0], 1));
+  const withCart = { ...catalog, cart: [{ offerId: item("18").offerId, quantity: 1 }] };
+  const together = listReview(withCart, "FR", toys)!;
+  assert.equal(together.standalone.total, 4585);
+  assert.equal(together.after!.total, 12990);
+  const apart = listReview({ ...withCart, checkoutPolicy: "separate" }, "FR", toys)!;
+  assert.equal(apart.standalone.total, 5080);
+  assert.equal(apart.after!.total, 13485);
+  assert.equal(apart.standalone.groups.length, 2);
+  assert.deepEqual(withCart.cart, [{ offerId: "demo-offer-18", quantity: 1 }]);
+});
+test("Studio confirms current complete pricing once, with no implicit repricing or partial additions", () => {
+  const { adapter, catalog } = setup();
+  const s = studioStories(catalog, "NL")[0];
+  const selection = studioSelection(
+    s,
+    Object.fromEntries(s.articles.map((a) => [a.skuId, pickOffer(a.offers[0], true)])),
+  );
+  const before = listReview(catalog, "NL", selection.entries)!;
+  assert.equal(before.after!.total, 27090);
+  const next = {
+    ...catalog,
+    offers: catalog.offers.map((o) =>
+      o.productId === "prd_027" ? { ...o, priceCents: o.priceCents + 1 } : o,
+    ),
+  };
+  let writes = 0;
+  const commands = listCartCommands(
+    () => next,
+    () => writes++,
+  );
+  assert.throws(() => commands.addShoppingList("NL", selection.entries, before.key!));
+  assert.equal(writes, 0);
+  adapter.addShoppingList("NL", selection.entries, before.key!);
+  assert.throws(() => adapter.addShoppingList("NL", selection.entries, before.key!));
+  assert.equal(adapter.getSnapshot().cart.length, 4);
+  assert.ok(adapter.getSnapshot().cart.every((l) => l.quantity === 1));
+});
+test("a Studio link carries the city and market through details, removes stale choices, and distinguishes malformed links", () => {
+  const start = "/discover?view=studio&scene=kitchen&lang=fr&country=BE";
+  const detail = buyerHref("/product/prd_006", start, {
+    sku: "sku-prd_006-medium",
+    offer: "demo-offer-6-medium",
+  });
+  const route = buyerLocation(detail);
+  assert.equal(route.scene, "kitchen");
+  assert.equal(route.studio, true);
+  assert.equal(route.locale, "fr-BE");
+  assert.equal(buyerHref("/discover", detail), start);
+  assert.equal(buyerLocation("/discover?view=studio").scene, null);
+  assert.equal(buyerLocation(start + "&scene=play").scene, "");
+  for (const path of [
+    buyerHref("/cart", detail),
+    buyerHref("/discover", start, { view: "lists" }),
+    buyerHref("/discover", start, { view: "gifts" }),
+  ]) {
+    assert.doesNotMatch(path, /scene=|sku=|offer=/);
+    assert.equal(buyerLocation(path).studio, false);
+  }
 });
