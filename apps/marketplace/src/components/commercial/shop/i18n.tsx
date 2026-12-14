@@ -254,6 +254,7 @@ const dutchStatuses: Record<string, string> = {
   shipped: "Leverbon geboekt",
   invoiced: "Factuur geboekt",
   receipted: "Ontvangst geboekt",
+  return_requested: "Nieuwe retour gemeld",
   returned: "Retour ontvangen",
   credited: "Creditnota geboekt",
   refund_recorded: "Terugbetaling geboekt",

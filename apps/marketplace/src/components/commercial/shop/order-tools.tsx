@@ -36,11 +36,14 @@ export function BuyAgain({ line }: { line: PurchaseLine }) {
   return (
     <LocalLink
       data-testid={"buy-again-" + line.offerId}
-      className="mt-1 inline-flex min-h-8 flex-wrap items-center gap-1 text-xs font-semibold text-primary underline underline-offset-2"
+      className="mt-1 inline-flex min-h-8 items-center gap-1 text-xs font-semibold text-primary underline underline-offset-2"
       href={productLink(link, offer)}
     >
-      <RotateCw size={13} aria-hidden />
-      {copy("Opnieuw kopen")} · {copy("Prijs nu")} <bdi>{money(offer.priceCents)}</bdi>
+      <RotateCw size={13} aria-hidden className="shrink-0" />
+      <span>
+        {copy("Opnieuw kopen")} · {copy("Prijs nu")}{" "}
+        <bdi className="whitespace-nowrap">{money(offer.priceCents)}</bdi>
+      </span>
     </LocalLink>
   );
 }
@@ -54,9 +57,11 @@ function Paper({ value: s }: { value: PurchaseSummary }) {
   const status =
     s.payment === "not_executed"
       ? copy("Niet uitgevoerd")
-      : s.refundedCents > 0 && s.afterRefundCents > 0
-        ? copy("Gedeeltelijk terugbetaald")
-        : copy(s.payment);
+      : s.refunds.some((r) => r.source === "accounting")
+        ? copy("Testterugbetaling geboekt")
+        : s.refundedCents > 0 && s.afterRefundCents > 0
+          ? copy("Gedeeltelijk terugbetaald")
+          : copy(s.payment);
   return (
     <article
       className="bv-paper"
@@ -142,7 +147,7 @@ function Paper({ value: s }: { value: PurchaseSummary }) {
           {s.estimate && (
             <div>
               <dt>{copy("Schatting bij bestelling")}</dt>
-              <dd>
+              <dd className="bv-delivery-dates">
                 <bdi>{formattedRange(s.estimate, language, s.country, true)}</bdi>
               </dd>
             </div>
@@ -156,11 +161,29 @@ function Paper({ value: s }: { value: PurchaseSummary }) {
             <dd>{s.vatIncludedCents === null ? "—" : money(s.vatIncludedCents)}</dd>
           </div>
           {s.refunds.map((r, i) => (
-            <div key={i}>
+            <div key={i} className="bv-credit-row">
               <dt>
-                {copy("Terugbetaling bevestigd")} · {copy(r.seller)}
+                {copy(
+                  r.source === "accounting"
+                    ? "Testterugbetaling geboekt"
+                    : "Terugbetaling bevestigd",
+                )}{" "}
+                · {copy(r.seller)}
+                {r.skuId && (
+                  <small>
+                    {copy("Retour")} {r.round} · {r.units} × <bdi>{r.skuId}</bdi>
+                    {r.shippingCents > 0 && (
+                      <>
+                        {" "}
+                        · {copy("Waarvan verzendkosten")} <bdi>{money(r.shippingCents)}</bdi>
+                      </>
+                    )}
+                  </small>
+                )}
               </dt>
-              <dd>{money(-r.amountCents)}</dd>
+              <dd>
+                <bdi>{money(-r.amountCents)}</bdi>
+              </dd>
             </div>
           ))}
           {s.refundedCents > 0 && (

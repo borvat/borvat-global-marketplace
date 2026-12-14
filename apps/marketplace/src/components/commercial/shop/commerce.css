@@ -2094,7 +2094,8 @@ a.bv-option[aria-current="page"]:before {
     text-align: start;
     width: 47%;
   }
-  .bv-paper td small {
+  .bv-paper td small,
+  .bv-paper-ending dt small {
     display: block;
     color: #43475e;
     font-size: 9pt;
@@ -2104,8 +2105,27 @@ a.bv-option[aria-current="page"]:before {
     break-inside: avoid;
     margin-top: 18pt;
   }
+  .bv-paper-ending dl > div {
+    break-inside: avoid;
+  }
+  .bv-paper-ending .bv-credit-row {
+    border-top: 0.6pt solid #dfe1e6;
+    margin-top: 5pt;
+    padding: 5pt 0;
+  }
+  .bv-paper-ending dd:not(.bv-delivery-dates),
+  .bv-paper-ending small bdi {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .bv-paper-ending dt,
+  .bv-paper-ending dt small bdi:first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
   .bv-paper-ending dl {
-    max-width: 320pt;
+    max-width: 350pt;
     margin-inline-start: auto;
   }
   .bv-paper dl > .bv-paper-strong {

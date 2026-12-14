@@ -158,10 +158,26 @@ test("four rounds spanning SKUs preserve earlier documents and reverse standard 
       credit.previousCreditReference,
       prior.at(-1)?.credit.reference,
     );
+    assert.equal(part().canInspectEarlier, undefined);
+    assert.equal(!!part(h.a).canInspectEarlier, round > 1);
+    assert.equal(part().sequentialReturns, true);
+    assert.equal(part().settledReturns.length, idx);
     assert.equal(statement().state, "provider");
     assert.equal(fullyRefunded(s.db, id), false);
     await refund(round);
     assert.equal(statement().state, "refund");
+    assert.deepEqual(
+      part().settledReturns,
+      events.slice(0, round).map(([item, n, value, shipping], i) => ({
+        round: i + 1,
+        skuId: item === "a1" ? "pot-single" : "pot-pack",
+        units: n,
+        source: "simulator",
+        itemsCents: value,
+        shippingCents: shipping,
+        amountCents: value + shipping,
+      })),
+    );
     assert.equal(fullyRefunded(s.db, id), round === 4);
     assert.equal(
       readOrder().payment.status,
@@ -494,6 +510,8 @@ test("a changed previous bank receipt quarantines the entire calculation before 
   s.db
     .prepare("UPDATE portions SET refs=? WHERE order_id=?")
     .run(JSON.stringify(refs), id);
+  assert.equal(part().returnReview, true);
+  assert.equal(part().settledReturns, undefined);
   assert.equal(part(h.a).illustration.state, "review");
   assert.equal(h.report().counts.review, 1);
   await assert.rejects(refund(2), /CREDIT_NOT_CONFIRMED/);

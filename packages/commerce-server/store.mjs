@@ -31,6 +31,7 @@ import {
   changed,
   isSeriesAction,
   readReferences,
+  returnView,
   recordNotice,
   roundOf,
   cashMatches,
@@ -927,6 +928,13 @@ export class CommerceStore {
       lines,
       portions: portions.map((part) => ({
         ...part,
+        ...returnView(
+          this.receivers[part.company],
+          part,
+          body,
+          paymentProvider,
+          p.role !== "guest",
+        ),
         ...(p.role !== "guest" &&
           this.receivers[part.company]?.returnInspection ===
             "test-quarantine-v1" &&

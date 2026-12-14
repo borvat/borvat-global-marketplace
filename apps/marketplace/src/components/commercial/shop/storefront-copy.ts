@@ -5,6 +5,68 @@ import { deliveryCopy } from "./delivery-copy";
 import type { Translations } from "../../../lib/commercial/catalog-locale";
 export const storefrontCopy: Translations = {
   ...giftCopy,
+  "Deze retour is gewijzigd. Vernieuw de bestelling en controleer de resterende stuks.": [
+    "Diese Rücksendung hat sich geändert. Lade die Bestellung neu und prüfe die verbleibende Stückzahl.",
+    "Ce retour a changé. Actualisez la commande et vérifiez les quantités restantes.",
+    "This return has changed. Refresh the order and check the remaining quantities.",
+    "تغيّرت حالة الإرجاع. حدّث الطلب وتحقّق من الكمية المتبقية.",
+  ],
+  "We controleren je retouren. Het bijgewerkte bedrag is nog niet beschikbaar.": [
+    "Wir prüfen deine Rücksendungen. Der neue Betrag ist noch nicht verfügbar.",
+    "Nous vérifions vos retours. Le montant actualisé sera disponible après vérification.",
+    "We’re checking your returns. An updated total will be available after review.",
+    "نراجع المرتجعات حاليًا. سنعرض المبلغ المحدّث بعد انتهاء المراجعة.",
+  ],
+  "Testterugbetaling geboekt": [
+    "Testerstattung gebucht",
+    "Remboursement test enregistré en comptabilité",
+    "Test refund recorded in the accounts",
+    "سُجّل ردّ المبلغ التجريبي محاسبيًا",
+  ],
+  Retour: ["Rücksendung", "Retour", "Return", "الإرجاع"],
+  "Nog een retour aanmelden": [
+    "Weitere Rücksendung anmelden",
+    "Déclarer un autre retour",
+    "Start another return",
+    "طلب إرجاع آخر",
+  ],
+  "Kies één artikel per retour. Na de terugbetaling kun je de overige stuks aanmelden.": [
+    "Wähle einen Artikel pro Rücksendung. Nach der Erstattung kannst du die übrigen Stücke anmelden.",
+    "Choisissez un article par retour. Après le remboursement, vous pourrez déclarer le retour des unités restantes.",
+    "Choose one item per return. After the refund, you can start a return for the remaining units.",
+    "اختر منتجًا واحدًا في كل طلب إرجاع. بعد ردّ المبلغ يمكنك طلب إرجاع القطع المتبقية.",
+  ],
+  "Nog te retourneren": [
+    "Noch rückgabefähig",
+    "Quantité encore disponible pour un retour",
+    "Units still eligible",
+    "القطع المتاحة للإرجاع",
+  ],
+  "Vorige creditnota": [
+    "Vorherige Gutschrift",
+    "Avoir précédent",
+    "Previous credit note",
+    "الإشعار الدائن السابق",
+  ],
+  Verzendtarief: ["Versandtarif", "Tarif de livraison", "Shipping rate", "تعرفة الشحن"],
+  "Controle nodig": [
+    "Prüfung erforderlich",
+    "Vérification requise",
+    "Review required",
+    "بحاجة لمراجعة",
+  ],
+  return_requested: [
+    "Weitere Rücksendung angemeldet",
+    "Nouveau retour déclaré",
+    "New return requested",
+    "طُلب إرجاع جديد",
+  ],
+  "Eerdere retouren": [
+    "Frühere Rücksendungen",
+    "Retours précédents",
+    "Earlier returns",
+    "المرتجعات السابقة",
+  ],
   ...salesCopy,
   ...basketCopy,
   ...deliveryCopy,

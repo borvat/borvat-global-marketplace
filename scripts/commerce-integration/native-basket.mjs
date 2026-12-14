@@ -397,6 +397,19 @@ export async function nativeBasketChecks({
     const final = await inspect();
     const complete = (await visit(path, undefined, guest)).portions[0];
     assert.equal(complete.returnRound, 3);
+    assert.deepEqual(
+      complete.settledReturns.map((r) => [
+        r.round,
+        r.skuId,
+        r.amountCents,
+        r.source,
+      ]),
+      [
+        [1, second, 2000, "accounting"],
+        [2, first, 2000, "accounting"],
+        [3, second, 2645, "accounting"],
+      ],
+    );
     assert.ok(!complete.canRequestReturn);
     assert.equal(complete.nextReturnRound, undefined);
     assert.equal(complete.state, "refund_recorded");

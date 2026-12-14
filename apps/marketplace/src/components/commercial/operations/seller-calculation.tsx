@@ -67,6 +67,7 @@ export function SellerCalculation({ order, portion }: { order: ServerOrder; port
         invoice,
         invoiceCents,
         credit,
+        ...(calc.creditReferences && { creditReferences: calc.creditReferences }),
         creditCents,
         creditShippingCents,
         grossFeeCents,
@@ -129,14 +130,17 @@ export function SellerCalculation({ order, portion }: { order: ServerOrder; port
               {row(copy("Artikelwaarde"), calc.itemsCents)}
               {row(t.shipping, calc.shippingCents)}
               {row(copy("Factuur"), calc.invoiceCents)}
-              {calc.credit && row(copy("Creditnota"), -calc.creditCents)}
+              {calc.creditCents > 0 &&
+                row(copy(calc.creditReferences ? "Creditnota’s" : "Creditnota"), -calc.creditCents)}
               {calc.creditShippingCents > 0 &&
                 row(copy("Waarvan verzendkosten"), -calc.creditShippingCents)}
             </dl>
             <dl className="space-y-1 border-t pt-2">
               {row(copy("Voorbeeldcommissie") + " · " + rate, calc.grossFeeCents, "fee-original")}
-              {calc.credit && row(copy("Teruggedraaide commissie"), -calc.reversedFeeCents)}
-              {calc.credit && row(copy("Commissie na retour"), calc.netFeeCents, "fee-after")}
+              {calc.creditCents > 0 &&
+                row(copy("Teruggedraaide commissie"), -calc.reversedFeeCents)}
+              {calc.creditCents > 0 &&
+                row(copy("Commissie na retour"), calc.netFeeCents, "fee-after")}
             </dl>
             <dl className="rounded-lg bg-surface p-3 font-bold text-primary">
               {row(copy("Na aftrek van de commissie"), calc.residualCents, "fee-residual")}

@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { isRate } from "../../../../../../packages/markets/delivery-rates.mjs";
+import { profileTitles } from "../shop/delivery-copy";
 import { commerceApi } from "../../../lib/commercial/server-adapter";
 import { Check, FileText } from "lucide-react";
 import type { ServerOrder } from "../../../lib/commercial/server-adapter";
@@ -21,6 +23,9 @@ const documents: Record<string, string> = {
 };
 const names: Record<string, string> = {
   quantity: "Aantal stuks",
+  round: "Retour",
+  previousCreditReference: "Vorige creditnota",
+  shippingBasis: "Verzendtarief",
   lineId: "Artikel",
   disposition: "Voorraadstatus",
   rule: "Rekenregel",
@@ -49,10 +54,26 @@ const dispositionLabels: Record<string, string> = {
   released: "Terug op voorraad",
 };
 const rank = Object.keys(documents);
-export function OrderEvidence({ portion }: { portion: Portion }) {
+export function OrderEvidence({ portion, earlier }: { portion: Portion; earlier?: number }) {
   const copy = useShopCopy(),
     format = useShopMoney(),
     t = useShopText();
+  const deliveryTerms = (binding: unknown) => {
+    if (
+      !binding ||
+      typeof binding !== "object" ||
+      !("rate" in binding) ||
+      !isRate(binding.rate) ||
+      !("method" in binding) ||
+      (binding.method !== "express" && binding.method !== "standaard")
+    )
+      return "—";
+    return [
+      copy(profileTitles[binding.rate.id]),
+      binding.method === "express" ? t.express : t.standard,
+      "v" + binding.rate.revision,
+    ].join(" · ");
+  };
   const amountNames: Record<string, string> = {
     itemsCents: copy("Artikelwaarde"),
     totalCents: t.total,
@@ -62,7 +83,7 @@ export function OrderEvidence({ portion }: { portion: Portion }) {
   };
   return (
     <details
-      data-testid={"documents-" + portion.sellerId}
+      data-testid={"documents-" + portion.sellerId + (earlier ? "-" + earlier : "")}
       className="rounded-lg bg-surface px-3 text-xs"
     >
       <summary className="cursor-pointer py-3 font-semibold text-primary">
@@ -118,7 +139,9 @@ export function OrderEvidence({ portion }: { portion: Portion }) {
                             ? format(value)
                             : kind === "disposition"
                               ? copy(dispositionLabels[value] ?? String(value))
-                              : String(value)}
+                              : kind === "shippingBasis"
+                                ? deliveryTerms(value)
+                                : String(value)}
                         </bdi>
                       </dd>
                     </div>
@@ -135,7 +158,7 @@ const phases = [
   ["Bestelling ontvangen", ["pending_reservation"]],
   ["Gereserveerd", ["reserved", "picked"]],
   ["Ingepakt", ["packed"]],
-  ["Verzending geregistreerd", ["shipped", "invoiced", "receipted"]],
+  ["Verzending geregistreerd", ["shipped", "invoiced", "receipted", "return_requested"]],
   ["Retour ontvangen", ["returned", "credited"]],
   ["Terugbetaling", ["refund_recorded"]],
 ] as const;
@@ -203,11 +226,13 @@ export function OrderRoute({ portion }: { portion: Portion }) {
 export function Inspection({
   order,
   portion,
+  earlier,
   run,
   reload,
 }: {
   order: ServerOrder;
   portion: Portion;
+  earlier?: number;
   run: (fn: () => Promise<unknown>) => Promise<void>;
   reload: () => Promise<void>;
 }) {
@@ -228,6 +253,7 @@ export function Inspection({
       {
         sellerId: portion.sellerId,
         action: "inspect",
+        round: earlier ?? portion.returnRound,
         payload: { disposition },
       },
     );
@@ -237,7 +263,7 @@ export function Inspection({
   };
   return (
     <div
-      data-testid={"inspection-" + portion.sellerId}
+      data-testid={"inspection-" + portion.sellerId + (earlier ? "-" + earlier : "")}
       data-state={portion.inspection}
       className="space-y-2 rounded-xl border border-border p-3 text-sm"
     >
@@ -259,7 +285,14 @@ export function Inspection({
             <label key={value} className="flex items-center gap-2 py-1">
               <input
                 type="radio"
-                name={"inspection-" + order.id + "-" + portion.sellerId}
+                name={
+                  "inspection-" +
+                  order.id +
+                  "-" +
+                  portion.sellerId +
+                  "-" +
+                  (earlier ?? portion.returnRound ?? 1)
+                }
                 value={value}
                 disabled={value === "released" && recalled}
                 checked={value === disposition}
@@ -305,7 +338,10 @@ export function ProviderRefund({
   const send = async () => {
     if (confirmed || !checked) return;
     try {
-      await commerceApi("orders/" + order.id + "/refund-credit", { sellerId: portion.sellerId });
+      await commerceApi("orders/" + order.id + "/refund-credit", {
+        sellerId: portion.sellerId,
+        round: portion.returnRound,
+      });
     } finally {
       await reload();
     }

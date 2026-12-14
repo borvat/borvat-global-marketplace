@@ -1,4 +1,5 @@
 /** Exercise the exported, disposable team shop with separate browser profiles. */
+import { repeatReturns } from "./returns-browser.mjs";
 import { giftJourney } from "./gift-browser.mjs";
 import assert from "node:assert/strict";
 import { propose, decide, windowOf, cents } from "./delivery-browser.mjs";
@@ -622,6 +623,17 @@ try {
   pass(
     "The same shop sees its own amounts in both Belgian languages, German, French, English and optional RTL Arabic.",
   );
+  evidence.repeat = await repeatReturns({
+    tab,
+    origin,
+    signIn,
+    shot,
+    stock,
+    pot,
+    pass,
+    out,
+    watch: (page) => (active = page),
+  });
   assert.deepEqual(evidence.outbound, []);
   assert.deepEqual(evidence.errors, []);
   assert.deepEqual(

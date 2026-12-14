@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import { basketOption, checkedSwitch } from "../src/lib/commercial/basket-check";
+import type { ServerOrder } from "../src/lib/commercial/server-adapter";
 import { orderSummary, currentPurchaseOffer } from "../src/lib/commercial/order-summary";
 import { localOrderPage, initialOrders } from "../src/lib/commercial/order-feed";
 import assert from "node:assert/strict";
@@ -1730,4 +1731,120 @@ test("each gift listing keeps the cheapest eligible delivered offer and respects
       rows.at(-1)!.delivered!.totalCents,
     );
   }
+});
+
+function seriesReceipt(): ServerOrder {
+  const sellerId = "shop",
+    offerId = "pot",
+    skuId = "pack",
+    createdAt = "2026-11-18T18:24:00.000Z";
+  const notice = { offerId, sellerId, requestedAt: createdAt, units: 1 };
+  const row = {
+    source: "simulator",
+    skuId,
+    units: 1,
+    itemsCents: 1498,
+    shippingCents: 0,
+    round: 1,
+    amountCents: 1498,
+  } as const;
+  return {
+    id: "BVT-TEST-1",
+    createdAt,
+    subtotalCents: 2995,
+    shippingCents: 795,
+    totalCents: 3790,
+    shippingMethod: "express",
+    country: "DE",
+    checkoutPolicy: "separate",
+    shippingPolicy: null,
+    tax: "synthetic-native-zero-v1",
+    currency: "EUR",
+    payment: { status: "succeeded", mode: "provider:simulated", reference: "private-1" },
+    productNotices: [],
+    lines: [
+      {
+        sellerId,
+        offerId,
+        skuId,
+        title: "Pot",
+        sellerName: "Shop",
+        productId: "prd_006",
+        packQuantity: 2,
+        unitPriceCents: 2995,
+        quantity: 1,
+      },
+    ],
+    portions: [
+      {
+        sellerId,
+        company: "test-b",
+        state: "refund_recorded",
+        returnRound: 2,
+        references: { credit: { reference: "private-2" } },
+        priorReturns: [
+          {
+            return: {},
+            credit: {},
+            providerRefund: { reference: "private-3" },
+            refund: {},
+            notice,
+          },
+        ],
+        returnNotice: notice,
+        refund: { state: "confirmed", itemsCents: 1497, shippingCents: 495, amountCents: 1992 },
+        settledReturns: [
+          row,
+          { ...row, round: 2, itemsCents: 1497, shippingCents: 495, amountCents: 1992 },
+        ],
+      },
+    ],
+  };
+}
+test("a receipt counts a repeated SKU once per round and leaves the express upgrade untouched", () => {
+  const order = seriesReceipt();
+  const result = orderSummary(order)!;
+  assert.equal(result.refundedCents, 3490);
+  assert.equal(result.afterRefundCents, 300);
+  assert.equal(result.lines[0].returnRequested, 2);
+  assert.deepEqual(
+    result.refunds.map((r) => [r.round, r.amountCents, r.shippingCents]),
+    [
+      [1, 1498, 0],
+      [2, 1992, 495],
+    ],
+  );
+  assert.doesNotMatch(
+    JSON.stringify(result),
+    /private-|reference|company|provider|requestedAt|seenAt/i,
+  );
+  order.portions[0].settledReturns!.pop();
+  order.portions[0].refund!.state = "checking";
+  assert.equal(orderSummary(order)!.refundedCents, 1498);
+});
+test("a statement keeps accounting separate from provider confirmation and hides a contested total", () => {
+  const order = seriesReceipt(),
+    part = order.portions[0];
+  part.settledReturns!.forEach((r) => (r.source = "accounting"));
+  part.refund = undefined;
+  order.payment.mode = "simulator-no-provider";
+  assert.equal(
+    orderSummary(order)!.refunds.every((r) => r.source === "accounting"),
+    true,
+  );
+  part.returnReview = true;
+  assert.equal(orderSummary(order), null);
+  part.returnReview = false;
+  part.settledReturns![0].amountCents = 9999;
+  assert.equal(orderSummary(order), null);
+});
+test("a previously issued single simulator refund remains printable without a round history", () => {
+  const order = seriesReceipt();
+  const part = order.portions[0];
+  delete part.settledReturns;
+  delete part.returnRound;
+  delete part.priorReturns;
+  assert.equal(orderSummary(order)!.refundedCents, 1992);
+  part.refund!.state = "ready";
+  assert.equal(orderSummary(order)!.refundedCents, 0);
 });

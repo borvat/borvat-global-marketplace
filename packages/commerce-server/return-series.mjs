@@ -91,6 +91,65 @@ export function confirmedHistory(lines, invoice, prior, provider) {
   return totals;
 }
 
+/** Small verified projection for receipts and the order screen. Distinguish
+ * simulator confirmation from native books when no test provider is bound. */
+export function returnView(receiver, part, body, provider, operator) {
+  const prior = part.priorReturns ?? [];
+  const capable = receiver?.returnSeries === RETURN_SERIES;
+  if (!capable && !prior.length) return {};
+  const view = {
+    ...(capable && { sequentialReturns: true }),
+    ...(prior.length &&
+      operator &&
+      receiver?.returnInspection === "test-quarantine-v1" && {
+        canInspectEarlier: true,
+      }),
+  };
+  const { invoice, receipt, credit, providerRefund, refund } = part.references;
+  if (!prior.length && !credit && !refund && !providerRefund) return view;
+  const lines = body.lines.filter(
+    (l) => l.sellerId === part.sellerId && l.company === part.company,
+  );
+  const review = { returnReview: true };
+  if (
+    !matchesInvoiceBasis(body, invoice) ||
+    !cashMatches(receipt, invoice) ||
+    !confirmedHistory(lines, invoice, prior, provider) ||
+    (credit && !creditSequence(lines, invoice, [...prior, part.references])) ||
+    (providerRefund &&
+      (provider !== "simulated" ||
+        !paymentMatches(providerRefund, credit) ||
+        prior.some(
+          (e) => e.providerRefund?.reference === providerRefund.reference,
+        ))) ||
+    (refund &&
+      ((provider && !providerRefund) ||
+        !cashMatches(refund, credit) ||
+        prior.some(
+          (e) =>
+            (e.refund.payment_entry ?? e.refund.reference) ===
+            (refund.payment_entry ?? refund.reference),
+        ))) ||
+    (part.state === "refund_recorded" && !refund)
+  )
+    return review;
+  const settled = provider ? providerRefund : refund;
+  return {
+    ...view,
+    settledReturns: [...prior, ...(settled ? [part.references] : [])].map(
+      ({ credit }, i) => ({
+        round: i + 1,
+        skuId: credit.lineId,
+        units: credit.quantity,
+        source: provider ? "simulator" : "accounting",
+        amountCents: credit.totalCents,
+        itemsCents: credit.itemsCents,
+        shippingCents: credit.shippingCents,
+      }),
+    ),
+  };
+}
+
 function completed(part) {
   const {
     return: received,

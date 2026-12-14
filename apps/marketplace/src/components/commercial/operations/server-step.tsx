@@ -9,6 +9,7 @@ const nextAction: Record<string, string> = {
   shipped: "invoice",
   invoiced: "receipt",
   receipted: "return",
+  return_requested: "return",
   returned: "credit",
   credited: "refund",
 };
@@ -42,9 +43,13 @@ export function ServerStep({
   const [selected, setSelected] = useState(portion.returnNotice?.offerId ?? lines[0]?.offerId),
     [quantity, setQuantity] = useState(portion.returnNotice?.units ?? 1);
   const item = lines.find((line) => line.offerId === selected);
-  const limit = item ? item.quantity * item.packQuantity : 0;
+  const priorUnits = (portion.priorReturns ?? []).reduce(
+    (sum, entry) => sum + (entry.return.lineId === item?.skuId ? Number(entry.return.quantity) : 0),
+    0,
+  );
+  const limit = item ? Math.max(0, item.quantity * item.packQuantity - priorUnits) : 0;
   const action = nextAction[portion.state];
-  if (!action || order.cancellationRequested) return null;
+  if (!action || order.cancellationRequested || portion.returnReview) return null;
   if (
     ["reserve", "pick", "pack", "ship"].includes(action) &&
     order.productNotices?.some((n) => lines.some((l) => l.productId === n.productId))
@@ -88,6 +93,7 @@ export function ServerStep({
       "orders/" + order.id + "/action",
       {
         sellerId: portion.sellerId,
+        round: portion.returnRound,
         action,
         payload: action === "return" ? { quantity, lineId: item!.skuId } : {},
       },
@@ -123,7 +129,7 @@ export function ServerStep({
             </select>
           </label>
           <label className="block text-sm">
-            {copy("Aantal retour")} (1–{limit})
+            {copy("Aantal retour")} {limit > 1 ? `(1–${limit})` : `(${limit})`}
             <input
               data-testid={"return-count-" + portion.sellerId}
               className="mt-1 block h-10 w-24 rounded-md border bg-background px-3"

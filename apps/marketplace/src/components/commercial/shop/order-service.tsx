@@ -74,9 +74,13 @@ export function NoticeStatus({
 
 export function ReturnAction({
   lines,
+  limits,
+  sequential,
   submit,
 }: {
   lines: ServiceLine[];
+  limits?: { offerId: string; units: number }[];
+  sequential?: boolean;
   submit: (offerId: string, units: number) => void | Promise<void>;
 }) {
   const copy = useShopCopy();
@@ -86,14 +90,16 @@ export function ReturnAction({
     [working, setWorking] = useState(false);
   const line = lines.find((l) => l.offerId === selected);
   if (!line) return null;
-  const max = unitCount(line),
+  const max = limits
+      ? Math.min(unitCount(line), limits.find((x) => x.offerId === line.offerId)?.units ?? 0)
+      : unitCount(line),
     qty = Number(units),
     valid = Number.isSafeInteger(qty) && qty >= 1 && qty <= max;
   return (
     <details className="bv-return" data-testid={"request-return-" + line.sellerId}>
       <summary>
         <Undo2 aria-hidden size={16} />
-        {copy("Retour aanmelden")} · {copy(line.sellerName)}
+        {copy(limits ? "Nog een retour aanmelden" : "Retour aanmelden")} · {copy(line.sellerName)}
       </summary>
       <form
         onSubmit={async (e) => {
@@ -112,7 +118,13 @@ export function ReturnAction({
           }
         }}
       >
-        <p>{copy("Eén artikel per verkoper in deze test. Kies het aantal losse stuks.")}</p>
+        <p>
+          {copy(
+            sequential
+              ? "Kies één artikel per retour. Na de terugbetaling kun je de overige stuks aanmelden."
+              : "Eén artikel per verkoper in deze test. Kies het aantal losse stuks.",
+          )}
+        </p>
         <label>
           {copy("Artikel voor retour")}
           <select
@@ -133,7 +145,7 @@ export function ReturnAction({
           </select>
         </label>
         <label>
-          {copy("Aantal stuks")} (1–{max})
+          {copy(limits ? "Nog te retourneren" : "Aantal stuks")} {max > 1 ? `(1–${max})` : "(1)"}
           <input
             type="number"
             disabled={working}

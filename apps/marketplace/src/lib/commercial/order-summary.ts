@@ -1,6 +1,6 @@
 import { validWindow } from "../../../../../packages/markets/delivery-calendar.mjs";
 import type { DemoOffer, DemoOrder } from "./demo-adapter";
-import type { ServerOrder } from "./server-adapter";
+import type { ServerOrder, SettledReturn } from "./server-adapter";
 import { soldIn } from "./product-listing";
 import type { BuyerCountry } from "./buyer-discovery";
 
@@ -26,30 +26,63 @@ export function currentPurchaseOffer(
   );
 }
 
+type ReceiptCredit = Omit<SettledReturn, "skuId" | "units"> & {
+  seller: string;
+  skuId?: string;
+  units?: number;
+};
+
+/** Accounting alone is not proof of a provider transfer. Older test responses
+ * expose a single simulator confirmation. Export only the fields listed here. */
+export function confirmedReturns(order: ServerOrder) {
+  return order.portions.flatMap<ReceiptCredit>((p) => {
+    if (p.returnReview) return [];
+    const seller = order.lines.find((l) => l.sellerId === p.sellerId)?.sellerName ?? p.sellerId;
+    if (p.settledReturns)
+      return p.settledReturns.map(
+        ({ source, round, skuId, units, itemsCents, shippingCents, amountCents }) => ({
+          seller,
+          source,
+          round,
+          skuId,
+          units,
+          itemsCents,
+          shippingCents,
+          amountCents,
+        }),
+      );
+    if (p.priorReturns?.length || p.refund?.state !== "confirmed") return [];
+    return [
+      {
+        seller,
+        source: "simulator" as const,
+        round: 1,
+        skuId: undefined,
+        units: undefined,
+        amountCents: p.refund.amountCents,
+        itemsCents: p.refund.itemsCents,
+        shippingCents: p.refund.shippingCents,
+      },
+    ];
+  });
+}
+
 /** Explicit buyer-facing projection. Never serialize the raw order, sessions, address, service messages or provider references. */
 export function orderSummary(order: DemoOrder | ServerOrder) {
   const server = "portions" in order;
   if (!server && !order.checkout) return null;
-  if (server && order.shippingCents === null) return null;
+  if (server && (order.shippingCents === null || order.portions.some((p) => p.returnReview)))
+    return null;
   const totals = server ? order : order.checkout!;
-  const refunds = server
-    ? order.portions.flatMap((p) =>
-        p.refund?.state === "confirmed"
-          ? [
-              {
-                amountCents: p.refund.amountCents,
-                itemsCents: p.refund.itemsCents,
-                shippingCents: p.refund.shippingCents,
-                seller:
-                  order.lines.find((l) => l.sellerId === p.sellerId)?.sellerName ?? p.sellerId,
-              },
-            ]
-          : [],
-      )
-    : [];
+  const refunds = server ? confirmedReturns(order) : [];
   const refundedCents = refunds.reduce((sum, r) => sum + r.amountCents, 0);
+  if (refundedCents < 0 || !Number.isSafeInteger(refundedCents) || refundedCents > order.totalCents)
+    return null;
   const notices = server
-    ? order.portions.flatMap((p) => (p.returnNotice ? [p.returnNotice] : []))
+    ? order.portions.flatMap((p) => [
+        ...(p.priorReturns ?? []).flatMap(({ notice }) => (notice ? [notice] : [])),
+        ...(p.returnNotice ? [p.returnNotice] : []),
+      ])
     : (order.returnNotices ?? []);
   const cancelled = server
     ? order.portions.every((p) => ["cancelled", "reservation_rejected"].includes(p.state))
@@ -72,8 +105,12 @@ export function orderSummary(order: DemoOrder | ServerOrder) {
       unitPriceCents: line.unitPriceCents,
       quantity: line.quantity,
       totalCents: line.quantity * line.unitPriceCents,
-      returnRequested:
-        notices.find((n) => n.offerId === line.offerId && n.sellerId === line.sellerId)?.units ?? 0,
+      returnRequested: notices.reduce(
+        (n, notice) =>
+          n +
+          (notice.offerId === line.offerId && notice.sellerId === line.sellerId ? notice.units : 0),
+        0,
+      ),
     })),
     subtotalCents: totals.subtotalCents,
     shippingMethod: totals.shippingMethod,

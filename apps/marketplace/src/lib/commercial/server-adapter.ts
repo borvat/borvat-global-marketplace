@@ -56,6 +56,7 @@ type CommissionDetails = {
   invoice: string;
   invoiceCents: number;
   credit: string | null;
+  creditReferences?: string[];
   creditCents: number;
   creditShippingCents: number;
   grossFeeCents: number;
@@ -74,6 +75,24 @@ type TestCalculation = { version: string; itemsBps: number } & (
   | { state: "invoice" | "cancelled" | "review" }
   | ({ state: Exclude<CalculationState, "invoice" | "cancelled" | "review"> } & CommissionDetails)
 );
+export type SettledReturn = {
+  source: "simulator" | "accounting";
+  round: number;
+  skuId: string;
+  units: number;
+  itemsCents: number;
+  shippingCents: number;
+  amountCents: number;
+};
+type Reference = Record<string, string | number>;
+export type EarlierReturn = {
+  return: Reference;
+  credit: Reference;
+  refund: Reference;
+  providerRefund?: Reference;
+  inspect?: Reference;
+  notice?: ReturnNotice;
+};
 export type ServerOrder = {
   id: string;
   createdAt: string;
@@ -116,6 +135,14 @@ export type ServerOrder = {
     company: string;
     state: string;
     canRequestReturn?: boolean;
+    sequentialReturns?: boolean;
+    returnRound?: number;
+    nextReturnRound?: number;
+    remaining?: { offerId: string; units: number }[];
+    priorReturns?: EarlierReturn[];
+    settledReturns?: SettledReturn[];
+    canInspectEarlier?: boolean;
+    returnReview?: boolean;
     invoiceBlocked?: boolean;
     illustration?: TestCalculation;
     shipment?: {
@@ -134,7 +161,7 @@ export type ServerOrder = {
     };
     inspection?: "held" | "quarantine" | "released";
     returnNotice?: ReturnNotice;
-    references: Record<string, Record<string, string | number>>;
+    references: Record<string, Reference>;
   }[];
 };
 export class CommerceApiError extends Error {
@@ -197,6 +224,10 @@ export async function commerceApi<T>(path: string, body?: unknown): Promise<T> {
       PAYMENT_REVIEW_OWNER_REQUIRED:
         "Deze controle is al toegewezen of afgerond. Vernieuw de pagina.",
       PAYMENT_REVIEW_CLOSED: "Deze controle is al toegewezen of afgerond. Vernieuw de pagina.",
+      RETURN_ROUND_CHANGED:
+        "Deze retour is gewijzigd. Vernieuw de bestelling en controleer de resterende stuks.",
+      RETURN_HISTORY_INVALID:
+        "We controleren je retouren. Het bijgewerkte bedrag is nog niet beschikbaar.",
       RETURN_NOTICE_MISMATCH: "Controleer het artikel en aantal op de retourmelding.",
       RETURN_NOTICE_CONFLICT: "Voor deze verkoper is al een retour aangemeld.",
       INVALID_RETURN_QUANTITY: "Kies een geleverd artikel en een geldig aantal.",

@@ -1,3 +1,5 @@
+import { EarlierReturns } from "./operations/earlier-returns";
+import { confirmedReturns } from "../../lib/commercial/order-summary";
 import { DeliveryReview } from "./operations/delivery-review";
 import type { OperatorDelivery } from "../../lib/commercial/local-delivery";
 import { stages } from "./shop/parcel-labels";
@@ -53,11 +55,12 @@ function OrderCard({
   );
   const rejected = order.portions.some((p) => p.state === "reservation_rejected");
   const waiting = order.portions.some((p) => p.state === "pending_reservation");
-  const recorded = order.portions.some((p) => p.state === "refund_recorded");
-  const returnedAmount = order.portions.reduce(
-    (sum, p) => sum + (p.refund?.state === "confirmed" ? p.refund.amountCents : 0),
-    0,
-  );
+  const records = confirmedReturns(order);
+  const review = order.portions.some((p) => p.returnReview);
+  const recorded =
+    records.some((r) => r.source === "accounting") ||
+    order.portions.some((p) => p.state === "refund_recorded" && !p.refund);
+  const returnedAmount = !review ? records.reduce((sum, r) => sum + r.amountCents, 0) : 0;
   const refunded = recorded || returnedAmount > 0;
   const partial =
     returnedAmount > 0 && returnedAmount < order.totalCents && operator?.role !== "seller";
@@ -92,7 +95,15 @@ function OrderCard({
       <p className="my-3 rounded-md bg-muted px-3 py-2 text-sm">
         {copy("Betaling:")}{" "}
         <strong data-testid="server-payment" data-status={order.payment.status}>
-          {copy(partial ? "Gedeeltelijk terugbetaald" : order.payment.status)}
+          {copy(
+            review
+              ? "Controle nodig"
+              : recorded
+                ? "Testterugbetaling geboekt"
+                : partial
+                  ? "Gedeeltelijk terugbetaald"
+                  : order.payment.status,
+          )}
         </strong>{" "}
         ·{" "}
         {order.payment.mode === "simulator-no-provider"
@@ -129,7 +140,7 @@ function OrderCard({
           </strong>
         </div>
       )}
-      {recorded && !returnedAmount && (
+      {recorded && !review && (
         <p role="status" className="bv-notice mb-4">
           {copy(
             "De testterugbetaling is in de boekhouding geregistreerd. Er is geen geld overgemaakt.",
@@ -198,7 +209,14 @@ function OrderCard({
                 reload={reload}
               />
             )}
-            {p.returnNotice ? (
+            <EarlierReturns
+              order={order}
+              portion={p}
+              operator={!!operator}
+              run={run}
+              reload={reload}
+            />
+            {p.returnNotice && (
               <NoticeStatus
                 notice={p.returnNotice}
                 lines={order.lines}
@@ -208,29 +226,40 @@ function OrderCard({
                         void run(async () => {
                           await commerceApi(`orders/${order.id}/return-seen`, {
                             sellerId: p.sellerId,
+                            round: p.returnRound,
                           });
                           await reload();
                         })
                     : undefined
                 }
               />
-            ) : (
-              !operator &&
-              p.canRequestReturn && (
-                <ReturnAction
-                  lines={order.lines.filter((l) => l.sellerId === p.sellerId)}
-                  submit={(offerId, units) =>
-                    run(async () => {
-                      await commerceApi(`orders/${order.id}/return-notice`, { offerId, units });
-                      await reload();
-                    })
-                  }
-                />
-              )
             )}
-            {p.refund && (
+            {!operator && !p.returnReview && p.canRequestReturn && (
+              <ReturnAction
+                key={p.nextReturnRound ?? 1}
+                sequential={p.sequentialReturns}
+                limits={p.remaining}
+                lines={order.lines.filter(
+                  (l) =>
+                    l.sellerId === p.sellerId &&
+                    (!p.remaining ||
+                      p.remaining.some((x) => x.offerId === l.offerId && x.units > 0)),
+                )}
+                submit={(offerId, units) =>
+                  run(async () => {
+                    await commerceApi(`orders/${order.id}/return-notice`, {
+                      offerId,
+                      units,
+                      round: p.nextReturnRound,
+                    });
+                    await reload();
+                  })
+                }
+              />
+            )}
+            {!p.returnReview && p.refund && (
               <ProviderRefund
-                key={p.refund.state}
+                key={(p.returnRound ?? 1) + "-" + p.refund.state}
                 order={order}
                 portion={p}
                 admin={operator?.role === "admin"}
@@ -242,12 +271,18 @@ function OrderCard({
               <SellerCalculation order={order} portion={p} />
             )}
             {operator && Object.keys(p.references).length > 0 && <OrderEvidence portion={p} />}
-            {operator && operator.role !== "guest" && p.inspection && (
-              <Inspection order={order} portion={p} run={run} reload={reload} />
+            {operator && operator.role !== "guest" && !p.returnReview && p.inspection && (
+              <Inspection
+                key={p.returnRound ?? 1}
+                order={order}
+                portion={p}
+                run={run}
+                reload={reload}
+              />
             )}
             {operator && operator.role !== "guest" && (
               <ServerStep
-                key={p.returnNotice?.offerId ?? ""}
+                key={(p.returnRound ?? 1) + "-" + (p.returnNotice?.offerId ?? "")}
                 order={order}
                 portion={p}
                 run={run}
