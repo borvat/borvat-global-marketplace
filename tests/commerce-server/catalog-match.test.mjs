@@ -464,3 +464,81 @@ test("the draft and decision are atomic, and one resumed decision after reopenin
   );
   assert.equal(s.catalog().length, 4);
 });
+
+import { merchantStock } from "../../scripts/commerce-integration/lab/merchant-stock.mjs";
+test("Picking includes paid packs once and only the next unpicked parcel. A reservation, pick or withdrawal cannot create a duplicate pick", async (t) => {
+  const { s, a, b, admin, guest } = sample(t);
+  const quote = await s.quote(guest, {
+    country: "NL",
+    lines: [{ offerId: "offer-3", quantity: 3 }],
+  });
+  const { id } = s.place(guest, {
+    quoteId: quote.id,
+    checkout,
+    idempotencyKey: "test-rehearsal-pack",
+  });
+  await s.reserveOrder(guest, id);
+  const read = (who = a) => merchantStock(s, who);
+  assert.deepEqual((await read()).picks, []);
+  assert.equal(
+    (await read()).items.find((o) => o.offer === "offer-3").units,
+    18,
+  );
+  s.simulatePayment(admin, id, {
+    status: "succeeded",
+    eventId: "pack-bill",
+    reference: "SIM-LOCAL-PACK",
+  });
+  const first = await read();
+  assert.deepEqual(first.picks, [
+    { order: id, parcel: 1, lines: [{ offer: "offer-3", packs: 3 }] },
+  ]);
+  assert.equal(
+    first.items.find((o) => o.offer === "offer-3").gtin,
+    "02098406000043",
+  );
+  assert.doesNotMatch(
+    JSON.stringify(first),
+    /checkout|address|postal|email|company-demo-b|firstName|price/i,
+  );
+  assert.ok(
+    (await read(b)).items.every(
+      (o) => !first.items.find((i) => i.offer === o.offer),
+    ),
+  );
+  assert.deepEqual((await read(b)).picks, []);
+  const act = (op, n) =>
+    s.executePortion(a, id, "demo-a", op, { parcel: n, parcels: 2 }, op);
+  await act("pick", 1);
+  assert.deepEqual((await read()).picks, []);
+  await act("pack", 1);
+  await act("ship", 1);
+  assert.deepEqual((await read()).picks, [
+    { order: id, parcel: 2, lines: [{ offer: "offer-3", packs: 1 }] },
+  ]);
+  s.requestReturn(guest, id, "offer-3", 1);
+  assert.deepEqual((await read()).picks, []);
+});
+test("A stock read checks the company binding again after warehouse I/O and rejects an inconsistent quantity or label", async (t) => {
+  const { s, a, admin, guest } = sample(t);
+  await assert.rejects(merchantStock(s, guest), /FORBIDDEN/);
+  await assert.rejects(merchantStock(s, admin), /FORBIDDEN/);
+  const receiver = s.receivers["company-demo-a"];
+  const original = receiver.availability;
+  receiver.availability = async () => ({
+    ...(await original()),
+    "sku-prd_001": 0.2,
+  });
+  await assert.rejects(merchantStock(s, a), /SHOP_STOCK_UNAVAILABLE/);
+  receiver.availability = async () => {
+    s.approve(admin, "demo-a", "suspended");
+    return original();
+  };
+  await assert.rejects(merchantStock(s, a), /FORBIDDEN/);
+  receiver.availability = original;
+  s.approve(admin, "demo-a", "approved");
+  s.db
+    .prepare("UPDATE test_trade_items SET pack=7 WHERE sku='sku-prd_001'")
+    .run();
+  await assert.rejects(merchantStock(s, a), /SHOP_STOCK_UNAVAILABLE/);
+});

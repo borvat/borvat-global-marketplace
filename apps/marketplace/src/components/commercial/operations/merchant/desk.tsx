@@ -42,6 +42,7 @@ const icons = {
 const paths = {
   overview: LayoutDashboard,
   orders: Inbox,
+  picking: PackageCheck,
   products: Layers3,
   delivery: Truck,
   payments: Wallet,

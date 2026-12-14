@@ -12,6 +12,7 @@ import {
   type PriceLine,
   type PriceCommand,
 } from "../../../lib/commercial/price-files";
+import { PricePaste } from "./merchant/price-paste";
 import { PriceChanges } from "./price-changes";
 import type { OperatorOffer } from "./server-offers";
 
@@ -52,7 +53,9 @@ export function PriceEditor({ seller, version, offers, submit }: Props) {
     top = useRef<HTMLHeadingElement>(null);
   const focus = () => requestAnimationFrame(() => top.current?.focus());
   const rows = offers.filter((o) =>
-    normalizeSearch([copy(o.info.title), o.sku, o.id].join(" ")).includes(normalizeSearch(query)),
+    normalizeSearch([copy(o.info.title), o.sku, o.id, o.gtin ?? ""].join(" ")).includes(
+      normalizeSearch(query),
+    ),
   );
   const fail = (e: unknown) => {
     report(e instanceof PriceFileError ? e : new PriceFileError("file"));
@@ -140,6 +143,19 @@ export function PriceEditor({ seller, version, offers, submit }: Props) {
       ) : (
         <fieldset className="min-w-0 space-y-3" disabled={fileBusy}>
           <p>{copy("Pas tot 50 prijzen aan. Laat andere velden leeg.")}</p>
+          {!prices.size && offers.some((o) => o.gtin !== undefined) && (
+            <PricePaste
+              offers={offers}
+              seller={seller}
+              ready={(lines) => {
+                report(null);
+                edit(new Map(lines.map((l) => [l.offerId, fromCents(l.after)])));
+                review(lines);
+                focus();
+              }}
+            />
+          )}
+
           <div className="flex flex-wrap gap-2">
             <button
               type="button"

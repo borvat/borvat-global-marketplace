@@ -115,6 +115,80 @@ export async function merchantJourney({ signIn, origin, shot, pass, watch }) {
   pass(
     "Source choice requires confirmation. A prior delegated invoice retains its source and is downloadable from the exact order.",
   );
+  await nav("picking");
+  assert.equal(await el("pick-units").innerText(), "2");
+  await shot(page, "nl-NL-picking");
+  const loadPick = page.waitForEvent("download");
+  await el("pick-download").click();
+  const pickText = await readFile(await (await loadPick).path(), "utf8");
+  assert.match(
+    pickText,
+    /sku:sku-prd_025,gtin:02098406000050,1,BVT-TEST-.*?,1,2,2,/,
+  );
+  assert.doesNotMatch(pickText, /firstname|email|address|@|demo-b|price/i);
+  await el("pick-order").click();
+  await el("step-demo-a-pick").waitFor();
+  await nav("products");
+  await el("stock-search").fill("2098406000050");
+  assert.equal(await el("stock-units").innerText(), "28");
+  await el("stock-search").fill("02098406000050");
+  assert.equal(await el("stock-units").innerText(), "28");
+  await shot(page, "nl-NL-stock");
+  await el("stock-low").click();
+  assert.equal(await el("stock-item").count(), 0);
+  await el("stock-search").fill("");
+  for (const n of await el("stock-packs").allTextContents()) assert.ok(+n <= 5);
+  await el("stock-tab-productOffers").click();
+  await el("match-copy").click();
+  assert.equal(
+    await el("match-code").inputValue(),
+    await el("label-gtin").innerText(),
+  );
+  assert.equal(await el("match-price").inputValue(), "");
+  assert.ok(
+    await el("match-price").evaluate((el) => el === document.activeElement),
+  );
+  pass(
+    "Pick list contains only two paid units without buyer data. EAN-13 and GTIN-14 find the same reserved-adjusted stock. A test label fills the draft and keeps price and submission manual.",
+  );
+  await el("stock-tab-productPrices").click();
+  await el("price-new").click();
+  await el("paste-open").click();
+  await el("paste-list").fill("2098406000050\t5,35\n02098406000050\t5,36");
+  await el("paste-review").click();
+  assert.match(await el("paste-error").innerText(), /Rij 2/);
+  assert.equal(await el("price-submit").count(), 0);
+  await el("paste-list").fill("2098406000050\t5,35\nsku-prd_015\t71.99");
+  await el("paste-review").click();
+  assert.equal(await el("price-changes").locator("li").count(), 2);
+  await el("price-changes").scrollIntoViewIfNeeded();
+  await shot(page, "nl-NL-price-paste");
+  await el("price-submit").click();
+  await el("price-request-demo-a").waitFor();
+  const admin = await signIn("admin", 1280);
+  watch(admin);
+  const accept = admin.getByTestId("price-accept-demo-a");
+  assert.ok(await accept.isDisabled());
+  await admin.getByTestId("price-check-demo-a").check();
+  await accept.click();
+  await admin
+    .getByTestId("price-request-demo-a")
+    .waitFor({ state: "detached" });
+  watch(page);
+  await el("operator-refresh").click();
+  await page
+    .locator('[data-testid="price-request-demo-a"][data-state="approve"]')
+    .waitFor();
+  await el("stock-tab-shelf").click();
+  if ((await el("stock-low").getAttribute("aria-pressed")) === "true")
+    await el("stock-low").click();
+  await el("stock-search").fill("2098406000050");
+  assert.match(await el("stock-item").innerText(), /5,35/);
+  assert.equal(await el("stock-units").innerText(), "28");
+  assert.equal((await desk(page)).data.summary.upcomingCents, 5000);
+  pass(
+    "Pasted EAN and SKU price changes require unique rows and separate approval. Historical orders and warehouse quantities are unchanged.",
+  );
   const locales = [];
   for (const [country, lang, width] of [
     ["BE", "nl", 390],
@@ -133,6 +207,12 @@ export async function merchantJourney({ signIn, origin, shot, pass, watch }) {
     await el("week-2026-12-16").locator("summary").click();
     await el("desk-weeks").scrollIntoViewIfNeeded();
     await shot(page, marker + "-weeks");
+    await nav("products");
+    await el("stock-search").fill("sku-prd_025");
+    assert.equal(await el("stock-units").innerText(), "28");
+    await shot(page, marker + "-stock");
+    await nav("picking");
+    await shot(page, marker + "-pick");
     locales.push(marker);
   }
   pass(
@@ -153,6 +233,18 @@ export async function merchantJourney({ signIn, origin, shot, pass, watch }) {
     422,
   );
   await shot(b, "nl-NL-other");
+  await b.getByTestId("desk-nav-products").click();
+  await b.getByTestId("stock-search").fill("2098406000050");
+  assert.equal(await b.getByTestId("stock-units").innerText(), "12");
+  assert.match(await b.getByTestId("stock-item").innerText(), /20,95/);
+  assert.equal(
+    (
+      await b.request.get(origin + "/api/commerce/merchant-stock?seller=demo-a")
+    ).status(),
+    422,
+  );
+  await b.getByTestId("desk-nav-picking").click();
+  assert.equal(await b.getByTestId("pick-row").count(), 0);
   pass(
     "Another shop sees its own empty statement, without the prior payout, task or return.",
   );

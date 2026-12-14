@@ -212,6 +212,15 @@ export function createCommerceHandler({
       }
       if (
         merchantDesk &&
+        path === "/api/commerce/merchant-stock" &&
+        request.method === "GET"
+      ) {
+        if (new URL(request.url).search)
+          throw new CommerceError("INVALID_SCOPE", 422);
+        return response(await testMerchants.stock(token));
+      }
+      if (
+        merchantDesk &&
         store.testInvoicing?.scope === "isolated-invoice-route-v1" &&
         path === "/api/commerce/merchant-invoicing"
       ) {

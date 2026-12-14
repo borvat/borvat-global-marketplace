@@ -138,7 +138,7 @@ export function setupLab(
         price: 6850,
       });
     }
-    const book = catalogCheck || merchantCheck ? stockCards() : null;
+    const book = catalogCheck || merchantCheck ? stockCards(merchantCheck) : null;
     if (book) stock.push(...book.stock);
     warehouse = simulatedWarehouse(dir, stock);
     bank = simulatedBank(

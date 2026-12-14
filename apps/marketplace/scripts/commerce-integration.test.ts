@@ -304,3 +304,138 @@ test("the batch limit counts prices being changed rather than rows in a seller t
   );
   assert.equal(parsePriceFile(large.replace("29,95;25", "29,95;"), priceShop, offers).length, 50);
 });
+
+import { pastePrices } from "../src/lib/commercial/price-paste";
+import { groupPicks, readStock, pickingCSV } from "../src/lib/commercial/merchant-stock";
+import { readDesk } from "../src/lib/commercial/merchant-desk";
+import { settlement } from "../../../packages/markets/settlement.mjs";
+
+const rowsForShop = [
+  {
+    id: "bottle",
+    sku: "sku-one",
+    gtin: "02098406000050",
+    version: 2,
+    price: 500,
+    pack: 1,
+    seller: "shop",
+  },
+  {
+    id: "pair",
+    sku: "sku-two",
+    gtin: "02098406000043",
+    version: 4,
+    price: 1800,
+    pack: 2,
+    seller: "shop",
+  },
+];
+test("Paste two columns with decimal commas or points and retain offer version, pack and current price. Duplicate EAN/GTIN or SKU aliases reject the entire batch", () => {
+  const run = (s: string) => pastePrices(s, "shop", rowsForShop);
+  assert.deepEqual(run("2098406000050\t5,35\r\nsku-two;20.12\r\n"), {
+    lines: [
+      { offerId: "bottle", version: 2, before: 500, after: 535 },
+      { offerId: "pair", version: 4, before: 1800, after: 2012 },
+    ],
+  });
+  for (const key of ["02098406000050", "2098406000050", "sku-one"]) {
+    assert.deepEqual(run("sku-one;5,35\n" + key + ";5,40"), { error: "repeat", row: 2 });
+  }
+  for (const v of [
+    "",
+    "2098406000051;5",
+    "sku-two;0",
+    "sku-two;1500000",
+    "sku-two;1,001",
+    "sku-two;5;6",
+    "sku-two;20\n\nsku-one;10",
+    "sku-one;5",
+    "sku-two;bad",
+    "sku-one;1,56\nsku-two;",
+    "sku-one;10\n".repeat(51),
+  ])
+    assert.ok("error" in run(v), v);
+  assert.deepEqual(pastePrices("sku-two;10", "another", rowsForShop), { error: "badItem", row: 1 });
+  assert.deepEqual(
+    pastePrices("2098406000050;10", "shop", [
+      ...rowsForShop,
+      { ...rowsForShop[0], id: "conflict" },
+    ]),
+    { error: "badItem", row: 1 },
+  );
+});
+test("Stock view binds the exact company, version, pack and GTIN. Picking aggregates units across two orders, preserving their parcel IDs", () => {
+  const owner = { seller: "shop", company: "firm" };
+  const source = {
+    ...owner,
+    asOf: 1000,
+    items: rowsForShop.map(({ id: offer, sku, version, pack, gtin }) => ({
+      offer,
+      sku,
+      version,
+      pack,
+      gtin,
+      units: 12,
+    })),
+    picks: [
+      { order: "one", parcel: 2, lines: [{ offer: "pair", packs: 2 }] },
+      { order: "two", parcel: 1, lines: [{ offer: "pair", packs: 1 }] },
+    ],
+  };
+  const get = (data: unknown) => readStock(data, owner, rowsForShop);
+  assert.equal(groupPicks(get(source))[0].units, 6);
+  assert.equal(groupPicks(get(source))[0].packs, 3);
+  assert.match(pickingCSV(get(source)), /gtin:02098406000043,2,one,2,2,4/);
+  const [first, second] = source.items;
+  for (const invalid of [
+    { ...source, company: "elsewhere" },
+    { ...source, seller: "another" },
+    { ...source, picks: [source.picks[0], source.picks[0]] },
+    { ...source, items: [first, first] },
+    ...[{ pack: 4 }, { version: 3 }, { units: -1 }, { gtin: "02098406000051" }].map((change) => ({
+      ...source,
+      items: [{ ...first, ...change }, second],
+    })),
+  ])
+    assert.throws(() => get(invalid));
+});
+test("Statements reject a move to the order week, duplicate transfers, mismatched totals, stale claim clocks and unsupported rows", () => {
+  const scope = { seller: "shop", company: "firm", currency: "EUR" as const };
+  const asOf = Date.parse("2026-12-14T11:00Z");
+  const summary = settlement({
+    ...scope,
+    asOf,
+    transfers: [{ ...scope, at: asOf, reference: "pay-a", amountCents: 2500 }],
+    sales: [
+      {
+        ...scope,
+        order: "order",
+        createdAt: Date.parse("2026-11-18"),
+        state: "matched",
+        grossCents: 10000,
+        feeCents: 0,
+        parts: [
+          { parcel: "box", grossCents: 10000, feeCents: 0, receivedAt: Date.parse("2026-12-06") },
+        ],
+        claims: [{ id: "old", openedAt: asOf - 1200000, amountCents: 5000, status: "open" }],
+      },
+    ],
+  });
+  const body = readDesk({ name: "Sample", tasks: [], summary }, "shop");
+  assert.equal(body.summary.upcomingCents, 2500);
+  assert.equal(body.summary.next, "2026-12-16");
+  for (const edit of [
+    (s: typeof body.summary) => (s.upcomingCents = 10000),
+    (s) => s.transfers.push(s.transfers[0]),
+    (s) => (s.weeks[0].due = "2026-12-02"),
+    (s) => (s.claims[0].deadline = 0),
+    (s) => (s.review = 1),
+    (s) => (s.pending = 1),
+    (s) => (s.deliveries[0].receivedAt = null),
+    (s) => (s.seller = "other"),
+  ]) {
+    const draft = structuredClone(body);
+    edit(draft.summary);
+    assert.throws(() => readDesk(draft, "shop"));
+  }
+});

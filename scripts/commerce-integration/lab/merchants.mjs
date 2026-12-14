@@ -1,6 +1,7 @@
 /** Local only. Fictional shops, one inventory service with separate owners.
  * An ordinary seventh shop has an invitation. No special seller permissions. */
 import assert from "node:assert/strict";
+import { merchantStock } from "./merchant-stock.mjs";
 import { reviewRate } from "../../../packages/commerce-server/delivery-review.mjs";
 import { sellerOverview } from "../../../packages/commerce-server/seller-settlement.mjs";
 import { simulateParcel } from "../../../packages/commerce-server/test-shipments.mjs";
@@ -140,6 +141,7 @@ export async function prepareMerchants({ store: s, provider }) {
     return {
       scope: "test-merchant-desk-v1",
       read,
+      stock: (token) => merchantStock(s, token),
       enabled(token) {
         const p = s.require(token);
         return (

@@ -1,3 +1,5 @@
+import { ProductWorkspace, Picking } from "./operations/merchant/stock";
+import { readStock, type StockData } from "../../lib/commercial/merchant-stock";
 import { ConnectedInvoices, DocumentReceipt } from "./operations/merchant/invoices";
 import { RefreshCw, LogOut } from "lucide-react";
 import { MerchantNav, MerchantFinance, MerchantToday } from "./operations/merchant/desk";
@@ -552,6 +554,7 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
 export function ServerWorkspace() {
   const { t: word } = useMerchant();
   const [desk, setDesk] = useState<DeskData | null>(null);
+  const [stock, setStock] = useState<StockData | null>(null);
   const [section, setSection] = useState<ShopSection>("overview");
   const [deskMissing, setDeskMissing] = useState(false);
   const visible = (item: ShopSection) => !desk || section === item;
@@ -599,6 +602,7 @@ export function ServerWorkspace() {
       const s = await commerceApi<Session>("session");
       if (s.role === "guest") {
         setDesk(null);
+        setStock(null);
         setDeskMissing(false);
         setSection("overview");
         setSession(s);
@@ -663,6 +667,20 @@ export function ServerWorkspace() {
           data = null;
         }
       }
+      let supply: StockData | null = null;
+      if (data) {
+        try {
+          supply = readStock(
+            await commerceApi<unknown>("merchant-stock"),
+            data.summary,
+            inventory.offers,
+          );
+        } catch {
+          // A stale or inconsistent warehouse view must not hide order and finance tools.
+          supply = null;
+        }
+      }
+      setStock(supply);
       setDesk(data);
       setDeskMissing(active && !data);
       setSession(s);
@@ -672,7 +690,10 @@ export function ServerWorkspace() {
       setOrders(admin?.orders ?? list?.orders ?? []);
       setQueue(admin);
       commandPage.current = admin?.commands?.page ?? 1;
-      setOffers(inventory.offers);
+      const labels = new Map(supply?.items.map((r) => [r.offer, r.gtin]));
+      setOffers(
+        supply ? inventory.offers.map((o) => ({ ...o, gtin: labels.get(o.id) })) : inventory.offers,
+      );
       setSheets(inventory.priceSheets ?? []);
       setMatches(inventory.matches ?? []);
       setAnnual(inventory.annual ?? []);
@@ -765,6 +786,7 @@ export function ServerWorkspace() {
                     void run(async () => {
                       await commerceApi("logout", {});
                       setDesk(null);
+                      setStock(null);
                       setDeskMissing(false);
                       setSection("overview");
                       currentOrders.current = initialOrders;
@@ -861,7 +883,15 @@ export function ServerWorkspace() {
                       });
                     else setSection(next);
                   }}
-                  sections={["overview", "orders", "products", "delivery", "payments", "invoices"]}
+                  sections={[
+                    "overview",
+                    "orders",
+                    "picking",
+                    "products",
+                    "delivery",
+                    "payments",
+                    "invoices",
+                  ]}
                 />
               )}
               {desk && section === "overview" && (
@@ -871,6 +901,9 @@ export function ServerWorkspace() {
                   showOrder={showOrder}
                   details={() => setSection("payments")}
                 />
+              )}
+              {desk && section === "picking" && (
+                <Picking stock={stock} offers={offers} showOrder={showOrder} />
               )}
               {desk && section === "invoices" && (
                 <ConnectedInvoices
@@ -1031,33 +1064,41 @@ export function ServerWorkspace() {
                 />
               )}
               {visible("products") && (
-                <>
-                  <PricePanel
-                    sheets={sheets}
-                    offers={offers}
-                    admin={session.role === "admin"}
-                    submit={(input) =>
-                      void run(async () => {
-                        try {
-                          await commerceApi("offers/prices", input);
-                        } finally {
-                          await reload();
-                        }
-                      })
-                    }
-                  />
-                  <ServerOffers
-                    matches={matches}
-                    pending={sheets
-                      .filter((s) => s.action === "propose")
-                      .flatMap((s) => s.lines.map((l) => l.offerId))}
-                    offers={offers}
-                    admin={session.role === "admin"}
-                    busy={busy}
-                    run={run}
-                    reload={reload}
-                  />
-                </>
+                <ProductWorkspace
+                  key={session.seller}
+                  active={!!desk}
+                  offers={offers}
+                  stock={stock}
+                  prices={
+                    <PricePanel
+                      sheets={sheets}
+                      offers={offers}
+                      admin={session.role === "admin"}
+                      submit={(input) =>
+                        void run(async () => {
+                          try {
+                            await commerceApi("offers/prices", input);
+                          } finally {
+                            await reload();
+                          }
+                        })
+                      }
+                    />
+                  }
+                  catalog={
+                    <ServerOffers
+                      matches={matches}
+                      pending={sheets
+                        .filter((s) => s.action === "propose")
+                        .flatMap((s) => s.lines.map((l) => l.offerId))}
+                      offers={offers}
+                      admin={session.role === "admin"}
+                      busy={busy}
+                      run={run}
+                      reload={reload}
+                    />
+                  }
+                />
               )}
               {visible("orders") && (
                 <section className="space-y-4">

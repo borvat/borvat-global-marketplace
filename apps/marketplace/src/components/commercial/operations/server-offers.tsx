@@ -10,6 +10,7 @@ import { useShopCopy, useShopMoney, useShopText, useShopLanguage } from "../shop
 export type OperatorOffer = {
   id: string;
   sku: string;
+  gtin?: string | null;
   seller: string;
   seller_name: string;
   price: number;

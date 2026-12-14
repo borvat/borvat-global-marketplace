@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
+import { useMerchant } from "./merchant/format";
 import { Barcode, CircleCheck, CircleAlert, ArrowRight } from "lucide-react";
 import { gtinKey } from "../../../../../../packages/markets/gtin.mjs";
 import { parseDemoPrice } from "../../../lib/commercial/demo-adapter";
@@ -67,6 +68,8 @@ function ReceiptForm({ card, send }: Pick<ItemProps, "card" | "send">) {
   const copy = useShopCopy(),
     t = useShopText();
   const last = card.claim;
+  const { t: word } = useMerchant();
+  const priceField = useRef<HTMLInputElement>(null);
   const [gtin, code] = useState(last?.gtin ?? ""),
     [model, modelOf] = useState(last?.model ?? card.master.model);
   const [sku, select] = useState(last?.sku ?? card.master.sku);
@@ -106,6 +109,22 @@ function ReceiptForm({ card, send }: Pick<ItemProps, "card" | "send">) {
       <p className="text-sm">
         {copy("Vul de gegevens van het testetiket in. Afwijkingen gaan naar een beoordelaar.")}
       </p>
+      <button
+        type="button"
+        className="brv-cta-quiet"
+        data-testid="match-copy"
+        onClick={() => {
+          code(card.master.gtin);
+          modelOf(card.master.model);
+          size(String(card.master.pack));
+          select(card.master.sku);
+          warn("");
+          priceField.current?.focus();
+        }}
+      >
+        <Barcode size={17} aria-hidden />
+        {word("useLabel")}
+      </button>
       <div className="grid grid-cols-1 gap-3 font-semibold sm:grid-cols-2 lg:grid-cols-3">
         <label className="min-w-0">
           GTIN
@@ -165,6 +184,7 @@ function ReceiptForm({ card, send }: Pick<ItemProps, "card" | "send">) {
             className={control}
             value={amount}
             data-testid="match-price"
+            ref={priceField}
             onChange={(e) => setPrice(e.target.value)}
           />
         </label>

@@ -107,7 +107,14 @@ const packet = z
 export type DeskData = z.infer<typeof packet>;
 export type DeskTask = DeskData["tasks"][number];
 export type SettlementSummary = DeskData["summary"];
-export type ShopSection = "overview" | "orders" | "products" | "delivery" | "payments" | "invoices";
+export type ShopSection =
+  | "overview"
+  | "orders"
+  | "picking"
+  | "products"
+  | "delivery"
+  | "payments"
+  | "invoices";
 export function readDesk(data: unknown, seller: string): DeskData {
   const checked = packet.parse(data);
   const s = checked.summary;
