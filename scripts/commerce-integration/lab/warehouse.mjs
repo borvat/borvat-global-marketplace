@@ -1,3 +1,4 @@
+import { simulatedDocument, testDocumentSchema } from "./billing.mjs";
 /** A standalone test double for the exported, loopback-only lab. It never opens BORVAT's order database. */
 import {
   testCredit,
@@ -30,6 +31,7 @@ export function simulatedWarehouse(dir, records) {
    PRIMARY KEY(company,order_id,round)
  );
  CREATE TABLE IF NOT EXISTS moves(company TEXT NOT NULL,order_id TEXT NOT NULL,stage TEXT NOT NULL,lines TEXT NOT NULL,PRIMARY KEY(company,order_id));
+ ${testDocumentSchema}
  ${partialSchema}
  `);
   if (
@@ -323,7 +325,7 @@ export function simulatedWarehouse(dir, records) {
             ? history(payload.orderId)
             : [];
           const accepted = apply(operation, payload, commandId, earlier);
-          const reference = "SIM-" + operation.toUpperCase() + "-" + commandId;
+          let reference = "SIM-" + operation.toUpperCase() + "-" + commandId;
           let invoice;
           if (operation === "invoice" && accepted) {
             const sum = payload.lines.reduce(
@@ -362,6 +364,17 @@ export function simulatedWarehouse(dir, records) {
                   operation === "receipt" ? "invoice" : "credit"
                 ]
               : null;
+          let document;
+          if (accepted && payload.invoiceSource && (invoice || credit)) {
+            document = simulatedDocument(db, {
+              company,
+              payload,
+              operation,
+              commandId,
+              amount: (invoice ?? credit).totalCents,
+            });
+            reference = document.reference;
+          }
           const result = {
             company,
             commandId,
@@ -370,6 +383,7 @@ export function simulatedWarehouse(dir, records) {
             native: {
               reference,
               ...credit,
+              ...document,
               ...(settling
                 ? {
                     document: settling.reference,

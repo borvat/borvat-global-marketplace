@@ -210,6 +210,16 @@ export function createCommerceHandler({
           throw new CommerceError("INVALID_SCOPE", 422);
         return response(testMerchants.read(token));
       }
+      if (
+        merchantDesk &&
+        store.testInvoicing?.scope === "isolated-invoice-route-v1" &&
+        path === "/api/commerce/merchant-invoicing"
+      ) {
+        if (request.method === "POST")
+          return response(store.testInvoicing.configure(token, body));
+        if (request.method === "GET")
+          return response(store.testInvoicing.list(token));
+      }
       if (path === "/api/commerce/seller-report" && request.method === "GET")
         return response(sellerReport(store, token, request.url));
       if (path === "/api/commerce/delivery-rates" && request.method === "GET")

@@ -1,3 +1,4 @@
+import { ConnectedInvoices, DocumentReceipt } from "./operations/merchant/invoices";
 import { RefreshCw, LogOut } from "lucide-react";
 import { MerchantNav, MerchantFinance, MerchantToday } from "./operations/merchant/desk";
 import { useMerchant } from "./operations/merchant/format";
@@ -339,6 +340,9 @@ function OrderCard({
             )}
             {operator && operator.role !== "guest" && p.illustration && (
               <SellerCalculation order={order} portion={p} />
+            )}
+            {p.testDocuments && !p.returnReview && (
+              <DocumentReceipt view={p.testDocuments} order={order} seller={p.sellerId} />
             )}
             {operator && Object.keys(p.references).length > 0 && <OrderEvidence portion={p} />}
             {operator && operator.role !== "guest" && !p.returnReview && p.inspection && (
@@ -857,7 +861,7 @@ export function ServerWorkspace() {
                       });
                     else setSection(next);
                   }}
-                  sections={["overview", "orders", "products", "delivery", "payments"]}
+                  sections={["overview", "orders", "products", "delivery", "payments", "invoices"]}
                 />
               )}
               {desk && section === "overview" && (
@@ -866,6 +870,14 @@ export function ServerWorkspace() {
                   data={desk}
                   showOrder={showOrder}
                   details={() => setSection("payments")}
+                />
+              )}
+              {desk && section === "invoices" && (
+                <ConnectedInvoices
+                  key={desk.summary.seller + "/" + desk.summary.asOf}
+                  seller={desk.summary.seller}
+                  company={desk.summary.company}
+                  showOrder={showOrder}
                 />
               )}
               {desk && section === "payments" && (

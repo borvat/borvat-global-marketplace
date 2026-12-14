@@ -84,6 +84,37 @@ export async function merchantJourney({ signIn, origin, shot, pass, watch }) {
     s.deliveries.find((p) => p.receivedAt === null).order,
   );
   pass("One click on each pending task takes the shop to the relevant order.");
+  await nav("invoices");
+  await el("merchant-register").waitFor();
+  assert.equal(
+    await el("active-issuer").getAttribute("data-mode"),
+    "delegated",
+  );
+  await el("issuer-seller").check();
+  assert.ok(await el("issuer-save").isDisabled());
+  await el("issuer-consent").check();
+  await shot(page, "nl-NL-invoice-choice");
+  await el("issuer-save").click();
+  await page
+    .locator('[data-testid="active-issuer"][data-mode="seller"]')
+    .waitFor();
+  await el("invoice-filter").fill(s.claims[0].order);
+  assert.equal(await el("invoice-row").count(), 1);
+  assert.equal(
+    await el("invoice-row").getAttribute("data-source"),
+    "delegated",
+  );
+  await el("invoice-row").click();
+  await el("invoice-document").locator("summary").click();
+  const documentDownload = page.waitForEvent("download");
+  await el("invoice-download").click();
+  const text = await readFile(await (await documentDownload).path(), "utf8");
+  assert.ok(text.includes("TEST-ACCOUNTING-INV-"));
+  assert.ok(text.includes(s.claims[0].order));
+  assert.doesNotMatch(text, /firstName|email|address|@|demo-b/i);
+  pass(
+    "Source choice requires confirmation. A prior delegated invoice retains its source and is downloadable from the exact order.",
+  );
   const locales = [];
   for (const [country, lang, width] of [
     ["BE", "nl", 390],

@@ -131,6 +131,7 @@ export function OrderEvidence({ portion, earlier }: { portion: Portion; earlier?
             <dl className="space-y-1">
               {Object.entries(fields)
                 .filter(([key, value]) => {
+                  if (key === "testIssuer") return false;
                   if (key === "return_note" && fields.return_notes) return false;
                   if (key === "gross_minor") return value !== fields.totalCents;
                   if (key === "invoiceReference") return value !== fields.invoice;

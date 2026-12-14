@@ -967,6 +967,9 @@ export class CommerceStore {
       portions: tracked.map((part) => ({
         ...part,
         ...withdrawalsFor(this, orderId, part, lines, p, payment),
+        ...(this.testInvoicing && {
+          testDocuments: this.testInvoicing.documents(orderId, part),
+        }),
         ...returnView(
           this.receivers[part.company],
           part,
@@ -1560,6 +1563,13 @@ export class CommerceStore {
       if (!verified) fail("SHIPPING_ACCOUNTING_BINDING_REQUIRED", 409);
       commandPayload.deliveryCharge = verified;
     }
+    if (this.testInvoicing && (action === "invoice" || action === "credit")) {
+      commandPayload.invoiceSource = this.testInvoicing.intent(
+        orderId,
+        sellerId,
+        portion.company,
+      );
+    }
     // Freeze original dependencies on replay; only external command metadata can advance asynchronously.
     const frozen = oldCommand
       ? parse(oldCommand.envelope).payload
@@ -1613,6 +1623,14 @@ export class CommerceStore {
         const native = result.result.native;
         if (!native || typeof native !== "object")
           fail("NATIVE_EVIDENCE_MISSING", 502);
+        if (frozen.invoiceSource) {
+          this.testInvoicing?.verify(frozen.invoiceSource, native.testIssuer);
+          if (
+            !this.testInvoicing ||
+            !result.result.references.includes(native.reference)
+          )
+            fail("INVOICE_ROUTE_REQUIRED", 409);
+        }
         if (batch && !result.result.references.includes(native.reference))
           fail("DISPATCH_EVIDENCE_INVALID", 502);
         if (

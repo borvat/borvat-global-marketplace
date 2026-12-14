@@ -64,6 +64,12 @@ export async function prepareMerchants({ store: s, provider }) {
     admin = s.createSession("admin").token;
   try {
     set(old - 1000);
+    s.testInvoicing.configure(employee, {
+      seller: sellerId,
+      version: 0,
+      route: "delegated",
+      acknowledged: true,
+    });
     reviewRate(s, employee, { ...plan, action: "propose", version: 0 });
     reviewRate(s, admin, { ...plan, action: "approve", version: 1 });
     const options = { country: "NL", offerId: "demo-offer-25", sellerId };

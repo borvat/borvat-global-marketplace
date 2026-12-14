@@ -114,6 +114,13 @@ export type WithdrawalEntry = {
   seenAt?: string;
   seenBy?: "seller" | "admin";
 };
+export type TestDocument = { id: string; totalCents: number };
+export type DocumentView = {
+  shop: string;
+  route: "delegated" | "seller";
+  invoice?: TestDocument;
+  credits?: TestDocument[];
+};
 export type ServerOrder = {
   id: string;
   createdAt: string;
@@ -157,6 +164,7 @@ export type ServerOrder = {
     unitPriceCents: number;
   }[];
   portions: {
+    testDocuments?: DocumentView;
     sellerId: string;
     company: string;
     state: string;

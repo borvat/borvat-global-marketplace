@@ -1,3 +1,4 @@
+import { installInvoiceRoutes } from "../../../packages/commerce-server/test-invoicing.mjs";
 /** Local review fixture only. No injected users, bindings, API origins, DB URLs or provider. */
 import { randomUUID } from "node:crypto";
 import { writeFileSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
@@ -199,6 +200,7 @@ export function setupLab(
     )
       throw Error("Unexpected catalog projection");
     if (book) installMatchBook(store, book);
+    if (merchantCheck) store.testInvoicing = installInvoiceRoutes(store);
     return {
       store,
       users,
