@@ -315,3 +315,18 @@ export function spellingOptions(
   }
   return [...results];
 }
+
+/** Empty results with a total cap may still have an eligible choice above it.
+ * Changing the cap never changes the destination, search, price floor, seller,
+ * eligibility or saved list. This read never edits the buyer's actual filters. */
+export function overLimit(
+  catalog: { products: DemoProduct[]; offers: DemoOffer[] },
+  options: ProductQuery,
+) {
+  const limit = options.maxCents;
+  if (!options.delivered || limit == null || (options.minCents ?? 0) > limit) return null;
+  const [first] = listProducts(catalog, { ...options, maxCents: null, sort: "price" });
+  if (!first?.delivered || first.delivered.totalCents <= limit) return null;
+  const { product, offer, delivered } = first;
+  return { product, offer, delivered, limit, difference: delivered.totalCents - limit };
+}

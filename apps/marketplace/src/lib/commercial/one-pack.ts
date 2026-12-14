@@ -35,3 +35,18 @@ export function onePack(
   const arrival = at === null ? null : deliveryWindow(at, country, "standaard", rate);
   return { totalCents, shippingCents, arrival };
 }
+
+/** The presence of this map changes both the eligible offer set and the
+ * displayed amount. Price filtering must not reintroduce a missing offer. */
+export function packEstimates(
+  offers: readonly DemoOffer[],
+  country: BuyerCountry,
+  at: number | null,
+) {
+  const map = new Map<string, PackEstimate>();
+  for (const offer of offers) {
+    const estimate = onePack(offer, country, at);
+    if (estimate) map.set(offer.id, estimate);
+  }
+  return map;
+}

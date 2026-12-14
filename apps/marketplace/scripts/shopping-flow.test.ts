@@ -7,7 +7,7 @@ import {
   visibleColumns,
 } from "../src/lib/commercial/comparison";
 import type { ProductQuery } from "../src/lib/commercial/product-listing";
-import { onePack } from "../src/lib/commercial/one-pack";
+import { onePack, packEstimates } from "../src/lib/commercial/one-pack";
 import { createHash } from "node:crypto";
 import { yearJson } from "../src/lib/commercial/year-review";
 import { basketOption, checkedSwitch } from "../src/lib/commercial/basket-check";
@@ -334,6 +334,7 @@ test("hydration boot snapshot remains empty and stable while browser storage is 
 import {
   chooseOffer,
   listProducts,
+  overLimit,
   relatedItems,
   spellingOptions,
 } from "../src/lib/commercial/product-listing";
@@ -2095,4 +2096,154 @@ test("a hard gift budget and an earlier cutoff keep invalid alternatives out of 
   );
   assert.equal(scoped("budget=73")[0].offers.length, 2);
   assert.equal(scoped("budget=73&until=2026-07-15").length, 0);
+});
+
+test("one delivered-price setting resets pagination and follows the chosen offer back to discovery only", () => {
+  const href = buyerHref(
+    "/discover",
+    "/discover?q=pot&category=Tuin&min=20&page=2&country=BE&lang=fr",
+    { price: "delivered" },
+  );
+  const state = buyerLocation(href);
+  assert.deepEqual(
+    [state.page, state.withDelivery, state.minPrice, state.category, state.country, state.language],
+    [1, true, 20, "Tuin", "BE", "fr"],
+  );
+  const product = buyerHref("/product/prd_006", href, {
+    offer: "demo-offer-6-medium",
+    sku: "sku-prd_006-medium",
+  });
+  assert.equal(buyerLocation(product).withDelivery, true);
+  assert.equal(buyerHref("/discover", product), href);
+  assert.equal(buyerLocation(buyerHref("/discover", href, { price: null })).withDelivery, false);
+  for (const path of ["/cart", "/afrekenen", "/bestellingen", "/"])
+    assert.equal(buyerHref(path, href).includes("price="), false);
+  for (const view of ["studio", "lists", "gifts"])
+    assert.equal(buyerHref("/discover", href, { view }).includes("price="), false);
+  assert.equal(buyerLocation(buyerHref("/discover", href, { view: "saved" })).withDelivery, true);
+  for (const extra of ["&price=delivered", "&price=other", "&view=gifts"])
+    assert.equal(buyerLocation(href + extra).withDelivery, false);
+  assert.equal(buyerLocation("/discover?price=unknown").withDelivery, false);
+});
+
+test("one-pack sort, first eligible offer, price filter and arithmetic use the same tariff and country", () => {
+  const snapshot = createCommercialDemoAdapter().getSnapshot();
+  const bottle = snapshot.offers.find((o) => o.id === "demo-offer-25")!;
+  const pot = snapshot.offers.find((o) => o.id === "demo-offer-6-medium")!;
+  const a = {
+    ...bottle,
+    id: "shop-a",
+    priceCents: 1995,
+    rates: { BE: { id: "large" as const, revision: 4 } },
+  };
+  const b = {
+    ...bottle,
+    id: "shop-b",
+    sellerId: "demo-b",
+    priceCents: 2095,
+    rates: { BE: { id: "included" as const, revision: 2 } },
+  };
+  const offers = [
+    a,
+    b,
+    { ...pot, rates: b.rates },
+    { ...a, id: "cheaper", priceCents: 1200, availabilityExample: 0 },
+    { ...b, id: "other", priceCents: 50, countries: ["DE" as const] },
+  ];
+  const catalog = { products: snapshot.products, offers };
+  const country = "BE";
+  const delivered = packEstimates(offers, country, null);
+  assert.equal(delivered.size, 3);
+  assert.equal(delivered.get("shop-a")?.totalCents, 3290);
+  assert.equal(delivered.get("shop-b")?.totalCents, 2095);
+  assert.equal(listProducts(catalog, { ...listing, country })[0].offer.id, a.id);
+  const sorted = (options: Partial<ProductQuery>) =>
+    listProducts(catalog, { ...listing, country, delivered, ...options });
+  assert.deepEqual(
+    sorted({}).map((r) => r.offer.id),
+    [b.id, pot.id],
+  );
+  assert.deepEqual(
+    sorted({ sort: "price-desc" }).map((r) => r.offer.id),
+    [pot.id, b.id],
+  );
+  assert.deepEqual(
+    sorted({ maxCents: 2095 }).map((r) => r.offer.id),
+    [b.id],
+  );
+  assert.equal(sorted({ maxCents: 2094 }).length, 0);
+  assert.equal(sorted({ merchant: "demo-a", maxCents: 3200 }).length, 0);
+  assert.equal(sorted({ merchant: "demo-a" })[0].delivered?.totalCents, 3290);
+  assert.equal(sorted({ minCents: 3000 })[0].offer.id, a.id);
+  assert.equal(
+    sorted({ country: "FR", delivered: packEstimates(offers, "FR", null) })[0].offer.id,
+    a.id,
+  );
+  assert.equal(
+    sorted({ country: "DE", delivered: packEstimates(offers, "DE", null) })[0].offer.id,
+    "other",
+  );
+});
+test("equal delivered totals use the underlying price then the fixed offer key, regardless of import order", () => {
+  const snapshot = createCommercialDemoAdapter().getSnapshot();
+  const chosen = snapshot.offers.find((o) => o.id === "demo-offer-25")!;
+  const first = { ...chosen, id: "offer-a", priceCents: 2000 };
+  const third = {
+    ...first,
+    id: "offer-0",
+    priceCents: 2495,
+    sellerId: "demo-c",
+    rates: { BE: { id: "included" as const, revision: 1 } },
+  };
+  const second = { ...first, id: "offer-b", sellerId: "demo-b" };
+  for (const offers of [
+    [third, second, first],
+    [first, second, third],
+    [second, first, third],
+  ]) {
+    const [row] = listProducts(
+      { products: snapshot.products, offers },
+      { ...listing, country: "BE", delivered: packEstimates(offers, "BE", null) },
+    );
+    assert.equal(row.priceRange, false);
+    assert.equal(row.delivered?.totalCents, 2495);
+    assert.deepEqual(
+      row.offers.map((o) => o.id),
+      ["offer-a", "offer-b", "offer-0"],
+    );
+  }
+});
+
+test("a delivery price hint removes only the cap and leaves every other condition intact", () => {
+  const snapshot = createCommercialDemoAdapter().getSnapshot();
+  const delivered = packEstimates(snapshot.offers, "BE", null);
+  const options: ProductQuery = Object.freeze({
+    ...listing,
+    country: "BE" as const,
+    category: "Tuin",
+    maxCents: 3000,
+    delivered,
+    sort: "price-desc" as const,
+  });
+  const hint = (overrides: Partial<ProductQuery> = {}) =>
+    overLimit(snapshot, { ...options, ...overrides });
+  assert.deepEqual(listProducts(snapshot, options), []);
+  const found = overLimit(snapshot, options)!;
+  assert.equal(found.offer.id, "demo-offer-6-medium");
+  assert.equal(found.delivered.totalCents, 3490);
+  assert.equal(found.difference, 490);
+  assert.equal(
+    hint({ merchant: found.offer.sellerId, minCents: 2500, query: "pot" })?.difference,
+    490,
+  );
+  assert.equal(hint({ merchant: "missing" }), null);
+  assert.equal(hint({ minCents: 3001 }), null);
+  assert.equal(hint({ includeIds: new Set(["prd_009"]) }), null);
+  assert.equal(hint({ includeIds: new Set(["prd_008"]) })?.product.id, "prd_008");
+  assert.equal(hint({ maxCents: 3490 }), null);
+  assert.equal(hint({ maxCents: 3489 })?.difference, 1);
+  assert.equal(hint({ maxCents: null }), null);
+  assert.equal(hint({ delivered: undefined }), null);
+  assert.equal(hint({ query: "not-in-catalog" }), null);
+  assert.deepEqual(listProducts(snapshot, options), []);
 });

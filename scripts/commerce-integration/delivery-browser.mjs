@@ -88,7 +88,49 @@ export async function localDeliveryExercise({
   assert.equal(await cents(page, "order-total"), 3490);
   assert.deepEqual(await windowOf(page, "order-delivery-window"), original);
   await item("search-input").fill(term);
+  await item("search-input").press("Enter");
+  await item("product-link-prd_006").waitFor();
+  await item("delivery-toggle").click();
+  assert.equal(
+    await item("delivered-total-prd_006").getAttribute("data-cents"),
+    "4290",
+  );
+  assert.equal(
+    await item("delivered-cost-prd_006").getAttribute("data-shipping"),
+    "1295",
+  );
+  const untouched = country === "FR" ? "DE" : "FR";
+  const deliveryLabel = item("footer-delivery");
+  const scopedLabel = await deliveryLabel.innerText();
+  assert.doesNotMatch(scopedLabel, /50/);
+  const checkDestination = async (key, total) => {
+    await item("country-select").selectOption(key);
+    await page
+      .locator(
+        '[data-testid="delivered-total-prd_006"][data-cents="' + total + '"]',
+      )
+      .waitFor();
+    assert.equal(
+      await item("delivery-toggle").getAttribute("aria-checked"),
+      "true",
+    );
+    assert.doesNotMatch(await deliveryLabel.innerText(), /50/);
+  };
+  await checkDestination(untouched, 3490);
+  await deliveryLabel.click();
+  await item("delivery-scope").waitFor();
+  await shot("delivery-scope", untouched);
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  await checkDestination(other, 3290);
+  await checkDestination(country, 4290);
+  await item("search-input").fill(term + " ");
+  assert.equal(
+    await item("search-suggestion-prd_006").getAttribute("data-total"),
+    "4290",
+  );
   await item("search-suggestion-prd_006").click();
+  assert.equal(await item("single-total").getAttribute("data-cents"), "4290");
   await item("product-title").waitFor();
   assert.equal(
     await item("product-delivery-standaard").getAttribute("data-cents"),
@@ -137,6 +179,8 @@ export async function localDeliveryExercise({
     country,
     other,
     previousCents: 3490,
+    unchangedCountry: untouched,
+    totalsByDestination: { [country]: 4290, [other]: 3290, [untouched]: 3490 },
     otherExpressCents: 3690,
     standardOnlyCents: 4290,
     estimate,

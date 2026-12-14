@@ -1,3 +1,5 @@
+import { PriceMode, LimitHint } from "./price-mode";
+import { packEstimates } from "../../../lib/commercial/one-pack";
 import { ComparisonBar } from "./comparison-view";
 import { useComparison } from "./use-comparison";
 import { pickOffer, selectedProducts } from "../../../lib/commercial/comparison";
@@ -16,6 +18,7 @@ import {
 } from "lucide-react";
 import {
   spellingOptions,
+  overLimit,
   listProducts,
   type ProductQuery,
 } from "../../../lib/commercial/product-listing";
@@ -126,21 +129,27 @@ function Filters({ options }: { options: ProductQuery }) {
       {!route.gifts && (
         <>
           <details open>
-            <summary>{t.price}</summary>
+            <summary>
+              {route.withDelivery ? copy("Prijs inclusief standaardbezorging") : t.price}
+            </summary>
             <PriceFilter key={route.minPrice + "-" + route.maxPrice} />
           </details>
-          <details open>
-            <summary>{copy("Voorraad")}</summary>
-            <label className="bv-option">
-              <input
-                type="checkbox"
-                data-testid="filter-in-stock"
-                checked={route.inStock}
-                onChange={() => navigate(link("/discover", { stock: route.inStock ? null : "1" }))}
-              />
-              {t.inStock}
-            </label>
-          </details>
+          {!route.withDelivery && (
+            <details open>
+              <summary>{copy("Voorraad")}</summary>
+              <label className="bv-option">
+                <input
+                  type="checkbox"
+                  data-testid="filter-in-stock"
+                  checked={route.inStock}
+                  onChange={() =>
+                    navigate(link("/discover", { stock: route.inStock ? null : "1" }))
+                  }
+                />
+                {t.inStock}
+              </label>
+            </details>
+          )}
         </>
       )}
       {!!shops.size && (
@@ -179,7 +188,7 @@ function ActiveFilters({ hideMerchant }: { hideMerchant: boolean }) {
   if (route.category !== "Alles") filters.push(["category", copy(route.category)]);
   if (route.minPrice != null) filters.push(["min", t.min + " " + money(route.minPrice * 100)]);
   if (route.maxPrice != null) filters.push(["max", t.max + " " + money(route.maxPrice * 100)]);
-  if (route.inStock) filters.push(["stock", t.inStock]);
+  if (route.inStock && !route.withDelivery) filters.push(["stock", t.inStock]);
   if (route.merchant && !hideMerchant)
     filters.push([
       "merchant",
@@ -233,7 +242,7 @@ export function DiscoveryView() {
     copy = useShopCopy();
   const [mobile, setMobile] = useState(false),
     selection = useComparison();
-  const at = useDeliveryClock(route.gifts);
+  const at = useDeliveryClock(route.gifts || route.withDelivery);
   const loading =
     load.status === "loading" ||
     (route.saved && !preferences.ready) ||
@@ -271,10 +280,14 @@ export function DiscoveryView() {
     includeIds: route.saved ? new Set(preferences.saved) : undefined,
     delivered: route.gift
       ? giftEstimates(catalog.offers, route.country, route.gift, at)
-      : undefined,
+      : route.withDelivery
+        ? packEstimates(catalog.offers, route.country, at)
+        : undefined,
   };
   const rows = listProducts(catalog, options);
-  const corrections = !rows.length && route.query ? spellingOptions(catalog, options) : [];
+  const priceHint = route.withDelivery && !rows.length ? overLimit(catalog, options) : null;
+  const corrections =
+    !priceHint && !rows.length && route.query ? spellingOptions(catalog, options) : [];
   const merchantRows =
     route.merchant && !route.gifts && !route.saved
       ? listProducts(catalog, {
@@ -311,6 +324,7 @@ export function DiscoveryView() {
     !route.saved &&
     !route.query &&
     !route.inStock &&
+    !route.withDelivery &&
     !route.merchant &&
     route.minPrice === null &&
     route.maxPrice === null &&
@@ -363,6 +377,7 @@ export function DiscoveryView() {
           ) : (
             <ActiveFilters hideMerchant={!!merchantName} />
           )}
+          {!savedEmpty && <PriceMode />}
           {!savedEmpty && (
             <div className="bv-sort">
               <p role="status" id="results-head" tabIndex={-1} data-testid="results-count">
@@ -397,10 +412,10 @@ export function DiscoveryView() {
                 >
                   <option value="title">{t.sortTitle}</option>
                   <option value="price">
-                    {route.gifts ? copy("Totaal oplopend") : t.sortPrice}
+                    {route.gifts || route.withDelivery ? copy("Totaal oplopend") : t.sortPrice}
                   </option>
                   <option value="price-desc">
-                    {route.gifts ? copy("Totaal aflopend") : t.sortPriceDesc}
+                    {route.gifts || route.withDelivery ? copy("Totaal aflopend") : t.sortPriceDesc}
                   </option>
                 </select>
               </label>
@@ -468,14 +483,20 @@ export function DiscoveryView() {
               })}
             </ul>
           ) : (
-            <div className="bv-empty" data-testid={savedEmpty ? "saved-empty" : "no-results"}>
-              {savedEmpty ? <Heart /> : <SearchX />}
+            <div
+              className="bv-empty"
+              data-price-hint={priceHint ? true : undefined}
+              data-testid={savedEmpty ? "saved-empty" : "no-results"}
+            >
+              {savedEmpty ? <Heart /> : !priceHint && <SearchX />}
               <h2>
                 {savedEmpty
                   ? copy("Je favorieten zijn nog leeg")
                   : route.gifts
                     ? copy("Geen cadeau binnen je selectie")
-                    : t.noResults}
+                    : priceHint
+                      ? copy("Geen aanbod binnen je maximum")
+                      : t.noResults}
               </h2>
               {corrections.length > 0 && (
                 <div className="bv-corrections">
@@ -494,6 +515,8 @@ export function DiscoveryView() {
               )}
               {route.gifts ? (
                 <GiftAlternatives options={options} at={at} />
+              ) : priceHint ? (
+                <LimitHint hint={priceHint} />
               ) : (
                 <>
                   <p>

@@ -40,9 +40,15 @@ export function buyerLocation(href: string) {
     return raw && /^\d{1,7}$/.test(raw) ? Number(raw) : null;
   };
   const sort = url.searchParams.get("sort");
+  const withDelivery =
+    (url.pathname === "/discover" || !!productId) &&
+    (!url.searchParams.has("view") || url.searchParams.get("view") === "saved") &&
+    url.searchParams.getAll("price").length === 1 &&
+    url.searchParams.get("price") === "delivered";
   return {
     path: url.pathname,
     productId,
+    withDelivery,
     ...marketFromParams(url.searchParams),
     query: (url.searchParams.get("q") ?? "").trim().slice(0, 200),
     studio: url.searchParams.get("view") === "studio",
@@ -88,6 +94,7 @@ export function buyerHref(
       "sort",
       "min",
       "max",
+      "price",
       "stock",
       "testfout",
       "merchant",
@@ -110,6 +117,7 @@ export function buyerHref(
         "category",
         "min",
         "max",
+        "price",
         "stock",
         "merchant",
         "sort",
@@ -123,6 +131,13 @@ export function buyerHref(
     if (!value) url.searchParams.delete(key);
     else url.searchParams.set(key, value);
   }
+  if (
+    (url.searchParams.has("view") && url.searchParams.get("view") !== "saved") ||
+    (path !== "/discover" && !path.startsWith("/product/")) ||
+    url.searchParams.getAll("price").length !== 1 ||
+    url.searchParams.get("price") !== "delivered"
+  )
+    url.searchParams.delete("price");
   if (url.searchParams.get("view") !== "studio") url.searchParams.delete("scene");
   if (url.searchParams.get("view") !== "gifts")
     for (const key of giftParams) url.searchParams.delete(key);

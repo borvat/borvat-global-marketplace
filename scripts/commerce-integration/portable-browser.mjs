@@ -1,4 +1,5 @@
 /** Verify the self-contained review file. No HTTP server or web session is involved. */
+import { fullPriceJourney } from "./full-price-browser.mjs";
 import { comparisonJourney } from "./comparison-browser.mjs";
 import { studioJourney } from "./studio-browser.mjs";
 import { listJourney } from "./lists-browser.mjs";
@@ -89,7 +90,7 @@ try {
         report.externalRequests.push(r.url().slice(0, 120));
     });
     const test = (id) => page.getByTestId(id);
-    const shot = async (name) => {
+    const shot = async (name, expectedCountry = country) => {
       const info = await page.evaluate(async () => {
         await document.fonts.ready;
         await Promise.all(
@@ -111,7 +112,7 @@ try {
       });
       assert.equal(info.overflow, false);
       assert.equal(info.remote, false);
-      assert.equal(info.lang, lang + "-" + country);
+      assert.equal(info.lang, lang + "-" + expectedCountry);
       assert.ok(info.fonts.length >= 1);
       await page.screenshot({
         path: join(out, label + "-" + name + ".jpg"),
@@ -136,6 +137,15 @@ try {
       );
       await test("category-tile-wonen").waitFor();
       await shot("home");
+      report.fullPrice = await fullPriceJourney({
+        page,
+        origin: url + "#",
+        country,
+        lang,
+        term,
+        shot,
+        documentLoad,
+      });
       report.comparison = await comparisonJourney({
         page,
         origin: url + "#",

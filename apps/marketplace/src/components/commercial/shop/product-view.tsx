@@ -1,3 +1,4 @@
+import { onePack } from "../../../lib/commercial/one-pack";
 import { SaveToList } from "./list-editor";
 import { LocalLink } from "./local-link";
 import { CONNECTED_TEST_COMMERCE } from "../../../lib/commercial/runtime-mode";
@@ -205,6 +206,7 @@ function Product({ row, related }: { row: ProductListing; related: ProductListin
   }
   const delivered = (o: typeof active) =>
     o.priceCents + deliveryPrice("standaard", o.priceCents, o.rates?.[route.country]);
+  const single = route.withDelivery ? onePack(active, route.country, null) : null;
   const prices = options.filter((o) => o.availabilityExample > 0).map(delivered);
   const lowest = prices.length && new Set(prices).size > 1 ? Math.min(...prices) : null;
   const variantName = (o: typeof active) =>
@@ -220,7 +222,10 @@ function Product({ row, related }: { row: ProductListing; related: ProductListin
           {copy(product.category)}
         </LocalLink>
         <ChevronRight className="bv-forward" size={14} />
-        <LocalLink href={link("/discover")} data-testid={route.studio ? "studio-back" : undefined}>
+        <LocalLink
+          href={link("/discover")}
+          data-testid={route.studio ? "studio-back" : "back-results"}
+        >
           {route.studio ? "BORVAT Studio" : copy("Terug naar resultaten")}
         </LocalLink>
       </nav>
@@ -233,6 +238,20 @@ function Product({ row, related }: { row: ProductListing; related: ProductListin
           <div className="bv-product-price" data-testid="product-price">
             <bdi>{money(active.priceCents)}</bdi>
           </div>
+          {single && (
+            <p
+              className="bv-cost-assurance"
+              data-testid="single-total"
+              data-cents={single.totalCents}
+            >
+              <span>{copy("Prijs inclusief standaardbezorging")}</span>
+              <bdi>{money(single.totalCents)}</bdi>
+              <small>
+                {copy("Voor één losse bestelling")} · {copy("Bezorging")}{" "}
+                {single.shippingCents ? <bdi>{money(single.shippingCents)}</bdi> : t.free}
+              </small>
+            </p>
+          )}
           <p className="bv-subtle" data-testid="product-selected-variant">
             {CONNECTED_TEST_COMMERCE
               ? copy("Testcatalogus zonder btw") + " ·"

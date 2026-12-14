@@ -116,6 +116,7 @@ export function ProductCard({
     copy = useShopCopy(),
     money = useShopMoney();
   const { offer, product, priceRange, sellers, delivered } = item;
+  const mode = route.gift ? "gift-" : "delivered-";
   const href = productLink(link, offer),
     title = copy(product.title);
   return (
@@ -139,7 +140,10 @@ export function ProductCard({
         <div className="bv-card-price">
           {priceRange && <small>{t.from}</small>}
           {delivered ? (
-            <bdi data-testid={"gift-total-" + product.id} data-cents={delivered.totalCents}>
+            <bdi data-testid={mode + "total-" + product.id} data-cents={delivered.totalCents}>
+              {route.withDelivery && (
+                <span className="sr-only">{copy("Prijs met bezorging")} </span>
+              )}
               {money(delivered.totalCents)}
             </bdi>
           ) : (
@@ -149,7 +153,7 @@ export function ProductCard({
         {delivered && (
           <div
             className="bv-gift-cost"
-            data-testid={"gift-cost-" + product.id}
+            data-testid={mode + "cost-" + product.id}
             data-price={offer.priceCents}
             data-shipping={delivered.shippingCents}
           >
@@ -163,7 +167,7 @@ export function ProductCard({
               </p>
             </div>
             {delivered.arrival && (
-              <span data-testid={"gift-date-" + product.id} data-to={delivered.arrival.to}>
+              <span data-testid={mode + "date-" + product.id} data-to={delivered.arrival.to}>
                 {copy("Verwacht")}{" "}
                 <bdi>{formattedRange(delivered.arrival, route.language, route.country)}</bdi>
               </span>

@@ -46,6 +46,7 @@ export const cleanSearch = {
   budget: null,
   until: null,
   category: null,
+  price: null,
   min: null,
   max: null,
   sort: null,

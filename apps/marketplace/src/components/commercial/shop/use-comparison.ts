@@ -16,6 +16,7 @@ export function useComparison() {
     route.merchant,
     route.saved,
     route.gift,
+    route.withDelivery,
     route.inStock,
     route.minPrice,
     route.maxPrice,

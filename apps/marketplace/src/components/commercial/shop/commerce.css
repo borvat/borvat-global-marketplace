@@ -1,6 +1,7 @@
 @import "./shopping-lists.css";
 @import "./studio.css";
 @import "./comparison.css";
+@import "./price-mode.css";
 /* Shared shopping controls and product grid */
 .bv .brv-cta,
 .bv .brv-cta-quiet {

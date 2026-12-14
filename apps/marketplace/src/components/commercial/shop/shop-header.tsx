@@ -22,6 +22,7 @@ import {
   LANGUAGES,
   type BuyerCountry,
 } from "../../../../../../packages/markets/index.mjs";
+import { packEstimates } from "../../../lib/commercial/one-pack";
 import { listProducts } from "../../../lib/commercial/product-listing";
 import { CONNECTED_TEST_COMMERCE } from "../../../lib/commercial/runtime-mode";
 import { SHIPPING_METHODS, marketPayments } from "../../../lib/commercial/shop-pricing";
@@ -72,6 +73,9 @@ function SearchBar() {
     opened && value.trim()
       ? listProducts(catalog, {
           query: value,
+          delivered: route.withDelivery
+            ? packEstimates(catalog.offers, route.country, null)
+            : undefined,
           category: "Alles",
           country: route.country,
           language: route.language,
@@ -87,7 +91,11 @@ function SearchBar() {
     navigate(
       suggestion
         ? productLink(link, suggestion.offer)
-        : link("/discover", { ...cleanSearch, q: value.trim() || null }),
+        : link("/discover", {
+            ...cleanSearch,
+            price: route.withDelivery ? "delivered" : null,
+            q: value.trim() || null,
+          }),
     );
   }
   return (
@@ -175,13 +183,15 @@ function SearchBar() {
           aria-label={t.suggestions}
           data-testid="search-suggestions"
         >
-          {suggestions.map(({ product, offer }, i) => (
+          {suggestions.map(({ product, offer, delivered }, i) => (
             <li
               key={product.id}
               id={"bv-option-" + i}
               role="option"
               aria-selected={i === active}
               data-testid={"search-suggestion-" + product.id}
+              className={delivered ? "bv-priced-option" : undefined}
+              data-total={delivered?.totalCents}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
                 setOpen(false);
@@ -193,9 +203,9 @@ function SearchBar() {
               <ProductImage seed={product.id} sku={offer.skuId} title="" />
               <span>
                 {copy(product.title)}
-                <small>{copy(product.category)}</small>
+                <small>{copy(delivered ? "Prijs met bezorging" : product.category)}</small>
               </span>
-              <bdi>{money(offer.priceCents)}</bdi>
+              <bdi>{money(delivered?.totalCents ?? offer.priceCents)}</bdi>
             </li>
           ))}
         </ul>
@@ -389,12 +399,21 @@ export function HelpPanel({ close, topic }: { close: () => void; topic: string }
             "De bezorgkosten en levertijd hangen af van de winkel en het bezorgland. Bekijk de voorwaarden bij het artikel.",
           )}
         </p>
-        <p>{copy("Je rekent per winkel af.")}</p>
+        <p data-testid="delivery-scope">{copy("Je rekent per winkel af.")}</p>
         <p>{copy("Indicatieve testlevertijden; er wordt geen zending aangemaakt.")}</p>
       </>
     ) : (
       <>
-        <p>{copy("Verzending per bestelling")}</p>
+        {snapshot.checkoutPolicy === "separate" ? (
+          <p data-testid="delivery-scope">
+            {copy("Je rekent per winkel af.")}{" "}
+            {copy(
+              "De grens voor gratis bezorging geldt per winkel. Bedragen van verschillende winkels tellen niet bij elkaar op.",
+            )}
+          </p>
+        ) : (
+          <p>{copy("Verzending per bestelling")}</p>
+        )}
         <p>
           {t.standard} · {money(standard.priceCents)} · {t.freeFrom} {money(standard.freeFromCents)}{" "}
           · {copy(standard.deliveryDays)}
@@ -482,7 +501,7 @@ function DeliveryLabel() {
   const { route, snapshot } = useShop(),
     copy = useShopCopy();
   return copy(
-    snapshot.offers.some((o) => o.rates?.[route.country])
+    snapshot.checkoutPolicy === "separate" || snapshot.offers.some((o) => o.rates?.[route.country])
       ? "Verzendkosten per winkel"
       : "Standaard gratis vanaf € 50",
   );
@@ -634,7 +653,7 @@ export function ShopFooter() {
     <footer className="bv-footer">
       <div className="bv-service">
         <div className="bv-shell">
-          <button onClick={() => setTopic("Bezorging")}>
+          <button data-testid="footer-delivery" onClick={() => setTopic("Bezorging")}>
             <Truck />
             <DeliveryLabel />
           </button>
