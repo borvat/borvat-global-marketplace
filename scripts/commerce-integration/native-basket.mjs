@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 const cents = (n) => Math.round(n * 100);
 const ordered = (rows) => rows.sort(([a], [b]) => a.localeCompare(b, "en"));
-const submittedTotals = (rows, names) => {
+export const submittedTotals = (rows, names) => {
   const net = new Map();
   for (const row of rows) {
     const pair = net.get(row.voucher_no) ?? [0, 0];

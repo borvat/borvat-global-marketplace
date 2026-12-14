@@ -10,7 +10,7 @@ import json
 import re
 
 import frappe
-from . import delivery as charges
+from . import delivery as charges, split_native
 from surooh_accounting.native_lab import api as wms
 
 
@@ -99,6 +99,38 @@ def reservations(order):
     )
 
 
+def payment_rows(invoice, credits):
+    company = invoice.company
+    rows = frappe.db.sql(
+        """SELECT r.reference_name, r.allocated_amount, p.payment_type, p.paid_amount
+           FROM `tabPayment Entry` p JOIN `tabPayment Entry Reference` r ON r.parent=p.name
+           WHERE r.reference_doctype='Sales Invoice' AND r.reference_name IN %(names)s
+             AND p.company=%(company)s AND p.docstatus=1 FOR UPDATE""",
+        {"names": [invoice.name] + [d.name for d in credits], "company": company}, as_dict=True,
+    )
+    payments = {}
+    for row in rows:
+        payments.setdefault(row.reference_name, []).append(row)
+    return payments
+
+
+def cash_entry(target, payload):
+    from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
+    company = target.company
+    cash = frappe.db.get_value("Account", {"company": company, "account_type": "Cash", "is_group": 0}, "name")
+    if not cash:
+        frappe.throw("Synthetic cash clearing account required")
+    payment = get_payment_entry("Sales Invoice", target.name, bank_account=cash)
+    payment.reference_no = "BORVAT-SIMULATOR-" + payload["orderId"]
+    payment.reference_date = target.posting_date
+    payment.insert()
+    payment.submit()
+    target.reload()
+    if abs(target.outstanding_amount) > 0.001:
+        frappe.throw("Native payment did not reconcile the document")
+    return {"payment_entry": payment.name, "invoice": target.name, "amount_minor": int(round(abs(payment.paid_amount) * 100)), "provider": "SIMULATOR-NO-PROVIDER"}
+
+
 def prior_returns(payload, delivery, invoice, current=None):
     """The original order, delivery and invoice are already locked by _document."""
     company = delivery.company
@@ -126,16 +158,7 @@ def prior_returns(payload, delivery, invoice, current=None):
         deliveries = deliveries[:-1]
     received = [wms._document("Delivery Note", name, company) for name, in deliveries]
     credits = [wms._document("Sales Invoice", name, company) for name, in credit_notes]
-    rows = frappe.db.sql(
-        """SELECT r.reference_name, r.allocated_amount, p.payment_type, p.paid_amount
-           FROM `tabPayment Entry` p JOIN `tabPayment Entry Reference` r ON r.parent=p.name
-           WHERE r.reference_doctype='Sales Invoice' AND r.reference_name IN %(names)s
-             AND p.company=%(company)s AND p.docstatus=1 FOR UPDATE""",
-        {"names": [invoice.name] + [d.name for d in credits], "company": company}, as_dict=True,
-    )
-    payments = {}
-    for row in rows:
-        payments.setdefault(row.reference_name, []).append(row)
+    payments = payment_rows(invoice, credits)
     link = charges.check_history(payload, delivery, invoice, quarantine, received, credits, payments)
     return received, quarantine, link
 
@@ -160,6 +183,12 @@ def dispatch(operation, payload, company):
         return {"sales_order": order.name, "reservation": ",".join(x.name for x in holds)}
     order = wms._document("Sales Order", refs.get("reserve", {}).get("sales_order"), company)
     charges.check_order(order, lines, frappe.conf.surooh_lab_warehouse)
+    if "batch" in payload:
+        if operation not in ("pick", "pack", "ship"):
+            frappe.throw("Unexpected batch")
+        return split_native.advance(operation, order, payload)
+    if "dispatch" in refs:
+        return split_native.settle(operation, order, payload, cash_entry, payment_rows)
     if operation in ("pick", "pack", "ship", "cancel"):
         if operation != "cancel":
             charges.check_reservations(order, reservations(order))
@@ -169,6 +198,7 @@ def dispatch(operation, payload, company):
         if operation == "ship":
             sent = wms._document("Delivery Note", result["delivery_note"], company)
             charges.check_delivery(order, sent)
+            result = {**result, 'reference': sent.name}
         return result
     delivery = wms._document("Delivery Note", refs.get("ship", {}).get("delivery_note"), company)
     charges.check_delivery(order, delivery)
@@ -187,7 +217,6 @@ def dispatch(operation, payload, company):
     invoice = wms._document("Sales Invoice", refs.get("invoice", {}).get("invoice"), company)
     charges.check_invoice(delivery, invoice)
     if operation in ("receipt", "refund"):
-        from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
         target = invoice
         if operation == "refund":
             target = wms._document("Sales Invoice", refs.get("credit", {}).get("credit_note"), company)
@@ -197,18 +226,7 @@ def dispatch(operation, payload, company):
             if returned.return_against != delivery.name or not returned.is_return:
                 frappe.throw("Original delivery and credit must be linked")
             charges.check_invoice(returned, target)
-        cash = frappe.db.get_value("Account", {"company": company, "account_type": "Cash", "is_group": 0}, "name")
-        if not cash:
-            frappe.throw("Synthetic cash clearing account required")
-        payment = get_payment_entry("Sales Invoice", target.name, bank_account=cash)
-        payment.reference_no = "BORVAT-SIMULATOR-" + payload["orderId"]
-        payment.reference_date = target.posting_date
-        payment.insert()
-        payment.submit()
-        target.reload()
-        if abs(target.outstanding_amount) > 0.001:
-            frappe.throw("Native payment did not reconcile the document")
-        return {"payment_entry": payment.name, "invoice": target.name, "amount_minor": int(round(abs(payment.paid_amount) * 100)), "provider": "SIMULATOR-NO-PROVIDER"}
+        return cash_entry(target, payload)
     if operation == "return":
         from erpnext.stock.doctype.delivery_note.delivery_note import make_sales_return
         qty, sku = payload.get("quantity"), payload.get("lineId")

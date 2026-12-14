@@ -212,3 +212,33 @@ test("repeat returns need an explicit version on an isolated local native receiv
   ])
     assert.equal(nativeReceiver(disabled).returnSeries, undefined);
 });
+
+test("split shipping and local carrier exercises require a versioned local warehouse with consolidated invoicing and repeat returns", () => {
+  const descriptor = {
+    ...binding,
+    deliveryContract: "borvat-local-invoice-v1",
+    returnContract: "borvat-demo-returns-eur-v2",
+    dispatchContract: "borvat-proportional-parcels-v1",
+  };
+  assert.equal(
+    nativeReceiver(descriptor).dispatchContract,
+    descriptor.dispatchContract,
+  );
+  assert.equal(
+    nativeReceiver(descriptor).shipmentContract,
+    "test-parcel-events-v1",
+  );
+  for (const disabled of [
+    { ...descriptor, deliveryContract: undefined },
+    { ...descriptor, returnContract: undefined },
+    { ...descriptor, dispatchContract: "other" },
+    {
+      ...descriptor,
+      hosted: true,
+      url: "https://surooh-native-test-a.onrender.com/",
+    },
+  ]) {
+    assert.equal(nativeReceiver(disabled).dispatchContract, undefined);
+    assert.equal(nativeReceiver(disabled).shipmentContract, undefined);
+  }
+});

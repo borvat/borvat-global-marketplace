@@ -1,4 +1,5 @@
 /** Disposable native WMS, compiled Nitro and an explicit Playwright profile. No PSP. */
+import { nativeParcelChecks } from "./native-parcels.mjs";
 import { nativeBasketChecks } from "./native-basket.mjs";
 import { nativeDeliveryChecks } from "./native-delivery.mjs";
 import { nativeBuyerCycle } from "./native-browser.mjs";
@@ -320,6 +321,20 @@ try {
     otherShop: (
       await ok("/api/commerce/login", { email: "a@example.test", password })
     ).cookie,
+    restart: async () => {
+      await stop();
+      await start();
+    },
+  });
+  await nativeParcelChecks({
+    ok,
+    call,
+    admin,
+    seller: sellerB,
+    checkout,
+    receiver: nativeReceiver(config.bindings["TEST-B"]),
+    cases: report.cases,
+    save,
     restart: async () => {
       await stop();
       await start();
