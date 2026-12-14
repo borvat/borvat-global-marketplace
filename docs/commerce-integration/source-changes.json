@@ -28,9 +28,12 @@
     {
       "path": "apps/marketplace/package.json",
       "before": "26ab38aca5af47aa3156dfd9f01c8dc0f64ddbf35832866ddacd2b027acc22ef",
-      "after": "589e7c83ccebc228b5316829df935ad72cc2d5dff53e0d3e59027f40c777ea46",
-      "reason": "Isolated integration and canonical-catalog test commands; dependencies unchanged; refreshed 2026-10-24 after explicit review of inherited PR32 test command and generated checkout/confirmation routes",
-      "previousReviewedAfter": "8e36378b3ccb2113780af2e204b658b4d7871e464a6239b7f9904e39ca687318"
+      "after": "65049137f91736a801a6eda6d8d973b9db257d20cd4fa9cd63438e713b4d10bf",
+      "reason": "Isolated integration and canonical-catalog test commands; dependencies unchanged; refreshed 2026-10-24 after explicit review of inherited PR32 test command and generated checkout/confirmation routes Include offline order and account email render coverage in the existing commerce suite.",
+      "previousReviewedAfter": "589e7c83ccebc228b5316829df935ad72cc2d5dff53e0d3e59027f40c777ea46",
+      "previousReviewedAfterHashes": [
+        "589e7c83ccebc228b5316829df935ad72cc2d5dff53e0d3e59027f40c777ea46"
+      ]
     },
     {
       "path": "apps/marketplace/scripts/buyer-account.test.ts",
@@ -370,80 +373,132 @@
     {
       "path": "apps/marketplace/src/lib/email-templates/_brand.ts",
       "before": "ebef6446145162aa9234d2733cd5636317fd33727b72d1e1c25313c34b13a448",
-      "after": "566a6baebb0e8b668807c00e6e0550fec57046ad32f8441b30ebfeddfdb7de2b",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "70d22e5ff44294c4dd012d53e80dfd2c2159728f1bd34d0282da77ceb3fa5e53",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Use Borvat’s image-independent email header and typed, language-aware order notices with per-item totals.",
+      "previousReviewedAfterHashes": [
+        "566a6baebb0e8b668807c00e6e0550fec57046ad32f8441b30ebfeddfdb7de2b"
+      ],
+      "previousReviewedAfter": "566a6baebb0e8b668807c00e6e0550fec57046ad32f8441b30ebfeddfdb7de2b"
     },
     {
       "path": "apps/marketplace/src/lib/email-templates/_layout.tsx",
       "before": "b75b6f8181acfd0fe57d026c12977ba25ee1b2e0bacdf1b495eab29710c22c50",
-      "after": "96cc7ea4a100bdf548f0b5a60331fb8b7ab7d79badb4e8f2ccb6e834d7fd7ad4",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "2ada0958296ba6726ff6de2d22b1001c9658843530b8947d760b7c1ced844e4f",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Use Borvat’s image-independent email header and typed, language-aware order notices with per-item totals.",
+      "previousReviewedAfterHashes": [
+        "96cc7ea4a100bdf548f0b5a60331fb8b7ab7d79badb4e8f2ccb6e834d7fd7ad4"
+      ],
+      "previousReviewedAfter": "96cc7ea4a100bdf548f0b5a60331fb8b7ab7d79badb4e8f2ccb6e834d7fd7ad4"
     },
     {
       "path": "apps/marketplace/src/lib/email-templates/email-change.tsx",
       "before": "0e94db60ce1e92dc394079b7c2afffeac4c5161b8868869fab5042762850f137",
-      "after": "dea1e5e916213a661f3902df90335c668e082b49782faedcbaba0b6f0dc149d0",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "c58518f14470a7dc7397cacc52257f23bcb41002f3b095b1b1af575db49a09c2",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Use Borvat’s image-independent email header and typed, language-aware order notices with per-item totals.",
+      "previousReviewedAfterHashes": [
+        "dea1e5e916213a661f3902df90335c668e082b49782faedcbaba0b6f0dc149d0"
+      ],
+      "previousReviewedAfter": "dea1e5e916213a661f3902df90335c668e082b49782faedcbaba0b6f0dc149d0"
     },
     {
       "path": "apps/marketplace/src/lib/email-templates/invite.tsx",
       "before": "0bae1e05b60911b3e414a13ec945a58e91cc6ac505f980907364ac0cb818b9e8",
-      "after": "0e20dd9354943ab89b6ff09fbcb6e550b99a53ef727a9b0d9707b9c02ea38498",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "45b4bf592c3708caeffe05621beddad7436e229b966b430c7026a72b6a0c047d",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Use Borvat’s image-independent email header and typed, language-aware order notices with per-item totals.",
+      "previousReviewedAfterHashes": [
+        "0e20dd9354943ab89b6ff09fbcb6e550b99a53ef727a9b0d9707b9c02ea38498"
+      ],
+      "previousReviewedAfter": "0e20dd9354943ab89b6ff09fbcb6e550b99a53ef727a9b0d9707b9c02ea38498"
     },
     {
       "path": "apps/marketplace/src/lib/email-templates/magic-link.tsx",
       "before": "8517917df954a6cc699971ad5dd98ec5c66e16af8b1daabc250a4fe00b6570c2",
-      "after": "ea18f1f0bdc38dc48b0b46e931bb6806b9b900cebb836e378060ecf0b81d26bf",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "79fdbaa0c7d6bc5a477153acc4556d3a9cefae3336e66bb0f99241c09b116aef",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Use Borvat’s image-independent email header and typed, language-aware order notices with per-item totals.",
+      "previousReviewedAfterHashes": [
+        "ea18f1f0bdc38dc48b0b46e931bb6806b9b900cebb836e378060ecf0b81d26bf"
+      ],
+      "previousReviewedAfter": "ea18f1f0bdc38dc48b0b46e931bb6806b9b900cebb836e378060ecf0b81d26bf"
     },
     {
       "path": "apps/marketplace/src/lib/email-templates/order-delivered.tsx",
       "before": "7650a8a095d3d7d0f7380e053cc5cf1361d0694840b790c5132faa1222cc451f",
-      "after": "abadf39d3417e5d7c8df4c25f100d612fce60c8f2ae6ad2f595c0cfb1650d89d",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "4812913d3719f7c9e7305a49d1c0b4db241e7abae20b89a637adad6e003a648a",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Use Borvat’s image-independent email header and typed, language-aware order notices with per-item totals.",
+      "previousReviewedAfterHashes": [
+        "abadf39d3417e5d7c8df4c25f100d612fce60c8f2ae6ad2f595c0cfb1650d89d"
+      ],
+      "previousReviewedAfter": "abadf39d3417e5d7c8df4c25f100d612fce60c8f2ae6ad2f595c0cfb1650d89d"
     },
     {
       "path": "apps/marketplace/src/lib/email-templates/order-processing.tsx",
       "before": "5d4806663ea70b17f7d82adcb9c755f832a1fffa0a55baa5f0ffdfd75873efa9",
-      "after": "6cd1382636d9cd70e5c68161bfbc69ea07ee7ff26a863b5e35c5c47a0c379031",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "fc4242216bfd7b527d75ab07a82896ba8d5e84a64cd4c136e543a20cff4df84d",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Use Borvat’s image-independent email header and typed, language-aware order notices with per-item totals.",
+      "previousReviewedAfterHashes": [
+        "6cd1382636d9cd70e5c68161bfbc69ea07ee7ff26a863b5e35c5c47a0c379031"
+      ],
+      "previousReviewedAfter": "6cd1382636d9cd70e5c68161bfbc69ea07ee7ff26a863b5e35c5c47a0c379031"
     },
     {
       "path": "apps/marketplace/src/lib/email-templates/order-shipped.tsx",
       "before": "78ed515fb056880db32fce4f6ddb29bb4db912dd30dbff8135058683412bd436",
-      "after": "ac6f99c4aeb88e7680c33e3633977b6909f147d09120f0a4a11294ae3945c050",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "97911cfbdc88801407aa5fdb466f4cbc01f34e4e027049a1b2c5a2dd3b324122",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Use Borvat’s image-independent email header and typed, language-aware order notices with per-item totals.",
+      "previousReviewedAfterHashes": [
+        "ac6f99c4aeb88e7680c33e3633977b6909f147d09120f0a4a11294ae3945c050"
+      ],
+      "previousReviewedAfter": "ac6f99c4aeb88e7680c33e3633977b6909f147d09120f0a4a11294ae3945c050"
     },
     {
       "path": "apps/marketplace/src/lib/email-templates/reauthentication.tsx",
       "before": "74e302e51bf60b0c6cfc9b1a5426646beaf876887b39e286e40b7c8ac09579f5",
-      "after": "379623753bd0d517b30ff315aa4a06e086f5259922ac3ce843ddcb4cbb2635fe",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "7d18b36da58d9a634cd2bb15d890e3386672d1bfc645fad57f1d79a83a3ed0df",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Use Borvat’s image-independent email header and typed, language-aware order notices with per-item totals.",
+      "previousReviewedAfterHashes": [
+        "379623753bd0d517b30ff315aa4a06e086f5259922ac3ce843ddcb4cbb2635fe"
+      ],
+      "previousReviewedAfter": "379623753bd0d517b30ff315aa4a06e086f5259922ac3ce843ddcb4cbb2635fe"
     },
     {
       "path": "apps/marketplace/src/lib/email-templates/recovery.tsx",
       "before": "4ba67b3d7c54bcdc9b2bb51688e2f87da9262fd5cfcffd919d05e0d8c15912dd",
-      "after": "b4f18ee68551fbb9850820ce4384c2cf1af4613310fe6dba2394de0eb87114ab",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "2742166e87ef4176606f01fdbbecb65bcfe427cd04ef8a681bdf2bbf66ddcdcd",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Use Borvat’s image-independent email header and typed, language-aware order notices with per-item totals.",
+      "previousReviewedAfterHashes": [
+        "b4f18ee68551fbb9850820ce4384c2cf1af4613310fe6dba2394de0eb87114ab"
+      ],
+      "previousReviewedAfter": "b4f18ee68551fbb9850820ce4384c2cf1af4613310fe6dba2394de0eb87114ab"
     },
     {
       "path": "apps/marketplace/src/lib/email-templates/registry.ts",
       "before": "4f4f81c9a496a49b345afc442315a8f3c8a2a5af8b3e690f1c7d1e2378461999",
-      "after": "9afd1735f3e24dce24fb8359fdc87bc146ade8bbc3e013baba6d6d8a69301500",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "6b516a10f8a7a8088c08673b6aa56d99814a9f760e39db87144d80ec13cc11f2",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Use Borvat’s image-independent email header and typed, language-aware order notices with per-item totals.",
+      "previousReviewedAfterHashes": [
+        "9afd1735f3e24dce24fb8359fdc87bc146ade8bbc3e013baba6d6d8a69301500"
+      ],
+      "previousReviewedAfter": "9afd1735f3e24dce24fb8359fdc87bc146ade8bbc3e013baba6d6d8a69301500"
     },
     {
       "path": "apps/marketplace/src/lib/email-templates/send-email.ts",
       "before": "f7efb85bc7d830b23c92dd4a87f8d429ac6fc905a22df8e5ffc10ba9991577ba",
-      "after": "e0cd17dabf6a7f4365a5bd0cb07f2d1352f62799e0fde0db33a01f2ef99b2b5c",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "d6a9790bf2cf530772df449c5d6c37fd8686dbb7285567000e9c10493d360dc7",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Require typed item and recipient data. Reflect actual provider suppression in the reported outcome.",
+      "previousReviewedAfterHashes": [
+        "e0cd17dabf6a7f4365a5bd0cb07f2d1352f62799e0fde0db33a01f2ef99b2b5c"
+      ],
+      "previousReviewedAfter": "e0cd17dabf6a7f4365a5bd0cb07f2d1352f62799e0fde0db33a01f2ef99b2b5c"
     },
     {
       "path": "apps/marketplace/src/lib/email-templates/signup.tsx",
       "before": "6a3c8152b32b60cb86eee0ac087ad5c5d5b612e900d4c3d378f93c831382f10d",
-      "after": "80046efbb623eb3007ffdd430a43f146efff7f9232302a832b9563a0efaec0c3",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "935b8e52121f951e3517a4dd92090ae34e304b82925fcb6f13c60aaaeae22695",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Use Borvat’s image-independent email header and typed, language-aware order notices with per-item totals.",
+      "previousReviewedAfterHashes": [
+        "80046efbb623eb3007ffdd430a43f146efff7f9232302a832b9563a0efaec0c3"
+      ],
+      "previousReviewedAfter": "80046efbb623eb3007ffdd430a43f146efff7f9232302a832b9563a0efaec0c3"
     },
     {
       "path": "apps/marketplace/src/lib/mcp/context.ts",
@@ -556,8 +611,12 @@
     {
       "path": "apps/marketplace/src/lib/order-status.functions.ts",
       "before": "59378969b84ce91ab68b5bce92412fd34308e79a80c14e58b932dc326fa7ed95",
-      "after": "f7bb0e2d91e971cf965f82681fb77bee126933e04bd36c940595d96e79ae9636",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "d62ec25189308340e8d436e76b205d4f6729e2aa7df6b45a3f4b1858d4376b9d",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Require typed item and recipient data. Reflect actual provider suppression in the reported outcome.",
+      "previousReviewedAfterHashes": [
+        "f7bb0e2d91e971cf965f82681fb77bee126933e04bd36c940595d96e79ae9636"
+      ],
+      "previousReviewedAfter": "f7bb0e2d91e971cf965f82681fb77bee126933e04bd36c940595d96e79ae9636"
     },
     {
       "path": "apps/marketplace/src/lib/order-status.ts",
@@ -926,8 +985,12 @@
     {
       "path": "apps/marketplace/src/routes/lovable/email/auth/preview.ts",
       "before": "e5f9ef07723df62194d0e9759ef7f1e06c5a83181aeeacb4e34e20c48e61601d",
-      "after": "63c1821e2dbad53f4e6f3a918e0fd14266a25cfeeae0c1b9bfc1e26a59baa285",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "041c795ad40efef0b9df02356f3fa907e7cb71c0b1b7948491aef15905b78ee6",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Supply typed Borvat preview props including the site link for all account templates.",
+      "previousReviewedAfterHashes": [
+        "63c1821e2dbad53f4e6f3a918e0fd14266a25cfeeae0c1b9bfc1e26a59baa285"
+      ],
+      "previousReviewedAfter": "63c1821e2dbad53f4e6f3a918e0fd14266a25cfeeae0c1b9bfc1e26a59baa285"
     },
     {
       "path": "apps/marketplace/src/routes/lovable/email/auth/webhook.ts",

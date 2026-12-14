@@ -1,7 +1,7 @@
 import * as React from "react";
 import { render } from "@react-email/render";
 import { EmailAPIError, sendLovableEmail } from "@lovable.dev/email-js";
-import { TEMPLATES } from "./registry";
+import { TEMPLATES, type OrderEmailData } from "./registry";
 
 // Server-only: reads LOVABLE_API_KEY. Never import from client components.
 
@@ -19,7 +19,7 @@ export type SendTemplateEmailResult =
   | { sent: false; reason: "recipient_suppressed" };
 
 export interface SendTemplateEmailOptions {
-  templateData?: Record<string, any>;
+  templateData: OrderEmailData;
   /** Dedupes retries of the same logical send; defaults to a random UUID (no dedupe). */
   idempotencyKey?: string;
   replyTo?: string;
@@ -35,7 +35,7 @@ export interface SendTemplateEmailOptions {
 export async function sendTemplateEmail(
   templateName: string,
   to: string,
-  options: SendTemplateEmailOptions = {},
+  options: SendTemplateEmailOptions,
 ): Promise<SendTemplateEmailResult> {
   const apiKey = process.env.LOVABLE_API_KEY;
   if (!apiKey) {
@@ -56,7 +56,7 @@ export async function sendTemplateEmail(
     throw new Error("Recipient is required (the template defines no fixed recipient)");
   }
 
-  const templateData = options.templateData ?? {};
+  const templateData = options.templateData;
   const element = React.createElement(template.component, templateData);
   const html = await render(element);
   const text = await render(element, { plainText: true });

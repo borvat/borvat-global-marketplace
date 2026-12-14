@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Button, Heading, Link, Text } from "@react-email/components";
-import { BrandedEmail, emailStyles as s } from "./_layout";
+import { BrandedEmail } from "./_layout";
+import { emailStyles as s } from "./_brand";
 
 interface SignupEmailProps {
   siteName: string;
@@ -20,7 +21,7 @@ export const SignupEmail = ({
     siteUrl={siteUrl}
     previewText={`Bevestig je e-mail voor ${siteName}`}
   >
-    <Heading style={s.h1}>Welkom bij Borvat®</Heading>
+    <Heading style={s.h1}>Welkom bij Borvat</Heading>
     <Text style={s.text}>
       Bedankt voor je aanmelding bij <strong>{siteName}</strong>. Bevestig je e-mailadres (
       {recipient}) om je account te activeren.

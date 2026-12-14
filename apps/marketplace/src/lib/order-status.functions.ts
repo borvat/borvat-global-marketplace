@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sendTemplateEmail } from "@/lib/email-templates/send-email";
+import type { OrderEmailData } from "./email-templates/order-copy";
 import { formatEur } from "@/lib/format";
 
 type StatusInput = "processing" | "shipped" | "delivered" | "cancelled";
@@ -54,7 +55,7 @@ export const updateOrderItemStatus = createServerFn({ method: "POST" })
     const templateName = TEMPLATE_BY_STATUS[data.status];
     if (!templateName) return { ok: true, emailed: false };
 
-    const order = (item as any).orders as { user_id: string; total_cents: number } | null;
+    const order = item.orders;
     if (!order) return { ok: true, emailed: false };
 
     // Buyer profile for email + name
@@ -68,31 +69,29 @@ export const updateOrderItemStatus = createServerFn({ method: "POST" })
 
     const siteUrl = process.env.SITE_URL || process.env.PUBLIC_SITE_URL || "https://borvatshop.com";
 
-    const orderNumber = `ORD-${String((item as any).order_id)
-      .slice(0, 8)
-      .toUpperCase()}`;
-    const templateData: Record<string, any> = {
+    const orderNumber = `ORD-${String(item.order_id).slice(0, 8).toUpperCase()}`;
+    const templateData: OrderEmailData = {
       siteUrl,
       orderNumber,
       customerName: profile.full_name || "klant",
-      items: [{ title: (item as any).title, quantity: (item as any).quantity }],
-      orderTotal: formatEur((item as any).price_cents * (item as any).quantity),
+      items: [{ title: item.title, quantity: item.quantity }],
+      orderTotal: formatEur(item.price_cents * item.quantity),
     };
 
     if (data.status === "shipped") {
-      templateData.trackingCarrier = (item as any).tracking_carrier ?? "";
-      templateData.trackingCode = (item as any).tracking_code ?? "";
-      templateData.trackingUrl = (item as any).tracking_url ?? undefined;
+      templateData.trackingCarrier = item.tracking_carrier ?? "";
+      templateData.trackingCode = item.tracking_code ?? "";
+      templateData.trackingUrl = item.tracking_url ?? undefined;
     }
 
     try {
-      await sendTemplateEmail(templateName, profile.email, {
+      const result = await sendTemplateEmail(templateName, profile.email, {
         templateData,
-        idempotencyKey: `order-item-${(item as any).id}-${data.status}`,
+        idempotencyKey: `order-item-${item.id}-${data.status}`,
       });
-      return { ok: true, emailed: true };
-    } catch (e) {
-      console.error("[order-status email]", e);
+      return { ok: true, emailed: result.sent };
+    } catch {
+      console.error("[order-status email] Could not deliver order status.");
       return { ok: true, emailed: false };
     }
   });

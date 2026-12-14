@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Heading, Text } from "@react-email/components";
-import { BrandedEmail, emailStyles as s } from "./_layout";
+import { BrandedEmail } from "./_layout";
+import { emailStyles as s } from "./_brand";
 
 interface ReauthenticationEmailProps {
   siteName: string;

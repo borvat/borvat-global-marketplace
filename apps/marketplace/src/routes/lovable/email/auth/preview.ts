@@ -8,57 +8,36 @@ import { RecoveryEmail } from "@/lib/email-templates/recovery";
 import { EmailChangeEmail } from "@/lib/email-templates/email-change";
 import { ReauthenticationEmail } from "@/lib/email-templates/reauthentication";
 
-const EMAIL_TEMPLATES: Record<string, React.ComponentType<any>> = {
-  signup: SignupEmail,
-  invite: InviteEmail,
-  magiclink: MagicLinkEmail,
-  recovery: RecoveryEmail,
-  email_change: EmailChangeEmail,
-  reauthentication: ReauthenticationEmail,
-};
-
-// Configuration
-const SITE_NAME = "My Bol.com Clone";
-const ROOT_DOMAIN = "borvatshop.com";
-
-// Sample data for preview mode ONLY (not used in actual email sending).
-// URLs are baked in at scaffold time from the project's real data.
-// The sample email uses a fixed placeholder (RFC 6761 .test TLD) so the Go backend
-// can always find-and-replace it with the actual recipient when sending test emails,
-// even if the project's domain has changed since the template was scaffolded.
-const SAMPLE_PROJECT_URL = "https://092a5ea2-1dc1-4ffd-a4b4-efe2d3237298.lovableproject.com";
-const SAMPLE_EMAIL = "user@example.test";
-const SAMPLE_DATA: Record<string, object> = {
-  signup: {
-    siteName: SITE_NAME,
-    siteUrl: SAMPLE_PROJECT_URL,
-    recipient: SAMPLE_EMAIL,
-    confirmationUrl: SAMPLE_PROJECT_URL,
-  },
-  magiclink: {
-    siteName: SITE_NAME,
-    confirmationUrl: SAMPLE_PROJECT_URL,
-  },
-  recovery: {
-    siteName: SITE_NAME,
-    confirmationUrl: SAMPLE_PROJECT_URL,
-  },
-  invite: {
-    siteName: SITE_NAME,
-    siteUrl: SAMPLE_PROJECT_URL,
-    confirmationUrl: SAMPLE_PROJECT_URL,
-  },
-  email_change: {
-    siteName: SITE_NAME,
-    oldEmail: SAMPLE_EMAIL,
-    email: SAMPLE_EMAIL,
-    newEmail: SAMPLE_EMAIL,
-    confirmationUrl: SAMPLE_PROJECT_URL,
-  },
-  reauthentication: {
-    token: "123456",
-  },
-};
+// Render synthetic data only. Give every component the props it uses, including
+// the header link even for one-time-code messages.
+const siteUrl = "https://092a5ea2-1dc1-4ffd-a4b4-efe2d3237298.lovableproject.com";
+const email = "user@example.test";
+const standard = { siteName: "Borvat", siteUrl, confirmationUrl: siteUrl };
+const samples = new Map<string, () => React.ReactElement>([
+  ["signup", () => React.createElement(SignupEmail, { ...standard, recipient: email })],
+  ["invite", () => React.createElement(InviteEmail, standard)],
+  ["magiclink", () => React.createElement(MagicLinkEmail, standard)],
+  ["recovery", () => React.createElement(RecoveryEmail, standard)],
+  [
+    "email_change",
+    () =>
+      React.createElement(EmailChangeEmail, {
+        ...standard,
+        oldEmail: email,
+        email,
+        newEmail: email,
+      }),
+  ],
+  [
+    "reauthentication",
+    () =>
+      React.createElement(ReauthenticationEmail, {
+        siteName: standard.siteName,
+        siteUrl,
+        token: "123456",
+      }),
+  ],
+]);
 
 export const Route = createFileRoute("/lovable/email/auth/preview")({
   server: {
@@ -84,14 +63,13 @@ export const Route = createFileRoute("/lovable/email/auth/preview")({
           return Response.json({ error: "Invalid JSON in request body" }, { status: 400 });
         }
 
-        const EmailTemplate = EMAIL_TEMPLATES[type];
+        const sample = samples.get(type);
 
-        if (!EmailTemplate) {
+        if (!sample) {
           return Response.json({ error: `Unknown email type: ${type}` }, { status: 400 });
         }
 
-        const sampleData = SAMPLE_DATA[type] || {};
-        const html = await render(React.createElement(EmailTemplate, sampleData));
+        const html = await render(sample());
 
         return new Response(html, {
           status: 200,
