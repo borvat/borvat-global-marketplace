@@ -24,12 +24,14 @@ const check = (name: string, ok: boolean, detail?: string) => {
   console.log(`${ok ? "✅" : "❌"} ${name}${detail ? " — " + detail : ""}`);
 };
 
+type RpcResult<T> = { data: T | null; error: { message: string } | null };
+type Receipt = { ok: boolean; transaction_id?: string; idempotent_replay?: boolean };
 async function retry<T>(
   label: string,
-  fn: () => Promise<{ data: T | null; error: any }>,
+  fn: () => PromiseLike<RpcResult<T>>,
   tries = 5,
-): Promise<{ data: T | null; error: any }> {
-  let last: any = { data: null, error: { message: "no attempts" } };
+): Promise<RpcResult<T>> {
+  let last: RpcResult<T> = { data: null, error: { message: "no attempts" } };
   for (let i = 1; i <= tries; i++) {
     const r = await fn();
     const msg = r.error?.message ?? "";
@@ -109,29 +111,25 @@ async function main() {
     });
 
     const key = "iso-ship-" + stamp;
-    const first = await retry(
-      "C ship#1",
-      () =>
-        alice.client.rpc("ship_reservation_allocation", {
-          _allocation_id: allocId,
-          _quantity: 6,
-          _idempotency_key: key,
-        }) as any,
+    const first = await retry<Receipt>("C ship#1", () =>
+      alice.client.rpc("ship_reservation_allocation", {
+        _allocation_id: allocId,
+        _quantity: 6,
+        _idempotency_key: key,
+      }),
     );
-    check("C.pre first ship ok", (first.data as any)?.ok === true, first.error?.message);
+    check("C.pre first ship ok", first.data?.ok === true, first.error?.message);
 
     await new Promise((r) => setTimeout(r, 400));
-    const replay = await retry(
-      "C ship replay",
-      () =>
-        alice.client.rpc("ship_reservation_allocation", {
-          _allocation_id: allocId,
-          _quantity: 6,
-          _idempotency_key: key,
-        }) as any,
+    const replay = await retry<Receipt>("C ship replay", () =>
+      alice.client.rpc("ship_reservation_allocation", {
+        _allocation_id: allocId,
+        _quantity: 6,
+        _idempotency_key: key,
+      }),
     );
-    const r = replay.data as any;
-    const f = first.data as any;
+    const r = replay.data;
+    const f = first.data;
     const idempotent =
       r?.idempotent_replay === true ||
       (r?.transaction_id && r.transaction_id === f?.transaction_id);
@@ -189,14 +187,12 @@ async function main() {
 
     // Bump version to 2 (fresh listings start at version 0).
     for (const q of [10, 20]) {
-      const r = await retry(
-        "H set publish",
-        () =>
-          alice.client.rpc("set_channel_published_quantity", {
-            _listing_id: listingId,
-            _new_quantity: q,
-            _reason: "seed-" + q,
-          }) as any,
+      const r = await retry<Receipt>("H set publish", () =>
+        alice.client.rpc("set_channel_published_quantity", {
+          _listing_id: listingId,
+          _new_quantity: q,
+          _reason: "seed-" + q,
+        }),
       );
       if (r.error) throw new Error("seed publish failed: " + r.error.message);
       await new Promise((res) => setTimeout(res, 250));
@@ -206,18 +202,16 @@ async function main() {
       .select("published_version")
       .eq("id", listingId)
       .single();
-    check("H.pre listing version = 2", (cur as any).published_version === 2, JSON.stringify(cur));
+    check("H.pre listing version = 2", cur!.published_version === 2, JSON.stringify(cur));
 
     await new Promise((res) => setTimeout(res, 400));
-    const occ = await retry(
-      "H OCC",
-      () =>
-        alice.client.rpc("set_channel_published_quantity", {
-          _listing_id: listingId,
-          _new_quantity: 30,
-          _reason: "occ",
-          _expected_version: 1,
-        }) as any,
+    const occ = await retry<Receipt>("H OCC", () =>
+      alice.client.rpc("set_channel_published_quantity", {
+        _listing_id: listingId,
+        _new_quantity: 30,
+        _reason: "occ",
+        _expected_version: 1,
+      }),
     );
     check(
       "H.04 version conflict rejected",
@@ -227,19 +221,17 @@ async function main() {
 
     // Sanity: correct expected_version succeeds
     await new Promise((res) => setTimeout(res, 300));
-    const okv = await retry(
-      "H OCC ok",
-      () =>
-        alice.client.rpc("set_channel_published_quantity", {
-          _listing_id: listingId,
-          _new_quantity: 25,
-          _reason: "occ-ok",
-          _expected_version: 2,
-        }) as any,
+    const okv = await retry<Receipt>("H OCC ok", () =>
+      alice.client.rpc("set_channel_published_quantity", {
+        _listing_id: listingId,
+        _new_quantity: 25,
+        _reason: "occ-ok",
+        _expected_version: 2,
+      }),
     );
     check(
       "H.04b correct expected_version succeeds",
-      !okv.error && (okv.data as any)?.ok === true,
+      !okv.error && okv.data?.ok === true,
       okv.error?.message,
     );
   }

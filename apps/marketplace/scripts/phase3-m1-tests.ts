@@ -460,7 +460,7 @@ async function main() {
       listing_id: listingId,
       event_type: "hijack",
       listing_version: 999,
-    } as any);
+    });
     check("R.06 direct INSERT into outbox_events rejected", !!error, error?.message);
   }
 

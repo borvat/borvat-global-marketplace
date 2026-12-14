@@ -214,7 +214,7 @@ async function main() {
     );
     check(
       "T15 transfer to non-member is rejected",
-      !!badErr || (badTransfer as any)?.ok === false,
+      !!badErr || (badTransfer as { ok?: boolean } | null)?.ok === false,
       badErr?.message ?? JSON.stringify(badTransfer),
     );
 
@@ -235,7 +235,7 @@ async function main() {
     );
     check(
       "T17 owner transfers ownership to active member",
-      !transferErr && (okTransfer as any)?.ok === true,
+      !transferErr && (okTransfer as { ok?: boolean } | null)?.ok === true,
       transferErr?.message,
     );
 
@@ -343,12 +343,12 @@ async function main() {
       }),
     ]);
     const wins = [r1, r2].filter(
-      (r) => r.status === "fulfilled" && !(r.value as any).error && (r.value as any).data?.ok,
+      (r) => r.status === "fulfilled" && !r.value.error && r.value.data?.ok,
     ).length;
     const fails = [r1, r2].filter(
       (r) =>
         r.status === "rejected" ||
-        (r.status === "fulfilled" && ((r.value as any).error || !(r.value as any).data?.ok)),
+        (r.status === "fulfilled" && (r.value.error || !r.value.data?.ok)),
     ).length;
     check(
       "T27 concurrent transfers serialize (exactly one succeeds)",
@@ -378,12 +378,14 @@ async function main() {
     // Carol (viewer of A) tries: SET the flag, then direct UPDATE.  RLS UPDATE policy
     // restricts writes to the current owner, so no row is affected regardless of the flag.
     try {
-      await carol.client.rpc("set_config" as any, {
+      await carol.client.rpc("set_config", {
         setting_name: "app.allow_owner_change",
         new_value: "yes",
         is_local: true,
       });
-    } catch {}
+    } catch {
+      // This optional setting is unavailable on some local versions.
+    }
     const { data: spoofUpd, error: spoofUpdErr } = await carol.client
       .from("companies")
       .update({ owner_user_id: carol.uid })
@@ -441,7 +443,8 @@ async function main() {
       .order("created_at", { ascending: false })
       .limit(5);
     const auditHit = auditRows?.find(
-      (r: any) => r.input_summary?.company_id === compA.id && r.input_summary?.to === bob.uid,
+      (r: { input_summary?: { company_id?: string; to?: string } }) =>
+        r.input_summary?.company_id === compA.id && r.input_summary?.to === bob.uid,
     );
     check(
       "T33 transfer audit written in same transaction",
@@ -493,12 +496,14 @@ async function main() {
       `SELECT user_id FROM public.company_members WHERE company_id='${compA.id}' AND status='active' AND user_id <> '${currentOwner}' LIMIT 1`,
     );
     try {
-      await ownerClient.rpc("set_config" as any, {
+      await ownerClient.rpc("set_config", {
         setting_name: "app.allow_owner_change",
         new_value: "yes",
         is_local: true,
       });
-    } catch {}
+    } catch {
+      // This optional setting is unavailable on some local versions.
+    }
     const { data: ownerSpoof, error: ownerSpoofErr } = await ownerClient
       .from("companies")
       .update({ owner_user_id: otherActive })
@@ -576,7 +581,9 @@ async function main() {
       psql(
         `DROP TRIGGER IF EXISTS _t34_audit_fault ON public.agent_audit_log; DROP FUNCTION IF EXISTS public._t34_inject_fault();`,
       );
-    } catch {}
+    } catch {
+      // Best-effort fixture cleanup. Continue with the remaining resources.
+    }
     for (const cid of cleanupCompanies) await admin.from("companies").delete().eq("id", cid);
     for (const u of cleanupUsers) await admin.auth.admin.deleteUser(u.uid).catch(() => {});
   }

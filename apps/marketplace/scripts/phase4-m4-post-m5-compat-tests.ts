@@ -195,8 +195,12 @@ async function main() {
     );
 
     await c.query("ROLLBACK TO SAVEPOINT s1");
-  } catch (e: any) {
-    record("suite: unexpected error", false, String(e?.message ?? e));
+  } catch (e: unknown) {
+    record(
+      "suite: unexpected error",
+      false,
+      String((e as { message?: unknown } | null)?.message ?? e),
+    );
   } finally {
     await c.query("ROLLBACK");
     await c.end();

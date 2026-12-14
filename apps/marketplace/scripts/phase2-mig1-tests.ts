@@ -13,6 +13,7 @@
  *
  * Usage:  bunx tsx scripts/phase2-mig1-tests.ts
  */
+import type { Database } from "../src/integrations/supabase/types";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 const URL = process.env.SUPABASE_URL!;
@@ -355,11 +356,11 @@ async function main() {
     );
 
     // ── T33 viewer role has phase-2 read perms (reservations.read, channels.read)
-    const viewer = await admin
+    const viewer = await (admin as SupabaseClient<Database>)
       .from("role_permissions")
       .select("permission_id, permissions(key)")
       .eq("role_id", viewerRole);
-    const viewerKeys = new Set((viewer.data ?? []).map((r: any) => r.permissions.key));
+    const viewerKeys = new Set((viewer.data ?? []).map((r) => r.permissions.key));
     check(
       "T33 viewer inherits phase-2 read perms",
       viewerKeys.has("reservations.read") && viewerKeys.has("channels.read"),
@@ -367,11 +368,11 @@ async function main() {
 
     // ── T34 operator has fulfilment perms, NOT inventory.disposal
     const operatorRoleId = await roleId("operator");
-    const op = await admin
+    const op = await (admin as SupabaseClient<Database>)
       .from("role_permissions")
       .select("permission_id, permissions(key)")
       .eq("role_id", operatorRoleId);
-    const opKeys = new Set((op.data ?? []).map((r: any) => r.permissions.key));
+    const opKeys = new Set((op.data ?? []).map((r) => r.permissions.key));
     check(
       "T34 operator has fulfilment.pick/pack/ship",
       opKeys.has("fulfilment.pick") &&
@@ -383,19 +384,19 @@ async function main() {
 
     // ── T37 only owner has reservations.override
     const ownerRoleId = await roleId("owner");
-    const own = await admin
+    const own = await (admin as SupabaseClient<Database>)
       .from("role_permissions")
       .select("permission_id, permissions(key)")
       .eq("role_id", ownerRoleId);
-    const ownKeys = new Set((own.data ?? []).map((r: any) => r.permissions.key));
+    const ownKeys = new Set((own.data ?? []).map((r) => r.permissions.key));
     check("T37 owner has reservations.override", ownKeys.has("reservations.override"));
 
     const adminRoleId = await roleId("admin");
-    const ad = await admin
+    const ad = await (admin as SupabaseClient<Database>)
       .from("role_permissions")
       .select("permission_id, permissions(key)")
       .eq("role_id", adminRoleId);
-    const adKeys = new Set((ad.data ?? []).map((r: any) => r.permissions.key));
+    const adKeys = new Set((ad.data ?? []).map((r) => r.permissions.key));
     check("T38 admin does NOT have reservations.override", !adKeys.has("reservations.override"));
   } finally {
     // Cleanup
@@ -406,7 +407,7 @@ async function main() {
         .in(
           "warehouse_id",
           (await admin.from("warehouses").select("id").eq("company_id", c)).data?.map(
-            (w: any) => w.id,
+            (w) => w.id,
           ) ?? [],
         );
       await admin.from("warehouses").delete().eq("company_id", c);
@@ -416,7 +417,7 @@ async function main() {
         .in(
           "offer_id",
           (await admin.from("catalog_offers").select("id").eq("company_id", c)).data?.map(
-            (o: any) => o.id,
+            (o) => o.id,
           ) ?? [],
         );
       await admin.from("catalog_offers").delete().eq("company_id", c);
@@ -428,7 +429,7 @@ async function main() {
         .in(
           "member_id",
           (await admin.from("company_members").select("id").eq("company_id", c)).data?.map(
-            (m: any) => m.id,
+            (m) => m.id,
           ) ?? [],
         );
       await admin.from("company_members").delete().eq("company_id", c);

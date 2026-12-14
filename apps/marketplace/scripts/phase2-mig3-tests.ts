@@ -19,6 +19,7 @@
  *
  * Usage:  bunx tsx scripts/phase2-mig3-tests.ts
  */
+import type { Database } from "../src/integrations/supabase/types";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 const URL = process.env.SUPABASE_URL!;
@@ -248,7 +249,7 @@ async function main() {
 
     // ── E. Pick moves stock sellable→picked, decrements hold, once only ──
     // Reservation r1: sku1 allocations wh1=6, wh2=4; sku2 wh1=5.
-    const { data: allocs } = await admin
+    const { data: allocs } = await (admin as SupabaseClient<Database>)
       .from("inventory_reservation_allocations")
       .select(
         "id, warehouse_id, allocated_quantity, line_id, inventory_reservation_lines!inner(sku_id)",
@@ -260,7 +261,7 @@ async function main() {
         ).data!.map((x) => x.id),
       );
     const allocSku1Wh1 = allocs!.find(
-      (a: any) => a.warehouse_id === wh1!.id && a.inventory_reservation_lines.sku_id === sku1!.id,
+      (a) => a.warehouse_id === wh1!.id && a.inventory_reservation_lines.sku_id === sku1!.id,
     );
     const { data: pickRes, error: ePick } = await alice.client.rpc("pick_reservation_allocation", {
       _allocation_id: allocSku1Wh1!.id,
@@ -275,8 +276,8 @@ async function main() {
       .eq("company_id", comp!.id)
       .eq("sku_id", sku1!.id)
       .eq("warehouse_id", wh1!.id);
-    const sellable = bals!.find((b: any) => b.disposition === "sellable")?.quantity;
-    const picked = bals!.find((b: any) => b.disposition === "picked")?.quantity;
+    const sellable = bals!.find((b) => b.disposition === "sellable")?.quantity;
+    const picked = bals!.find((b) => b.disposition === "picked")?.quantity;
     check("E.02 sellable decremented", sellable === 94, `got ${sellable}`);
     check("E.03 picked incremented", picked === 6, `got ${picked}`);
 
@@ -296,7 +297,7 @@ async function main() {
 
     // ── F. Release: cannot release more than remaining; then cancel; then no pick ──
     const allocSku2Wh1 = allocs!.find(
-      (a: any) => a.warehouse_id === wh1!.id && a.inventory_reservation_lines.sku_id === sku2!.id,
+      (a) => a.warehouse_id === wh1!.id && a.inventory_reservation_lines.sku_id === sku2!.id,
     );
     const line_sku2 = allocSku2Wh1!.line_id as string;
 
@@ -343,7 +344,7 @@ async function main() {
     check("F.07 sku2 hold released to 0", ar2After === 0, `got ${ar2After}`);
 
     const allocSku1Wh2 = allocs!.find(
-      (a: any) => a.warehouse_id === wh2!.id && a.inventory_reservation_lines.sku_id === sku1!.id,
+      (a) => a.warehouse_id === wh2!.id && a.inventory_reservation_lines.sku_id === sku1!.id,
     );
     const { error: ePickCancelled } = await alice.client.rpc("pick_reservation_allocation", {
       _allocation_id: allocSku1Wh2!.id,
@@ -390,7 +391,7 @@ async function main() {
       .eq("disposition", "sellable")
       .maybeSingle();
     const holdWh1 = (
-      await admin
+      await (admin as SupabaseClient<Database>)
         .from("inventory_reservation_allocations")
         .select(
           "allocated_quantity, consumed_quantity, released_quantity, inventory_reservation_lines!inner(sku_id, inventory_reservation_headers!inner(status, company_id))",
@@ -399,14 +400,13 @@ async function main() {
     ).data;
     const activeReservedWh1 = (holdWh1 ?? [])
       .filter(
-        (a: any) =>
+        (a) =>
           a.inventory_reservation_lines.sku_id === sku1!.id &&
           a.inventory_reservation_lines.inventory_reservation_headers.company_id === comp!.id &&
           a.inventory_reservation_lines.inventory_reservation_headers.status === "active",
       )
       .reduce(
-        (s: number, a: any) =>
-          s + (a.allocated_quantity - a.consumed_quantity - a.released_quantity),
+        (s: number, a) => s + (a.allocated_quantity - a.consumed_quantity - a.released_quantity),
         0,
       );
     check(

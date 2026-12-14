@@ -55,7 +55,7 @@ type Responder = (call: FakeCall) => HttpResponseLike | Promise<HttpResponseLike
 
 function fakeResponse(
   status: number,
-  body: any,
+  body: unknown,
   headers: Record<string, string> = {},
 ): HttpResponseLike {
   return {
@@ -106,7 +106,10 @@ const BASE = "https://api.bol.com/retailer-demo";
 const TOKEN_URL = "https://login.bol.com/token";
 const OFFER_ID = "abc-offer-1";
 
-function makeAdapter(t: FakeTransport, overrides: any = {}) {
+function makeAdapter(
+  t: FakeTransport,
+  overrides: Partial<ConstructorParameters<typeof BolChannelAdapter>[0]> = {},
+) {
   return new BolChannelAdapter({
     baseUrl: BASE,
     tokenUrl: TOKEN_URL,
@@ -149,8 +152,8 @@ async function runUnit() {
       "U.01 stock plan url+body",
       stock.method === "PUT" &&
         stock.url === `${BASE}/offers/${OFFER_ID}/stock` &&
-        (stock.body as any).amount === 42 &&
-        (stock.body as any).managedByRetailer === true &&
+        stock.body.amount === 42 &&
+        stock.body.managedByRetailer === true &&
         stock.contentType === "application/vnd.retailer.v11+json",
       JSON.stringify(stock.body),
     );
@@ -165,7 +168,8 @@ async function runUnit() {
       payload: { price_cents: 1999, currency: "EUR" },
       listing_version: 1,
     });
-    const unit = (price.body as any).pricing?.bundlePrices?.[0]?.unitPrice;
+    const unit = (price.body.pricing as { bundlePrices?: { unitPrice: number }[] } | undefined)
+      ?.bundlePrices?.[0]?.unitPrice;
     check(
       "U.02 price plan unitPrice = cents/100",
       unit === 19.99 && price.url.endsWith("/price"),
@@ -237,7 +241,8 @@ async function runUnit() {
       "U.05a fulfilment plan is PATCH /offers/{id} with partial body",
       fulf.method === "PATCH" &&
         fulf.url === `${BASE}/offers/${OFFER_ID}` &&
-        (fulf.body as any).fulfilment?.method === "FBR" &&
+        (fulf.body.fulfilment as { method?: string; deliveryCode?: string } | undefined)?.method ===
+          "FBR" &&
         Object.keys(fulf.body).length === 1,
       JSON.stringify(fulf.body),
     );
@@ -254,7 +259,8 @@ async function runUnit() {
     check(
       "U.05b delivery_promise plan is PATCH /offers/{id} with partial body",
       dp.method === "PATCH" &&
-        (dp.body as any).fulfilment?.deliveryCode === "24uurs-23" &&
+        (dp.body.fulfilment as { method?: string; deliveryCode?: string } | undefined)
+          ?.deliveryCode === "24uurs-23" &&
         Object.keys(dp.body).length === 1,
       JSON.stringify(dp.body),
     );
@@ -737,7 +743,7 @@ async function runIntegration() {
       _reason: reason,
     });
     if (error) throw error;
-    return (data as any).event_id as string;
+    return (data as { event_id: string }).event_id;
   };
 
   const resolver = makeExternalListingIdResolver(admin);

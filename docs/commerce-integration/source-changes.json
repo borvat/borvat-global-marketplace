@@ -41,50 +41,82 @@
     {
       "path": "apps/marketplace/scripts/phase1-tenancy-tests.ts",
       "before": "6c354d6b2690241a31d253dbd43f07773cea82ee6dbc9c21860826b58b2af1b4",
-      "after": "cb9dd93498f512a3b9dd552712973d1c6716e31214f2a2a64b4f8bbfc9bf6c61",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "5aa285a6998a28e669bf882d836e9245ddcb598f6a4cb89e2836f5514266e6f6",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Type historical fixture inputs, joins, responses and report evidence. Preserve the normalized emission from c683f6f and all existing scenario outcomes.",
+      "previousReviewedAfterHashes": [
+        "cb9dd93498f512a3b9dd552712973d1c6716e31214f2a2a64b4f8bbfc9bf6c61"
+      ],
+      "previousReviewedAfter": "cb9dd93498f512a3b9dd552712973d1c6716e31214f2a2a64b4f8bbfc9bf6c61"
     },
     {
       "path": "apps/marketplace/scripts/phase2-mig1-tests.ts",
       "before": "da04d719460adfce46e1efc97c68a4aa6f7b0145dfc24d69f21598582c7d0e3d",
-      "after": "04d60c1bacdfdb1df0c7be9ace093cf41c30128dc8a58175349d1dfad2219dd2",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "96575b1e5fc0f0c85eba38ce3d0b2d69ab5ed69e12b812caa6fede4d0e59d0a3",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Type historical fixture inputs, joins, responses and report evidence. Preserve the normalized emission from c683f6f and all existing scenario outcomes.",
+      "previousReviewedAfterHashes": [
+        "04d60c1bacdfdb1df0c7be9ace093cf41c30128dc8a58175349d1dfad2219dd2"
+      ],
+      "previousReviewedAfter": "04d60c1bacdfdb1df0c7be9ace093cf41c30128dc8a58175349d1dfad2219dd2"
     },
     {
       "path": "apps/marketplace/scripts/phase2-mig2-tests.ts",
       "before": "14c55bb0005c922186baabeae3d31c21213080341b86fc69bc1e137150f6d207",
-      "after": "43359d39e2d944b54afce8bcf0e20d89cf773ade5b080a5e7a6b68e59b0dc219",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "d2cd5d4ef25a1d058e16423ed084e47ec22456297de1d9ee93e6cbd106defc4c",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Type historical fixture inputs, joins, responses and report evidence. Preserve the normalized emission from c683f6f and all existing scenario outcomes.",
+      "previousReviewedAfterHashes": [
+        "43359d39e2d944b54afce8bcf0e20d89cf773ade5b080a5e7a6b68e59b0dc219"
+      ],
+      "previousReviewedAfter": "43359d39e2d944b54afce8bcf0e20d89cf773ade5b080a5e7a6b68e59b0dc219"
     },
     {
       "path": "apps/marketplace/scripts/phase2-mig3-tests.ts",
       "before": "a7129ed971bff35627126868ab9126e4c90a7f772255b96e8454704c1450c465",
-      "after": "6e89f7c792d1322d9f9b77d7fc9423e9bb1f10310876bfe8a2ae2817d68c3247",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "9733921cc11c76ad3e32bbf66230068d5e80bb60ed529d628c16bba8ed4b27b9",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Type historical fixture inputs, joins, responses and report evidence. Preserve the normalized emission from c683f6f and all existing scenario outcomes.",
+      "previousReviewedAfterHashes": [
+        "6e89f7c792d1322d9f9b77d7fc9423e9bb1f10310876bfe8a2ae2817d68c3247"
+      ],
+      "previousReviewedAfter": "6e89f7c792d1322d9f9b77d7fc9423e9bb1f10310876bfe8a2ae2817d68c3247"
     },
     {
       "path": "apps/marketplace/scripts/phase2-mig4-isolated.ts",
       "before": "4e3025d91754e61706b956677d90f66e106fa0085e3c8793f9b49e714837695f",
-      "after": "e46cf35a6e091ce4172500bc31b410fb9d461a3c9aa07185b6b9993e12f4a318",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "7af1de52978df5e5b8c2782fbc50eb5c09518abe9629289404d888cab984cd19",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Type historical fixture inputs, joins, responses and report evidence. Preserve the normalized emission from c683f6f and all existing scenario outcomes.",
+      "previousReviewedAfterHashes": [
+        "e46cf35a6e091ce4172500bc31b410fb9d461a3c9aa07185b6b9993e12f4a318"
+      ],
+      "previousReviewedAfter": "e46cf35a6e091ce4172500bc31b410fb9d461a3c9aa07185b6b9993e12f4a318"
     },
     {
       "path": "apps/marketplace/scripts/phase2-mig4-tests.ts",
       "before": "18921f6f8f96d64652e65cc017cf6ef92f29d187271413db3e574f5ddd10ae42",
-      "after": "f0618cbd998b25d0b7a451fcb9d7bcb8c4ff8c2cb3f2b2ce8ccc5cc22166c3ed",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "5dfa242fc125ea3248d16363183e4f21f074fde2ac89e21bddf569a05e899fad",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Type historical fixture inputs, joins, responses and report evidence. Preserve the normalized emission from c683f6f and all existing scenario outcomes.",
+      "previousReviewedAfterHashes": [
+        "f0618cbd998b25d0b7a451fcb9d7bcb8c4ff8c2cb3f2b2ce8ccc5cc22166c3ed"
+      ],
+      "previousReviewedAfter": "f0618cbd998b25d0b7a451fcb9d7bcb8c4ff8c2cb3f2b2ce8ccc5cc22166c3ed"
     },
     {
       "path": "apps/marketplace/scripts/phase3-m1-tests.ts",
       "before": "bea5f5e7447e4fc47341bca419975c2952b62b8597269c52e3beb897ffa87327",
-      "after": "f18ff17e3efd5e83b40e9bb5993f5dba797acd7e2e11ea9f819eb5a718eb8fdf",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "7221e87b601a220fddfb73f67a526c2d1a5fe1683815dbbfc9898fe88637d4d0",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Type historical fixture inputs, joins, responses and report evidence. Preserve the normalized emission from c683f6f and all existing scenario outcomes.",
+      "previousReviewedAfterHashes": [
+        "f18ff17e3efd5e83b40e9bb5993f5dba797acd7e2e11ea9f819eb5a718eb8fdf"
+      ],
+      "previousReviewedAfter": "f18ff17e3efd5e83b40e9bb5993f5dba797acd7e2e11ea9f819eb5a718eb8fdf"
     },
     {
       "path": "apps/marketplace/scripts/phase3-m2-tests.ts",
       "before": "fa0ecebd3df5c6fe53c2fa7e38cdcc256fdd920a30488db4ccb105e97193bac9",
-      "after": "403b41e316bb1904cb38c1bbf5a8bba01dc66e04b21831eb6d78965cf2203e7d",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "b1ce440a996ed1a0823de433e477989af872b7ffb68be4681dbe4ffb87f8de34",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Type historical fixture inputs, joins, responses and report evidence. Preserve the normalized emission from c683f6f and all existing scenario outcomes.",
+      "previousReviewedAfterHashes": [
+        "403b41e316bb1904cb38c1bbf5a8bba01dc66e04b21831eb6d78965cf2203e7d"
+      ],
+      "previousReviewedAfter": "403b41e316bb1904cb38c1bbf5a8bba01dc66e04b21831eb6d78965cf2203e7d"
     },
     {
       "path": "apps/marketplace/scripts/phase3-m3-tests.ts",
@@ -113,14 +145,22 @@
     {
       "path": "apps/marketplace/scripts/phase4-m4-adapter-tests.ts",
       "before": "1a7dfb5926502acd89c6ef0967e45340868ae4b623d3ec39d18dbd4e7828539f",
-      "after": "263e61b26fbec1b7e05946bd6f8f3350b01633a2fe6eec9098186239f632d8c3",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "ba96e298c7eb4c8d9b870aea72580e9843bed44823aa1c644d0b3db4333e7c46",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Type historical fixture inputs, joins, responses and report evidence. Preserve the normalized emission from c683f6f and all existing scenario outcomes.",
+      "previousReviewedAfterHashes": [
+        "263e61b26fbec1b7e05946bd6f8f3350b01633a2fe6eec9098186239f632d8c3"
+      ],
+      "previousReviewedAfter": "263e61b26fbec1b7e05946bd6f8f3350b01633a2fe6eec9098186239f632d8c3"
     },
     {
       "path": "apps/marketplace/scripts/phase4-m4-bol-demo-smoke.ts",
       "before": "4c13e79efac65f6bfe3cf50fd110436a48c11adf9aded1b8d616111620fcf3fe",
-      "after": "687d69e9599fe8ed91f3e80b39faa38a3a5945c93e8a7fe0ca5b825867ac056a",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "d520e497f154a6081e8eaffe12e698a3fbf4b846af295c1114304fb48a5c4d80",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Type historical fixture inputs, joins, responses and report evidence. Preserve the normalized emission from c683f6f and all existing scenario outcomes.",
+      "previousReviewedAfterHashes": [
+        "687d69e9599fe8ed91f3e80b39faa38a3a5945c93e8a7fe0ca5b825867ac056a"
+      ],
+      "previousReviewedAfter": "687d69e9599fe8ed91f3e80b39faa38a3a5945c93e8a7fe0ca5b825867ac056a"
     },
     {
       "path": "apps/marketplace/scripts/phase4-m4-checkpoint-tests.ts",
@@ -131,8 +171,12 @@
     {
       "path": "apps/marketplace/scripts/phase4-m4-post-m5-compat-tests.ts",
       "before": "993305fb9da0f45444fdd7d8419bbac9694700e53915fe2ba88af5f16032ae6e",
-      "after": "6e7cd87aa3e5c48554d4200ec2840dacf6f7fa0457340b543f96cb5558660d5c",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "395f14d8a11ea71f0b56ee20d7af5c54a8a465837c6e0cf05b5c748fdbdcba29",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Type historical fixture inputs, joins, responses and report evidence. Preserve the normalized emission from c683f6f and all existing scenario outcomes.",
+      "previousReviewedAfterHashes": [
+        "6e7cd87aa3e5c48554d4200ec2840dacf6f7fa0457340b543f96cb5558660d5c"
+      ],
+      "previousReviewedAfter": "6e7cd87aa3e5c48554d4200ec2840dacf6f7fa0457340b543f96cb5558660d5c"
     },
     {
       "path": "apps/marketplace/scripts/phase4-m4-tests.ts",
@@ -143,8 +187,12 @@
     {
       "path": "apps/marketplace/scripts/phase4-m5-tests.ts",
       "before": "05c01bd3bf98834386296d5ace7da24819d219bab781a286e564d7097c212933",
-      "after": "a3cdac10f97904e208e61063995469071094d4469a1e143730b0993c3b0c4a36",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "ca60c03937f1712d1ac2f5b6c2a848d0e8de98c2367141d94619988b881abdaf",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Type historical fixture inputs, joins, responses and report evidence. Preserve the normalized emission from c683f6f and all existing scenario outcomes.",
+      "previousReviewedAfterHashes": [
+        "a3cdac10f97904e208e61063995469071094d4469a1e143730b0993c3b0c4a36"
+      ],
+      "previousReviewedAfter": "a3cdac10f97904e208e61063995469071094d4469a1e143730b0993c3b0c4a36"
     },
     {
       "path": "apps/marketplace/scripts/phase5-acl-gate/approved-routines.json",
@@ -156,8 +204,12 @@
     {
       "path": "apps/marketplace/scripts/phase5-m0/generate-gate-report.ts",
       "before": "aca405884711c63df56b363b83bbaca0c9aba615269c3101562e19b44f743e24",
-      "after": "63961103469659dd8874bde5727f5cb1fc2c25193a9e85e4596af540de03c991",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "87c87633f4aa34801e7ec99d88d8001e03c8a12256add55327955e428dfc913d",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Type historical fixture inputs, joins, responses and report evidence. Preserve the normalized emission from c683f6f and all existing scenario outcomes.",
+      "previousReviewedAfterHashes": [
+        "63961103469659dd8874bde5727f5cb1fc2c25193a9e85e4596af540de03c991"
+      ],
+      "previousReviewedAfter": "63961103469659dd8874bde5727f5cb1fc2c25193a9e85e4596af540de03c991"
     },
     {
       "path": "apps/marketplace/scripts/phase5-m0/scan-artifacts-for-secrets.sh",

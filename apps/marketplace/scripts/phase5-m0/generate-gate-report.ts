@@ -22,6 +22,36 @@
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { execSync } from "node:child_process";
 
+type Metadata = {
+  github?: Partial<
+    Record<"sha" | "run_id" | "run_attempt" | "ref" | "workflow_file_sha256", string | number>
+  >;
+  manifests?: Partial<
+    Record<"pre_hotfix_sha256" | "current_sha256" | "m4_checkpoint_sha256", string>
+  >;
+  tools?: Partial<
+    Record<"runner_os" | "node" | "bun" | "psql" | "pg_dump" | "postgres_image", string>
+  >;
+};
+type Migration = { status: string };
+type Integrity = {
+  count: number;
+  boundary?: { last_migration: string };
+  ok: boolean;
+  verified_at_utc: string;
+};
+type Suite = {
+  script: string;
+  status: string;
+  assertions_total?: number | string;
+  assertions_passed?: number | string;
+};
+type StructuralDiff = {
+  status: string;
+  rows?: { classification: string; owner_ruling_ref?: string | null }[];
+  totals?: { matches: number };
+};
+type Scan = { findings?: unknown[] };
 function readJson<T>(path: string, fallback: T): T {
   try {
     return JSON.parse(readFileSync(path, "utf8"));
@@ -42,15 +72,30 @@ function fileExists(p: string) {
   return existsSync(p);
 }
 
-const runMetadata = readJson<any>("artifacts/run-metadata.json", null);
-const preHotfix = readJson<any>("artifacts/phase5-m0-pre-hotfix/migration-results.json", null);
-const preIntegrity = readJson<any>("artifacts/phase5-m0-pre-hotfix/manifest-integrity.json", null);
-const current = readJson<any>("artifacts/phase5-m0-current/migration-results.json", null);
-const curIntegrity = readJson<any>("artifacts/phase5-m0-current/manifest-integrity.json", null);
-const suites = readJson<any>("artifacts/phase5-m0-suites/results.json", null);
-const m4checkpoint = readJson<any>("artifacts/phase5-m0-m4-checkpoint/results.json", null);
-const diff = readJson<any>("artifacts/diff/structural-diff.json", null);
-const secretScan = readJson<any>("artifacts/secret-scan.json", null);
+const runMetadata = readJson<Metadata | null>("artifacts/run-metadata.json", null);
+const preHotfix = readJson<Migration[] | null>(
+  "artifacts/phase5-m0-pre-hotfix/migration-results.json",
+  null,
+);
+const preIntegrity = readJson<Integrity | null>(
+  "artifacts/phase5-m0-pre-hotfix/manifest-integrity.json",
+  null,
+);
+const current = readJson<Migration[] | null>(
+  "artifacts/phase5-m0-current/migration-results.json",
+  null,
+);
+const curIntegrity = readJson<Integrity | null>(
+  "artifacts/phase5-m0-current/manifest-integrity.json",
+  null,
+);
+const suites = readJson<Suite[] | null>("artifacts/phase5-m0-suites/results.json", null);
+const m4checkpoint = readJson<Suite[] | null>(
+  "artifacts/phase5-m0-m4-checkpoint/results.json",
+  null,
+);
+const diff = readJson<StructuralDiff | null>("artifacts/diff/structural-diff.json", null);
+const secretScan = readJson<Scan | null>("artifacts/secret-scan.json", null);
 
 const requiredArtifacts = {
   "run-metadata.json": !!runMetadata,
@@ -68,37 +113,33 @@ const missingArtifacts = Object.entries(requiredArtifacts)
   .map(([k]) => k);
 
 // -- Post-M5 compat suite must not be a scaffold. --------------------------
-const compatEntry = (suites ?? []).find(
-  (s: any) => s.script === "phase4-m4-post-m5-compat-tests.ts",
-);
+const compatEntry = (suites ?? []).find((s) => s.script === "phase4-m4-post-m5-compat-tests.ts");
 const compatOk =
   compatEntry && compatEntry.status === "PASS" && Number(compatEntry.assertions_total) >= 10;
 
 // -- M4 checkpoint must include historical suites passing. -----------------
-const m4Names = new Set((m4checkpoint ?? []).map((r: any) => r.script));
+const m4Names = new Set((m4checkpoint ?? []).map((r) => r.script));
 const m4Complete =
   m4Names.has("phase4-m4-checkpoint-tests.ts") &&
   m4Names.has("phase4-m4-tests.ts") &&
   m4Names.has("phase4-m4-adapter-tests.ts") &&
-  (m4checkpoint ?? []).every((r: any) => r.status === "PASS");
+  (m4checkpoint ?? []).every((r) => r.status === "PASS");
 
 // -- Replay outcomes -------------------------------------------------------
-function replayFailed(rows: any[] | null) {
-  return !rows || rows.length === 0 || rows.some((r: any) => r.status !== "APPLIED");
+function replayFailed(rows: Migration[] | null) {
+  return !rows || rows.length === 0 || rows.some((r) => r.status !== "APPLIED");
 }
 const preFailed = replayFailed(preHotfix);
 const curFailed = replayFailed(current);
 
 // -- Suite outcomes --------------------------------------------------------
-const suiteFails = (suites ?? []).filter((s: any) => s.status !== "PASS");
+const suiteFails = (suites ?? []).filter((s) => s.status !== "PASS");
 
 // -- Drift -----------------------------------------------------------------
-const dangerous = (diff?.rows ?? []).filter((r: any) => r.classification === "DANGEROUS").length;
-const undocumented = (diff?.rows ?? []).filter(
-  (r: any) => r.classification === "UNDOCUMENTED",
-).length;
+const dangerous = (diff?.rows ?? []).filter((r) => r.classification === "DANGEROUS").length;
+const undocumented = (diff?.rows ?? []).filter((r) => r.classification === "UNDOCUMENTED").length;
 const undocumentedWithRuling = (diff?.rows ?? []).filter(
-  (r: any) => r.classification === "UNDOCUMENTED" && r.owner_ruling_ref,
+  (r) => r.classification === "UNDOCUMENTED" && r.owner_ruling_ref,
 ).length;
 const liveMissing = diff?.status !== "OK";
 
@@ -169,8 +210,8 @@ _Generated: ${new Date().toISOString()}_
 
 | Set | Migrations applied | Failures | Overall |
 |---|---|---|---|
-| pre_hotfix (36 expected) | ${preHotfix?.length ?? 0} | ${(preHotfix ?? []).filter((r: any) => r.status !== "APPLIED").length} | ${preFailed ? "FAIL" : "OK"} |
-| current (37 expected) | ${current?.length ?? 0} | ${(current ?? []).filter((r: any) => r.status !== "APPLIED").length} | ${curFailed ? "FAIL" : "OK"} |
+| pre_hotfix (36 expected) | ${preHotfix?.length ?? 0} | ${(preHotfix ?? []).filter((r) => r.status !== "APPLIED").length} | ${preFailed ? "FAIL" : "OK"} |
+| current (37 expected) | ${current?.length ?? 0} | ${(current ?? []).filter((r) => r.status !== "APPLIED").length} | ${curFailed ? "FAIL" : "OK"} |
 
 ## M4 checkpoint & post-M5 supersedence
 
@@ -183,10 +224,10 @@ _Generated: ${new Date().toISOString()}_
 | Metric | Value |
 |---|---|
 | Suites total | ${suites?.length ?? 0} |
-| PASS | ${(suites ?? []).filter((s: any) => s.status === "PASS").length} |
+| PASS | ${(suites ?? []).filter((s) => s.status === "PASS").length} |
 | FAIL | ${suiteFails.length} |
-| Assertions passed | ${(suites ?? []).reduce((n: number, s: any) => n + Number(s.assertions_passed ?? 0), 0)} |
-| Assertions total | ${(suites ?? []).reduce((n: number, s: any) => n + Number(s.assertions_total ?? 0), 0)} |
+| Assertions passed | ${(suites ?? []).reduce((n: number, s) => n + Number(s.assertions_passed ?? 0), 0)} |
+| Assertions total | ${(suites ?? []).reduce((n: number, s) => n + Number(s.assertions_total ?? 0), 0)} |
 
 ## Drift
 

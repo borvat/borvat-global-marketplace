@@ -578,7 +578,7 @@ async function main() {
     // 30 concurrent -5 requests. Only 20 can succeed.
     const attempts = 30;
     const per = 5;
-    const promises: Promise<{ ok: boolean; err?: string }>[] = [];
+    const promises: PromiseLike<{ ok: boolean; err?: string }>[] = [];
     for (let i = 0; i < attempts; i++) {
       promises.push(
         post(alice.client, {

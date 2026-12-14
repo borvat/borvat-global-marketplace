@@ -37,6 +37,18 @@ const admin: SupabaseClient = createClient(URL, SR, {
 const anonClient = () =>
   createClient(URL, ANON, { auth: { persistSession: false, autoRefreshToken: false } });
 
+// Response contracts for these historical RPC fixtures.
+type ShipmentReceipt = {
+  ok: boolean;
+  shipment_id: string;
+  outbox_event_id: string;
+  inventory_transaction_id: string;
+  idempotent_replay: boolean;
+};
+type ShipmentPlan = {
+  orderItems: { orderItemId: string }[];
+  transport: { transporterCode: string; trackAndTrace: string };
+};
 type R = { name: string; ok: boolean; detail?: string };
 const results: R[] = [];
 const check = (name: string, ok: boolean, detail?: string) => {
@@ -160,7 +172,7 @@ async function reserveAndPack(ctx: Awaited<ReturnType<typeof setupCompany>>, qty
     _lines: [{ sku_id: ctx.sku.id, allocations: [{ warehouse_id: ctx.wh.id, quantity: qty }] }],
   });
   if (eR || !r) throw new Error(`create_reservation failed: ${errMsg(eR)}`);
-  const resvId = (r as any).reservation_id as string;
+  const resvId = (r as { reservation_id: string }).reservation_id;
   const { data: lines, error: eL } = await admin
     .from("inventory_reservation_lines")
     .select("id")
@@ -389,7 +401,7 @@ async function main() {
       .eq("company_id", A.comp.id)
       .eq("sku_id", A.sku.id)
       .eq("warehouse_id", A.wh.id);
-    const beforeMap = new Map((balBefore ?? []).map((b: any) => [b.disposition, b.quantity]));
+    const beforeMap = new Map((balBefore ?? []).map((b) => [b.disposition, b.quantity]));
 
     const { data: shipRes, error: shipErr } = await admin.rpc(
       "record_internal_ship_and_enqueue_confirmation",
@@ -404,12 +416,12 @@ async function main() {
     );
     check(
       "M1.01 record_internal_ship_and_enqueue_confirmation ok",
-      !shipErr && (shipRes as any).ok === true,
+      !shipErr && (shipRes as ShipmentReceipt).ok === true,
       errMsg(shipErr),
     );
-    M1_shipmentId = (shipRes as any).shipment_id;
-    M1_outboxId = (shipRes as any).outbox_event_id;
-    M1_txId = (shipRes as any).inventory_transaction_id;
+    M1_shipmentId = (shipRes as ShipmentReceipt).shipment_id;
+    M1_outboxId = (shipRes as ShipmentReceipt).outbox_event_id;
+    M1_txId = (shipRes as ShipmentReceipt).inventory_transaction_id;
     check(
       "M1.02 returns shipment_id + outbox_event_id + inventory_transaction_id",
       !!M1_shipmentId && !!M1_outboxId && !!M1_txId,
@@ -448,7 +460,7 @@ async function main() {
     });
     check(
       "M1.07 claim returns our event",
-      Array.isArray(claimed) && (claimed as any[]).some((e) => e.id === M1_outboxId),
+      Array.isArray(claimed) && (claimed as { id: string }[]).some((e) => e.id === M1_outboxId),
     );
 
     const { data: failRes } = await admin.rpc("fail_shipment_outbox_event", {
@@ -458,7 +470,7 @@ async function main() {
     });
     check(
       "M1.08 fail (transient) reschedules with backoff",
-      (failRes as any).dead_lettered === false,
+      (failRes as { dead_lettered: boolean }).dead_lettered === false,
     );
 
     await admin.rpc("record_channel_shipment_bol_failure", {
@@ -501,7 +513,7 @@ async function main() {
       .eq("company_id", A.comp.id)
       .eq("sku_id", A.sku.id)
       .eq("warehouse_id", A.wh.id);
-    const afterMap = new Map((balAfter ?? []).map((b: any) => [b.disposition, b.quantity]));
+    const afterMap = new Map((balAfter ?? []).map((b) => [b.disposition, b.quantity]));
     // At minimum: no reversal txn was posted → no new positive entry on 'packed_or_staging'
     const packedAfter = (afterMap.get("packed_or_staging") ?? 0) as number;
     check(
@@ -524,7 +536,7 @@ async function main() {
     });
     check(
       "M1.14 retry claim succeeds",
-      (claimed2 as any[]).some((e) => e.id === M1_outboxId),
+      (claimed2 as { id: string }[]).some((e) => e.id === M1_outboxId),
     );
     await admin.rpc("complete_shipment_outbox_event", {
       _event_id: M1_outboxId,
@@ -539,7 +551,7 @@ async function main() {
     );
     check(
       "M1.15 record_channel_shipment_bol_confirmed ok",
-      !eConf && (confRes as any).ok,
+      !eConf && (confRes as { ok: boolean }).ok,
       errMsg(eConf),
     );
     const { data: ship3 } = await admin
@@ -555,7 +567,10 @@ async function main() {
       _shipment_id: M1_shipmentId,
       _external_ref: {},
     });
-    check("M1.18 confirm replay idempotent", (replayRes as any).idempotent_replay === true);
+    check(
+      "M1.18 confirm replay idempotent",
+      (replayRes as { idempotent_replay: boolean }).idempotent_replay === true,
+    );
   }
 
   // ==========================================================================
@@ -593,12 +608,15 @@ async function main() {
     });
     check(
       "M2.01 two shipments created independently",
-      !!(s1 as any).shipment_id && !!(s2 as any).shipment_id,
+      !!(s1 as ShipmentReceipt).shipment_id && !!(s2 as ShipmentReceipt).shipment_id,
     );
-    check("M2.02 different shipment ids", (s1 as any).shipment_id !== (s2 as any).shipment_id);
+    check(
+      "M2.02 different shipment ids",
+      (s1 as ShipmentReceipt).shipment_id !== (s2 as ShipmentReceipt).shipment_id,
+    );
     check(
       "M2.03 different outbox event ids",
-      (s1 as any).outbox_event_id !== (s2 as any).outbox_event_id,
+      (s1 as ShipmentReceipt).outbox_event_id !== (s2 as ShipmentReceipt).outbox_event_id,
     );
 
     // Both can be claimed in the same batch (in_flight together — different shipment ids)
@@ -607,31 +625,32 @@ async function main() {
       _lease_ttl_seconds: 60,
       _batch_size: 20,
     });
-    const claimedIds = new Set((claimed as any[]).map((e) => e.id));
+    const claimedIds = new Set((claimed as { id: string }[]).map((e) => e.id));
     check(
       "M2.04 both events in a single claim (independent tuples)",
-      claimedIds.has((s1 as any).outbox_event_id) && claimedIds.has((s2 as any).outbox_event_id),
+      claimedIds.has((s1 as ShipmentReceipt).outbox_event_id) &&
+        claimedIds.has((s2 as ShipmentReceipt).outbox_event_id),
     );
 
     // Complete A, fail B — the other side is unaffected
     await admin.rpc("complete_shipment_outbox_event", {
-      _event_id: (s1 as any).outbox_event_id,
+      _event_id: (s1 as ShipmentReceipt).outbox_event_id,
       _external_ref: {},
     });
     await admin.rpc("fail_shipment_outbox_event", {
-      _event_id: (s2 as any).outbox_event_id,
+      _event_id: (s2 as ShipmentReceipt).outbox_event_id,
       _error: "boom",
       _transient: true,
     });
     const { data: eA } = await admin
       .from("shipment_outbox_events")
       .select("status")
-      .eq("id", (s1 as any).outbox_event_id)
+      .eq("id", (s1 as ShipmentReceipt).outbox_event_id)
       .single();
     const { data: eB } = await admin
       .from("shipment_outbox_events")
       .select("status")
-      .eq("id", (s2 as any).outbox_event_id)
+      .eq("id", (s2 as ShipmentReceipt).outbox_event_id)
       .single();
     check(
       "M2.05 completing A does not affect B",
@@ -665,7 +684,7 @@ async function main() {
       _transporter_code: "TNT",
       _track_and_trace: "TRK-M3",
     };
-    const results5: any[] = [];
+    const results5: ShipmentReceipt[] = [];
     for (let i = 0; i < 5; i++) {
       const { data, error } = await admin.rpc(
         "record_internal_ship_and_enqueue_confirmation",
@@ -755,7 +774,7 @@ async function main() {
 
     // Confirm the closure-report branch: only bol.shipment.confirm survives.
     const { data: distinct } = await admin.from("shipment_outbox_events").select("event_kind");
-    const kinds = new Set((distinct ?? []).map((r: any) => r.event_kind));
+    const kinds = new Set((distinct ?? []).map((r) => r.event_kind));
     check(
       "M4.04 only bol.shipment.confirm kinds present in outbox",
       kinds.size === 1 && kinds.has("bol.shipment.confirm"),
@@ -826,7 +845,7 @@ async function main() {
       _allocation_id: allocationId,
       _transporter_code: "TNT",
     });
-    const outboxId = (shipRes as any).outbox_event_id as string;
+    const outboxId = (shipRes as ShipmentReceipt).outbox_event_id as string;
 
     // Force max_attempts = 1 so next failure → DLQ
     await admin.from("shipment_outbox_events").update({ max_attempts: 1 }).eq("id", outboxId);
@@ -843,7 +862,7 @@ async function main() {
     });
     check(
       "O.01 non-transient fail dead-letters immediately",
-      (failRes as any).dead_lettered === true,
+      (failRes as { dead_lettered: boolean }).dead_lettered === true,
     );
     const { data: ob } = await admin
       .from("shipment_outbox_events")
@@ -868,7 +887,7 @@ async function main() {
       _allocation_id: a2,
       _transporter_code: "TNT",
     });
-    const outbox2 = (sh2 as any).outbox_event_id as string;
+    const outbox2 = (sh2 as ShipmentReceipt).outbox_event_id as string;
     // Claim (moves to in_flight with lease)
     await admin.rpc("claim_shipment_outbox_batch", {
       _worker_id: "wO2",
@@ -906,7 +925,7 @@ async function main() {
     const { error: eDup } = await admin.from("shipment_outbox_events").insert({
       company_id: A.comp.id,
       channel_account_id: A.acct.id,
-      channel_shipment_id: (sh2 as any).shipment_id,
+      channel_shipment_id: (sh2 as ShipmentReceipt).shipment_id,
       event_kind: "bol.shipment.confirm",
       status: "in_flight",
       lease_owner: "x",
@@ -923,7 +942,7 @@ async function main() {
     const { error: eIdem } = await admin.from("shipment_outbox_events").insert({
       company_id: A.comp.id,
       channel_account_id: A.acct.id,
-      channel_shipment_id: (sh2 as any).shipment_id,
+      channel_shipment_id: (sh2 as ShipmentReceipt).shipment_id,
       event_kind: "bol.shipment.confirm",
       status: "pending",
     });
@@ -951,7 +970,7 @@ async function main() {
       _status: "delivered",
       _event_time: t1,
     });
-    check("I.01 delivered ingested", !eI && (iRes as any).ok === true, errMsg(eI));
+    check("I.01 delivered ingested", !eI && (iRes as { ok: boolean }).ok === true, errMsg(eI));
     const { data: s1 } = await admin
       .from("channel_shipments")
       .select("status,terminal_at")
@@ -968,7 +987,10 @@ async function main() {
       _status: "delivered",
       _event_time: t1,
     });
-    check("I.04 identical replay idempotent", (iRep as any).idempotent_replay === true);
+    check(
+      "I.04 identical replay idempotent",
+      (iRep as { idempotent_replay: boolean }).idempotent_replay === true,
+    );
 
     // Invalid status rejected
     const { error: eBad } = await admin.rpc("ingest_bol_shipment_status", {
@@ -1006,7 +1028,7 @@ async function main() {
         headers: { get: () => null },
         json: async () => ({}),
         text: async () => "",
-      })) as any,
+      })) satisfies import("../src/lib/outbox/bol-adapter").HttpTransport,
     });
 
     // Confirm plan works
@@ -1023,14 +1045,14 @@ async function main() {
     );
     check(
       "X.02 body carries orderItems + transport",
-      Array.isArray((p.body as any).orderItems) &&
-        (p.body as any).orderItems[0].orderItemId === "ITM-1" &&
-        (p.body as any).transport.transporterCode === "TNT" &&
-        (p.body as any).transport.trackAndTrace === "TRK",
+      Array.isArray((p.body as ShipmentPlan).orderItems) &&
+        (p.body as ShipmentPlan).orderItems[0].orderItemId === "ITM-1" &&
+        (p.body as ShipmentPlan).transport.transporterCode === "TNT" &&
+        (p.body as ShipmentPlan).transport.trackAndTrace === "TRK",
     );
 
     // Cancel deferred
-    let cancelErr: any = null;
+    let cancelErr: unknown = null;
     try {
       adapter.plan({
         id: "e2",
@@ -1044,12 +1066,15 @@ async function main() {
     }
     check(
       "X.03 adapter rejects bol.shipment.cancel as permanent (deferred)",
-      cancelErr && /deferred|cancel/i.test(String(cancelErr.message ?? cancelErr)),
+      (cancelErr &&
+        /deferred|cancel/i.test(
+          String((cancelErr as { message?: unknown }).message ?? cancelErr),
+        )) as boolean,
       String(cancelErr),
     );
 
     // Payload validation on confirm
-    let missErr: any = null;
+    let missErr: unknown = null;
     try {
       adapter.plan({
         id: "e3",
@@ -1063,7 +1088,10 @@ async function main() {
     }
     check(
       "X.04 confirm plan requires order_item_id + transporter_code",
-      missErr && /order_item_id|transporter_code/.test(String(missErr.message ?? missErr)),
+      (missErr &&
+        /order_item_id|transporter_code/.test(
+          String((missErr as { message?: unknown }).message ?? missErr),
+        )) as boolean,
       String(missErr),
     );
   }

@@ -125,7 +125,7 @@ async function main() {
       { _listing_id: crypto.randomUUID(), _new_quantity: 1, _reason: "test" },
     ],
   ] as const) {
-    const { error } = await anonC.rpc(n, a as any);
+    const { error } = await anonC.rpc(n, a);
     check(`I.${n} rejects anon`, !!error, error?.message);
   }
 
@@ -255,10 +255,7 @@ async function main() {
     ),
   );
   const okShips = shipAttempts.filter(
-    (s) =>
-      s.status === "fulfilled" &&
-      (s.value as any).data?.ok &&
-      !(s.value as any).data?.idempotent_replay,
+    (s) => s.status === "fulfilled" && s.value.data?.ok && !s.value.data?.idempotent_replay,
   ).length;
   check("E.01 exactly one of 20 parallel ships succeeds", okShips === 1, `got ${okShips}`);
   check("E.02 packed drained to 0", (await bal("packed_or_staging")) === 0);
@@ -281,7 +278,7 @@ async function main() {
     .eq("company_id", comp!.id)
     .eq("sku_id", sku!.id)
     .eq("warehouse_id", wh!.id);
-  const totalOnHand = bals!.reduce((n: number, b: any) => n + b.quantity, 0);
+  const totalOnHand = bals!.reduce((n: number, b) => n + b.quantity, 0);
   check("F.01 total on-hand = 100 - 16 shipped = 84", totalOnHand === 84, `got ${totalOnHand}`);
 
   // ── D. Cannot ship on cancelled reservation ───────────────────
@@ -373,18 +370,26 @@ async function main() {
     _new_quantity: 30,
     _reason: "adjust",
   });
-  const { data: audit } = await admin
+  // The historical projection omits id, so the existing optional lookup falls back.
+  const {
+    data: audit,
+  }: {
+    data: Array<{
+      from_quantity: number;
+      to_quantity: number;
+      from_version: number;
+      to_version: number;
+      reason: string;
+      id?: never;
+    }> | null;
+  } = await admin
     .from("channel_listing_audit")
     .select("from_quantity,to_quantity,from_version,to_version,reason")
     .eq("listing_id", listingId)
     .order("to_version", { ascending: true });
   check("H.01 audit rows count = 3", audit!.length === 3, JSON.stringify(audit));
-  const monotone = audit!.every((r: any, i: number) => r.to_version === i + 1);
-  check(
-    "H.02 versions are monotonic 1..3",
-    monotone,
-    audit!.map((r: any) => r.to_version).join(","),
-  );
+  const monotone = audit!.every((r, i: number) => r.to_version === i + 1);
+  check("H.02 versions are monotonic 1..3", monotone, audit!.map((r) => r.to_version).join(","));
   check(
     "H.03 first audit: 0 -> 42 reason initial-push",
     audit![0].from_quantity === 0 &&

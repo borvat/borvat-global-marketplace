@@ -176,7 +176,10 @@ async function main() {
 
     // S.02 — outbox_events.offer_id exists, is nullable, has FK, sku_id XOR offer_id.
     // Insert a probe row via service_role and try both violations.
-    const { data: probe1, error: e1 } = await admin
+    const {
+      data: probe1,
+      error: e1,
+    }: { data: { id: string } | null; error: { message: string } | null } = await admin
       .from("outbox_events" as never)
       .insert({
         company_id: comp!.id,

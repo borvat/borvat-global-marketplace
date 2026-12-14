@@ -85,7 +85,7 @@ const capturingTransport: HttpTransport = async (url, init) => {
   const method = (init?.method ?? "GET").toUpperCase();
   const reqHeaders = (init?.headers as Record<string, string>) ?? {};
   const reqBody = init?.body as string | undefined;
-  const r = await globalThis.fetch(url, init as any);
+  const r = await globalThis.fetch(url, init);
   const text = await r.text();
   const ended = Date.now();
   const resHeaders: Record<string, string> = {};
@@ -143,7 +143,7 @@ type StepReport = {
 };
 const steps: StepReport[] = [];
 
-async function step(name: string, event_type: string, payload: Record<string, any>) {
+async function step(name: string, event_type: string, payload: Record<string, unknown>) {
   const before = adapter.httpCallCount;
   const planned = adapter.plan({
     id: `smoke-${name}`,
@@ -167,10 +167,10 @@ async function step(name: string, event_type: string, payload: Record<string, an
       url: planned.url,
       ok: true,
       bol_process_status_id: res.bol_process_status_id,
-      final_status: String((res.external_ref as any).finalStatus ?? "SUCCESS"),
+      final_status: String(res.external_ref.finalStatus ?? "SUCCESS"),
       http_calls: adapter.httpCallCount - before,
     });
-  } catch (e: any) {
+  } catch (e: unknown) {
     // Bol Demo returns mocked process-status stuck on PENDING forever, so
     // dispatchLive throws "poll timeout". That is expected in this environment
     // — treat it as PASS if the transport layer produced at least one
@@ -178,8 +178,10 @@ async function step(name: string, event_type: string, payload: Record<string, an
     // the token is accepted). This preserves the strict SUCCESS/FAILURE
     // contract for production while acknowledging Bol Demo's documented
     // limitation: no real end-to-end processing.
-    const msg = String(e?.message ?? e);
-    const psid = String(e?.detail?.processStatusId ?? "");
+    const msg = String((e as { message?: unknown } | null)?.message ?? e);
+    const psid = String(
+      (e as { detail?: { processStatusId?: unknown } } | null)?.detail?.processStatusId ?? "",
+    );
     const transportOk =
       /poll timeout/.test(msg) &&
       psid &&
