@@ -22,49 +22,111 @@ const next = {
 };
 export const SHIPMENT_CONTRACT = "test-parcel-events-v1";
 
+function tracking(orderId, sellerId, reference) {
+  return (
+    "TEST-" +
+    createHash("sha256")
+      .update(JSON.stringify([orderId, sellerId, reference]))
+      .digest("hex")
+      .slice(0, 14)
+      .toUpperCase()
+  );
+}
+// The existing version column is a log position per order and seller. Its
+// values remain monotonic, while each buyer-facing parcel has its own cursor.
+const position = (store, order, seller) =>
+  store.db
+    .prepare(
+      "SELECT COALESCE(max(version),0)+1 AS n FROM parcel_events WHERE order_id=? AND seller=?",
+    )
+    .get(order, seller).n;
 export function announceParcel(store, payload, native) {
   if (typeof native.reference !== "string" || !native.reference)
     fail("NATIVE_EVIDENCE_MISSING", 502);
-  const { orderId, sellerId, lines } = payload;
-  const parcel =
-    "TEST-" +
-    createHash("sha256")
-      .update(JSON.stringify([orderId, sellerId, native.reference]))
-      .digest("hex")
-      .slice(0, 14)
-      .toUpperCase();
-  const units = lines.reduce((n, l) => n + l.packQuantity * l.quantity, 0);
+  const { orderId, sellerId, lines, batch } = payload;
+  const parcel = tracking(orderId, sellerId, native.reference);
+  const units = lines.reduce(
+    (n, l, i) => n + l.packQuantity * (batch?.packs[i] ?? l.quantity),
+    0,
+  );
   store.db
-    .prepare("INSERT INTO parcel_events VALUES(?,?,?,1,'announced',?,?,NULL)")
-    .run(orderId, sellerId, parcel, units, store.now());
+    .prepare("INSERT INTO parcel_events VALUES(?,?,?,?,'announced',?,?,NULL)")
+    .run(
+      orderId,
+      sellerId,
+      parcel,
+      position(store, orderId, sellerId),
+      units,
+      store.now(),
+    );
 }
-export function shipmentView(store, orderId, part, admin) {
+
+export function shipmentView(store, orderId, part, admin, lines) {
   if (store.receivers[part.company]?.shipmentContract !== SHIPMENT_CONTRACT)
-    return undefined;
+    return {};
   const rows = store.db
     .prepare(
       "SELECT parcel,stage,version,units,recorded_at FROM parcel_events WHERE order_id=? AND seller=? ORDER BY version",
     )
     .all(orderId, part.sellerId);
-  const current = rows.at(-1);
-  if (!current) return undefined;
   const returned = [
     "return_requested",
     "returned",
     "credited",
     "refund_recorded",
   ].includes(part.state);
-  return {
-    id: current.parcel,
-    stage: current.stage,
-    version: current.version,
-    units: current.units,
-    events: rows.map((r) => ({
-      stage: r.stage,
-      at: new Date(r.recorded_at).toISOString(),
-    })),
-    next: admin && !returned ? next[current.stage] : [],
-  };
+  const logs = new Map();
+  for (const [i, r] of rows.entries()) {
+    if (r.version !== i + 1) fail("DISPATCH_EVIDENCE_INVALID", 502);
+    const log = logs.get(r.parcel) ?? [];
+    log.push(r);
+    logs.set(r.parcel, log);
+  }
+  const split = part.references.dispatch;
+  const ships = split?.batches.filter((row) => row.ship);
+  if ((ships && ships.length !== logs.size) || (!split && logs.size > 1))
+    fail("DISPATCH_EVIDENCE_INVALID", 502);
+  const parcels = Array.from(logs, ([parcel, events], i) => {
+    const current = events.at(-1);
+    if (
+      ships &&
+      tracking(orderId, part.sellerId, ships[i].ship.reference) !== parcel
+    )
+      fail("DISPATCH_EVIDENCE_INVALID", 502);
+    const units = lines.reduce(
+      (n, l, j) =>
+        n + l.packQuantity * (ships?.[i].ship.batch.packs[j] ?? l.quantity),
+      0,
+    );
+    const expected =
+      current.units === units &&
+      events.every(
+        (row, i) =>
+          row.units === current.units &&
+          (i
+            ? row.recorded_at >= events[i - 1].recorded_at &&
+              next[events[i - 1].stage]?.includes(row.stage)
+            : row.stage === "announced"),
+      );
+    if (!expected) fail("DISPATCH_EVIDENCE_INVALID", 502);
+    return {
+      id: parcel,
+      stage: current.stage,
+      version: events.length,
+      units: current.units,
+      ...(ships && {
+        parcel: i + 1,
+        parcels: split.parcels,
+        packs: ships[i].ship.batch.packs,
+      }),
+      events: events.map((r) => ({
+        stage: r.stage,
+        at: new Date(r.recorded_at).toISOString(),
+      })),
+      next: admin && !returned ? next[current.stage] : [],
+    };
+  });
+  return split ? { shipments: parcels } : { shipment: parcels[0] };
 }
 export function simulateParcel(
   store,
@@ -85,7 +147,8 @@ export function simulateParcel(
   return store.tx(() => {
     const order = store.order(token, orderId);
     const part = order.portions.find((p) => p.sellerId === sellerId);
-    const view = part?.shipment;
+    const view =
+      part?.shipments?.find((x) => x.id === parcel) ?? part?.shipment;
     if (!view || view.id !== parcel) fail("NOT_FOUND", 404);
     // Replays reference the previous version, never a new time or a second event.
     if (view.events[version]?.stage === stage) return order;
@@ -98,7 +161,7 @@ export function simulateParcel(
         orderId,
         sellerId,
         parcel,
-        version + 1,
+        position(store, orderId, sellerId),
         stage,
         view.units,
         at,

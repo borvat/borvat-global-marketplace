@@ -174,6 +174,7 @@ const initial = [
   "reserved",
   "picked",
   "packed",
+  "partially_shipped",
   "shipped",
   "invoiced",
   "receipted",

@@ -1,7 +1,7 @@
 import { checkout } from "./_payments-support.mjs";
 import { setupLab } from "../../scripts/commerce-integration/lab/setup.mjs";
 
-export function start(t, packPrice = 5990) {
+export function start(t, packPrice = 5990, available = 2) {
   const seed = {
     mode: "synthetic-memory-only",
     version: "borvat.catalog.v1",
@@ -34,7 +34,7 @@ export function start(t, packPrice = 5990) {
         skuId: n === 1 ? "pot-single" : "pot-pack",
         state: "published",
         countries: ["NL", "BE"],
-        availabilityExample: 2,
+        availabilityExample: available,
         priceCents: n === 1 ? 2995 : packPrice,
       })),
     ),

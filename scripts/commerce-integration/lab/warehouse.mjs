@@ -7,6 +7,8 @@ import {
   creditSequence,
 } from "../../../packages/markets/test-credit.mjs";
 import { RATE_CONTRACT } from "../../../packages/markets/delivery-rates.mjs";
+import { DISPATCH_CONTRACT } from "../../../packages/commerce-server/dispatch.mjs";
+import { partialSchema, advance } from "./partial.mjs";
 import { SHIPMENT_CONTRACT } from "../../../packages/commerce-server/test-shipments.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
@@ -28,6 +30,7 @@ export function simulatedWarehouse(dir, records) {
    PRIMARY KEY(company,order_id,round)
  );
  CREATE TABLE IF NOT EXISTS moves(company TEXT NOT NULL,order_id TEXT NOT NULL,stage TEXT NOT NULL,lines TEXT NOT NULL,PRIMARY KEY(company,order_id));
+ ${partialSchema}
  `);
   if (
     !db
@@ -125,6 +128,15 @@ export function simulatedWarehouse(dir, records) {
           l.skuId,
           (units.get(l.skuId) ?? 0) + l.quantity * l.packQuantity,
         );
+      if (Object.hasOwn(payload, "batch")) {
+        if (
+          !previous ||
+          previous.lines !== digest(lines) ||
+          !["pick", "pack", "ship"].includes(op)
+        )
+          return false;
+        return advance(db, company, payload, op, command, previous.stage);
+      }
       if (op === "reserve") {
         if (
           previous ||
@@ -210,6 +222,11 @@ export function simulatedWarehouse(dir, records) {
         previous.lines !== digest(lines)
       )
         return false;
+      if (
+        op === "invoice" &&
+        !advance(db, company, payload, op, command, previous.stage)
+      )
+        return false;
       if (op === "cancel")
         for (const [sku, total] of units)
           db.prepare(
@@ -281,6 +298,7 @@ export function simulatedWarehouse(dir, records) {
       returnSeries: RETURN_SERIES,
       rateContract: RATE_CONTRACT,
       shipmentContract: SHIPMENT_CONTRACT,
+      dispatchContract: DISPATCH_CONTRACT,
       availability: async () => read(),
       supportsOffer: (o) =>
         o.company === company && catalog.has(binding(company, o.sku, o.pack)),

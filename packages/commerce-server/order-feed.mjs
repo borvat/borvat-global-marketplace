@@ -21,7 +21,7 @@ export function orderWindow(store, token, query) {
   if (
     !Number.isSafeInteger(page) ||
     page < 1 ||
-    !["all", "support", "reply", "returns"].includes(queue) ||
+    !["all", "support", "reply", "returns", "delivery"].includes(queue) ||
     typeof number !== "string" ||
     !/^[a-zA-Z0-9._:-]{0,128}$/.test(number)
   )
@@ -43,6 +43,16 @@ export function orderWindow(store, token, query) {
   if (number) {
     where.push("instr(upper(o.id), upper(?))>0");
     args.push(number);
+  }
+  if (queue === "delivery") {
+    // The newest event per parcel decides if attention is still needed.
+    // A second package leaving on time must never hide the first delay.
+    where.push(`EXISTS(SELECT 1 FROM parcel_events e JOIN portions p ON e.order_id=p.order_id AND e.seller=p.seller
+     WHERE e.order_id=o.id ${merchant ? " AND e.seller=?" : ""}
+      AND p.state NOT IN ('return_requested','returned','credited','refund_recorded')
+      AND e.stage IN ('delay','attempted')
+      AND e.version=(SELECT MAX(r.version) FROM parcel_events r WHERE r.parcel=e.parcel AND r.order_id=e.order_id AND r.seller=e.seller))`);
+    if (merchant) args.push(principal.seller);
   }
   if (queue === "returns") {
     where.push(

@@ -290,6 +290,13 @@ export function createCommerceHandler({
       );
       if (match && request.method === "GET" && !match[2])
         return response(store.order(token, match[1]));
+      if (
+        secure &&
+        match?.[2] === "action" &&
+        (body?.payload?.parcels !== undefined ||
+          body?.payload?.parcel !== undefined)
+      )
+        throw new CommerceError("NOT_FOUND", 404);
       if (match && request.method === "POST" && match[2] === "action")
         return response(
           await store.executePortion(

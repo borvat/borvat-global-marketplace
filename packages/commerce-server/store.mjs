@@ -12,6 +12,13 @@ import {
   RATE_CONTRACT,
 } from "../markets/delivery-rates.mjs";
 import { deliveryWindow, validWindow } from "../markets/delivery-calendar.mjs";
+import {
+  applyParcel,
+  nextParcel,
+  parcelSummary,
+  parcelScope,
+  transitionFor,
+} from "./dispatch.mjs";
 import { lookupOnly } from "./lookup-only.mjs";
 import { deliveryTables, sellerRate } from "./delivery-review.mjs";
 import {
@@ -955,7 +962,21 @@ export class CommerceStore {
               paymentProvider,
             )
           : {}),
-        shipment: shipmentView(this, orderId, part, p.role === "admin"),
+        ...parcelSummary(
+          this,
+          orderId,
+          part,
+          lines.filter((l) => l.sellerId === part.sellerId),
+          p.role !== "guest" && !pendingReview && !lifecycle.cancel_requested,
+          payment,
+        ),
+        ...shipmentView(
+          this,
+          orderId,
+          part,
+          p.role === "admin",
+          lines.filter((l) => l.sellerId === part.sellerId),
+        ),
         refund: refundView(this.db, orderId, part, {
           provider: paymentProvider,
         }),
@@ -1386,9 +1407,26 @@ export class CommerceStore {
       if (payload.disposition === "released")
         checkOrderProducts(this.db, orderId, sellerId);
     }
-    const transition = inspection
-      ? [portion.state, portion.state]
-      : transitions[action];
+    const saleLines = body.lines.filter((l) => l.sellerId === sellerId);
+    const batch = parcelScope({
+      receiver,
+      action,
+      externalKey,
+      refs,
+      payload,
+      lines: saleLines,
+    });
+    if (
+      batch &&
+      this.db.prepare("SELECT state FROM sellers WHERE id=?").get(sellerId)
+        ?.state !== "approved"
+    )
+      fail("SELLER_SUSPENDED", 403);
+    const transition = batch
+      ? transitionFor(batch, action)
+      : inspection
+        ? [portion.state, portion.state]
+        : transitions[action];
     if (!Array.isArray(transition)) fail("INVALID_ACTION");
     const commandKey =
       orderId +
@@ -1396,17 +1434,18 @@ export class CommerceStore {
       sellerId +
       ":" +
       id(externalKey) +
-      (round === 1 ? "" : ":" + round);
+      (batch?.parcel > 1 ? ":" + batch.parcel : round === 1 ? "" : ":" + round);
     const commandPayload = {
       orderId,
       sellerId,
-      lines: body.lines.filter((l) => l.sellerId === sellerId),
+      lines: saleLines,
       references: refs,
-      ...payload,
+      ...(batch ? { batch } : payload),
       ...scope.extra,
     };
     // Refuse client field overriding the trusted order/identity/document bindings.
     if (
+      !batch &&
       Object.keys(payload).some((k) =>
         inspection
           ? k !== "disposition"
@@ -1470,6 +1509,7 @@ export class CommerceStore {
       )
         fail("RETURN_NOTICE_MISMATCH", 409);
     }
+    if (batch && !oldCommand) nextParcel(saleLines, refs, batch, action);
     if (portion.state !== transition[0] && !oldCommand)
       fail("INVALID_TRANSITION", 409);
     if (
@@ -1479,6 +1519,15 @@ export class CommerceStore {
         .get(orderId).status !== "succeeded"
     )
       fail("PAYMENT_NOT_CONFIRMED", 409);
+    if (
+      batch &&
+      this.db
+        .prepare(
+          "SELECT 1 FROM payment_exceptions WHERE order_id=? AND resolved=0 LIMIT 1",
+        )
+        .get(orderId)
+    )
+      fail("PAYMENT_RECONCILIATION_REQUIRED", 409);
     if (
       action === "invoice" &&
       (body.shippingCents !== 0 || body.deliveryRate)
@@ -1497,13 +1546,22 @@ export class CommerceStore {
         canonical({ ...commandPayload, references: {} })
     )
       fail("IDEMPOTENCY_CONFLICT", 409);
-    const intent = this.journal.enqueue(this.worker, {
-      company: portion.company,
-      source: "borvat-test",
-      operation: action,
-      externalKey: commandKey,
-      payload: frozen,
-    });
+    // The first pick keeps its original identity, so concurrent single and
+    // split attempts cannot independently commit a different warehouse mode.
+    let intent;
+    try {
+      intent = this.journal.enqueue(this.worker, {
+        company: portion.company,
+        source: "borvat-test",
+        operation: action,
+        externalKey: commandKey,
+        payload: frozen,
+      });
+    } catch (e) {
+      if (e?.message === "Idempotency payload conflict")
+        fail("IDEMPOTENCY_CONFLICT", 409);
+      throw e;
+    }
     const result = await this.journal.run(
       this.worker,
       portion.company,
@@ -1531,6 +1589,8 @@ export class CommerceStore {
         const native = result.result.native;
         if (!native || typeof native !== "object")
           fail("NATIVE_EVIDENCE_MISSING", 502);
+        if (batch && !result.result.references.includes(native.reference))
+          fail("DISPATCH_EVIDENCE_INVALID", 502);
         if (
           frozen.deliveryCharge &&
           (native.currency !== frozen.deliveryCharge.currency ||
@@ -1598,8 +1658,14 @@ export class CommerceStore {
           target.return?.reference !== frozen.references.return?.reference
         )
           fail("INSPECTION_MISMATCH", 409);
-        if (inspection ? !target.inspect : current.state === transition[0]) {
-          target[action] = native;
+        if (
+          batch
+            ? applyParcel(current, currentRefs, frozen, action, native)
+            : inspection
+              ? !target.inspect
+              : current.state === transition[0]
+        ) {
+          if (!batch) target[action] = native;
           this.db
             .prepare(
               "UPDATE portions SET state=?,refs=? WHERE order_id=? AND seller=?",
@@ -1618,6 +1684,7 @@ export class CommerceStore {
           this.audit(p.user, action, orderId, {
             seller: sellerId,
             ...(round > 1 && { round }),
+            ...(batch && { parcel: batch.parcel, parcels: batch.parcels }),
             command: intent.id,
             references: result.result.references,
           });

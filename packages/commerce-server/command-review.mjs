@@ -35,11 +35,15 @@ function describe(store, row, provider) {
   const round = providerCase
     ? (refs.priorReturns?.length ?? 0) + 1
     : (payload.returnRound ?? 1);
+  const ordinal = payload.batch?.parcel ?? round;
   const expected = providerCase
     ? refundKey(row.order_id, row.seller, round)
-    : [row.order_id, row.seller, action, ...(round > 1 ? [round] : [])].join(
-        ":",
-      );
+    : [
+        row.order_id,
+        row.seller,
+        action,
+        ...(ordinal > 1 ? [ordinal] : []),
+      ].join(":");
   const key = hash(canonical([row.company, row.source, action, expected]));
   const contract = store.receivers[row.company];
   const known =
@@ -120,6 +124,11 @@ function describe(store, row, provider) {
     ...(["return", "inspect", "credit", "refund", "provider-refund"].includes(
       action,
     ) && { round }),
+    ...(known &&
+      payload.batch && {
+        parcel: payload.batch.parcel,
+        parcels: payload.batch.parcels,
+      }),
     ...(known && item && { sku: item.lineId, units: item.quantity }),
     ...(known && action === "inspect" && { disposition: payload.disposition }),
     ...(known &&
@@ -196,6 +205,10 @@ export async function checkCommand(store, token, input, provider) {
           .filter((k) => Object.hasOwn(payload, k))
           .map((k) => [k, payload[k]]),
       );
+      if (payload.batch) {
+        data.parcel = payload.batch.parcel;
+        data.parcels = payload.batch.parcels;
+      }
       await store.executePortion(
         token,
         order,
