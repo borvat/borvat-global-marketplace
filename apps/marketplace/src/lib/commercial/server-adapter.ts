@@ -15,7 +15,7 @@ import {
 import { normalizeCheckout, validateCheckout, type CheckoutInput } from "./checkout-validation";
 import type { ReturnNotice } from "./after-sales";
 import type { BuyerCountry } from "./buyer-discovery";
-import { checkedSwitch } from "./basket-check";
+import { basketCommands } from "./basket-plan";
 import { cartLines, remainingCart, priceAgreement, matchesQuote, type ServerQuote } from "./basket";
 import type { ShopStorage } from "./test-storage";
 import {
@@ -370,16 +370,18 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
       void refresh();
     },
     refresh,
-    acceptBasketOption(country, key) {
-      const cart = checkedSwitch(snapshot, country, key);
-      const byId = new Map(snapshot.offers.map((o) => [o.id, o]));
-      changeCart(
-        cart.map((l) => ({
-          ...l,
-          previousCents: l.previousCents ?? byId.get(l.offerId)?.priceCents,
-        })),
-      );
-    },
+    ...basketCommands(
+      () => snapshot,
+      (cart) => {
+        const byId = new Map(snapshot.offers.map((o) => [o.id, o]));
+        changeCart(
+          cart.map((l) => ({
+            ...l,
+            previousCents: l.previousCents ?? byId.get(l.offerId)?.priceCents,
+          })),
+        );
+      },
+    ),
     setQuantity(offerId, quantity) {
       if (!Number.isInteger(quantity) || quantity < 0 || quantity > 10)
         throw new Error("Ongeldig aantal.");

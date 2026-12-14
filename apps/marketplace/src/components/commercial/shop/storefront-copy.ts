@@ -1,6 +1,8 @@
+import { basketCopy } from "./basket-copy";
 import { deliveryCopy } from "./delivery-copy";
 import type { Translations } from "../../../lib/commercial/catalog-locale";
 export const storefrontCopy: Translations = {
+  ...basketCopy,
   ...deliveryCopy,
   "Bedoel je misschien": ["Meintest du", "Essayez plutôt", "Did you mean", "هل تقصد"],
   Uitgenodigd: ["Eingeladen", "Invitation reçue", "Invited", "دعوة للتقديم"],

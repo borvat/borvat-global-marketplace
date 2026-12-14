@@ -1,7 +1,7 @@
 /** Exercise the exported, disposable team shop with separate browser profiles. */
 import assert from "node:assert/strict";
 import { propose, decide, windowOf, cents } from "./delivery-browser.mjs";
-import { compareBasket } from "./basket-browser.mjs";
+import { compareBasket, compareCombination } from "./basket-browser.mjs";
 import { assertSummary } from "./summary-browser.mjs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -156,6 +156,18 @@ try {
   assert.equal(await stock(), 20);
   pass(
     "The buyer explicitly switches seller on the same bottle. Two delivery fees disappear and the server quotes 50.90 instead of 59.80. No reservation yet.",
+  );
+  evidence.combination = await compareCombination({
+    page: buyer,
+    origin,
+    params: "?country=BE&lang=fr",
+    shot: (name) => shot(buyer, "fr-BE-lab-" + name),
+    separate: true,
+    connected: true,
+  });
+  assert.equal(await stock(), 20);
+  pass(
+    "Switching both exact products lowers the total from EUR 93.90 to EUR 89.90, supports undo and matches a new server quote.",
   );
   await buyer.goto(origin + "/?country=BE&lang=fr");
   await tid(buyer, "gift-campaign").waitFor();

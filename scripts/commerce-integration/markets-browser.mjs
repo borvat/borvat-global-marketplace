@@ -1,7 +1,7 @@
 /** End-to-end smoke checks against the isolated Nitro app. Synthetic details only. */
 import assert from "node:assert/strict";
 import { nitroOrigin } from "./nitro-origin.mjs";
-import { compareBasket } from "./basket-browser.mjs";
+import { compareBasket, compareCombination } from "./basket-browser.mjs";
 import { assertSummary } from "./summary-browser.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -123,6 +123,12 @@ async function visit([country, lang, width, term, expectedMethod]) {
   };
   try {
     report.saving = await compareBasket({ page, origin, params, shot });
+    report.combination = await compareCombination({
+      page,
+      origin,
+      params,
+      shot,
+    });
     const response = await page.goto(origin + "/" + params);
     assert.ok(response.ok());
     const html = await response.text();
@@ -241,6 +247,14 @@ async function visit([country, lang, width, term, expectedMethod]) {
         u.searchParams.get("q") === "eettafel" &&
         u.searchParams.get("merchant") === "demo-b" &&
         !u.searchParams.has("category"),
+    );
+    // The dining table is also in the previous category. The URL changes
+    // before React commits the new view. Wait for the independent header
+    // field to reflect the merchant query before inspecting its results.
+    await page.waitForFunction(
+      () =>
+        document.querySelector('[data-testid="search-input"]')?.value ===
+        "eettafel",
     );
     await test("product-link-prd_001").waitFor();
     assert.equal(await test("discovery-product").count(), 1);

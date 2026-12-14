@@ -106,7 +106,7 @@ export function CartView() {
                   <li
                     key={l.offerId}
                     data-testid={`cart-line-${l.offerId}`}
-                    className="flex gap-3 border-b border-border p-3 last:border-b-0"
+                    className="bv-cart-line flex gap-3 border-b border-border p-3 last:border-b-0"
                   >
                     <div className="w-20 shrink-0">
                       <ProductMedia

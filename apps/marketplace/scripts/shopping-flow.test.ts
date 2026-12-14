@@ -1422,3 +1422,169 @@ test("malformed history cannot reprice receipts and malformed estimates do not s
   assert.equal(invalid.getSnapshot().orders.length, 0);
   assert.equal(invalid.getSnapshot().cart.length, 1);
 });
+
+import { basketPlan, checkedBasket } from "../src/lib/commercial/basket-plan";
+function combinationBasket() {
+  const storage = memoryTestStorage(),
+    adapter = createCommercialDemoAdapter(undefined, ids());
+  adapter.restore(storage);
+  adapter.setQuantity("demo-offer-headphones-b", 1);
+  adapter.setQuantity("demo-offer-bottle-b", 1);
+  // Leave BE unchanged. A reviewed rate elsewhere turns on per-shop checkout.
+  reviewStep(adapter, "propose", 0, "large");
+  reviewStep(adapter, "approve", 1, "large");
+  return { storage, adapter };
+}
+test("two same-SKU changes can save four euros when every single move costs more", () => {
+  const { adapter: a, storage } = combinationBasket();
+  const start = a.getSnapshot();
+  assert.equal(basketOption(start, "BE"), null);
+  const option = basketPlan(start, "BE")!;
+  assert.equal(a.getSnapshot(), start);
+  assert.equal(option.separate, true);
+  assert.deepEqual(option.before, { items: 9390, shipping: 0, total: 9390 });
+  assert.deepEqual(option.after, { items: 8990, shipping: 0, total: 8990 });
+  assert.equal(option.changes.length, 2);
+  assert.deepEqual(
+    option.changes.map((c) => [c.source.id, c.target.id, c.quantity]),
+    [
+      ["demo-offer-headphones-b", "demo-offer-15", 1],
+      ["demo-offer-bottle-b", "demo-offer-25", 1],
+    ],
+  );
+  assert.deepEqual(
+    option.original.map((o) => o.sellerId),
+    ["demo-b"],
+  );
+  assert.deepEqual(
+    option.proposed.map((o) => o.sellerId),
+    ["demo-a"],
+  );
+  let writes = 0;
+  a.subscribe(() => writes++);
+  a.acceptBasketOption("BE", option.key);
+  assert.equal(writes, 1);
+  const changed = a.getSnapshot();
+  assert.deepEqual(changed.cart, [
+    { offerId: "demo-offer-15", quantity: 1 },
+    { offerId: "demo-offer-25", quantity: 1 },
+  ]);
+  assert.equal(basketPlan(changed, "BE"), null);
+  const reloaded = createCommercialDemoAdapter();
+  reloaded.restore(storage);
+  assert.deepEqual(reloaded.getSnapshot().cart, changed.cart);
+  assert.throws(() => reloaded.undoBasketOption("BE", option.key), /gewijzigd/);
+  assert.throws(() => a.undoBasketOption("DE", option.key), /gewijzigd/);
+  a.undoBasketOption("BE", option.key);
+  assert.equal(writes, 2);
+  assert.deepEqual(a.getSnapshot().cart, start.cart);
+  assert.throws(() => a.undoBasketOption("BE", option.key), /gewijzigd/);
+  assert.equal(a.getSnapshot().orders.length, 0);
+});
+test("a combination binds destination, checkout policy, shelf terms and quantities before any switch", () => {
+  const { adapter: a } = combinationBasket(),
+    s = a.getSnapshot();
+  const key = basketPlan(s, "BE")!.key;
+  for (const snapshot of [
+    { ...s, operator: "admin" as const },
+    { ...s, connectionError: "offline" },
+    { ...s, checkoutPolicy: "combined" as const },
+    { ...s, cart: [{ ...s.cart[0], previousCents: 1000 }, s.cart[1]] },
+    ...[
+      { availabilityExample: 0 },
+      { availabilityExample: 6 },
+      { priceCents: 1 },
+      { state: "review" as const },
+      { variant: "other" },
+      { packQuantity: 2 },
+      { countries: ["NL" as const] },
+      { sellerId: "other" },
+      { rates: { BE: { id: "included" as const, revision: 2 } } },
+    ].map((edit) => ({
+      ...s,
+      offers: s.offers.map((o) => (o.id === "demo-offer-15" ? { ...o, ...edit } : o)),
+    })),
+  ])
+    assert.throws(() => checkedBasket(snapshot, "BE", key), /gewijzigd/);
+  assert.throws(() => a.acceptBasketOption("DE", key), /gewijzigd/);
+  a.setQuantity("demo-offer-bottle-b", 2);
+  assert.throws(() => a.acceptBasketOption("BE", key), /gewijzigd/);
+  assert.equal(a.getSnapshot().cart[1].quantity, 2);
+});
+test("merged targets respect stock and the ten pack ceiling on the sum, including items already at that store", () => {
+  const { adapter: a } = combinationBasket();
+  a.setQuantity("demo-offer-15", 9);
+  const s = a.getSnapshot();
+  const accepted = basketPlan(s, "BE")!;
+  assert.equal(accepted.changes.length, 2);
+  const cart = checkedBasket(s, "BE", accepted.key);
+  assert.deepEqual(
+    cart.find((l) => l.offerId === "demo-offer-15"),
+    { offerId: "demo-offer-15", quantity: 10 },
+  );
+  for (const cap of [9, 40]) {
+    const other = {
+      ...s,
+      cart: s.cart.map((l) =>
+        l.offerId === "demo-offer-15" ? { ...l, quantity: cap === 9 ? 9 : 10 } : l,
+      ),
+      offers: s.offers.map((o) =>
+        o.id === "demo-offer-15" ? { ...o, availabilityExample: cap } : o,
+      ),
+    };
+    const plan = basketPlan(other, "BE");
+    assert.ok(!plan?.changes.some((c) => c.target.id === "demo-offer-15"));
+    assert.throws(() => checkedBasket(other, "BE", accepted.key), /gewijzigd/);
+  }
+});
+test("a stale tab or later cart edit cannot revert another choice", () => {
+  for (const otherTab of [true, false]) {
+    const { adapter: a, storage } = combinationBasket();
+    const plan = basketPlan(a.getSnapshot(), "BE")!;
+    a.acceptBasketOption("BE", plan.key);
+    const actor = otherTab ? createCommercialDemoAdapter() : a;
+    if (otherTab) actor.restore(storage);
+    actor.setQuantity("demo-offer-15", 3);
+    assert.throws(() => a.undoBasketOption("BE", plan.key), /gewijzigd|ander tabblad/);
+    const read = createCommercialDemoAdapter();
+    read.restore(storage);
+    assert.equal(read.getSnapshot().cart.find((l) => l.offerId === "demo-offer-15")?.quantity, 3);
+  }
+});
+test("if all combinations cannot be examined within the limit, use a complete single-switch comparison", () => {
+  const s = combinationBasket().adapter.getSnapshot();
+  const base = s.offers.find((o) => o.id === "demo-offer-headphones-b")!;
+  const offers = Array.from({ length: 14 }, (_, index) =>
+    [0, 1].map((n) => ({
+      ...base,
+      skuId: "unique" + index,
+      id: "o" + index + "-" + n,
+      sellerId: "shop-" + n,
+      priceCents: n === 0 ? 10000 : 9999 - index,
+    })),
+  ).flat();
+  const snapshot = {
+    ...s,
+    offers,
+    cart: offers
+      .filter((o) => o.sellerId === "shop-0")
+      .map((o) => ({ offerId: o.id, quantity: 1 })),
+  };
+  assert.equal(basketPlan(snapshot, "NL"), null, "a second oversize fee exceeds the savings");
+  const option = basketPlan(snapshot, "BE")!;
+  assert.equal(option.changes.length, 1);
+  assert.equal(option.changes[0].target.id, "o13-1");
+  const reverse = basketPlan({ ...snapshot, offers: [...offers].reverse() }, "BE")!;
+  assert.equal(reverse.key, option.key);
+});
+test("a single switch also has an explicit local undo until the cart or offers change", () => {
+  const { adapter: a, original } = bottleBasket();
+  const option = basketPlan(original, "FR")!;
+  assert.equal(option.changes.length, 1);
+  a.acceptBasketOption("FR", option.key);
+  a.undoBasketOption("FR", option.key);
+  assert.deepEqual(a.getSnapshot().cart, original.cart);
+  a.acceptBasketOption("FR", option.key);
+  reviewStep(a, "propose", 0, "light", "FR");
+  assert.throws(() => a.undoBasketOption("FR", option.key), /gewijzigd/);
+});

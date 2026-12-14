@@ -84,3 +84,109 @@ export async function compareBasket({
     stockReserved: false,
   };
 }
+
+// Both changes are necessary in a basket paid by shop. Each individual change
+// introduces a delivery fee larger than the saving on that line.
+export async function compareCombination({
+  page,
+  origin,
+  params,
+  shot,
+  separate = false,
+  connected = false,
+  originalShipping = 0,
+}) {
+  const test = (id) => page.getByTestId(id);
+  const start = 9390 + originalShipping,
+    end = 8990;
+  const money = async (id) =>
+    Number(
+      (await test(id).innerText())
+        .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632))
+        .replace(/\D/g, ""),
+    );
+  const sources = [
+    ["prd_015", "demo-offer-headphones-b", "demo-offer-15"],
+    ["prd_025", "demo-offer-bottle-b", "demo-offer-25"],
+  ];
+  for (const [product, offer] of sources) {
+    await page.goto(
+      origin + "/product/" + product + params + "&offer=" + offer,
+    );
+    await test("add-to-cart-button").click();
+    await test("add-to-cart-notice").waitFor();
+  }
+  await test("nav-cart").click();
+  async function verify(isApplied) {
+    for (const [, from, to] of sources) {
+      await test("cart-line-" + (isApplied ? to : from)).waitFor();
+      assert.equal(
+        await test("cart-line-" + (isApplied ? from : to)).count(),
+        0,
+      );
+    }
+    assert.equal(await money("cart-total"), isApplied ? end : start);
+  }
+  await verify(false);
+  assert.equal(await money("switch-saving"), start - end);
+  assert.equal(await money("switch-count"), 2);
+  await test("switch-review").click();
+  const pane = test("switch-comparison");
+  await pane.waitFor();
+  assert.equal(await money("switch-before"), start);
+  assert.equal(await money("switch-after"), end);
+  for (const [, from] of sources) await test("switch-line-" + from).waitFor();
+  assert.ok(await pane.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+  assert.equal(await test("switch-shipping").count(), Number(separate));
+  await checkImagesOn(page);
+  await shot("combination");
+  if (separate) {
+    await test("switch-shipping").locator("summary").click();
+    assert.equal(await test("switch-shipping").locator("li").count(), 2);
+    await test("switch-shipping").evaluate((el) =>
+      el.scrollIntoView({ block: "center" }),
+    );
+    assert.ok(
+      await test("switch-shipping")
+        .locator("li")
+        .evaluateAll((items) =>
+          items.every((li) => {
+            const row = li.firstElementChild;
+            return (
+              row.clientWidth >= li.clientWidth * 0.9 &&
+              row.scrollWidth <= row.clientWidth + 1
+            );
+          }),
+        ),
+      "shop names and freight are not squeezed into a product thumbnail column",
+    );
+    await shot("combination-terms");
+  }
+  await page.keyboard.press("Escape");
+  await pane.waitFor({ state: "detached" });
+  await verify(false);
+  await test("switch-review").click();
+  await test("switch-confirm").click();
+  await test("switch-success").waitFor();
+  await verify(true);
+  await test("switch-undo").click();
+  await test("switch-restored").waitFor();
+  await verify(false);
+  await test("switch-review").click();
+  await test("switch-confirm").click();
+  await verify(true);
+  await test("cart-checkout-button").click();
+  if (connected) await test("quote-ready").waitFor();
+  assert.equal(await money("checkout-total"), end);
+  await test("nav-cart").click();
+  for (const [, , to] of sources) await test("cart-remove-" + to).click();
+  await test("empty-cart").waitFor();
+  return {
+    separate,
+    changes: 2,
+    undone: true,
+    beforeCents: start,
+    acceptedCents: end,
+    savedCents: start - end,
+  };
+}

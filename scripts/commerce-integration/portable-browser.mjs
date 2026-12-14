@@ -1,5 +1,6 @@
 /** Verify the self-contained review file. No HTTP server or web session is involved. */
 import assert from "node:assert/strict";
+import { compareCombination } from "./basket-browser.mjs";
 import { localDeliveryExercise } from "./delivery-browser.mjs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve, join } from "node:path";
@@ -180,6 +181,17 @@ try {
         country,
         term,
         documentLoad,
+      });
+      // After approval checkout is per shop. These two alternatives belong to
+      // the same store so both the large and ordinary fees remain visible.
+      const params = "?country=" + country + "&lang=" + lang;
+      report.combination = await compareCombination({
+        page,
+        origin: url + "#",
+        params,
+        shot,
+        separate: true,
+        originalShipping: 1295,
       });
       assert.deepEqual(report.externalRequests, []);
       assert.deepEqual(report.errors, []);

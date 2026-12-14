@@ -38,7 +38,7 @@ import {
   type ReturnNotice,
 } from "./after-sales";
 import { changeOffer, replayOffers, type OfferChange } from "./offer-history";
-import { checkedSwitch } from "./basket-check";
+import { basketCommands } from "./basket-plan";
 import { cartSelection, remainingCart } from "./basket";
 import { assortment } from "./assortment";
 import { demoProducts } from "../../demo/products";
@@ -137,6 +137,7 @@ export interface CommercialDemoAdapter {
   quote(sellerId?: string | null): DemoQuote;
   setQuantity(offerId: string, quantity: number): void;
   acceptBasketOption(country: BuyerCountry, key: string): void;
+  undoBasketOption(country: BuyerCountry, key: string): void;
   submitDemoRequest(): string;
   placeTestOrder(
     input: CheckoutInput,
@@ -632,9 +633,10 @@ export function createCommercialDemoAdapter(
       };
     },
     quote,
-    acceptBasketOption(country, key) {
-      commit({ ...snapshot, cart: checkedSwitch(snapshot, country, key) });
-    },
+    ...basketCommands(
+      () => snapshot,
+      (cart) => commit({ ...snapshot, cart }),
+    ),
     setQuantity(offerId, quantity) {
       const offer = findOffer(offerId);
       if (!Number.isInteger(quantity) || quantity < 0)
