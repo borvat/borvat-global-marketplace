@@ -210,6 +210,10 @@ export async function commerceApi<T>(path: string, body?: unknown): Promise<T> {
   });
   if (!r.ok) {
     const errors: Record<string, string> = {
+      INVALID_DAY_REVIEW: "Controleer het dagoverzicht en probeer opnieuw.",
+      DAY_CHANGED: "Het overzicht is gewijzigd. Bekijk de nieuwste gegevens voordat je verdergaat.",
+      INVALID_TEST_STATEMENT:
+        "De dag blijft open. Controleer de ontbrekende of afwijkende bewijsstukken.",
       INVALID_ORDER_FILTER: "Controleer het bestelnummer.",
       INVALID_CASE: "Schrijf 10 tot 750 tekens zonder contactgegevens of links.",
       CASE_ACTION_UNAVAILABLE: "Controleer het laatste bericht en probeer opnieuw.",

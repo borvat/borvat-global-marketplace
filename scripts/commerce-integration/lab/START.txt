@@ -96,3 +96,24 @@ and a return inspection. This only checks existing receipts. No action will be s
 After checking, open the second order as demo-b to record the final accounting reference.
 AR · افتح /workbench?lang=ar بحساب admin، وتحقق من الفاتورة والاسترداد الثاني بقيمة ٢٩٫٩٥ يورو ونتيجة فحص المرتجع.
 يسترجع النظام الإثبات الأصلي فقط. يمكنك بعدها إتمام التسجيل المحاسبي للاسترداد من حساب demo-b.
+
+node start.mjs --day-check
+
+NL · Dagcontrole van 25 oktober 2026. Open /workbench als admin. Vergelijk de twee afwijkingen
+van één cent en de aanvullende bankregel van € 0,02. Rond de controle met een tweede beheerder
+(appeals) af. Bewaar het testoverzicht voordat je afsluit. Er wordt geen geld overgemaakt.
+
+DE · Tagesabgleich für den 25. Oktober 2026. Öffne /workbench?country=DE als admin. Prüfe beide
+Cent-Abweichungen und die Nachbuchung über 0,02 €. Schließe die Prüfung mit dem zweiten Konto
+(appeals) ab. Speichere den Testbericht vor dem Beenden. Es wird kein Geld überwiesen.
+
+FR · Rapprochement du 25 octobre 2026. Ouvrez /workbench?country=FR avec admin. Vérifiez les deux
+écarts d’un centime et le versement complémentaire de 0,02 €. Finalisez avec le second compte
+(appeals). Conservez le bilan test avant de quitter. Aucun argent ne sera transféré.
+
+EN · For 25 October 2026 open /workbench?lang=en as admin. Check the two one-cent differences
+and the €0.02 supplemental bank record. Finish as a second administrator (appeals) and save the report.
+All sources are synthetic. No transfer is made.
+
+AR · يوم ٢٥ تشرين الأول ٢٠٢٦. افتح /workbench?lang=ar بحساب admin. راجع فرقي السنت والقيد المكمّل
+بقيمة سنتين. أكمل المراجعة بحساب appeals واحفظ التقرير قبل الإغلاق. التجربة لا تحوّل أي أموال.

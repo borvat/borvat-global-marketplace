@@ -1,4 +1,5 @@
 /** Exercise the exported, disposable team shop with separate browser profiles. */
+import { dayExercise } from "./day-browser.mjs";
 import { withdrawalJourney } from "./withdrawal-browser.mjs";
 import { parcelJourney } from "./parcels-browser.mjs";
 import { listJourney, watchList } from "./lists-browser.mjs";
@@ -19,6 +20,7 @@ import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { checkImagesOn } from "./shop-navigation.mjs";
 const recovery = process.argv.includes("--recovery");
+const dayCheck = process.argv.includes("--day-check");
 const archive = resolve("apps/marketplace/dist/BORVAT-Team-Lab.zip");
 const origin = "http://127.0.0.1:4175";
 const out = resolve(process.env.BROWSER_EVIDENCE_DIR ?? "/tmp/borvat-lab");
@@ -124,12 +126,16 @@ const step = async (p, action, after) => {
 try {
   execFileSync("python3", ["-m", "zipfile", "-e", archive, dir]);
   const cwd = join(dir, "BORVAT");
-  child = fork(join(cwd, "start.mjs"), recovery ? ["--recovery"] : [], {
-    cwd,
-    env,
-    execArgv: [],
-    stdio: ["ignore", "ignore", "inherit", "ipc"],
-  });
+  child = fork(
+    join(cwd, "start.mjs"),
+    recovery ? ["--recovery"] : dayCheck ? ["--day-check"] : [],
+    {
+      cwd,
+      env,
+      execArgv: [],
+      stdio: ["ignore", "ignore", "inherit", "ipc"],
+    },
+  );
   exited = once(child, "exit");
   const [hello] = await Promise.race([
     once(child, "message", { signal: AbortSignal.timeout(20000) }),
@@ -144,7 +150,18 @@ try {
     executablePath: process.env.CHROMIUM_PATH,
     headless: true,
   });
-  if (recovery) {
+  if (dayCheck) {
+    evidence.scope =
+      "Optional 25-hour training day in the isolated lab ZIP. Synthetic PSP and bank only.";
+    evidence.daily = await dayExercise({
+      origin,
+      signIn,
+      shot,
+      watch: (p) => (active = p),
+      pass,
+      out,
+    });
+  } else if (recovery) {
     evidence.scope =
       "Exported lab ZIP with three interrupted acknowledgements. Synthetic data only.";
     evidence.review = await reviewExercise({

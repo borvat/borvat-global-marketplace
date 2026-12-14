@@ -1,6 +1,7 @@
 import { CommandPanel, type CommandQueue } from "./operations/command-panel";
 import { EarlierReturns } from "./operations/earlier-returns";
 import { confirmedReturns } from "../../lib/commercial/order-summary";
+import { DayPanel, type DayView } from "./operations/day-panel";
 import { DeliveryReview } from "./operations/delivery-review";
 import type { OperatorDelivery } from "../../lib/commercial/local-delivery";
 import { stages, shipmentStatus } from "./shop/parcel-labels";
@@ -479,7 +480,9 @@ export function ServerWorkspace() {
   const copy = useShopCopy(),
     date = useShopDate();
   const { adapter } = useShop();
-  const [queue, setQueue] = useState<(ReviewQueue & { commands?: CommandQueue }) | null>(null);
+  const [queue, setQueue] = useState<
+    (ReviewQueue & { commands?: CommandQueue; dayCheck?: DayView }) | null
+  >(null);
   const [moderation, setModeration] = useState<ModerationQueue | null>(null);
   const [products, setProducts] = useState<ProductControl[]>([]);
   const [applications, setApplications] = useState<Application[]>([]);
@@ -536,6 +539,7 @@ export function ServerWorkspace() {
           ? commerceApi<
               ReviewQueue & {
                 commands?: CommandQueue;
+                dayCheck?: DayView;
                 moderation: ModerationQueue;
                 products: ProductControl[];
                 sellers: typeof sellers;
@@ -693,6 +697,14 @@ export function ServerWorkspace() {
                   {copy("Vernieuwen")}
                 </button>
               </div>
+              {session.role === "admin" && queue?.dayCheck && (
+                <DayPanel
+                  data={queue.dayCheck}
+                  run={run}
+                  reload={() => reload(queue.reviewPage, moderation?.page)}
+                  showOrder={showOrder}
+                />
+              )}
               {session.role === "admin" && queue?.commands && (
                 <CommandPanel
                   queue={queue.commands}

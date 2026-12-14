@@ -1,3 +1,4 @@
+import { dayCopy } from "./day-copy";
 import { withdrawalCopy } from "./withdrawal-copy";
 import { parcelCopy } from "./parcel-copy";
 import { listCopy } from "./list-copy";
@@ -8,6 +9,7 @@ import { basketCopy } from "./basket-copy";
 import { deliveryCopy } from "./delivery-copy";
 import type { Translations } from "../../../lib/commercial/catalog-locale";
 export const storefrontCopy: Translations = {
+  ...dayCopy,
   ...giftCopy,
   ...commandCopy,
   ...listCopy,
