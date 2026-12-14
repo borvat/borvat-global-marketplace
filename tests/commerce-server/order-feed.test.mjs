@@ -143,3 +143,136 @@ test("test operators use a separate buyer session for shopping", async (t) => {
   }
   assert.equal(h.store.list(h.admin).length, 0);
 });
+
+test("the reply clock ranks eligible threads before paging and separates late, six-hour and later targets", async (t) => {
+  const h = paymentHarness(t),
+    s = h.store;
+  const hour = 3600000;
+  const ids = [];
+  for (let i = 0; i < 13; i++) {
+    const q = await s.quote(h.guest, cart);
+    ids.push(
+      s.place(h.guest, {
+        quoteId: q.id,
+        checkout,
+        idempotencyKey: "deadline-order-" + i,
+      }).id,
+    );
+    h.tick(1);
+  }
+  const inbox = (input = {}) =>
+    orderWindow(s, h.seller, { queue: "reply", ...input });
+  const originals = [...ids.slice(1, 6), ids[0], ...ids.slice(6)];
+  const start = s.now();
+  for (const id of originals) {
+    updateCase(s, h.guest, id, question);
+    h.tick(1);
+  }
+  const page = inbox();
+  assert.equal(page.orderPage.pages, 2);
+  assert.deepEqual(
+    page.orders.map((o) => o.id),
+    originals.slice(0, 10),
+  );
+  assert.deepEqual(
+    inbox({ page: 2 }).orders.map((o) => o.id),
+    originals.slice(10),
+  );
+  const first = originals[0];
+  const firstDue = new Date(start + 48 * hour).toISOString();
+  assert.deepEqual(page.orderPage.replies, {
+    asOf: new Date(s.now()).toISOString(),
+    conversations: 13,
+    orders: 13,
+    overdue: 0,
+    soon: 0,
+    firstDue,
+  });
+  assert.deepEqual(
+    orderWindow(s, h.seller, { queue: "all" }).orderPage.replies,
+    page.orderPage.replies,
+  );
+  assert.equal(
+    orderWindow(s, h.guest, { queue: "all" }).orderPage.replies,
+    undefined,
+  );
+  assert.equal(
+    orderWindow(s, h.admin, { queue: "all" }).orderPage.replies,
+    undefined,
+  );
+  h.tick(42 * hour - (s.now() - start));
+  assert.equal(inbox().orderPage.replies.soon, 1);
+  h.tick(6 * hour);
+  const due = inbox().orderPage.replies;
+  assert.equal(due.overdue, 1);
+  assert.equal(due.soon, 12);
+  assert.equal(
+    inbox({ number: first.toLowerCase() }).orderPage.replies.orders,
+    1,
+  );
+  assert.equal(inbox({ number: "unrelated" }).orderPage.replies.orders, 0);
+  updateCase(s, h.seller, first, {
+    ...question,
+    version: 1,
+    action: "reply",
+    message: "Ik zoek de verzending voor je op.",
+  });
+  assert.equal(inbox().orderPage.replies.overdue, 0);
+  assert.equal(inbox().orderPage.total, 12);
+  assert.equal(orderWindow(s, h.guest, { queue: "reply" }).orders[0].id, first);
+  updateCase(s, h.guest, first, {
+    ...question,
+    version: 2,
+    action: "reply",
+    message: "Kunt u ook de bezorgdatum nakijken?",
+  });
+  assert.equal(inbox({ page: 2 }).orders.at(-1).id, first);
+  assert.equal(inbox().orderPage.replies.soon, 12);
+  assert.equal(inbox().orderPage.replies.conversations, 13);
+});
+
+test("the deadline board counts conversations separately on one order, ignores another seller and does not duplicate ties", async (t) => {
+  const h = paymentHarness(t),
+    s = h.store;
+  const { id } = await h.reservedOrder("two-cases-on-one-sale");
+  const other = "demo-offer-alternative";
+  for (const offerId of [question.offerId, other]) {
+    updateCase(s, h.guest, id, { ...question, offerId });
+  }
+  const scope = (token) => orderWindow(s, token, { queue: "reply" }).orderPage;
+  assert.equal(scope(h.seller).replies.conversations, 1);
+  updateCase(s, h.guest, id, {
+    ...question,
+    offerId: other,
+    action: "escalate",
+    version: 1,
+  });
+  assert.equal(scope(h.seller).replies.conversations, 1);
+  assert.equal(scope(h.admin).replies.conversations, 1);
+  updateCase(s, h.guest, id, { ...question, action: "escalate", version: 1 });
+  const page = scope(h.admin);
+  assert.equal(page.replies.conversations, 2);
+  assert.equal(page.total, 1);
+  assert.equal(page.replies.orders, 1);
+  assert.equal(scope(h.seller).total, 0);
+  h.tick(48 * 3600000);
+  assert.equal(scope(h.admin).replies.overdue, 2);
+  assert.equal(scope(h.admin).replies.soon, 0);
+  assert.equal(scope(h.admin).total, 1);
+  updateCase(s, h.admin, id, {
+    ...question,
+    offerId: other,
+    action: "decline",
+    version: 2,
+  });
+  assert.equal(scope(h.admin).replies.overdue, 1);
+  assert.equal(scope(h.admin).total, 1);
+  assert.deepEqual(Object.keys(page.replies).sort(), [
+    "asOf",
+    "conversations",
+    "firstDue",
+    "orders",
+    "overdue",
+    "soon",
+  ]);
+});

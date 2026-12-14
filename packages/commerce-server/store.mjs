@@ -948,7 +948,7 @@ export class CommerceStore {
             feedback: buyerFeedback(this.db, orderId, lines, tracked, payment),
           }
         : {}),
-      cases: casesForOrder(this.db, orderId, sellerView ? p.seller : null),
+      cases: casesForOrder(this.db, orderId, sellerView ? p.seller : null, p),
       productNotices: orderNotices(this.db, orderId, lines, sellerView),
       cancellationRequested: !!lifecycle.cancel_requested,
       reservationExpiresAt: new Date(lifecycle.expires).toISOString(),

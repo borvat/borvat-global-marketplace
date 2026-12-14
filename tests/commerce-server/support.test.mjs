@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { paymentHarness } from "./_payments-support.mjs";
+import { orderWindow } from "../../packages/commerce-server/order-feed.mjs";
 import { updateCase } from "../../packages/commerce-server/support.mjs";
 import { actionOptions, caseMessage } from "../../packages/markets/support.mjs";
 const offerId = "demo-offer-1";
@@ -86,8 +87,25 @@ test("a private delivery dispute uses the purchased line, independent second rev
   assert.equal(Date.parse(outcome.dueAt) - s.now(), 14 * 86400000);
   assert.equal(events(h.guest, appeal).state, "appealed");
   assert.throws(() => events(h.admin, revise), /INDEPENDENT_REVIEW_REQUIRED/);
+  const pending = (operator) => orderWindow(s, operator, { queue: "reply" });
+  assert.equal(pending(h.admin).orderPage.total, 0);
+  assert.equal(pending(lead).orderPage.replies.conversations, 1);
+  assert.equal(s.order(h.admin, id).cases[0].needsAnotherReviewer, true);
+  assert.equal(s.order(lead, id).cases[0].needsAnotherReviewer, undefined);
+  assert.equal(s.order(h.guest, id).cases[0].needsAnotherReviewer, undefined);
+  assert.equal(s.order(h.seller, id).cases[0].needsAnotherReviewer, undefined);
+  const repeated = await h.handler(
+    h.request("/api/commerce/orders/" + id + "/support", {
+      cookie: h.admin,
+      body: revise,
+    }),
+  );
+  assert.equal(repeated.status, 403);
+  assert.equal((await repeated.json()).error, "INDEPENDENT_REVIEW_REQUIRED");
+  assert.equal(pending(lead).orders[0].cases[0].events.length, 5);
   assert.equal(events(lead, revise).state, "closed");
   assert.equal(events(lead, revise).events.length, 6);
+  assert.equal(pending(lead).orderPage.total, 0);
   assert.throws(
     () => events(h.guest, { ...appeal, version: 6 }),
     /CASE_ACTION_UNAVAILABLE/,
@@ -164,6 +182,13 @@ test("the test appeal period is checked on the server and a suspended seller can
   send(h.guest, open);
   s.approve(h.admin, "seller-a", "suspended");
   assert.throws(() => send(h.seller, response), /FORBIDDEN/);
+  assert.equal(s.order(h.seller, id).cases[0].sellerReadOnly, true);
+  assert.equal(s.order(h.guest, id).cases[0].sellerReadOnly, undefined);
+  assert.equal(orderWindow(s, h.seller, { queue: "reply" }).orderPage.total, 0);
+  s.approve(h.admin, "seller-a", "approved");
+  assert.equal(orderWindow(s, h.seller, { queue: "reply" }).orderPage.total, 1);
+  assert.equal(s.order(h.seller, id).cases[0].sellerReadOnly, undefined);
+  s.approve(h.admin, "seller-a", "suspended");
   send(h.guest, { ...escalation, version: 1 });
   const resolved = send(h.admin, { ...decision, version: 2, action: "accept" });
   h.tick(14 * 86400000);

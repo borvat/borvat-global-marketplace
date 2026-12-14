@@ -1,4 +1,5 @@
 import type { MarketLanguage } from "./index.mjs";
+export const responseWarningMs: number;
 export const topics: readonly [
   "delivery",
   "wrongItem",
@@ -41,6 +42,8 @@ export type SupportCase = Conversation & {
   orderId: string;
   offerId: string;
   sellerId: string;
+  needsAnotherReviewer?: true;
+  sellerReadOnly?: true;
 };
 export type CaseInput = {
   version: number;

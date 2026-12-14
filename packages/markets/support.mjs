@@ -8,6 +8,7 @@ export const topics = Object.freeze([
   "other",
 ]);
 const day = 86_400_000;
+export const responseWarningMs = 6 * 3_600_000;
 const outcomes = Object.freeze({
   open: "waitingSeller",
   escalate: "review",

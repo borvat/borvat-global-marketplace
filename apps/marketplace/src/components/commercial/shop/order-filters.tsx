@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { initialOrders, type OrderPage, type OrderQuery } from "../../../lib/commercial/order-feed";
-import { useShopCopy } from "./i18n";
+import { MessagesSquare } from "lucide-react";
+import { useShopCopy, useShopDate } from "./i18n";
 type Props = { parcels?: boolean; value: OrderPage; onChange: (query: OrderQuery) => void };
 const options = {
   all: "Alle bestellingen",
@@ -10,6 +11,87 @@ const options = {
   delivery: "Vertraging of mislukte bezorging",
   withdrawals: "Herroepingen",
 };
+function ReplySummary({ value, onChange }: Props) {
+  const copy = useShopCopy(),
+    date = useShopDate();
+  const replies = value.replies;
+  if (!replies) return null;
+  const { asOf, conversations, orders, overdue, soon, firstDue } = replies;
+  const inQueue = value.queue === "reply";
+  const counts = [
+    ["conversations", "Gesprekken", conversations, "text-primary"],
+    ["orders", "Bestellingen", orders, "text-primary"],
+    ["overdue", "Streefdatum verstreken", overdue, overdue ? "text-red-800" : ""],
+    ["soon", "Binnen 6 uur", soon, soon ? "text-amber-900" : ""],
+    ["later", "Na 6 uur", conversations - overdue - soon, ""],
+  ] as const;
+  return (
+    <div
+      className="min-w-0 rounded-xl border border-blue-200 bg-white p-4 [overflow-wrap:anywhere]"
+      data-testid="reply-summary"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="flex min-w-0 items-center gap-2 font-bold text-primary">
+          <MessagesSquare size={19} className="shrink-0" aria-hidden />
+          {copy("Gesprekken die op je wachten")}
+        </h3>
+        <button
+          type="button"
+          className="brv-cta-quiet"
+          data-testid="show-replies"
+          onClick={() =>
+            onChange({ queue: "reply", number: value.number, page: inQueue ? value.page : 1 })
+          }
+        >
+          {copy(inQueue ? "Vernieuwen" : "Open op volgorde van streefdatum")}
+        </button>
+      </div>
+      {firstDue ? (
+        <>
+          <dl className="my-3 grid grid-cols-2 gap-2 lg:grid-cols-5">
+            {counts.map(([key, label, n, color]) => (
+              <div
+                key={key}
+                className={
+                  "flex min-w-0 rounded-lg px-3 py-1.5 lg:col-span-1 lg:flex-col-reverse lg:items-start lg:justify-end lg:p-3 " +
+                  (key === "orders" || key === "conversations"
+                    ? "flex-col-reverse bg-blue-50 "
+                    : "col-span-2 items-center justify-between gap-x-2 bg-slate-50 ") +
+                  color
+                }
+              >
+                <dt className="text-xs font-semibold">{copy(label)}</dt>
+                <dd
+                  data-testid={"replies-" + key}
+                  className="text-lg font-extrabold tabular-nums lg:text-xl"
+                >
+                  {n}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mb-1 font-semibold">
+            {copy("Eerstvolgende streefdatum")} ·{" "}
+            <time dateTime={firstDue}>{date.format(new Date(firstDue))}</time>
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {copy(
+              "Interne testdoelstelling van 48 uur. Geen automatische actie na het verstrijken.",
+            )}
+          </p>
+        </>
+      ) : (
+        <p className="mt-2 font-medium" role="status" data-testid="reply-clear">
+          {copy("Geen gesprekken die op je wachten met deze filters.")}
+        </p>
+      )}
+      <p className="mt-1 text-xs text-muted-foreground">
+        {copy("Stand van")} <time dateTime={asOf}>{date.format(new Date(asOf))}</time>
+      </p>
+    </div>
+  );
+}
+
 export function OrderFilters({ value, onChange, parcels }: Props) {
   const copy = useShopCopy();
   const [number, enter] = useState(value.number);
@@ -23,6 +105,15 @@ export function OrderFilters({ value, onChange, parcels }: Props) {
       aria-label={copy("Bestellingen filteren")}
       data-testid="order-filters"
     >
+      <ReplySummary
+        value={value}
+        onChange={(next) => {
+          select(next.queue);
+          enter(next.number);
+          setError(false);
+          onChange(next);
+        }}
+      />
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -128,7 +219,7 @@ export function OrderFilters({ value, onChange, parcels }: Props) {
           </>
         )}
       </div>
-      {!value.total && <p>{copy("Geen bestellingen met deze filters.")}</p>}
+      {!value.total && !value.replies && <p>{copy("Geen bestellingen met deze filters.")}</p>}
     </section>
   );
 }

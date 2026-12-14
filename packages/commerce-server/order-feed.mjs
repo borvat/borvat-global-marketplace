@@ -1,4 +1,5 @@
 /** Always restrict the search before counting, filtering or loading individual records. */
+import { replyPage } from "./support.mjs";
 import { fail } from "./commerce-errors.mjs";
 export const orderIndexes = `
  CREATE INDEX IF NOT EXISTS order_feed ON orders(created DESC,id DESC);
@@ -31,6 +32,23 @@ export function orderWindow(store, token, query) {
     fail("INVALID_ORDER_FILTER", 422);
   // Older internal readers use the original 100-item window. The browser requests pages of ten.
   const size = query ? 10 : 100;
+  const inbox =
+    query && (queue === "all" || queue === "reply")
+      ? replyPage(store, principal, number, page, size, queue === "reply")
+      : null;
+  if (inbox && queue === "reply")
+    return {
+      orderPage: {
+        page: inbox.active,
+        total: inbox.summary.orders,
+        pages: inbox.pages,
+        queue,
+        number,
+        replies: inbox.summary,
+        ...(store.testMailbox && { withdrawals: "inbox" }),
+      },
+      orders: inbox.rows.map((row) => store.order(token, row.id)),
+    };
   const where = [],
     args = [];
   const merchant = principal.role === "seller";
@@ -82,11 +100,7 @@ export function orderWindow(store, token, query) {
         "e.version=(SELECT max(last.version) FROM support_events last WHERE last.order_id=e.order_id AND last.offer_id=e.offer_id)",
       );
       conditions.push(
-        merchant
-          ? "e.state='waitingSeller'"
-          : principal.role === "admin"
-            ? "e.state IN ('review','appealed')"
-            : "e.state='waitingBuyer'",
+        "e.state='waitingBuyer'", // Staff use the scoped, deadline-ordered query above.
       );
     }
     where.push(
@@ -114,6 +128,7 @@ export function orderWindow(store, token, query) {
       page: active,
       total,
       pages,
+      ...(inbox?.summary.conversations ? { replies: inbox.summary } : {}),
       queue,
       number,
       ...(store.testMailbox && {

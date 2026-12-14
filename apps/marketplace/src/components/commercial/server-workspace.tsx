@@ -40,12 +40,14 @@ import { useShop } from "./shop/shop-context";
 type Session = { role: "guest" | "seller" | "admin"; seller: string | null };
 function OrderCard({
   order,
+  caseClock,
   operator,
   reload,
   run,
 }: {
   order: ServerOrder;
   operator?: Session;
+  caseClock?: string;
   reload: () => Promise<void>;
   run: (fn: () => Promise<unknown>) => Promise<void>;
 }) {
@@ -303,6 +305,7 @@ function OrderCard({
         ))}
       </div>
       <OrderSupport
+        asOf={caseClock}
         role={
           operator?.role === "admin" ? "admin" : operator?.role === "seller" ? "seller" : "buyer"
         }
@@ -862,6 +865,7 @@ export function ServerWorkspace() {
                     key={order.id}
                     order={order}
                     operator={session}
+                    caseClock={windowPage?.replies?.asOf}
                     reload={reload}
                     run={run}
                   />

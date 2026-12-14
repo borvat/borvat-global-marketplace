@@ -1,3 +1,4 @@
+import { deskCopy } from "./desk-copy";
 import { transferCopy } from "./transfer-copy";
 import { studioCopy } from "./studio-copy";
 import { dayCopy } from "./day-copy";
@@ -11,6 +12,7 @@ import { basketCopy } from "./basket-copy";
 import { deliveryCopy } from "./delivery-copy";
 import type { Translations } from "../../../lib/commercial/catalog-locale";
 export const storefrontCopy: Translations = {
+  ...deskCopy,
   ...transferCopy,
   ...studioCopy,
   ...dayCopy,

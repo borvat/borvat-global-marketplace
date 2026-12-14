@@ -655,11 +655,40 @@ try {
     if (state) await ticketState(p, state);
   };
   await ticketState(guest, "waitingSeller");
+  assert.equal(await tid(guest, "reply-summary").count(), 0);
   await refresh(seller);
+  const checkDesk = async (p) => {
+    await tid(p, "reply-summary").waitFor();
+    for (const [name, count] of Object.entries({
+      conversations: 1,
+      orders: 1,
+      overdue: 0,
+      soon: 0,
+      later: 1,
+    }))
+      assert.equal(await tid(p, "replies-" + name).innerText(), String(count));
+    const due = await tid(p, "reply-summary")
+      .locator("time")
+      .first()
+      .getAttribute("datetime");
+    assert.ok(due);
+    assert.equal(
+      await tid(ticket(p), "case-target")
+        .locator("time")
+        .getAttribute("datetime"),
+      due,
+    );
+  };
+  await checkDesk(seller);
   await tid(seller, "order-queue").selectOption("reply");
   await tid(seller, "filter-orders").click();
   await idle(seller);
   await display(seller, "waitingSeller");
+  await checkDesk(seller);
+  await tid(seller, "reply-summary").evaluate((el) =>
+    el.scrollIntoView({ block: "center" }),
+  );
+  await shot(seller, "nl-NL-reply-targets");
   await tid(seller, "reset-orders").click();
   await idle(seller);
   await display(seller, "waitingSeller");
@@ -671,6 +700,8 @@ try {
   );
   await ticket(seller).evaluate((el) => el.scrollIntoView({ block: "center" }));
   await shot(seller, "nl-NL-support");
+  assert.equal(await tid(seller, "reply-summary").count(), 0);
+  assert.equal(await tid(ticket(seller), "case-target").count(), 0);
   await guest.reload();
   await display(guest, "waitingBuyer");
   await submit(
@@ -697,14 +728,33 @@ try {
   );
   await refresh(admin);
   await display(admin, "appealed");
-  await submit(admin, "revise", "Je souhaite réexaminer ce dossier.", null);
+  await tid(ticket(admin), "case-other-reviewer").waitFor();
+  assert.equal(await tid(ticket(admin), "case-send").count(), 0);
+  assert.equal(await tid(admin, "reply-summary").count(), 0);
   await ticket(admin).getByRole("alert").waitFor();
   assert.match(
     await ticket(admin).getByRole("alert").innerText(),
     /andere beheerder/i,
   );
+  await tid(admin, "order-queue").selectOption("reply");
+  await tid(admin, "filter-orders").click();
+  await tid(admin, "reply-clear").waitFor();
+  assert.equal(await ticket(admin).count(), 0);
+  await tid(admin, "reset-orders").click();
+  await idle(admin);
   const reviewer = await newPage(1440);
   await operator(reviewer, secondReviewer);
+  await checkDesk(reviewer);
+  await tid(reviewer, "show-replies").click();
+  await tid(reviewer, "reset-orders").waitFor();
+  await idle(reviewer);
+  await display(reviewer, "appealed");
+  assert.equal(await tid(ticket(reviewer), "case-other-reviewer").count(), 0);
+  await checkDesk(reviewer);
+  await tid(reviewer, "show-replies").click();
+  await idle(reviewer);
+  await tid(reviewer, "reset-orders").click();
+  await idle(reviewer);
   await display(reviewer, "appealed");
   await submit(
     reviewer,
@@ -714,6 +764,10 @@ try {
   );
   await tid(guest, "buyer-refresh").click();
   await display(guest, "closed");
+  assert.equal(await tid(reviewer, "reply-summary").count(), 0);
+  check(
+    "Deadline queues count conversations separately, remove answered work and reserve the appeal for another reviewer.",
+  );
   assert.equal(await tid(ticket(guest), "case-event").count(), 6);
   assert.equal(await ticket(guest).locator('p[lang="fr"]').count(), 6);
   await ticket(guest).evaluate((el) => el.scrollIntoView({ block: "center" }));

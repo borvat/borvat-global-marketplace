@@ -1,5 +1,5 @@
 /** A service-case event is not a stock movement, carrier claim, credit or refund. */
-import { advance } from "../markets/support.mjs";
+import { advance, responseWarningMs } from "../markets/support.mjs";
 import { fail } from "./commerce-errors.mjs";
 export const supportTables = `
  CREATE TABLE IF NOT EXISTS support_events(
@@ -11,15 +11,17 @@ export const supportTables = `
   PRIMARY KEY(order_id,offer_id,version),
   FOREIGN KEY(order_id,seller) REFERENCES portions(order_id,seller));
  CREATE INDEX IF NOT EXISTS support_by_seller ON support_events(seller,order_id,version);
+ CREATE INDEX IF NOT EXISTS support_targets ON support_events(state,due_at,seller,order_id,offer_id,version) WHERE due_at IS NOT NULL;
 `;
-export function casesForOrder(db, orderId, scope) {
+export function casesForOrder(db, orderId, scope, viewer) {
   const rows = db
     .prepare(
-      `SELECT order_id,offer_id,seller,version,topic,state,due_at,role,action,language,message,created
+      `SELECT order_id,offer_id,seller,version,topic,state,due_at,role,action,language,message,created,actor
  FROM support_events WHERE order_id=? AND (? IS NULL OR seller=?) ORDER BY offer_id,version`,
     )
     .all(orderId, scope, scope);
   const items = new Map();
+  const reviewedHere = new Set();
   for (const row of rows) {
     const item = items.get(row.offer_id) ?? {
       orderId,
@@ -28,6 +30,12 @@ export function casesForOrder(db, orderId, scope) {
       topic: row.topic,
       events: [],
     };
+    if (
+      viewer?.role === "admin" &&
+      viewer.user === row.actor &&
+      (row.action === "accept" || row.action === "decline")
+    )
+      reviewedHere.add(row.offer_id);
     item.state = row.state;
     item.dueAt = row.due_at;
     item.events.push({
@@ -39,6 +47,24 @@ export function casesForOrder(db, orderId, scope) {
     });
     items.set(row.offer_id, item);
   }
+  // Only the need for a different reviewer crosses the read boundary.
+  // Keep historic actor identities, including the reviewer, out of conversations.
+  if (viewer?.role === "admin") {
+    for (const item of items.values()) {
+      if (
+        (item.state === "appealed" || item.state === "review") &&
+        (viewer.seller === item.sellerId || reviewedHere.has(item.offerId))
+      )
+        item.needsAnotherReviewer = true;
+    }
+  }
+  if (
+    items.size &&
+    viewer?.role === "seller" &&
+    db.prepare("SELECT state FROM sellers WHERE id=?").get(viewer.seller)
+      ?.state !== "approved"
+  )
+    for (const item of items.values()) item.sellerReadOnly = true;
   return [...items.values()];
 }
 export function updateCase(store, token, orderId, input) {
@@ -115,4 +141,60 @@ export function updateCase(store, token, orderId, input) {
       sellerId: line.sellerId,
     };
   });
+}
+
+/** Counts are by conversation. Pages are by order. Rank the matching orders
+ * before applying the limit, even if the oldest case is on a very old sale.
+ * These are the existing 48-hour exercise targets, never legal deadlines. */
+export function replyPage(store, principal, number, page, limit, includeRows) {
+  const now = store.now();
+  const asOf = new Date(now).toISOString();
+  const soon = new Date(now + responseWarningMs).toISOString();
+  const where = [
+    "e.due_at IS NOT NULL",
+    "NOT EXISTS(SELECT 1 FROM support_events n WHERE n.order_id=e.order_id AND n.offer_id=e.offer_id AND n.version>e.version)",
+  ];
+  const values = [];
+  if (principal.role === "seller") {
+    where.push(
+      "e.state='waitingSeller'",
+      "e.seller=?",
+      "EXISTS(SELECT 1 FROM sellers s WHERE s.id=e.seller AND s.state='approved')",
+    );
+    values.push(principal.seller);
+  } else if (principal.role === "admin") {
+    where.push(
+      "e.state IN ('review','appealed')",
+      "e.seller IS NOT ?",
+      `(e.state!='appealed' OR NOT EXISTS(
+       SELECT 1 FROM support_events d WHERE d.order_id=e.order_id AND d.offer_id=e.offer_id
+       AND d.action IN ('accept','decline') AND d.actor=?))`,
+    );
+    values.push(principal.seller ?? null, principal.user);
+  } else return null;
+  if (number) {
+    where.push("instr(upper(e.order_id),upper(?))>0");
+    values.push(number);
+  }
+  const from = " FROM support_events e WHERE " + where.join(" AND ");
+  const summary = store.db
+    .prepare(
+      `SELECT count(*) AS conversations,count(DISTINCT e.order_id) AS orders,
+     count(*) FILTER(WHERE e.due_at<=?) AS overdue,
+     count(*) FILTER(WHERE e.due_at>? AND e.due_at<=?) AS soon,
+     min(e.due_at) AS firstDue` + from,
+    )
+    .get(asOf, asOf, soon, ...values);
+  const pages = Math.max(1, Math.ceil(summary.orders / limit));
+  const active = Math.min(page, pages);
+  const rows = includeRows
+    ? store.db
+        .prepare(
+          "SELECT e.order_id AS id" +
+            from +
+            " GROUP BY e.order_id ORDER BY min(e.due_at) ASC,e.order_id ASC LIMIT ? OFFSET ?",
+        )
+        .all(...values, limit, (active - 1) * limit)
+    : [];
+  return { summary: { asOf, ...summary }, pages, active, rows };
 }

@@ -9,6 +9,14 @@ export type OrderPage = OrderQuery & {
   pages: number;
   total: number;
   withdrawals?: "history" | "inbox";
+  replies?: {
+    asOf: string;
+    conversations: number;
+    orders: number;
+    overdue: number;
+    soon: number;
+    firstDue: string | null;
+  };
 };
 export type OrderResponse = { orders: ServerOrder[]; orderPage: OrderPage };
 export const initialOrders: OrderQuery = { number: "", queue: "all", page: 1 };

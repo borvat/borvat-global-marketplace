@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { MessagesSquare, Send } from "lucide-react";
 import {
   actionOptions,
+  responseWarningMs,
   caseMessage,
   topics,
   type Action,
@@ -53,7 +54,13 @@ const states = {
 };
 type Line = { offerId: string; title: string; sellerName: string; variant?: string };
 type SendMessage = (offerId: string, input: CaseInput) => void | Promise<void>;
-type Props = { role: Participant; lines: Line[]; cases: SupportCase[]; submit: SendMessage };
+type Props = {
+  role: Participant;
+  asOf?: string;
+  lines: Line[];
+  cases: SupportCase[];
+  submit: SendMessage;
+};
 function CaseForm({
   lines,
   thread,
@@ -230,25 +237,41 @@ function CaseForm({
   );
 }
 
-export function OrderSupport({ lines, role, cases, submit }: Props) {
+function target(thread: SupportCase, role: Participant) {
+  if (thread.needsAnotherReviewer || thread.sellerReadOnly || !thread.dueAt) return null;
+  return (role === "seller" && thread.state === "waitingSeller") ||
+    (role === "admin" && (thread.state === "review" || thread.state === "appealed"))
+    ? thread.dueAt
+    : null;
+}
+
+export function OrderSupport({ lines, role, cases, submit, asOf }: Props) {
   const copy = useShopCopy(),
     date = useShopDate();
   const remaining =
     role === "buyer" ? lines.filter((l) => !cases.some((c) => c.offerId === l.offerId)) : [];
   if (!cases.length && !remaining.length) return null;
+  // Rank each conversation independently. Other articles on this order may already be resolved.
+  const ordered =
+    role === "buyer"
+      ? cases
+      : [...cases].sort((a, b) => (target(a, role) ?? "Z").localeCompare(target(b, role) ?? "Z"));
   const panel =
     "my-3 min-w-0 max-w-full rounded-xl border border-border p-3 text-sm [overflow-wrap:anywhere]";
   const summary = "cursor-pointer font-bold text-primary";
   const hint = "Testgesprek met de verkoper en BORVAT. Geen automatische retour of terugbetaling.";
   return (
     <div className="mt-4 min-w-0" data-testid="order-support">
-      {cases.map((thread) => {
+      {ordered.map((thread) => {
         const line = lines.find((l) => l.offerId === thread.offerId);
         if (!line) return null;
-        const expired = thread.dueAt && Date.parse(thread.dueAt) <= Date.now();
+        const due = target(thread, role);
+        const reference = due && asOf ? Date.parse(asOf) : Date.now();
+        const expired = thread.dueAt && Date.parse(thread.dueAt) <= reference;
         const appeal = thread.state === "decided";
         const state = appeal && expired ? "closed" : thread.state;
-        const actions = actionOptions(thread, role);
+        const actions =
+          thread.needsAnotherReviewer || thread.sellerReadOnly ? [] : actionOptions(thread, role);
         return (
           <details
             key={thread.offerId}
@@ -262,9 +285,26 @@ export function OrderSupport({ lines, role, cases, submit }: Props) {
               <span role="status" className="mt-1 block font-medium text-foreground">
                 {copy(states[state])} · {thread.events.length}
               </span>
+              {due && (
+                <span
+                  data-testid="case-target"
+                  className={
+                    "mt-2 inline-block rounded-lg px-3 py-2 text-xs " +
+                    (expired
+                      ? "bg-red-50 text-red-800"
+                      : Date.parse(due) - reference <= responseWarningMs
+                        ? "bg-amber-50 text-amber-900"
+                        : "bg-blue-50 text-blue-900")
+                  }
+                >
+                  {copy("Je reactie is nodig")} ·{" "}
+                  {copy(expired ? "Streefdatum verstreken (test)" : "Reactie verwacht voor (test)")}{" "}
+                  <time dateTime={due}>{date.format(new Date(due))}</time>
+                </span>
+              )}
             </summary>
             <div className="mt-3 space-y-3">
-              {thread.dueAt && (
+              {!due && thread.dueAt && (
                 <p className="rounded-lg bg-surface p-3 text-xs">
                   {copy(
                     appeal
@@ -296,8 +336,22 @@ export function OrderSupport({ lines, role, cases, submit }: Props) {
                 </div>
               ))}
               <p className="text-xs text-muted-foreground">{copy(hint)}</p>
-              {thread.state === "appealed" && role === "admin" && (
-                <p>{copy("Een andere beheerder moet dit beoordelen.")}</p>
+              {thread.sellerReadOnly && role === "seller" && (
+                <p
+                  role="status"
+                  className="rounded-lg bg-amber-50 p-3 font-semibold text-amber-900"
+                >
+                  {copy("Dit verkopersaccount is opgeschort.")}
+                </p>
+              )}
+              {thread.needsAnotherReviewer && role === "admin" && (
+                <p
+                  role="alert"
+                  className="rounded-lg bg-amber-50 p-3 font-semibold text-amber-900"
+                  data-testid="case-other-reviewer"
+                >
+                  {copy("Een andere beheerder moet dit beoordelen.")}
+                </p>
               )}
               {!!actions.length && (
                 <CaseForm
