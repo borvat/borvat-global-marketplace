@@ -1,3 +1,4 @@
+import { installReturnScans } from "../../../packages/commerce-server/test-return-scans.mjs";
 import { installInvoiceRoutes } from "../../../packages/commerce-server/test-invoicing.mjs";
 /** Local review fixture only. No injected users, bindings, API origins, DB URLs or provider. */
 import { randomUUID } from "node:crypto";
@@ -138,7 +139,8 @@ export function setupLab(
         price: 6850,
       });
     }
-    const book = catalogCheck || merchantCheck ? stockCards(merchantCheck) : null;
+    const book =
+      catalogCheck || merchantCheck ? stockCards(merchantCheck) : null;
     if (book) stock.push(...book.stock);
     warehouse = simulatedWarehouse(dir, stock);
     bank = simulatedBank(
@@ -200,7 +202,10 @@ export function setupLab(
     )
       throw Error("Unexpected catalog projection");
     if (book) installMatchBook(store, book);
-    if (merchantCheck) store.testInvoicing = installInvoiceRoutes(store);
+    if (merchantCheck) {
+      store.testInvoicing = installInvoiceRoutes(store);
+      store.testReturnScans = installReturnScans(store);
+    }
     return {
       store,
       users,

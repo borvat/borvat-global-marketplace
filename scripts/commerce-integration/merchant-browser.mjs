@@ -34,6 +34,8 @@ export async function merchantJourney({ signIn, origin, shot, pass, watch }) {
   await el("payout-open").click();
   await el("merchant-finance").waitFor();
   await shot(page, "nl-NL-payout");
+  await el("transfer-history").locator("summary").click();
+  assert.match(await el("transfer-history").innerText(), /TEST-DEC02/);
   const download = page.waitForEvent("download");
   await el("desk-download").click();
   const file = await download;
@@ -165,6 +167,9 @@ export async function merchantJourney({ signIn, origin, shot, pass, watch }) {
   await shot(page, "nl-NL-price-paste");
   await el("price-submit").click();
   await el("price-request-demo-a").waitFor();
+  const observing = await page.context().newPage();
+  await observing.goto(origin + "/workbench?country=NL");
+  await observing.getByTestId("claim-release").waitFor();
   const admin = await signIn("admin", 1280);
   watch(admin);
   const accept = admin.getByTestId("price-accept-demo-a");
@@ -174,6 +179,36 @@ export async function merchantJourney({ signIn, origin, shot, pass, watch }) {
   await admin
     .getByTestId("price-request-demo-a")
     .waitFor({ state: "detached" });
+  const review = admin.getByTestId("operator-review");
+  await review.locator("summary").click();
+  assert.equal(await review.locator("article").count(), 6);
+  assert.match(
+    await admin.getByTestId("operator-shop-demo-a").innerText(),
+    /50,00/,
+  );
+  assert.doesNotMatch(
+    await admin.getByTestId("operator-shop-demo-b").innerText(),
+    /50,00/,
+  );
+  await review.scrollIntoViewIfNeeded();
+  await shot(admin, "nl-NL-merchant-review");
+  await admin.getByTestId("return-evidence-demo-a").click();
+  await admin.getByTestId("return-scan").click();
+  await admin.getByTestId("return-scan-proof").waitFor();
+  await observing.bringToFront();
+  await observing
+    .locator('[data-testid="desk-claims"] [data-state="transit"]')
+    .waitFor({ timeout: 15000 });
+  assert.equal(await observing.getByTestId("claim-release").count(), 0);
+  await observing.close();
+  const afterScan = await desk(page);
+  assert.equal(afterScan.data.summary.claims[0].status, "transit");
+  assert.equal(afterScan.data.summary.upcomingCents, 5000);
+  assert.equal(afterScan.data.summary.creditedCents, 0);
+  assert.equal(await el("operator-review").count(), 0);
+  pass(
+    "The platform sees six separate approved shops. A simulated return hand-in travels from the reviewed ticket to that seller's held funds without a refund.",
+  );
   watch(page);
   await el("operator-refresh").click();
   await page

@@ -12,7 +12,7 @@ export type Claim = {
   id: string;
   openedAt: number | null;
   amountCents: number;
-  status: "open" | "transit" | "received" | "review" | "credited";
+  status: "open" | "transit" | "dispute" | "received" | "review" | "credited";
   credit?: string;
   feeRestoredCents?: number;
 };

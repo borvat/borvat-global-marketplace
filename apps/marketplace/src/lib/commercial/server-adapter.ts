@@ -166,6 +166,7 @@ export type ServerOrder = {
   }[];
   portions: {
     testDocuments?: DocumentView;
+    testReturnScan?: { round: number; at: number | null };
     sellerId: string;
     company: string;
     state: string;

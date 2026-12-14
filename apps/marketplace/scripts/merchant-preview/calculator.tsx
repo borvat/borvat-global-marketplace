@@ -12,6 +12,7 @@ const statuses: Scenario[] = [
   "day19",
   "day20",
   "transit",
+  "dispute",
   "review",
 ];
 const asCents = (v: string) => {
@@ -86,10 +87,12 @@ export function Calculator({ model, config, change, reset, details }: Props) {
         ? "done"
         : mode === "day20"
           ? "released"
-          : mode === "review" || mode === "transit"
-            ? "protected"
-            : "held";
-  const isLate = ["day19", "day20", "transit", "review"].includes(mode);
+          : mode === "review"
+            ? "verify"
+            : mode === "dispute" || mode === "transit"
+              ? "protected"
+              : "held";
+  const isLate = ["day19", "day20", "transit", "dispute", "review"].includes(mode);
   const total = config.count * config.price;
   const shortcuts = [
     { name: "sunday", date: "2026-12-06" },

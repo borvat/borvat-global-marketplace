@@ -87,6 +87,20 @@ const labels = {
     "اليوم ٢٠ والمرتجع في الطريق",
   ],
   review: [
+    "Bedrag moet worden gecontroleerd",
+    "Betrag muss geprüft werden",
+    "Montant à vérifier",
+    "Amount requires review",
+    "مبلغ بحاجة للتدقيق",
+  ],
+  verify: [
+    "We tonen geen uitbetalingsbedrag zolang de financiële gegevens niet overeenkomen.",
+    "Bei unstimmigen Finanzdaten wird kein Auszahlungsbetrag angezeigt.",
+    "Le montant du versement reste masqué tant que les données ne concordent pas.",
+    "The forecast is unavailable until the financial records match.",
+    "يُعلّق تقدير الدفعة حتى تتطابق البيانات المالية.",
+  ],
+  dispute: [
     "Dag 20, geschil in behandeling",
     "Tag 20, Streitfall offen",
     "Jour 20, litige en cours",

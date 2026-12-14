@@ -183,10 +183,13 @@ try {
   await scenario("transit");
   await amount("calc-paid", 5000);
   await amount("payout-next", 0);
+  await scenario("dispute");
+  await amount("payout-next", 0);
+  await amount("calc-effect", 5000);
   await scenario("review");
   assert.match(await el("payout-next").innerText(), /Controle/);
   pass(
-    "Refund replaces reserve without a second debit. Day 19 holds, day 20 releases only the remaining EUR 50, transit keeps the hold, a dispute suppresses the forecast.",
+    "Refund replaces reserve without a second debit. Day 19 holds, day 20 releases only the remaining EUR 50, transit or an escalated dispute keeps the hold, inconsistent evidence suppresses the forecast.",
   );
   await scenario("open");
   await el("unit-price").fill("3,01");

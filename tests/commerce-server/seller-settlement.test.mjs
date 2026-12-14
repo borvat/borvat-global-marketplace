@@ -285,3 +285,122 @@ test("A partial credit before delivery needs parcel attribution. Never guess a d
   assert.equal(f.read().review, 1);
   assert.ok(f.view().tasks.some((t) => t.kind === "check"));
 });
+
+import { installReturnScans } from "../../packages/commerce-server/test-return-scans.mjs";
+import { updateCase } from "../../packages/commerce-server/support.mjs";
+test("Overlapping withdrawal and parcel claims keep day zero for the original units. The later extra unit gets its own clock", async (t) => {
+  const f = await sample(t);
+  await f.ship();
+  await f.book();
+  f.move();
+  f.set("2026-12-01T10:00Z");
+  withdraw(f.s, f.buyer, f.id, {
+    sellerId: f.sellerId,
+    revision: 0,
+    items: [{ offerId: f.offerId, units: 1 }],
+    language: "nl",
+  });
+  assert.equal(f.read().heldCents, 501);
+  f.set("2026-12-06T10:00Z");
+  f.register(2);
+  assert.equal(f.read().heldCents, 1496);
+  assert.deepEqual(
+    f.read().claims.map((c) => [c.openedAt, c.amountCents]),
+    [
+      [Date.parse("2026-12-06T10:00Z"), 995],
+      [Date.parse("2026-12-01T10:00Z"), 501],
+    ],
+  );
+  f.set("2026-12-21T10:00Z");
+  assert.equal(f.read().heldCents, 995);
+  assert.equal(f.read().expiredCents, 501);
+  f.set("2026-12-26T10:00Z");
+  assert.equal(f.read().heldCents, 0);
+  assert.equal(f.read().upcomingCents, 1396);
+});
+test("A hand-in observation is scoped to the current parcel round. Replays preserve its time, and it protects held funds past day 20 without crediting or moving stock", async (t) => {
+  const f = await sample(t);
+  const scans = installReturnScans(f.s);
+  f.s.testReturnScans = scans;
+  await f.ship();
+  await f.book();
+  f.move();
+  f.register();
+  const issue = (token = f.admin, round = 1, extra = {}) =>
+    scans.scan(token, f.id, { sellerId: f.sellerId, round, ...extra });
+  assert.throws(() => issue(f.buyer), /FORBIDDEN/);
+  assert.throws(() => issue(f.a), /FORBIDDEN/);
+  assert.throws(() => issue(f.admin, 2), /RETURN_ROUND_CHANGED/);
+  assert.throws(
+    () => issue(f.admin, 1, { at: f.s.now() }),
+    /INVALID_RETURN_SCAN/,
+  );
+  const initial = await f.s.receivers["test-a"].availability();
+  const when = issue();
+  assert.deepEqual(f.s.order(f.buyer, f.id).portions[0].testReturnScan, when);
+  f.set("2026-12-20T11:00Z");
+  assert.deepEqual(issue(), when);
+  assert.equal(f.read().claims[0].status, "transit");
+  assert.equal(f.read().heldCents, 501);
+  assert.equal(f.read().creditedCents, 0);
+  assert.deepEqual(await f.s.receivers["test-a"].availability(), initial);
+  await f.finish();
+  f.register(1, 2);
+  assert.throws(() => issue(), /RETURN_ROUND_CHANGED/);
+  assert.equal(f.read().claims[0].status, "open");
+  assert.equal(f.read().heldCents, 995);
+  f.set("2027-01-10T11:00Z");
+  assert.equal(f.read().heldCents, 0);
+  assert.equal(f.read().creditedCents, 501);
+});
+test("Escalation protects only the disputed ticket. Unrelated delivery earnings remain available while the decision is pending", async (t) => {
+  const f = await sample(t);
+  await f.ship();
+  await f.book();
+  f.move();
+  f.register();
+  const send = (token, version, action) =>
+    updateCase(f.s, token, f.id, {
+      offerId: f.offerId,
+      topic: "refund",
+      action,
+      version,
+      language: "nl",
+      message: "Controleer de gemelde teruggave.",
+    });
+  send(f.buyer, 0, "open");
+  send(f.buyer, 1, "escalate");
+  f.set("2026-12-22T11:00Z");
+  assert.equal(f.read().claims[0].status, "dispute");
+  assert.equal(f.read().heldCents, 501);
+  assert.equal(f.read().upcomingCents, 895);
+  send(f.admin, 2, "decline");
+  assert.equal(f.read().heldCents, 501);
+  f.set("2027-01-05T11:00Z");
+  assert.equal(f.read().heldCents, 0);
+});
+import { merchantReview } from "../../packages/commerce-server/seller-settlement.mjs";
+test("Admin rehearsal summarises shops without combining their money. An unavailable statement stays unavailable and other shops remain readable", async (t) => {
+  const f = await sample(t);
+  await f.ship();
+  await f.book();
+  f.move();
+  f.register();
+  assert.throws(() => merchantReview(f.s, f.a), /FORBIDDEN/);
+  assert.throws(() => merchantReview(f.s, f.buyer), /FORBIDDEN/);
+  const read = () => merchantReview(f.s, f.admin);
+  const r = read();
+  assert.equal(r.rows.length, 2);
+  assert.equal(r.rows[0].statement.heldCents, 501);
+  assert.equal(r.rows[1].statement.heldCents, 0);
+  assert.doesNotMatch(
+    JSON.stringify(r),
+    /address|firstName|bank|email|@|street|testDocuments|quantity/i,
+  );
+  f.s.db
+    .prepare("UPDATE portions SET company='bad' WHERE order_id=?")
+    .run(f.id);
+  const broken = read();
+  assert.equal(broken.rows[0].statement, null);
+  assert.equal(broken.rows[1].statement.upcomingCents, 0);
+});

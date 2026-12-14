@@ -20,7 +20,15 @@ export const shops = [
   "Eikenhof",
   "Fleur Maison",
 ] as const;
-export type Scenario = "noTicket" | "open" | "credited" | "day19" | "day20" | "transit" | "review";
+export type Scenario =
+  | "noTicket"
+  | "open"
+  | "credited"
+  | "day19"
+  | "day20"
+  | "transit"
+  | "dispute"
+  | "review";
 export type Exercise = {
   date: string;
   collected: boolean;
@@ -72,7 +80,7 @@ export function exercise(index: number, settings: Exercise) {
   const createdAt = shift(anchor, -13);
   const openedAt = shift(anchor, 4);
   const deadline = holdDeadline(openedAt);
-  const later = ["day19", "day20", "transit", "review"].includes(status);
+  const later = ["day19", "day20", "transit", "dispute", "review"].includes(status);
   const asOf = later ? (status === "day19" ? shift(anchor, 23) : deadline) : shift(week.due, -2);
   const order = (id: string) => "TEST-" + code.toUpperCase() + "-" + id;
   const make = (
@@ -101,7 +109,11 @@ export function exercise(index: number, settings: Exercise) {
       openedAt,
       ...(status === "credited"
         ? { status: "credited", credit: "TEST-CREDIT-" + code, feeRestoredCents: 0 }
-        : { status: status === "transit" ? "transit" : status === "review" ? "review" : "open" }),
+        : {
+            status: ["transit", "dispute", "review"].includes(status)
+              ? (status as "transit" | "dispute" | "review")
+              : "open",
+          }),
     });
   }
   const delivered = Array.from({ length: count }, (_, i) =>

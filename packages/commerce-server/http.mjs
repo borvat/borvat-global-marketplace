@@ -290,6 +290,9 @@ export function createCommerceHandler({
           providerConfigured: Boolean(payments?.provider),
           ...(funded && { testBalance: testShortfall.summary(token) }),
           ...(daily && { dayCheck: testDay.summary(token) }),
+          ...(merchantDesk && {
+            testMerchantReview: testMerchants.summary(token),
+          }),
           ...(!secure && {
             commands: commandReview(store, token, reviewPage(), simulator),
           }),
@@ -385,7 +388,7 @@ export function createCommerceHandler({
           store.setPrice(token, body.offerId, body.price, body.version),
         );
       const match = path.match(
-        /^\/api\/commerce\/orders\/([A-Za-z0-9._:-]+)(?:\/(action|payment-simulator|refund-credit|test-shipment|cancel|pay|return-notice|return-seen|withdraw|withdrawal-receipt|withdrawal-seen|recall-seen|feedback|support))?$/,
+        /^\/api\/commerce\/orders\/([A-Za-z0-9._:-]+)(?:\/(action|payment-simulator|refund-credit|test-shipment|test-return-scan|cancel|pay|return-notice|return-seen|withdraw|withdrawal-receipt|withdrawal-seen|recall-seen|feedback|support))?$/,
       );
       if (match && request.method === "GET" && !match[2])
         return response(store.order(token, match[1]));
@@ -408,6 +411,15 @@ export function createCommerceHandler({
             body.round,
           ),
         );
+      if (
+        merchantDesk &&
+        store.testReturnScans?.scope === "isolated-return-scan-v1" &&
+        match &&
+        request.method === "POST" &&
+        match[2] === "test-return-scan"
+      ) {
+        return response(store.testReturnScans.scan(token, match[1], body));
+      }
       if (match && request.method === "POST" && match[2] === "test-shipment") {
         if (secure) throw new CommerceError("NOT_FOUND", 404);
         return response(simulateParcel(store, token, match[1], body));

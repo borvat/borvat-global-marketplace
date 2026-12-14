@@ -66,7 +66,40 @@ export function deliveredParts(order, part, shares, shippingCents) {
 // Each return round consumes a distinct prefix of physical SKU units. A
 // withdrawal and a parcel notice can concern the same units. Only reserve
 // the union. An explicit warehouse arrival always outranks a timer.
-export function returnClaims(order, part, invoice, shares, proofs = new Map()) {
+function firstNotices(part, offerId, prior, units, notice) {
+  // A buyer can withdraw first and register a parcel afterwards. Overlapping
+  // units keep their original clock. Only additional units start a new one.
+  const chunks = [];
+  let position = 0,
+    left = units;
+  const allocate = (count, at) => {
+    if (!count) return;
+    const previous = chunks.at(-1);
+    if (previous?.at === at) previous.units += count;
+    else chunks.push({ units: count, at });
+    left -= count;
+  };
+  for (const entry of part.withdrawals?.entries ?? []) {
+    const n = entry.items.find((i) => i.offerId === offerId)?.units ?? 0;
+    const overlap = Math.max(
+      0,
+      Math.min(prior + units, position + n) - Math.max(prior, position),
+    );
+    allocate(overlap, Math.min(notice, Date.parse(entry.receivedAt)));
+    position += n;
+    if (!left) break;
+  }
+  allocate(left, notice);
+  return chunks;
+}
+export function returnClaims(
+  order,
+  part,
+  invoice,
+  shares,
+  proofs = new Map(),
+  asOf = 0,
+) {
   const lines = order.lines;
   const claims = [],
     earlier = [],
@@ -74,7 +107,11 @@ export function returnClaims(order, part, invoice, shares, proofs = new Map()) {
     amounts = new Map(),
     reversed = new Map();
   const active = part.references;
-  const current = { ...active, notice: part.returnNotice };
+  const current = {
+    ...active,
+    notice: part.returnNotice,
+    transitAt: part.testReturnScan?.at,
+  };
   const history = part.priorReturns ?? [];
   function cover(id, line, units, openedAt, entry = {}) {
     const received = entry.return ?? {
@@ -90,6 +127,14 @@ export function returnClaims(order, part, invoice, shares, proofs = new Map()) {
     ensure(credit.totalCents === quote.totalCents);
     const completed = !!(entry.credit && entry.providerRefund && entry.refund);
     const observed = proofs.get(id);
+    const disputed = order.cases?.some(
+      (c) =>
+        c.sellerId === part.sellerId &&
+        c.offerId === line.offerId &&
+        ["wrongItem", "damage", "refund"].includes(c.topic) &&
+        (["review", "appealed"].includes(c.state) ||
+          (c.state === "decided" && Date.parse(c.dueAt) > asOf)),
+    );
     ensure(
       observed === undefined || observed === "transit" || observed === "review",
     );
@@ -97,7 +142,13 @@ export function returnClaims(order, part, invoice, shares, proofs = new Map()) {
       ? "credited"
       : entry.return
         ? "received"
-        : (observed ?? "open");
+        : observed === "review"
+          ? "review"
+          : disputed
+            ? "dispute"
+            : entry.transitAt != null
+              ? "transit"
+              : (observed ?? "open");
     const claim = { id, openedAt, amountCents: quote.totalCents, status };
     if (completed) {
       const share = shares.find((s) => s.offerId === line.offerId);
@@ -122,13 +173,27 @@ export function returnClaims(order, part, invoice, shares, proofs = new Map()) {
     ensure(line && (!n || n.sellerId === part.sellerId));
     // A warehouse-first receipt without a prior notice is never expired.
     const openedAt = n ? Date.parse(n.requestedAt) : null;
-    cover(
-      order.id + "-R" + (i + 1),
-      line,
-      n?.units ?? r.quantity,
+    const id = order.id + "-R" + (i + 1);
+    if (!n || r) {
+      cover(id, line, n?.units ?? r.quantity, openedAt, entry);
+      continue;
+    }
+    const chunks = firstNotices(
+      part,
+      line.offerId,
+      quantities.get(line.offerId) ?? 0,
+      n.units,
       openedAt,
-      entry,
     );
+    for (const [index, chunk] of chunks.entries()) {
+      cover(
+        id + (index ? "-" + (index + 1) : ""),
+        line,
+        chunk.units,
+        chunk.at,
+        entry,
+      );
+    }
   }
   const requested = new Map();
   for (const event of part.withdrawals?.entries ?? []) {
@@ -149,7 +214,7 @@ export function returnClaims(order, part, invoice, shares, proofs = new Map()) {
   }
   return claims;
 }
-export function settlementOrder(order, body, shop, proofs) {
+export function settlementOrder(order, body, shop, proofs, asOf) {
   const { seller, company } = shop;
   const [part] = order.portions;
   ensure(
@@ -184,7 +249,7 @@ export function settlementOrder(order, body, shop, proofs) {
   };
   const claims = review
     ? []
-    : returnClaims(order, part, invoice, shares, proofs);
+    : returnClaims(order, part, invoice, shares, proofs, asOf);
   const feeCents = shares.reduce((a, b) => a + b.feeCents, 0);
   if (state === "matched") {
     ensure(v.invoiceCents === body.totalCents && v.grossFeeCents === feeCents);
@@ -225,82 +290,153 @@ export function sellerOverview(
       .prepare("SELECT id AS seller,company,name,state FROM sellers WHERE id=?")
       .get(actor.seller);
     if (shop?.state !== "approved") fail("FORBIDDEN", 403);
-    const rows = store.db
-      .prepare(
-        `SELECT o.id,o.body,p.company FROM portions p JOIN orders o ON o.id=p.order_id
-     WHERE p.seller=? ORDER BY o.created DESC,o.id LIMIT 2001`,
-      )
-      .all(shop.seller);
-    ensure(rows.length <= 2000);
-    const sales = [],
-      tasks = [];
-    for (const row of rows) {
-      ensure(row.company === shop.company);
-      const order = store.order(token, row.id);
-      const [part] = order.portions;
-      if (
-        order.cancellationRequested ||
-        ["reservation_rejected", "cancelled"].includes(part.state)
-      )
-        continue;
-      if (
-        !["succeeded", "refunded", "refund_pending"].includes(
-          order.payment.status,
-        )
-      )
-        continue;
-      const fact = settlementOrder(order, JSON.parse(row.body), shop, proofs);
-      sales.push(fact);
-      const add = (kind) =>
-        tasks.push({ order: order.id, kind, at: order.createdAt });
-      if (order.cases.some((c) => c.state === "waitingSeller")) add("reply");
-      if (
-        (part.returnNotice && !part.returnNotice.seenAt) ||
-        part.withdrawals?.entries.some((w) => !w.seenAt)
-      )
-        add("return");
-      else if (fact.claims.some((c) => c.status === "received")) add("credit");
-      if (
-        ["reserved", "picked", "packed", "partially_shipped"].includes(
-          part.state,
-        )
-      )
-        add("dispatch");
-      if (["shipped", "invoiced"].includes(part.state)) add("documents");
-      if (
-        [part.shipment, ...(part.shipments ?? [])].some((p) =>
-          ["attempted", "delay"].includes(p?.stage),
-        )
-      )
-        add("delay");
-      if (fact.state === "review") add("check");
-    }
-    const own = transfers.filter((t) => t.seller === shop.seller);
-    let projection;
-    try {
-      projection = settlement({
-        ...shop,
-        asOf: store.now(),
-        sales,
-        transfers: own,
-      });
-    } catch {
-      unavailable();
-    }
-    const checked = new Set(
-      tasks.filter((t) => t.kind === "check").map((t) => t.order),
-    );
-    const created = new Map(sales.map((s) => [s.order, s.createdAt]));
-    for (const p of projection.deliveries) {
-      if (p.state === "review" && !checked.has(p.order)) {
-        checked.add(p.order);
-        tasks.push({
-          order: p.order,
-          kind: "check",
-          at: new Date(created.get(p.order)).toISOString(),
-        });
-      }
-    }
-    return { name: shop.name, summary: projection, tasks: tasks.reverse() };
+    return shopStatement(store, token, shop, transfers, proofs, store.now());
   });
+}
+
+// Read one consistent, simulated review snapshot for a platform operator.
+// A broken company view cannot leak its history to another seller or make
+// the operator's total look complete. Never use this as a payment command.
+export function merchantReview(
+  store,
+  token,
+  { transfers = [], proofs = new Map() } = {},
+) {
+  return store.tx(() => {
+    store.require(token, "admin");
+    const asOf = store.now();
+    const shops = store.db
+      .prepare(
+        "SELECT id AS seller,company,name FROM sellers WHERE state='approved' ORDER BY id LIMIT 51",
+      )
+      .all();
+    ensure(shops.length <= 50);
+    const rows = shops.map((shop) => {
+      try {
+        const { summary: s } = shopStatement(
+          store,
+          token,
+          shop,
+          transfers,
+          proofs,
+          asOf,
+        );
+        return {
+          ...shop,
+          statement: {
+            next: s.next,
+            upcomingCents: s.upcomingCents,
+            heldCents: s.heldCents,
+            awaitingCents: s.awaitingCents,
+            shortfallCents: s.shortfallCents,
+            pending: s.pending,
+            claims: s.claims
+              .filter((c) =>
+                [
+                  "open",
+                  "received",
+                  "transit",
+                  "dispute",
+                  "review",
+                  "unlinkedRefund",
+                ].includes(c.status),
+              )
+              .map(({ order, status, amountCents, id }) => ({
+                order,
+                status,
+                amountCents,
+                id,
+              })),
+          },
+        };
+      } catch (error) {
+        if ([401, 403].includes(error?.status)) throw error;
+        return { ...shop, statement: null };
+      }
+    });
+    return { asOf, simulation: true, rows };
+  });
+}
+function shopStatement(store, token, shop, transfers, proofs, asOf) {
+  const rows = store.db
+    .prepare(
+      `SELECT o.id,o.body,p.company FROM portions p JOIN orders o ON o.id=p.order_id
+     WHERE p.seller=? ORDER BY o.created DESC,o.id LIMIT 2001`,
+    )
+    .all(shop.seller);
+  ensure(rows.length <= 2000);
+  const sales = [],
+    tasks = [];
+  for (const row of rows) {
+    ensure(row.company === shop.company);
+    const order = store.order(token, row.id);
+    const [part] = order.portions;
+    if (
+      order.cancellationRequested ||
+      ["reservation_rejected", "cancelled"].includes(part.state)
+    )
+      continue;
+    if (
+      !["succeeded", "refunded", "refund_pending"].includes(
+        order.payment.status,
+      )
+    )
+      continue;
+    const fact = settlementOrder(
+      order,
+      JSON.parse(row.body),
+      shop,
+      proofs,
+      asOf,
+    );
+    sales.push(fact);
+    const add = (kind) =>
+      tasks.push({ order: order.id, kind, at: order.createdAt });
+    if (order.cases.some((c) => c.state === "waitingSeller")) add("reply");
+    if (
+      (part.returnNotice && !part.returnNotice.seenAt) ||
+      part.withdrawals?.entries.some((w) => !w.seenAt)
+    )
+      add("return");
+    else if (fact.claims.some((c) => c.status === "received")) add("credit");
+    if (
+      ["reserved", "picked", "packed", "partially_shipped"].includes(part.state)
+    )
+      add("dispatch");
+    if (["shipped", "invoiced"].includes(part.state)) add("documents");
+    if (
+      [part.shipment, ...(part.shipments ?? [])].some((p) =>
+        ["attempted", "delay"].includes(p?.stage),
+      )
+    )
+      add("delay");
+    if (fact.state === "review") add("check");
+  }
+  const own = transfers.filter((t) => t.seller === shop.seller);
+  let projection;
+  try {
+    projection = settlement({
+      ...shop,
+      asOf,
+      sales,
+      transfers: own,
+    });
+  } catch {
+    unavailable();
+  }
+  const checked = new Set(
+    tasks.filter((t) => t.kind === "check").map((t) => t.order),
+  );
+  const created = new Map(sales.map((s) => [s.order, s.createdAt]));
+  for (const p of projection.deliveries) {
+    if (p.state === "review" && !checked.has(p.order)) {
+      checked.add(p.order);
+      tasks.push({
+        order: p.order,
+        kind: "check",
+        at: new Date(created.get(p.order)).toISOString(),
+      });
+    }
+  }
+  return { name: shop.name, summary: projection, tasks: tasks.reverse() };
 }

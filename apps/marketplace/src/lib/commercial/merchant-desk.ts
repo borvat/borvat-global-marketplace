@@ -88,6 +88,7 @@ const packet = z
               status: z.enum([
                 "open",
                 "transit",
+                "dispute",
                 "received",
                 "credited",
                 "released",
@@ -276,7 +277,7 @@ export function readDesk(data: unknown, seller: string): DeskData {
 }
 
 export function isHeld(status: SettlementSummary["claims"][number]["status"]) {
-  return ["open", "transit", "received", "review"].includes(status);
+  return ["open", "transit", "dispute", "received", "review"].includes(status);
 }
 
 // Machine-readable audit trail in cents. No customer data or free-form cells.

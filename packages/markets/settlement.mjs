@@ -137,7 +137,14 @@ export function settlement({ seller, company, asOf, sales, transfers = [] }) {
       if (openedAt === null) check(["received", "credited"].includes(status));
       else check(stamp(openedAt) >= createdAt && openedAt <= asOf);
       check(
-        ["open", "transit", "received", "review", "credited"].includes(status),
+        [
+          "open",
+          "transit",
+          "received",
+          "dispute",
+          "review",
+          "credited",
+        ].includes(status),
       );
       const deadline = openedAt === null ? null : holdDeadline(openedAt);
       const inactive = status === "open" && asOf >= deadline;

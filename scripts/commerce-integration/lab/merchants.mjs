@@ -3,7 +3,10 @@
 import assert from "node:assert/strict";
 import { merchantStock } from "./merchant-stock.mjs";
 import { reviewRate } from "../../../packages/commerce-server/delivery-review.mjs";
-import { sellerOverview } from "../../../packages/commerce-server/seller-settlement.mjs";
+import {
+  merchantReview,
+  sellerOverview,
+} from "../../../packages/commerce-server/seller-settlement.mjs";
 import { simulateParcel } from "../../../packages/commerce-server/test-shipments.mjs";
 import { labSale, labReservation } from "./lab-sale.mjs";
 import { testCapture } from "../../../packages/commerce-server/refunds.mjs";
@@ -142,6 +145,7 @@ export async function prepareMerchants({ store: s, provider }) {
       scope: "test-merchant-desk-v1",
       read,
       stock: (token) => merchantStock(s, token),
+      summary: (token) => merchantReview(s, token, { transfers }),
       enabled(token) {
         const p = s.require(token);
         return (

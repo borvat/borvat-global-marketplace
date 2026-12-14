@@ -1,9 +1,11 @@
+import { OperatorReview, ReturnHandIn, type ShopReview } from "./operations/merchant/operator";
 import { ProductWorkspace, Picking } from "./operations/merchant/stock";
 import { readStock, type StockData } from "../../lib/commercial/merchant-stock";
 import { ConnectedInvoices, DocumentReceipt } from "./operations/merchant/invoices";
 import { RefreshCw, LogOut } from "lucide-react";
 import { MerchantNav, MerchantFinance, MerchantToday } from "./operations/merchant/desk";
 import { useMerchant } from "./operations/merchant/format";
+import { useDeskRefresh } from "./operations/merchant/use-desk-refresh";
 import { readDesk, type DeskData, type ShopSection } from "../../lib/commercial/merchant-desk";
 import { BalancePanel, type BalanceView } from "./operations/balance-panel";
 import { CommandPanel, type CommandQueue } from "./operations/command-panel";
@@ -297,6 +299,15 @@ function OrderCard({
                 }
               />
             )}
+            {p.testReturnScan && (
+              <ReturnHandIn
+                part={p}
+                order={order.id}
+                admin={operator?.role === "admin"}
+                run={run}
+                reload={reload}
+              />
+            )}
             {!operator && !p.returnReview && p.canRequestReturn && (
               <ReturnAction
                 key={p.nextReturnRound ?? 1}
@@ -562,7 +573,12 @@ export function ServerWorkspace() {
     date = useShopDate();
   const { adapter } = useShop();
   const [queue, setQueue] = useState<
-    | (ReviewQueue & { commands?: CommandQueue; dayCheck?: DayView; testBalance?: BalanceView })
+    | (ReviewQueue & {
+        commands?: CommandQueue;
+        dayCheck?: DayView;
+        testBalance?: BalanceView;
+        testMerchantReview?: ShopReview;
+      })
     | null
   >(null);
   const [moderation, setModeration] = useState<ModerationQueue | null>(null);
@@ -588,6 +604,7 @@ export function ServerWorkspace() {
     >([]);
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  useDeskRefresh(desk, section, busy, setDesk, setDeskMissing);
   const commandPage = useRef(1);
   const currentOrders = useRef<OrderQuery>(initialOrders);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -640,6 +657,7 @@ export function ServerWorkspace() {
                 commands?: CommandQueue;
                 dayCheck?: DayView;
                 testBalance?: BalanceView;
+                testMerchantReview?: ShopReview;
                 moderation: ModerationQueue;
                 products: ProductControl[];
                 sellers: typeof sellers;
@@ -894,7 +912,7 @@ export function ServerWorkspace() {
                   ]}
                 />
               )}
-              {desk && section === "overview" && (
+              {desk && !deskMissing && section === "overview" && (
                 <MerchantToday
                   key={desk.summary.seller}
                   data={desk}
@@ -913,8 +931,11 @@ export function ServerWorkspace() {
                   showOrder={showOrder}
                 />
               )}
-              {desk && section === "payments" && (
+              {desk && !deskMissing && section === "payments" && (
                 <MerchantFinance key={desk.summary.seller} s={desk.summary} showOrder={showOrder} />
+              )}
+              {session.role === "admin" && queue?.testMerchantReview && (
+                <OperatorReview data={queue.testMerchantReview} show={showOrder} />
               )}
               {session.role === "admin" && queue?.testBalance && (
                 <BalancePanel

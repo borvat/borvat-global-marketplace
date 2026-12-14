@@ -570,4 +570,48 @@ export const lexicon = {
   ],
 
   simulator: ["Rekenhulp", "Rechner", "Simulateur", "Calculator", "الحاسبة"],
+
+  dispute: [
+    "Retour in geschil",
+    "Retoure in Klärung",
+    "Retour en litige",
+    "Return in dispute",
+    "مرتجع محل نزاع",
+  ],
+  handoff: [
+    "Overdracht aan vervoerder simuleren",
+    "Übergabe an Paketdienst simulieren",
+    "Simuler la remise au transporteur",
+    "Simulate hand-in to carrier",
+    "محاكاة تسليم المرتجع للناقل",
+  ],
+  transitNote: [
+    "Na deze testscan blijft het bedrag gereserveerd, ook na 20 dagen. Verwerk de ontvangst en terugbetaling afzonderlijk.",
+    "Nach dem Testscan bleibt der Betrag auch nach 20 Tagen reserviert. Eingang und Erstattung separat bearbeiten.",
+    "Après ce scan test, la réserve est maintenue au-delà des 20 jours. Traitez la réception et le remboursement séparément.",
+    "After this test scan, the hold continues past day 20. Receipt and refund are separate steps.",
+    "بعد محاكاة المسح يبقى المبلغ محجوزاً حتى بعد ٢٠ يوماً. تسجيل وصول المرتجع وردّ المبلغ خطوتان منفصلتان.",
+  ],
+  carrierScan: [
+    "Retour afgegeven bij de vervoerder",
+    "Retoure beim Paketdienst abgegeben",
+    "Retour remis au transporteur",
+    "Return handed to carrier",
+    "سُلّم المرتجع للناقل",
+  ],
+
+  forecastByShop: [
+    "Woensdag per winkel",
+    "Mittwochsübersicht je Shop",
+    "Versements du mercredi par boutique",
+    "Wednesday by shop",
+    "تسوية الأربعاء لكل متجر",
+  ],
+  forecastHelp: [
+    "Elke goedgekeurde winkel heeft een eigen berekening. Er wordt niets verrekend tussen bedrijven. Dit overzicht geeft geen betaalopdracht.",
+    "Jeder freigegebene Shop wird getrennt berechnet. Keine Verrechnung zwischen Unternehmen und keine Zahlungsanweisung.",
+    "Chaque boutique approuvée a son propre calcul. Aucune compensation entre sociétés et aucun ordre de paiement.",
+    "Each approved shop has its own forecast. No offset between companies or payment instruction.",
+    "لكل متجر معتمد حساب مستقل. لا تتم مقاصة بين الشركات ولا تصدر أوامر تحويل من هذه الشاشة.",
+  ],
 } as const;

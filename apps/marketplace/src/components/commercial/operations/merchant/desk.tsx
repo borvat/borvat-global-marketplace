@@ -342,7 +342,7 @@ function ReceiptWeeks({ s, showOrder }: PanelProps) {
   );
 }
 export function MerchantFinance({ s, showOrder }: PanelProps) {
-  const { t, time } = useMerchant();
+  const { t, time, money } = useMerchant();
   return (
     <div className="md-layout" data-testid="merchant-finance">
       <div className="md-duo">
@@ -353,6 +353,34 @@ export function MerchantFinance({ s, showOrder }: PanelProps) {
         <PayoutSum s={s} />
       </div>
       <ReceiptWeeks showOrder={showOrder} s={s} />
+      {s.transfers.length > 0 && (
+        <details className="md-paper md-operator" data-testid="transfer-history">
+          <summary className="md-spread">
+            <span className="md-heading">
+              <Wallet size={19} aria-hidden />
+              {t("paid")}
+              <span>{s.transfers.length}</span>
+            </span>
+            <strong>
+              <bdi>{money(s.paidCents)}</bdi>
+            </strong>
+            <ChevronDown size={18} aria-hidden />
+          </summary>
+          <dl className="md-totals">
+            {s.transfers.map((p) => (
+              <div key={p.reference}>
+                <dt>
+                  {time(p.at)} · <bdi>{p.reference}</bdi>
+                </dt>
+                <dd>
+                  <bdi>{money(p.amountCents)}</bdi>
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="md-muted">{t("test")}</p>
+        </details>
+      )}
       <span className="md-muted">
         {t("asOf")} · {time(s.asOf)} · <bdi>{s.company}</bdi>
       </span>

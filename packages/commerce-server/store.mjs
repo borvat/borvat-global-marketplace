@@ -967,6 +967,7 @@ export class CommerceStore {
       portions: tracked.map((part) => ({
         ...part,
         ...withdrawalsFor(this, orderId, part, lines, p, payment),
+        ...(this.testReturnScans?.view(orderId, part) ?? {}),
         ...(this.testInvoicing && {
           testDocuments: this.testInvoicing.documents(orderId, part),
         }),
