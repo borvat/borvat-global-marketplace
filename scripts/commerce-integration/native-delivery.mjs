@@ -1,5 +1,7 @@
 /** Read each native test invoice back from its own company. No live PSP or shipping. */
 import assert from "node:assert/strict";
+import { RATE_CONTRACT } from "../../packages/markets/delivery-rates.mjs";
+import { validWindow } from "../../packages/markets/delivery-calendar.mjs";
 const cents = (v) => Math.round(v * 100);
 
 const scenarios = [
@@ -8,10 +10,38 @@ const scenarios = [
   ["DE", "10115", "03012345678", "express", 1, 2795, 2495, [-495, 300, 495]],
   ["FR", "75001", "0612345678", "standaard", 2, 4495, 2000, [495]],
   ["NL", "1234 AB", "0612345678", "express", 3, 6795, 2000, [795]],
+  // Independent expected totals. The operator rolls the tariff back after
+  // ordering so that invoicing and credit must use the frozen service split.
+  [
+    "BE",
+    "1000",
+    "0470123456",
+    "standaard",
+    1,
+    2295,
+    2295,
+    [-295, 295],
+    "light",
+    295,
+  ],
+  [
+    "DE",
+    "10115",
+    "03012345678",
+    "express",
+    1,
+    2995,
+    2645,
+    [-645, 350, 645],
+    "regional",
+    645,
+  ],
+  ["FR", "75001", "0612345678", "express", 1, 2495, 2000, [495], "included", 0],
 ];
 export async function nativeDeliveryChecks({
   ok,
   admin,
+  seller,
   checkout,
   receiver,
   cases,
@@ -20,6 +50,22 @@ export async function nativeDeliveryChecks({
   assert.equal(receiver.shippingContract, "single-seller-test-v1");
   const visit = async (path, body, session) =>
     (await ok("/api/commerce/" + path, body, session)).value;
+  assert.equal(receiver.rateContract, RATE_CONTRACT);
+  const replaceRate = async (country, profileId, version) => {
+    const step = { sellerId: "seller-a", country, profileId, version };
+    const proposed = await visit(
+      "delivery-rates",
+      { ...step, action: "propose" },
+      seller,
+    );
+    assert.equal(proposed.pending, profileId);
+    const approved = await visit(
+      "delivery-rates",
+      { ...step, version: version + 1, action: "approve" },
+      admin,
+    );
+    assert.deepEqual(approved.active, { id: profileId, revision: version + 2 });
+  };
   for (const [
     country,
     postalCode,
@@ -29,9 +75,12 @@ export async function nativeDeliveryChecks({
     total,
     credit,
     services,
+    profileId,
+    standardAmount = 495,
   ] of scenarios) {
+    const key = country + (profileId ? "-" + profileId : "");
     const current = {
-      name: "native-delivery-" + country + "-" + shippingMethod,
+      name: "native-delivery-" + key + "-" + shippingMethod,
       status: "RUNNING",
     };
     cases.push(current);
@@ -40,6 +89,10 @@ export async function nativeDeliveryChecks({
       save();
     };
     try {
+      if (profileId) {
+        stage("publish rate");
+        await replaceRate(country, profileId, 0);
+      }
       stage("quote");
       const guest = (await ok("/api/commerce/session", {})).cookie;
       const quote = await visit(
@@ -51,24 +104,43 @@ export async function nativeDeliveryChecks({
       assert.equal(quote.checkoutPolicy, "separate");
       assert.equal(quote.shippingCents, total - quantity * 2000);
       assert.equal(quote.country, country);
+      assert.ok(
+        validWindow(
+          quote.deliveryWindow,
+          country,
+          shippingMethod,
+          quote.deliveryRate,
+        ),
+      );
+      assert.deepEqual(
+        quote.deliveryRate,
+        profileId ? { id: profileId, revision: 2 } : undefined,
+      );
       const order = await visit(
         "orders",
         {
           quoteId: quote.id,
           checkout: { ...checkout, phone, postalCode, country },
-          idempotencyKey: "native-delivery-" + country,
+          idempotencyKey: "native-delivery-" + key,
         },
         guest,
       );
       current.order = order.id;
+      assert.deepEqual(order.deliveryWindow, quote.deliveryWindow);
+      if (profileId) {
+        stage("restore base");
+        await replaceRate(country, "base", 2);
+        current.rate = quote.deliveryRate;
+        current.replacement = { id: "base", revision: 4 };
+      }
       const path = "orders/" + order.id + "/";
       assert.equal(order.portions[0].state, "reserved");
       assert.equal(order.portions[0].invoiceBlocked, false);
       await visit(
         path + "payment-simulator",
         {
-          eventId: "delivery-payment-" + country,
-          reference: "SIM-DELIVERY-" + country,
+          eventId: "delivery-payment-" + key,
+          reference: "SIM-DELIVERY-" + key,
           status: "succeeded",
         },
         admin,
@@ -97,6 +169,11 @@ export async function nativeDeliveryChecks({
         assert.equal(result.command.state, "completed");
         refs = result.order.portions[0].references;
         assert.ok(refs[action]);
+        if (action === "invoice" && profileId)
+          assert.deepEqual(refs.invoice.shippingBasis, {
+            rate: quote.deliveryRate,
+            method: shippingMethod,
+          });
         if (["invoice", "return", "credit", "refund"].includes(action)) {
           const replay = await command();
           assert.equal(replay.command.dispatches, 1);
@@ -136,7 +213,7 @@ export async function nativeDeliveryChecks({
       for (const line of erp.service_lines) {
         assert.equal(
           line.item_code,
-          Math.abs(cents(line.amount)) === 495
+          Math.abs(cents(line.amount)) === standardAmount
             ? "BORVAT-TEST-STANDARD"
             : "BORVAT-TEST-EXPRESS",
         );

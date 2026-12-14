@@ -280,6 +280,9 @@ try {
   await nativeDeliveryChecks({
     ok,
     admin,
+    seller: (
+      await ok("/api/commerce/login", { email: "a@example.test", password })
+    ).cookie,
     checkout,
     receiver: nativeReceiver(config.bindings["TEST-A"]),
     cases: report.cases,

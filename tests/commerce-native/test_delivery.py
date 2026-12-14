@@ -31,6 +31,49 @@ class Delivery(unittest.TestCase):
             self.assertEqual(rules.split_delivery(base, charge(amount, base)), wanted)
         self.assertEqual(rules.split_delivery(4000, None), {})
 
+    def test_profile_matrix_matches_approved_service_and_splits(self):
+        for profile, method, subtotal, amount, wanted in [
+            ("light", "standaard", 3499, 295, {rules.STANDARD: 295}),
+            ("light", "standaard", 3500, 0, {}),
+            ("light", "express", 3500, 695, {rules.UPGRADE: 695}),
+            ("regional", "express", 2000, 995, {rules.STANDARD: 645, rules.UPGRADE: 350}),
+            ("large", "standaard", 10000, 1295, {rules.STANDARD: 1295}),
+            ("included", "express", 2000, 495, {rules.UPGRADE: 495}),
+            ("base", "standaard", 5000, 0, {}),
+        ]:
+            terms = {"rate": {"id": profile, "revision": 4}, "method": method}
+            item = dict(charge(amount, subtotal), shippingBasis=terms)
+            self.assertEqual(rules.split_delivery(subtotal, item), wanted)
+            with self.assertRaises(rules.DeliveryMismatch):
+                rules.split_delivery(subtotal, dict(charge(amount + 1, subtotal), shippingBasis=terms))
+
+    def test_unknown_profile_and_unavailable_service_fail_closed(self):
+        rate = {"id": "large", "revision": 4}
+        for terms in [
+            {"rate": rate, "method": "express"},
+            {"rate": dict(rate, id="unknown"), "method": "standaard"},
+            {"rate": dict(rate, revision=True), "method": "standaard"},
+            {"rate": rate, "method": "standaard", "price": 0},
+            None, {}, [], "large",
+        ]:
+            with self.assertRaises(rules.DeliveryMismatch):
+                rules.split_delivery(2000, dict(charge(1295), shippingBasis=terms))
+
+    def test_profile_credit_verifies_posted_service_rows_independently(self):
+        basis = {"rate": {"id": "regional", "revision": 2}, "method": "express"}
+        invoice = SimpleNamespace(is_return=0, currency="EUR", grand_total=29.95, items=[
+            line("C1", 1, 20), line(rules.STANDARD, 1, 6.45), line(rules.UPGRADE, 1, 3.50)
+        ])
+        delivery = SimpleNamespace(name="return", items=[line("C1", -1, -20)])
+        doc = SimpleNamespace(items=[
+            line("C1", -1, -20), line(rules.STANDARD, -1, -6.45), line(rules.UPGRADE, -1, -3.50)
+        ])
+        doc.set = lambda key, value: setattr(doc, key, value)
+        self.assertEqual(rules.credit_rows(doc, invoice, delivery, basis), (2000, {rules.STANDARD: 645}))
+        invoice.items = [line("C1", 1, 20), line(rules.STANDARD, 1, 9.95)]
+        with self.assertRaises(rules.DeliveryMismatch):
+            rules.credit_rows(doc, invoice, delivery, basis)
+
     def test_bad_fee_rejected(self):
         for value in [
             charge(0), charge(494), charge(994), charge(495.0), charge(495, 1999),

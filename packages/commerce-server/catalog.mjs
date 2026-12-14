@@ -3,6 +3,7 @@
  */
 import { gzipSync } from "node:zlib";
 import { CommerceError } from "./commerce-errors.mjs";
+import { visibleRates } from "./delivery-review.mjs";
 import { publishedReviews } from "./product-reviews.mjs";
 
 const workers = 8;
@@ -90,6 +91,7 @@ async function currentCatalog(store, collections) {
   }
   const header = {
     checkoutPolicy: store.checkoutPolicy,
+    deliveryRates: visibleRates(store, offers),
     collections,
     reviews: publishedReviews(store.db, offers),
   };

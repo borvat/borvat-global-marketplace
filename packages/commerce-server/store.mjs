@@ -4,11 +4,15 @@ import {
   acceptsPhone,
   isCountry,
 } from "../markets/index.mjs";
+import { SHIPPING_POLICY, isCheckoutPolicy } from "../markets/delivery.mjs";
 import {
-  SHIPPING_POLICY,
-  shippingCents,
-  isCheckoutPolicy,
-} from "../markets/delivery.mjs";
+  deliveryPrice,
+  deliveryProfile,
+  sameRate,
+  RATE_CONTRACT,
+} from "../markets/delivery-rates.mjs";
+import { deliveryWindow, validWindow } from "../markets/delivery-calendar.mjs";
+import { deliveryTables, sellerRate } from "./delivery-review.mjs";
 import {
   shipmentTables,
   shipmentView,
@@ -98,7 +102,8 @@ const publicOffers = `FROM offers o JOIN sellers s ON s.id=o.seller
  * Mixed-seller allocation and receivers without an explicit binding stay blocked. */
 function deliveryCharge(receiver, order, sellerId) {
   if (
-    !order.shippingCents ||
+    (!order.shippingCents && !order.deliveryRate) ||
+    (order.deliveryRate && receiver?.rateContract !== RATE_CONTRACT) ||
     receiver?.shippingContract !== "single-seller-test-v1" ||
     order.checkoutPolicy !== "separate" ||
     order.currency !== "EUR" ||
@@ -106,13 +111,20 @@ function deliveryCharge(receiver, order, sellerId) {
     !order.lines.every((l) => l.sellerId === sellerId) ||
     order.totalCents !== order.subtotalCents + order.shippingCents ||
     order.shippingCents !==
-      shippingCents(order.shippingMethod, order.subtotalCents)
+      deliveryPrice(
+        order.shippingMethod,
+        order.subtotalCents,
+        order.deliveryRate,
+      )
   )
     return null;
   return {
     currency: order.currency,
     shippingCents: order.shippingCents,
     totalCents: order.totalCents,
+    ...(order.deliveryRate && {
+      shippingBasis: { rate: order.deliveryRate, method: order.shippingMethod },
+    }),
   };
 }
 
@@ -162,6 +174,7 @@ export class CommerceStore {
       CREATE TABLE IF NOT EXISTS payments(order_id TEXT PRIMARY KEY REFERENCES orders(id),status TEXT NOT NULL CHECK(status IN ('not_started','pending','failed','cancelled','succeeded','refund_pending','refunded')),reference TEXT,provider TEXT);
       CREATE TABLE IF NOT EXISTS payment_exceptions(event_id TEXT PRIMARY KEY,order_id TEXT,kind TEXT NOT NULL,status TEXT,reference TEXT,amount INTEGER,provider TEXT,at INTEGER NOT NULL,resolved INTEGER NOT NULL DEFAULT 0 CHECK(resolved IN (0,1)));
       ${applicationTables}
+      ${deliveryTables}
       ${reviewTables}
       ${safetyTables}
       ${feedbackTables}
@@ -574,6 +587,9 @@ export class CommerceStore {
     )
       fail("SEPARATE_CHECKOUT_REQUIRED", 422);
     // Availability is read from WMS, never a local quantity/reservation table. Receiver rechecks atomically at reserve.
+    const rate = sellerRate(this, accepted, country);
+    if (shippingMethod === "express" && !deliveryProfile(rate).express)
+      fail("DELIVERY_METHOD_UNAVAILABLE", 422);
     for (const company of new Set(accepted.map((l) => l.company))) {
       const receiver = this.receivers[company];
       if (!receiver) fail("WMS_NOT_CONNECTED", 503);
@@ -595,6 +611,7 @@ export class CommerceStore {
         fail("FORBIDDEN", 403);
       if (
         policy !== this.checkoutPolicy ||
+        !sameRate(rate, sellerRate(this, accepted, country)) ||
         canonical(accepted) !== canonical(this.priceLines(accepted, country))
       )
         fail("QUOTE_CHANGED", 409);
@@ -602,7 +619,8 @@ export class CommerceStore {
         (s, l) => s + l.unitPriceCents * l.quantity,
         0,
       );
-      const shipping = shippingCents(shippingMethod, subtotal);
+      const shipping = deliveryPrice(shippingMethod, subtotal, rate);
+      const quotedAt = this.now();
       const quote = {
         id: "quote-" + randomUUID(),
         lines: accepted,
@@ -613,7 +631,9 @@ export class CommerceStore {
         shippingCents: shipping,
         totalCents: subtotal + shipping,
         shippingMethod,
-        expiresAt: this.now() + 300_000,
+        ...(rate && { deliveryRate: rate }),
+        deliveryWindow: deliveryWindow(quotedAt, country, shippingMethod, rate),
+        expiresAt: quotedAt + 300_000,
         currency: "EUR",
         tax: "synthetic-native-zero-v1",
       };
@@ -707,8 +727,24 @@ export class CommerceStore {
         quote.country !== checkout.country ||
         quote.checkoutPolicy !== this.checkoutPolicy ||
         quote.shippingPolicy !== SHIPPING_POLICY ||
+        !sameRate(
+          quote.deliveryRate,
+          sellerRate(this, quote.lines, quote.country),
+        ) ||
+        (quote.deliveryWindow !== undefined &&
+          (!validWindow(
+            quote.deliveryWindow,
+            quote.country,
+            quote.shippingMethod,
+            quote.deliveryRate,
+          ) ||
+            quote.deliveryWindow.quotedAt + 300_000 !== q.expires)) ||
         quote.shippingCents !==
-          shippingCents(quote.shippingMethod, quote.subtotalCents) ||
+          deliveryPrice(
+            quote.shippingMethod,
+            quote.subtotalCents,
+            quote.deliveryRate,
+          ) ||
         quote.totalCents !== quote.subtotalCents + quote.shippingCents
       )
         fail("QUOTE_CHANGED", 409);
@@ -926,7 +962,7 @@ export class CommerceStore {
           provider: paymentProvider,
         }),
         invoiceBlocked:
-          !!body.shippingCents &&
+          !!(body.shippingCents || body.deliveryRate) &&
           !deliveryCharge(this.receivers[part.company], body, part.sellerId),
         ...(p.role === "guest" &&
           !lifecycle.cancel_requested &&
@@ -949,6 +985,8 @@ export class CommerceStore {
       country: body.country ?? body.checkout.country,
       shippingMethod: body.shippingMethod,
       shippingPolicy: body.shippingPolicy ?? null,
+      ...(body.deliveryWindow && { deliveryWindow: body.deliveryWindow }),
+      ...(body.deliveryRate && { deliveryRate: body.deliveryRate }),
       checkoutPolicy: body.checkoutPolicy ?? null,
       payment: {
         ...payment,
@@ -1404,7 +1442,10 @@ export class CommerceStore {
         .get(orderId).status !== "succeeded"
     )
       fail("PAYMENT_NOT_CONFIRMED", 409);
-    if (action === "invoice" && body.shippingCents !== 0) {
+    if (
+      action === "invoice" &&
+      (body.shippingCents !== 0 || body.deliveryRate)
+    ) {
       const verified = deliveryCharge(receiver, body, sellerId);
       if (!verified) fail("SHIPPING_ACCOUNTING_BINDING_REQUIRED", 409);
       commandPayload.deliveryCharge = verified;
@@ -1457,7 +1498,9 @@ export class CommerceStore {
           frozen.deliveryCharge &&
           (native.currency !== frozen.deliveryCharge.currency ||
             native.totalCents !== frozen.deliveryCharge.totalCents ||
-            native.shippingCents !== frozen.deliveryCharge.shippingCents)
+            native.shippingCents !== frozen.deliveryCharge.shippingCents ||
+            canonical(native.shippingBasis ?? null) !==
+              canonical(frozen.deliveryCharge.shippingBasis ?? null))
         )
           fail("SHIPPING_CONFIRMATION_MISMATCH", 409);
         if (

@@ -86,7 +86,7 @@ def commerce_then_browser(browser_config, output):
         frappe.db.commit()
         frappe.clear_cache()
         cfg=json.loads(Path(site,"site_config.json").read_text())
-        bindings[company]={"url":"http://127.0.0.1:18080/","site":site,"company":company,"actor":actor,"deliveryContract":"borvat-local-invoice-v1","signingKey":cfg["surooh_lab_jwt_key"]}
+        bindings[company]={"url":"http://127.0.0.1:18080/","site":site,"company":company,"actor":actor,"deliveryContract":"borvat-local-invoice-v1","rateContract":"borvat-test-seller-rates-v1","signingKey":cfg["surooh_lab_jwt_key"]}
         frappe.local.surooh_native_command = False
         frappe.destroy()
     result = subprocess.run(

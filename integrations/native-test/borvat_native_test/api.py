@@ -119,6 +119,9 @@ def dispatch(operation, payload, company):
         doc.insert()
         doc.submit()
         amounts = charges.document_amounts(doc, merchandise, services)
+        charge = payload.get("deliveryCharge") or {}
+        if "shippingBasis" in charge:
+            amounts["shippingBasis"] = charge["shippingBasis"]
         return {"invoice": doc.name, "delivery_note": delivery.name, **amounts}
     invoice = wms._document("Sales Invoice", refs.get("invoice", {}).get("invoice"), company)
     if invoice.docstatus != 1 or invoice.is_return:
@@ -170,7 +173,9 @@ def dispatch(operation, payload, company):
         if returned.return_against != delivery.name or returned.docstatus != 1:
             frappe.throw("Native return evidence mismatch")
         doc = make_sales_return(invoice.name)
-        merchandise, services = charges.credit_rows(doc, invoice, returned)
+        merchandise, services = charges.credit_rows(
+            doc, invoice, returned, refs["invoice"].get("shippingBasis")
+        )
         doc.insert()
         doc.submit()
         amounts = charges.document_amounts(doc, merchandise, services)

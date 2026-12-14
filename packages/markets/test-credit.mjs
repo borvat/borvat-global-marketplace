@@ -1,8 +1,55 @@
 /** One synthetic return per seller. For illustration only, no tax, legal or production tariff decision. */
 import { shippingCents } from "./delivery.mjs";
+import { deliveryPrice, isRate, sameRate } from "./delivery-rates.mjs";
 export const CREDIT_RULE = "borvat-demo-credit-eur-v1";
 const positive = (n) => Number.isSafeInteger(n) && n > 0;
 
+/** Validate the posted charge, including the original service. Never consult a
+ * seller's current tariff to calculate the refundable standard portion. */
+export function deliveryBreakdown(subtotal, invoice) {
+  if (
+    !positive(subtotal) ||
+    !positive(invoice?.totalCents) ||
+    invoice.currency !== "EUR" ||
+    !Number.isSafeInteger(invoice.shippingCents) ||
+    invoice.shippingCents < 0 ||
+    invoice.totalCents !== subtotal + invoice.shippingCents
+  )
+    return null;
+  const { shippingCents: amount, shippingBasis: basis } = invoice;
+  let basic;
+  if (basis !== undefined) {
+    if (
+      !basis ||
+      !isRate(basis.rate) ||
+      Object.keys(basis).length !== 2 ||
+      !["standaard", "express"].includes(basis.method)
+    )
+      return null;
+    try {
+      if (deliveryPrice(basis.method, subtotal, basis.rate) !== amount)
+        return null;
+      basic = deliveryPrice("standaard", subtotal, basis.rate);
+    } catch {
+      return null;
+    }
+  } else {
+    const standard = shippingCents("standaard", subtotal);
+    if (![0, standard, shippingCents("express", subtotal)].includes(amount))
+      return null;
+    basic = Math.min(standard, amount);
+  }
+  return amount < basic ? null : { basic, upgrade: amount - basic };
+}
+export function matchesInvoiceBasis(order, invoice) {
+  const basis = invoice?.shippingBasis;
+  if (order.deliveryRate === undefined) return basis === undefined;
+  return (
+    !!basis &&
+    sameRate(order.deliveryRate, basis.rate) &&
+    basis.method === order.shippingMethod
+  );
+}
 export function testCredit(lines, invoice, received) {
   if (
     !invoice?.reference ||
@@ -31,19 +78,8 @@ export function testCredit(lines, invoice, received) {
     (sum, l) => sum + l.quantity * l.unitPriceCents,
     0,
   );
-  if (
-    !positive(subtotal) ||
-    !positive(fullQuantity) ||
-    units > fullQuantity ||
-    !positive(invoice.totalCents) ||
-    ![
-      0,
-      shippingCents("standaard", subtotal),
-      shippingCents("express", subtotal),
-    ].includes(invoice.shippingCents) ||
-    invoice.totalCents !== subtotal + invoice.shippingCents
-  )
-    return null;
+  const split = deliveryBreakdown(subtotal, invoice);
+  if (!split || !positive(fullQuantity) || units > fullQuantity) return null;
   // Each pack splits its remainder cents across the earliest physical units.
   const part = units % packQuantity;
   const itemsCents =
@@ -52,9 +88,7 @@ export function testCredit(lines, invoice, received) {
     Math.min(part, unitPriceCents % packQuantity);
   // Only a full return carries standard delivery in this rehearsal. Express upgrades stay separate.
   const delivery =
-    lines.length === 1 && units === fullQuantity
-      ? Math.min(invoice.shippingCents, shippingCents("standaard", subtotal))
-      : 0;
+    lines.length === 1 && units === fullQuantity ? split.basic : 0;
   if (!positive(itemsCents) || itemsCents + delivery > invoice.totalCents)
     return null;
   return {

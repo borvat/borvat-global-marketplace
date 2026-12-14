@@ -1,7 +1,7 @@
 /** A deliberately simulated provider path. No payout, supplier, production route or financial ledger. */
 import { createHash } from "node:crypto";
 import { fail } from "./commerce-errors.mjs";
-import { matchesCredit } from "../markets/test-credit.mjs";
+import { matchesCredit, matchesInvoiceBasis } from "../markets/test-credit.mjs";
 const identifier = (order, seller) =>
   createHash("sha256")
     .update(JSON.stringify([order, seller]))
@@ -140,6 +140,7 @@ function claim(store, token, orderId, sellerId, provider) {
   if (
     order.currency !== "EUR" ||
     !["credited", "refund_recorded"].includes(part.state) ||
+    !matchesInvoiceBasis(order, invoice) ||
     !matchesCredit(credit, lines, invoice, received) ||
     (order.shippingCents > 0 && order.portions.length !== 1) ||
     invoice.shippingCents !==

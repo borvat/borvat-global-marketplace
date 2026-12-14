@@ -10,6 +10,17 @@ UPGRADE = "BORVAT-TEST-EXPRESS"
 SERVICES = (STANDARD, UPGRADE)
 CREDIT_RULE = "borvat-demo-credit-eur-v1"
 
+# Independent native check. The order service cannot send arbitrary service prices.
+# Published test profiles are immutable. Changes require new identifiers.
+PROFILES = {
+    # original standard shipping, free threshold, express total
+    "base": (495, 5000, 795),
+    "light": (295, 3500, 695),
+    "regional": (645, 7500, 995),
+    "large": (1295, None, None),
+    "included": (0, None, 495),
+}
+
 
 class DeliveryMismatch(ValueError):
     """Abort the entire native operation before acknowledging a mismatched charge."""
@@ -31,16 +42,38 @@ def split_delivery(subtotal, charge):
         return {}
     if (
         not isinstance(charge, dict)
-        or set(charge) != {"currency", "shippingCents", "totalCents"}
+        or set(charge) not in (
+            {"currency", "shippingCents", "totalCents"},
+            {"currency", "shippingCents", "totalCents", "shippingBasis"},
+        )
         or charge["currency"] != "EUR"
         or type(charge["shippingCents"]) is not int
         or type(charge["totalCents"]) is not int
     ):
         raise DeliveryMismatch("Explicit EUR delivery binding required")
     shipping = charge["shippingCents"]
-    basic = 495 if subtotal < 5000 else 0
-    if shipping <= 0 or shipping not in (basic, 795) or charge["totalCents"] != subtotal + shipping:
-        raise DeliveryMismatch("Mismatch with the synthetic delivery tariff")
+    if charge["totalCents"] != subtotal + shipping:
+        raise DeliveryMismatch("Mismatch with the charged total")
+    if "shippingBasis" in charge:
+        terms = charge["shippingBasis"]
+        if not isinstance(terms, dict) or set(terms) != {"rate", "method"}:
+            raise DeliveryMismatch("A single delivery rate is required")
+        rate = terms["rate"]
+        if (not isinstance(rate, dict) or set(rate) != {"id", "revision"}
+                or type(rate["revision"]) is not int or not 1 <= rate["revision"] <= 2**53 - 1
+                or type(rate["id"]) is not str or rate["id"] not in PROFILES
+                or terms["method"] not in ("standaard", "express")):
+            raise DeliveryMismatch("Invalid profile or method")
+        basic, threshold, upgrade = PROFILES[rate["id"]]
+        if threshold is not None and subtotal >= threshold:
+            basic = 0
+        expected = basic if terms["method"] == "standaard" else upgrade
+        if expected is None or shipping != expected:
+            raise DeliveryMismatch("Mismatch with the approved profile")
+    else:
+        basic = 495 if subtotal < 5000 else 0
+        if shipping <= 0 or shipping not in (basic, 795):
+            raise DeliveryMismatch("Mismatch with the synthetic delivery tariff")
     return {sku: cost for sku, cost in ((STANDARD, basic), (UPGRADE, shipping - basic)) if cost}
 
 
@@ -76,7 +109,7 @@ def append_delivery(doc, lines, charge):
     return subtotal, services
 
 
-def credit_rows(doc, invoice, returned):
+def credit_rows(doc, invoice, returned, original_basis=None):
     """Select the returned SKU. Only a full return carries standard delivery."""
     returned_items = returned.items
     if len(returned_items) != 1 or returned_items[0].qty >= 0:
@@ -94,10 +127,20 @@ def credit_rows(doc, invoice, returned):
     selected[0].delivery_note = returned.name
     selected[0].dn_detail = row.name
     services = service_rows(invoice)
+    if original_basis is not None:
+        subtotal = sum(cents(item.amount) for item in goods)
+        expected_services = split_delivery(subtotal, {
+            "shippingBasis": original_basis,
+            "currency": invoice.currency,
+            "shippingCents": sum(services.values()),
+            "totalCents": cents(invoice.grand_total),
+        })
+        if services != expected_services:
+            raise DeliveryMismatch("Original delivery services differ from the frozen tariff")
     expected = {}
     if len(goods) == 1 and -row.qty == matches[0].qty and STANDARD in services:
         basic = [x for x in doc.items if x.item_code == STANDARD]
-        if len(basic) != 1 or services[STANDARD] != 495:
+        if len(basic) != 1 or (original_basis is None and services[STANDARD] != 495):
             raise DeliveryMismatch("Original standard delivery missing")
         selected.append(basic[0])
         expected[STANDARD] = services[STANDARD]

@@ -1,8 +1,10 @@
 /** A standalone test double for the exported, loopback-only lab. It never opens BORVAT's order database. */
 import {
   testCredit,
+  deliveryBreakdown,
   CREDIT_RULE,
 } from "../../../packages/markets/test-credit.mjs";
+import { RATE_CONTRACT } from "../../../packages/markets/delivery-rates.mjs";
 import { SHIPMENT_CONTRACT } from "../../../packages/commerce-server/test-shipments.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
@@ -184,6 +186,7 @@ export function simulatedWarehouse(dir, records) {
       shippingContract: "single-seller-test-v1",
       returnInspection: "test-quarantine-v1",
       creditContract: CREDIT_RULE,
+      rateContract: RATE_CONTRACT,
       shipmentContract: SHIPMENT_CONTRACT,
       availability: async () => read(),
       supportsOffer: (o) =>
@@ -218,6 +221,10 @@ export function simulatedWarehouse(dir, records) {
             };
             assert.equal(invoice.currency, "EUR");
             assert.equal(invoice.totalCents, sum + invoice.shippingCents);
+            assert.ok(
+              deliveryBreakdown(sum, invoice),
+              "Unknown or inconsistent tariff",
+            );
           }
           const credit =
             operation === "credit" && accepted
@@ -259,6 +266,9 @@ export function simulatedWarehouse(dir, records) {
                     currency: invoice.currency,
                     totalCents: invoice.totalCents,
                     shippingCents: invoice.shippingCents,
+                    ...(invoice.shippingBasis && {
+                      shippingBasis: invoice.shippingBasis,
+                    }),
                   }
                 : {}),
             },

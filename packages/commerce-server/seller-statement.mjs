@@ -1,7 +1,7 @@
 /** Read-only commercial illustration for the disposable lab.
  * No general ledger, balances, payout instructions, or approved terms.
  */
-import { matchesCredit } from "../markets/test-credit.mjs";
+import { matchesCredit, matchesInvoiceBasis } from "../markets/test-credit.mjs";
 import { fail } from "./commerce-errors.mjs";
 
 const validRate = (p) =>
@@ -119,6 +119,7 @@ export function sellerStatement(body, part, payment, provider) {
   const delivery = body.lines.length === lines.length ? body.shippingCents : 0;
   if (
     !invoice.reference ||
+    !matchesInvoiceBasis(body, invoice) ||
     invoice.currency !== "EUR" ||
     invoice.totalCents !== items + delivery ||
     invoice.shippingCents !== delivery ||
