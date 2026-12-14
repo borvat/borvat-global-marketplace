@@ -813,3 +813,257 @@
     width: 100%;
   }
 }
+
+/* Scoped sales analysis. Keep the calendar and amounts readable on a phone. */
+.op-sales {
+  padding-block: 15px;
+  line-height: 1.55;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.op-sales > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 800;
+  min-height: 40px;
+}
+.op-sales > summary::-webkit-details-marker {
+  display: none;
+}
+.op-sales > summary svg {
+  flex: none;
+  color: var(--bv-blue);
+}
+.op-sales > summary svg:last-child {
+  margin-inline-start: auto;
+}
+.op-sales[open] > summary svg:last-child {
+  transform: rotate(180deg);
+}
+.op-sales p,
+.op-sales small {
+  color: #515568;
+  font-size: 13px;
+}
+.op-sales p[role="alert"] {
+  color: #991b1b;
+}
+.op-sales form {
+  background: #f5f7fb;
+  padding: 16px;
+  border-radius: 12px;
+  margin-block: 16px;
+}
+.op-report-scope {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.op-sales label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 750;
+  min-width: 0;
+}
+.op-sales input,
+.op-sales select {
+  min-width: 0;
+  width: 100%;
+  height: 44px;
+  background: white;
+  border: 1px solid #83869a;
+  border-radius: 9px;
+  padding-inline: 10px;
+  font-size: 16px;
+  font-weight: 500;
+  max-width: 100%;
+}
+.op-report-tools,
+.op-report-nav,
+.op-report-nav > div,
+.op-report-export,
+.op-report-counts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-block-start: 12px;
+}
+.op-report-tools button,
+.op-report-nav button,
+.op-report-export button,
+.op-report-rows li button {
+  min-height: 42px;
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  white-space: normal;
+}
+.op-sales button svg {
+  flex-shrink: 0;
+}
+.op-report-tools .brv-cta {
+  margin-inline-start: auto;
+  padding-inline: 24px;
+}
+.op-sales .op-report-timestamp {
+  font-size: 12px;
+}
+.op-report-counts {
+  gap: 8px;
+}
+.op-report-counts > div,
+.op-report-rows dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  justify-content: space-between;
+}
+.op-report-counts > div {
+  background: #eff2fc;
+  color: #243388;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.op-report-counts [data-type="matched"] {
+  color: #00573a;
+  background: #e1f8ec;
+}
+.op-report-counts [data-type="review"],
+.op-report-rows li[data-state="review"] strong {
+  color: #844100;
+  background: #fff2cf;
+}
+.op-report-values {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-block: 16px;
+}
+.op-report-values > div {
+  background: #f0f3ff;
+  color: var(--bv-blue);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+}
+.op-report-values > div:last-child {
+  color: white;
+  background: var(--bv-blue);
+}
+.op-report-values dt {
+  font-size: 13px;
+  font-weight: 700;
+}
+.op-report-counts dd,
+.op-report-values dd,
+.op-report-rows dd {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.op-report-values dd {
+  font-size: clamp(17px, 2.4vw, 25px);
+  line-height: 1.22;
+}
+.op-report-values bdi {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.op-report-export {
+  justify-content: space-between;
+}
+.op-report-export .brv-cta-quiet {
+  padding-inline: 16px;
+}
+.op-report-rows {
+  margin-block-start: 16px;
+  border-top: 1px solid #dee1ef;
+  padding-block: 4px;
+}
+.op-report-nav {
+  justify-content: space-between;
+  margin-block-end: 12px;
+}
+.op-report-rows li {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1.2fr 1fr 1.3fr minmax(100px, 0.7fr);
+  padding-block: 16px;
+  border-top: 1px solid #dee1ef;
+  gap: 12px 24px;
+  font-size: 13px;
+}
+.op-report-rows li > div,
+.op-report-rows dl {
+  min-width: 0;
+}
+.op-report-rows small,
+.op-sale-id {
+  display: block;
+}
+.op-sale-id {
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  font-weight: 700;
+}
+.op-report-rows li > button {
+  justify-self: end;
+}
+.op-report-rows dl {
+  font-size: 12px;
+}
+.op-report-rows dl > div:last-child {
+  border-top: 1px solid #dee1ef;
+  margin-block-start: 4px;
+  padding-block-start: 4px;
+}
+@media (max-width: 900px) {
+  .op-report-values,
+  .op-report-rows li {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 580px) {
+  .op-report-rows li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .op-sales form {
+    padding: 12px;
+  }
+  .op-report-values {
+    gap: 7px;
+  }
+  .op-report-values > div {
+    padding: 11px 9px;
+  }
+  .op-report-values dt {
+    font-size: 12px;
+  }
+  .op-report-tools {
+    justify-content: space-between;
+    gap: 6px 12px;
+  }
+  .op-report-nav label,
+  .op-report-tools .brv-cta,
+  .op-report-export .brv-cta-quiet {
+    width: 100%;
+  }
+  .op-report-rows li > button {
+    justify-self: start;
+  }
+}

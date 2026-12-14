@@ -27,6 +27,7 @@ import { ServerOffers, type OperatorOffer } from "./operations/server-offers";
 import { ReturnAction, NoticeStatus } from "./shop/order-service";
 import { PaymentReviewPanel, type ReviewQueue } from "./operations/payment-review";
 import { ApplicationPanel, type Application } from "./operations/application-panel";
+import { SellerReport } from "./operations/seller-report";
 import { SellerCalculation } from "./operations/seller-calculation";
 import { ServerStep } from "./operations/server-step";
 import { OperationsHeader } from "./workspace";
@@ -445,6 +446,7 @@ export function ServerWorkspace() {
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const currentOrders = useRef<OrderQuery>(initialOrders);
+  const heading = useRef<HTMLHeadingElement>(null);
   const [windowPage, setWindowPage] = useState<OrderPage | null>(null);
   const reload = useCallback(
     async (reviewPage = 1, feedbackPage = 1, query: OrderQuery = currentOrders.current) => {
@@ -699,6 +701,28 @@ export function ServerWorkspace() {
               {session.role === "admin" && products.length > 0 && (
                 <RecallPanel products={products} run={run} reload={reload} busy={busy} />
               )}
+              <SellerReport
+                key={session.role + "/" + (session.seller ?? "")}
+                admin={session.role === "admin"}
+                shops={
+                  session.role === "admin"
+                    ? sellers
+                    : session.seller
+                      ? [{ id: session.seller, name: session.seller }]
+                      : []
+                }
+                version={orders}
+                busy={busy}
+                showOrder={(number) =>
+                  void run(async () => {
+                    await reload(queue?.reviewPage, moderation?.page, { ...initialOrders, number });
+                    requestAnimationFrame(() => {
+                      heading.current?.focus();
+                      heading.current?.scrollIntoView({ block: "start" });
+                    });
+                  })
+                }
+              />
               <DeliveryReview
                 rows={rates}
                 admin={session.role === "admin"}
@@ -721,12 +745,18 @@ export function ServerWorkspace() {
                 reload={reload}
               />
               <section className="space-y-4">
-                <h2 className="text-xl font-bold">
+                <h2
+                  className="text-xl font-bold"
+                  ref={heading}
+                  tabIndex={-1}
+                  data-testid="staff-orders-heading"
+                >
                   {copy("Mijn bestellingen")} · {windowPage?.total ?? orders.length}
                 </h2>
                 {windowPage &&
                   (!!windowPage.total || !!windowPage.number || windowPage.queue !== "all") && (
                     <OrderFilters
+                      key={windowPage.queue + "/" + windowPage.number}
                       value={windowPage}
                       onChange={(query) =>
                         void run(() => reload(queue?.reviewPage, moderation?.page, query))

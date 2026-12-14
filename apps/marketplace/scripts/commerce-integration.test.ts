@@ -78,3 +78,126 @@ test("creation is an order receipt, never evidence of payment", () => {
   assert.equal(buyerOrderStatus("paid").label, "Betaald");
   assert.notEqual(buyerOrderStatus("pending").label, "Betaald");
 });
+
+import {
+  readSales,
+  salesCsv,
+  salesInterval,
+  validSalesDates,
+  type SalesReport,
+} from "../src/lib/commercial/sales-report";
+
+const filters = {
+  seller: "demo-b",
+  country: "BE" as const,
+  from: "2026-03-01",
+  through: "2026-03-31",
+};
+function salesFixture(): SalesReport {
+  const totals = {
+    itemsCents: 2995,
+    shippingCents: 495,
+    invoiceCents: 3490,
+    creditCents: 0,
+    creditShippingCents: 0,
+    grossFeeCents: 300,
+    reversedFeeCents: 0,
+    netFeeCents: 300,
+    residualCents: 3190,
+  };
+  const ids = ["1", "2"].map((n) => "BVT-TEST-00000000-0000-0000-0000-00000000000" + n);
+  return {
+    ...filters,
+    schema: "borvat.test-sales.v1",
+    simulation: true,
+    currency: "EUR",
+    basis: "order-created",
+    timeZone: "Europe/Amsterdam",
+    counts: { matched: 1, pending: 1, review: 0, cancelled: 0, unconfigured: 0 },
+    totals,
+    revision: "b".repeat(64),
+    asOf: "2026-04-04T20:00:00.000Z",
+    rows: [
+      {
+        ...totals,
+        version: "LAB-EUR-01",
+        itemsBps: 1000,
+        order: ids[0],
+        date: "2026-03-31",
+        country: "BE",
+        state: "matched",
+      },
+      { order: ids[1], date: "2026-03-01", country: "BE", state: "invoice" },
+    ],
+  };
+}
+test("seller date presets use the trading month even when the browser is in a different time zone", () => {
+  assert.deepEqual(salesInterval(new Date("2026-03-31T22:00:00Z")), {
+    from: "2026-04-01",
+    through: "2026-04-30",
+  });
+  assert.deepEqual(salesInterval(new Date("2026-01-03T00:00:00Z"), true), {
+    from: "2025-12-01",
+    through: "2025-12-31",
+  });
+  assert.deepEqual(salesInterval(new Date("2024-03-01T10:00:00Z"), true), {
+    from: "2024-02-01",
+    through: "2024-02-29",
+  });
+  assert.equal(validSalesDates(filters), true);
+  assert.equal(validSalesDates({ ...filters, from: "2026-02-29" }), false);
+  assert.equal(validSalesDates({ ...filters, through: "2026-04-01" }), false);
+});
+test("closed CSV contract keeps amounts in cents, leaves pending values blank and excludes additional fields", () => {
+  const data = readSales(salesFixture(), filters);
+  const csv = salesCsv(data);
+  assert.ok(csv.startsWith("\uFEFFscope;"));
+  const [header, sale, pending] = csv
+    .slice(1)
+    .trimEnd()
+    .split("\r\n")
+    .map((line) => line.split(";"));
+  assert.equal(header.length, 22);
+  assert.equal(sale.length, 22);
+  assert.equal(pending.length, 22);
+  assert.equal(sale[header.indexOf("invoice_cents")], "3490");
+  assert.equal(sale[header.indexOf("net_fee_cents")], "300");
+  assert.equal(sale[header.indexOf("example_remainder_cents")], "3190");
+  assert.equal(pending[header.indexOf("state")], "invoice");
+  assert.ok(pending.slice(11).every((field) => field === ""));
+  for (const seller of ["=1+1", "-2", "@example", "abc;def", "abc\n", "abc/def"]) {
+    assert.throws(() => salesCsv({ ...data, seller }), /SALES_REPORT_UNAVAILABLE/);
+  }
+  assert.throws(
+    () => salesCsv(Object.assign({}, data, { buyer: "do not export" })),
+    /SALES_REPORT_UNAVAILABLE/,
+  );
+});
+test("reports reject stale scope, mixed shops, broken arithmetic, duplicates and amounts on unverified rows", () => {
+  const v = salesFixture();
+  for (const wrong of [
+    { seller: "demo-a" },
+    { country: "NL" as const },
+    { through: "2026-03-28" },
+  ]) {
+    assert.throws(() => readSales(v, { ...filters, ...wrong }), /SALES_REPORT_UNAVAILABLE/);
+  }
+  const [sale, waiting] = v.rows;
+  for (const change of [
+    { counts: { ...v.counts, review: 1 } },
+    { totals: { ...v.totals, residualCents: 3189 } },
+    { rows: [sale, { ...waiting, order: sale.order }] },
+    { rows: [{ ...sale, grossFeeCents: 1 }, waiting] },
+    { rows: [{ ...sale, creditCents: 1 }, waiting] },
+    { rows: [sale, { ...waiting, country: "DE" }] },
+    { rows: [{ ...sale, email: "unused" }, waiting] },
+    { rows: [{ ...sale, date: "2026-02-28" }, waiting] },
+    { rows: [sale, { ...waiting, invoiceCents: 0 }] },
+    { rows: [{ ...sale, itemsCents: -1 }, waiting] },
+    { schema: "revenue" },
+    { simulation: false },
+    { currency: "USD" },
+    { asOf: "yesterday" },
+  ])
+    assert.throws(() => readSales({ ...v, ...change }, filters), /SALES_REPORT_UNAVAILABLE/);
+});

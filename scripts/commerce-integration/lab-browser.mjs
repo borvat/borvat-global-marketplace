@@ -1,6 +1,7 @@
 /** Exercise the exported, disposable team shop with separate browser profiles. */
 import assert from "node:assert/strict";
 import { propose, decide, windowOf, cents } from "./delivery-browser.mjs";
+import { adminSales, inspectSales } from "./sales-browser.mjs";
 import { compareBasket, compareCombination } from "./basket-browser.mjs";
 import { assertSummary } from "./summary-browser.mjs";
 import { join, resolve } from "node:path";
@@ -274,6 +275,12 @@ try {
     await toggle.click();
   };
   await fees(false);
+  const originalReport = await inspectSales(seller, {
+    order: id,
+    after: false,
+    shot,
+    out,
+  });
   const docs = tid(seller, "documents-demo-b");
   await docs.locator("summary").click();
   assert.match(
@@ -405,6 +412,16 @@ try {
   await tid(seller, "operator-refresh").click();
   await step(seller, "refund", "refund_recorded");
   await fees(true);
+  const adjustedReport = await inspectSales(seller, {
+    order: id,
+    after: true,
+    shot,
+    out,
+  });
+  assert.notEqual(adjustedReport, originalReport);
+  pass(
+    "Seller period report reconciles the sale and full return. The scoped CSV has no buyer details. Destination filters invalidate prior exports.",
+  );
   pass(
     "The statement export shows a 3.00 illustrative fee on goods only. A complete return reverses it to zero without a payout.",
   );
@@ -552,7 +569,48 @@ try {
   pass(
     "A seller proposal leaves Belgian delivery unchanged until independent approval. The previous quote holds no stock. A buyer accepts the new EUR 31.45 total and delivery range. The earlier EUR 34.90 refund is preserved.",
   );
+  active = admin;
+  await adminSales(admin, { order: id, shot });
+  pass(
+    "Administration separates the two shops and opens an exact order from the report. An unpaid reservation is excluded.",
+  );
   await inviteCycle(admin, other);
+  // Keep the existing seller session and change only language and viewport.
+  active = seller;
+  for (const [country, lang, width] of [
+    ["BE", "fr", 320],
+    ["DE", "de", 390],
+    ["FR", "fr", 1280],
+    ["BE", "nl", 390],
+    ["NL", "ar", 390],
+    ["DE", "en", 800],
+  ]) {
+    await seller.setViewportSize({ width, height: 900 });
+    await seller.goto(
+      origin + "/workbench?country=" + country + "&lang=" + lang,
+    );
+    await tid(seller, "sales-open").click();
+    await tid(seller, "sales-interval").waitFor();
+    assert.equal(
+      await seller.locator("html").getAttribute("lang"),
+      lang + "-" + country,
+    );
+    assert.equal(
+      await tid(seller, "sales-invoiceCents").getAttribute("data-cents"),
+      "3490",
+    );
+    assert.equal(
+      await tid(seller, "sales-residualCents").getAttribute("data-cents"),
+      "0",
+    );
+    await tid(seller, "sales-panel").evaluate((el) =>
+      el.scrollIntoView({ block: "start" }),
+    );
+    await shot(seller, lang + "-" + country + "-sales-" + width);
+  }
+  pass(
+    "The same shop sees its own amounts in both Belgian languages, German, French, English and optional RTL Arabic.",
+  );
   assert.deepEqual(evidence.outbound, []);
   assert.deepEqual(evidence.errors, []);
   assert.deepEqual(

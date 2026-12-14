@@ -1,19 +1,8 @@
 import { FileDown } from "lucide-react";
 import { useState } from "react";
-import type { CalculationState, ServerOrder } from "../../../lib/commercial/server-adapter";
+import type { ServerOrder } from "../../../lib/commercial/server-adapter";
+import { calculationLabels } from "../../../lib/commercial/sales-report";
 import { useShopLanguage, useShopMoney, useShopCopy, useShopText } from "../shop/i18n";
-const steps: Record<CalculationState, string> = {
-  invoice: "Factuur ontbreekt nog",
-  cancelled: "Bestelling vervallen",
-  review: "Controleer de bedragen en documenten",
-  receipt: "Ontvangstboeking ontbreekt nog",
-  payment: "Geen bevestiging van de betaalsimulator",
-  return: "Retour aangemeld",
-  credit: "Creditnota ontbreekt nog",
-  provider: "Terugbetaling nog te bevestigen",
-  refund: "Terugbetaling nog te boeken",
-  matched: "Testbedragen komen overeen",
-};
 type Portion = ServerOrder["portions"][number];
 export function SellerCalculation({ order, portion }: { order: ServerOrder; portion: Portion }) {
   const copy = useShopCopy(),
@@ -128,7 +117,7 @@ export function SellerCalculation({ order, portion }: { order: ServerOrder; port
                 : "font-bold"
           }
         >
-          {copy(steps[calc.state])}
+          {copy(calculationLabels[calc.state])}
         </p>
         <p className="text-xs text-muted-foreground">
           <bdi>{calc.version}</bdi> ·{" "}
