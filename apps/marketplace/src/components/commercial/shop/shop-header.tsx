@@ -414,14 +414,37 @@ export function HelpPanel({ close, topic }: { close: () => void; topic: string }
     ),
     "Annuleren en retourneren": (
       <>
-        <p>
-          {copy(
-            CONNECTED_TEST_COMMERCE
-              ? "Open je testbestelling. Een onbetaalde bestelling kun je annuleren. Na de gesimuleerde betaling kun je per verkoper één artikel voor retour aanmelden."
-              : "Open je testbestelling. Annuleren kan tot de verkoper begint met voorbereiden. Daarna kun je per verkoper één artikel voor retour aanmelden.",
+        <div data-testid="help-returns">
+          {CONNECTED_TEST_COMMERCE ? (
+            <>
+              <p>
+                {copy(
+                  "Open je testbestelling. Zolang je nog niet hebt betaald, kun je de bestelling annuleren.",
+                )}
+              </p>
+              <h3 className="mt-3 font-bold">{copy("Overeenkomst herroepen")}</h3>
+              <p>
+                {copy(
+                  "Kies bij de verkoper in je bestelling welke artikelen je wilt herroepen. Je krijgt meteen een bevestiging en kunt die als e-mailbestand bewaren.",
+                )}
+              </p>
+              <p>{copy("De retourzending en eventuele terugbetaling worden apart verwerkt.")}</p>
+              <h3 className="mt-3 font-bold">{copy("Retour aanmelden")}</h3>
+              <p>
+                {copy(
+                  "Na de testbetaling kun je per retour één artikel en het aantal kiezen. Je bestelling toont of je na de terugbetaling nog andere stuks kunt aanmelden.",
+                )}
+              </p>
+            </>
+          ) : (
+            <p>
+              {copy(
+                "Open je testbestelling. Annuleren kan tot de verkoper begint met voorbereiden. Daarna kun je per verkoper één artikel voor retour aanmelden.",
+              )}
+            </p>
           )}
-        </p>
-        <p>{copy("De melding zelf verandert de voorraad niet en start geen terugbetaling.")}</p>
+          <p>{copy("De melding zelf verandert de voorraad niet en start geen terugbetaling.")}</p>
+        </div>
       </>
     ),
     "Je gegevens": (
@@ -659,7 +682,13 @@ export function ShopFooter() {
               {items.map((k) => (
                 <button
                   key={k}
-                  data-testid={k === "Je gegevens" ? "footer-privacy" : undefined}
+                  data-testid={
+                    k === "Je gegevens"
+                      ? "footer-privacy"
+                      : k === "Annuleren en retourneren"
+                        ? "footer-returns"
+                        : undefined
+                  }
                   onClick={() => setTopic(k)}
                 >
                   {copy(k)}

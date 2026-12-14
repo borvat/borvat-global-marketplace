@@ -1,5 +1,11 @@
 import { buyerHref, buyerLocation, projectCatalog } from "../src/lib/commercial/buyer-discovery";
 import { pickOffer, studioSelection, studioStories } from "../src/lib/commercial/studio";
+import {
+  listTransfer,
+  readTransfer,
+  transferBytes,
+  transferPreview,
+} from "../src/lib/commercial/list-transfer";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createCommercialDemoAdapter, type DemoSnapshot } from "../src/lib/commercial/demo-adapter";
@@ -411,4 +417,115 @@ test("a Studio link carries the city and market through details, removes stale c
     assert.doesNotMatch(path, /scene=|sku=|offer=/);
     assert.equal(buyerLocation(path).studio, false);
   }
+});
+
+test("list transfer contains explicit item intentions only, with no name, destination, budget, contact, price or order metadata", async () => {
+  const { list, item } = setup();
+  const rows = [
+    { ...item("2-zandbeige", 2), ...{ description: "Not part of the transfer", priceCents: 234 } },
+    item("6-medium"),
+  ];
+  const data = listTransfer(rows);
+  assert.equal(data.includes(list.name), false);
+  assert.deepEqual(JSON.parse(data), {
+    version: "borvat.shopping-list.v1",
+    lines: [item("2-zandbeige", 2), item("6-medium")],
+  });
+  assert.doesNotMatch(
+    data,
+    /budget|price|stock|country|order|email|address|availability|terms|sellerName|title|delivery|snapshot|created|description|reference|phone/i,
+  );
+  const raw = new Blob([data]);
+  assert.ok(raw.size < transferBytes);
+  assert.deepEqual(await readTransfer(raw), [item("2-zandbeige", 2), item("6-medium")]);
+});
+test("a transfer rejects unexpected fields, duplicate items, invalid quantities, empty lists or oversized files before preview", async () => {
+  const { item } = setup();
+  const one = item("2-zandbeige");
+  const base = { version: "borvat.shopping-list.v1", lines: [one] };
+  for (const file of [
+    "n/a",
+    "",
+    [],
+    null,
+    { ...base, version: "borvat.shopping-list.v2" },
+    { ...base, lines: [] },
+    { ...base, lines: [one, one] },
+    { ...base, lines: [{ ...one, quantity: 1.5 }] },
+    { ...base, lines: [{ ...one, quantity: 0 }] },
+    { ...base, lines: [{ ...one, budgetCents: 500 }] },
+    { ...base, priceCents: 1 },
+    { ...base, description: "private" },
+  ]) {
+    await assert.rejects(readTransfer(new Blob([JSON.stringify(file)])), /BORVAT/);
+  }
+  let touched = false;
+  await assert.rejects(
+    readTransfer({
+      size: transferBytes + 1,
+      text: async () => {
+        touched = true;
+        return JSON.stringify(base);
+      },
+    }),
+    /BORVAT/,
+  );
+  assert.equal(touched, false);
+  assert.throws(() => listTransfer([]), /BORVAT/);
+  const largest = Array.from({ length: 30 }, (_, i) => ({
+    ...one,
+    productId: "p".repeat(160),
+    sellerId: "s".repeat(160),
+    offerId: i + "a".repeat(158),
+    skuId: i + "b".repeat(158),
+  }));
+  const largestFile = new Blob([listTransfer(largest)]);
+  assert.ok(largestFile.size <= transferBytes);
+  assert.deepEqual(await readTransfer(largestFile), largest);
+});
+test("the destination catalogue prices the transferred pack and variant at current terms without touching the sender's list or basket", async () => {
+  const { catalog, item } = setup();
+  const before = structuredClone(catalog);
+  const file = await readTransfer(new Blob([listTransfer([item("21"), item("22")])]));
+  const preview = transferPreview(catalog, "BE", file);
+  assert.equal(preview.total, 4585);
+  assert.equal(preview.shipping, 495);
+  const separate = transferPreview({ ...catalog, checkoutPolicy: "separate" }, "FR", file);
+  assert.equal(separate.total, 5080);
+  assert.equal(separate.groups, 2);
+  assert.equal(separate.shipping, 990);
+  const next = structuredClone(catalog);
+  const toy = next.offers.find((o) => o.id === file[0].offerId)!;
+  toy.priceCents += 123;
+  toy.countries = ["DE"];
+  assert.equal(transferPreview(next, "DE", file).total, 4708);
+  const excluded = transferPreview(next, "NL", file);
+  assert.equal(excluded.rows[0].available, false);
+  assert.equal(excluded.rows[0].product, undefined);
+  assert.equal(excluded.ready, false);
+  assert.equal(excluded.total, undefined);
+  assert.equal(transferPreview(next, "NL", file.slice(1)).total, 2290);
+  assert.deepEqual(catalog, before);
+  assert.deepEqual(file, [item("21"), item("22")]);
+});
+test("a transferred list cannot silently replace a missing seller, change a pack or cut the requested number", () => {
+  const { catalog, item } = setup();
+  const selected = item("headphones-b");
+  for (const changed of [
+    { sellerId: "demo-a" },
+    { packQuantity: 2 },
+    { quantity: 5 },
+    { skuId: "sku-prd_006" },
+    { offerId: "gone" },
+  ]) {
+    const preview = transferPreview(catalog, "BE", [{ ...selected, ...changed }]);
+    assert.equal(preview.ready, false);
+    assert.equal(preview.total, undefined);
+    assert.equal(preview.rows[0].available, false);
+  }
+  assert.equal(transferPreview({ ...catalog, operator: "seller" }, "BE", [selected]).ready, false);
+  assert.equal(
+    transferPreview({ ...catalog, connectionError: "offline" }, "BE", [selected]).ready,
+    false,
+  );
 });

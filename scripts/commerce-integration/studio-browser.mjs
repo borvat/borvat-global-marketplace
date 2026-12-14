@@ -1,3 +1,4 @@
+import { transferJourney, privacyAndHelp } from "./transfer-browser.mjs";
 import assert from "node:assert/strict";
 import { cents } from "./delivery-browser.mjs";
 
@@ -109,6 +110,7 @@ export async function studioJourney({
   assert.ok(saved.lines.some((l) => l.offerId === offer));
   await studio("saved").getByRole("link").click();
   await page.locator('[data-testid="list-balance"][data-cents="0"]').waitFor();
+  const transfer = await transferJourney({ page, shot, lists, full, saved });
   await test("list-delete").click();
   await test("list-delete-yes").click();
   await test("list-detail").waitFor({ state: "detached" });
@@ -161,9 +163,11 @@ export async function studioJourney({
   await documentLoad(() => page.goto(unknown));
   await studio("unavailable").waitFor();
   assert.equal(await studio("story").count(), 0);
+  await privacyAndHelp({ page, shot, connected });
   await test("header-logo").click();
   await test("gift-campaign").waitFor();
   return {
+    transfer,
     scene,
     title,
     pins: pins.length,

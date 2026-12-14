@@ -553,3 +553,132 @@
     padding: 10px;
   }
 }
+
+/* Deliberate, local list transfer. Keep the native file control keyboard accessible. */
+.bv-transfer,
+.bv-transfer ul {
+  display: grid;
+  min-width: 0;
+  gap: 15px;
+  overflow-wrap: anywhere;
+}
+.bv-transfer-info,
+.bv-transfer-total {
+  border-radius: 12px;
+  background: var(--surface-muted);
+  padding: 15px;
+}
+.bv-transfer-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.bv-transfer-info > svg,
+.bv-transfer-info bdi {
+  color: var(--bv-blue);
+  font-weight: 800;
+  font-size: 16px;
+}
+.bv-transfer-info p {
+  margin-top: 4px;
+}
+.bv-transfer-file {
+  display: flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 54px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1.5px dashed var(--bv-blue);
+  background: #eff3ff;
+  color: var(--bv-blue);
+  cursor: pointer;
+  font-weight: 800;
+}
+.bv-transfer[data-ready="true"] .bv-transfer-file {
+  min-height: 36px;
+  font-size: 13px;
+  padding: 6px 10px;
+  border-style: solid;
+  border-color: #cad3f7;
+}
+.bv-transfer[data-ready="true"] .bv-transfer ul {
+  gap: 10px;
+}
+.bv-transfer[data-ready="true"] .bv-transfer li {
+  padding-bottom: 8px;
+}
+.bv-transfer[data-ready="true"] .bv-transfer-total {
+  padding: 10px 14px;
+}
+.bv-transfer-file:focus-within {
+  outline-offset: 3px;
+  outline: 3px solid var(--bv-action);
+}
+.bv-transfer-file input {
+  opacity: 0;
+  cursor: pointer;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.bv-transfer li {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 42px;
+  gap: 12px;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 12px;
+}
+.bv-transfer li :is(.bv-product-image, .bv-transfer-number) {
+  border-radius: 10px;
+  aspect-ratio: 1;
+  background: var(--surface-muted);
+}
+.bv-transfer-number {
+  display: grid;
+  place-items: center;
+  font-weight: 750;
+  font-size: 18px;
+}
+.bv-transfer li p,
+.bv-transfer small {
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.bv-transfer li .bv-transfer-unavailable,
+.bv-transfer [role="alert"] {
+  color: var(--destructive);
+}
+.bv-transfer-total p {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.bv-transfer-total p:last-child {
+  color: var(--bv-blue);
+  font-size: 18px;
+  font-weight: 850;
+  margin-top: 4px;
+}
+.bv-transfer li bdi {
+  font-weight: 800;
+}
+@media (max-width: 560px) {
+  .bv-transfer li {
+    grid-template-columns: 44px minmax(0, 1fr) 40px;
+    gap: 8px;
+  }
+  .bv-list-heading .bv-list-actions {
+    justify-content: flex-start;
+    gap: 8px;
+  }
+  .bv-list-heading .bv-list-actions button {
+    padding-inline: 12px;
+    font-size: 14px;
+  }
+}

@@ -116,14 +116,21 @@ export function ListEditor({
       {store.status === "ready" ? (
         <form className="bv-list-editor" autoComplete="off" onSubmit={(e) => void submit(e)}>
           {collection && (
-            <ul className="bv-studio-save-items">
-              {collection.lines.map((l) => (
-                <li key={l.skuId}>
-                  {l.quantity} ×{" "}
-                  {copy(snapshot.products.find((p) => p.id === l.productId)?.title ?? l.productId)}
-                </li>
-              ))}
-            </ul>
+            <details open={collection.lines.length <= 4}>
+              <summary className="mb-1.5 cursor-pointer font-bold text-primary">
+                {copy("Je selectie")} <bdi>({collection.lines.length})</bdi>
+              </summary>
+              <ul className="bv-studio-save-items">
+                {collection.lines.map((l) => (
+                  <li key={l.skuId}>
+                    {l.quantity} ×{" "}
+                    {copy(
+                      snapshot.products.find((p) => p.id === l.productId)?.title ?? l.productId,
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </details>
           )}
           {adding && product && (
             <div className="bv-list-pick">

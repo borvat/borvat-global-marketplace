@@ -1,3 +1,4 @@
+import { transferCopy } from "./transfer-copy";
 import { studioCopy } from "./studio-copy";
 import { dayCopy } from "./day-copy";
 import { withdrawalCopy } from "./withdrawal-copy";
@@ -10,6 +11,7 @@ import { basketCopy } from "./basket-copy";
 import { deliveryCopy } from "./delivery-copy";
 import type { Translations } from "../../../lib/commercial/catalog-locale";
 export const storefrontCopy: Translations = {
+  ...transferCopy,
   ...studioCopy,
   ...dayCopy,
   ...giftCopy,
@@ -2252,12 +2254,25 @@ export const storefrontCopy: Translations = {
       "Open your test order. You can cancel before the seller starts preparing it. After preparation you can request a return for one item per seller.",
       "افتح طلبك التجريبي. يمكنك إلغاؤه قبل بدء التجهيز، وبعده يمكنك طلب إرجاع منتج واحد لكل بائع.",
     ],
-  "Open je testbestelling. Een onbetaalde bestelling kun je annuleren. Na de gesimuleerde betaling kun je per verkoper één artikel voor retour aanmelden.":
+  "Open je testbestelling. Zolang je nog niet hebt betaald, kun je de bestelling annuleren.": [
+    "Öffne deine Testbestellung. Solange du noch nicht bezahlt hast, kannst du die Bestellung stornieren.",
+    "Ouvrez votre commande test. Vous pouvez l’annuler avant le paiement.",
+    "Open the test order. You can cancel it before payment.",
+    "افتح الطلب التجريبي. يمكنك إلغاؤه قبل الدفع.",
+  ],
+  "Na de testbetaling kun je per retour één artikel en het aantal kiezen. Je bestelling toont of je na de terugbetaling nog andere stuks kunt aanmelden.":
     [
-      "Öffne deine Testbestellung. Unbezahlte Bestellungen kannst du stornieren. Nach der simulierten Zahlung kannst du pro Verkäufer einen Artikel zur Rückgabe anmelden.",
-      "Ouvrez votre commande test. Vous pouvez l’annuler avant paiement. Après le paiement simulé, vous pouvez déclarer le retour d’un article par vendeur.",
-      "Open your test order. You can cancel an unpaid order. After simulated payment, you can request a return for one item per seller.",
-      "افتح طلبك التجريبي. يمكنك إلغاؤه قبل الدفع التجريبي وبعده يمكنك طلب إرجاع منتج واحد لكل بائع.",
+      "Nach der Testzahlung wählst du pro Rücksendung einen Artikel und die Stückzahl. In der Bestellung siehst du, ob du nach der Erstattung weitere Stücke anmelden kannst.",
+      "Après le paiement test, choisissez un article et sa quantité par retour. Votre commande indique si vous pouvez déclarer un autre retour une fois le remboursement effectué.",
+      "After the test payment, select one item and a quantity per return. Your order shows whether you can request another return after the refund.",
+      "بعد الدفع التجريبي اختر منتجًا واحدًا وعدد القطع لكل إرجاع. ستجد في الطلب ما إذا كنت تستطيع إرجاع قطع أخرى بعد استرداد المبلغ.",
+    ],
+  "Kies bij de verkoper in je bestelling welke artikelen je wilt herroepen. Je krijgt meteen een bevestiging en kunt die als e-mailbestand bewaren.":
+    [
+      "Wähle beim jeweiligen Verkäufer in der Bestellung die Artikel für den Widerruf aus. Du erhältst sofort eine Bestätigung und kannst sie als E-Mail-Datei speichern.",
+      "Dans votre commande, choisissez les articles concernés par votre rétractation auprès du vendeur. Vous pouvez aussitôt enregistrer la confirmation au format e-mail.",
+      "In your order, go to the seller and choose the items you wish to withdraw from the purchase. You can save the confirmation as an email file straight away.",
+      "تحت اسم البائع في طلبك حدّد المنتجات التي تريد التراجع عن شرائها. يظهر التأكيد فورًا ويمكنك حفظه كملف بريد إلكتروني.",
     ],
   Betaalcontrole: [
     "Zahlungsprüfung",

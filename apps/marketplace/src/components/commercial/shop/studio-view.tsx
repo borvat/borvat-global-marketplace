@@ -23,12 +23,10 @@ import {
   type StudioStory,
 } from "../../../lib/commercial/studio";
 import { listReview } from "../../../lib/commercial/list-pricing";
-import type { CommercialDemoAdapter, DemoOffer } from "../../../lib/commercial/demo-adapter";
+import { useStudioDrafts } from "./use-studio-drafts";
+import type { DemoOffer } from "../../../lib/commercial/demo-adapter";
 import type { ShoppingList } from "../../../lib/commercial/shopping-lists";
 
-// Only explicit choices in this tab. Retain them across a product visit or a
-// language switch. The route, local storage and other destinations get no draft.
-const drafts = new WeakMap<CommercialDemoAdapter, Map<string, StudioDraft>>();
 type Modal =
   | { kind: "review"; locked: NonNullable<ReturnType<typeof listReview>> }
   | { kind: "save"; collection: Pick<ShoppingList, "name" | "lines"> };
@@ -38,7 +36,8 @@ function ShopPicture({ story, draftKey }: { story: StudioStory; draftKey: string
     t = useShopText(),
     copy = useShopCopy(),
     money = useShopMoney();
-  const [draft, setDraft] = useState<StudioDraft>(() => drafts.get(adapter)?.get(draftKey) ?? {});
+  const { selections, set } = useStudioDrafts(adapter);
+  const draft = selections.get(draftKey) ?? {};
   const [modal, setModal] = useState<Modal | null>(null);
   const [notice, showNotice] = useState<"added" | "saved" | null>(null);
   const [noImage, setNoImage] = useState(false);
@@ -51,11 +50,7 @@ function ShopPicture({ story, draftKey }: { story: StudioStory; draftKey: string
   const review = !stale && entries.length ? listReview(snapshot, route.country, entries) : null;
   const cost = review?.standalone;
   function update(next: StudioDraft) {
-    const map = drafts.get(adapter) ?? new Map();
-    if (Object.keys(next).length) map.set(draftKey, next);
-    else map.delete(draftKey);
-    drafts.set(adapter, map);
-    setDraft(next);
+    set(draftKey, next);
     showNotice(null);
   }
   const change = (o: DemoOffer, picked: boolean) =>

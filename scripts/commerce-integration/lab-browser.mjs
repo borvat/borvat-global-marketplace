@@ -1,4 +1,5 @@
 /** Exercise the exported, disposable team shop with separate browser profiles. */
+import { crossBrowserList } from "./transfer-cross-browser.mjs";
 import { dayExercise } from "./day-browser.mjs";
 import { withdrawalJourney } from "./withdrawal-browser.mjs";
 import { parcelJourney } from "./parcels-browser.mjs";
@@ -151,7 +152,17 @@ try {
     executablePath: process.env.CHROMIUM_PATH,
     headless: true,
   });
-  if (dayCheck) {
+  if (process.argv.includes("--transfer")) {
+    evidence.scope =
+      "List from an in-memory offline document to the extracted local test shop. Two isolated browser contexts.";
+    evidence.transfer = await crossBrowserList({
+      tab,
+      origin,
+      pass,
+      out,
+      shot,
+    });
+  } else if (dayCheck) {
     evidence.scope =
       "Optional 25-hour training day in the isolated lab ZIP. Synthetic PSP and bank only.";
     evidence.daily = await dayExercise({

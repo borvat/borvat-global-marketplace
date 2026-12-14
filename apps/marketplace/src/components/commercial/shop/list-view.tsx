@@ -17,6 +17,7 @@ import { ProductImage, QuantityStepper } from "./shop-parts";
 import { ShopDialog } from "./shop-header";
 import { ListEditor, ListNavigation } from "./list-editor";
 import { ClearLists } from "./list-clear";
+import { ListDownload, ListUpload } from "./list-transfer";
 import { ListCost, ListComparison } from "./list-cost";
 import {
   listItem,
@@ -292,6 +293,7 @@ function ListDetail({ list, edit }: { list: ShoppingList; edit: () => void }) {
           </h2>
         </div>
         <div>
+          <ListDownload list={list} disabled={busy} />
           <button
             type="button"
             className="bv-link"
@@ -496,7 +498,12 @@ export function ListView() {
             {copy("Plan je aankopen en zie of alles binnen je budget past, inclusief bezorging.")}
           </p>
         </div>
-        {selected && lists.length < listLimit && create}
+        {store.status === "ready" && lists.length < listLimit && !checking && (
+          <div className="bv-list-actions">
+            <ListUpload key={route.country} saved={(l) => setActive(l.id)} />
+            {selected && create}
+          </div>
+        )}
       </header>
       {checking || store.status === "loading" ? (
         <p role="status">{t.loading}</p>
