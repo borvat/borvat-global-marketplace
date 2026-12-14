@@ -394,6 +394,62 @@ def statements():
     print("Seven itemised seller exports agree with the independent receipt-week calculation.")
 
 
+def packaged_native(folder):
+    from datetime import datetime
+    from zipfile import ZipFile
+
+    run = record("headless")
+    snapshot = run["marketplace"]
+    kit = record("packages")["BORVAT-Team-Lab.zip"]
+    require(snapshot["source"] == record("source")["source"] and not snapshot["dirty_paths"]
+            and snapshot["branch"] == "DETACHED", "Packaged server run identity")
+    require(run["teamArchiveSha256"] == kit["sha256"] and
+            run["serverEntrySha256"] == kit["serverEntrySha256"] and
+            run["archiveFilesVerified"] == 340, "Packaged content identity")
+    if folder is not None:
+        with ZipFile(folder / "BORVAT-Team-Lab.zip") as package:
+            files = [n for n in package.namelist() if n.startswith(("BORVAT/server/", "BORVAT/public/"))]
+            require(len(files) == len(set(files)) == run["archiveFilesVerified"], "Team archive contents")
+            require(hashlib.sha256(package.read("BORVAT/server/index.mjs")).hexdigest() ==
+                    run["serverEntrySha256"], "Packaged server entry")
+    b = run["bootstrap"]
+    require(b["reportedCounts"] == {"PASS": 55} and b["upstreamSummary"] is None and
+            b["twoSitesFlag"] is None and b["status"] == "BLOCKED" and b["exit"] == 2 and
+            b["installerDeadlineSeconds"] == 900 and b["os_identity_isolation"] == "BLOCKED" and
+            b["fresh_database"] and not any(b[k] for k in
+              ("fresh_install_succeeded", "seed_restore_used", "upstream_patched", "phase_complete",
+               "deploy_authorized", "merge_authorized")), "Combined installer deadline")
+    require(b["source_after"] == record("comparison")["upstream"] and
+            b["private_runtime_removed"] and b["shutdown"] == [0, 0] and
+            b["cleanup"]["separateHttpShutdown"] and b["cleanup"]["scratchRemoved"] and
+            b["cleanup"]["remaining"] == 0, "Upstream revisions and private cleanup")
+    interval = b["httpWindow"]
+    elapsed = datetime.fromisoformat(b["finished_at_utc"]) - datetime.fromisoformat(interval["from"])
+    require(abs(elapsed.total_seconds() - interval["seconds"]) < .002 and
+            interval["commandCompletions"] == {"200": 149} and
+            interval["prefixBytes"] < interval["retainedBytes"] and
+            interval["prefixSha256"] != run["sourceRecordHashes"]["frappe-http.log"],
+            "Completion window and excluded late HTTP output")
+    require(b["databaseMessages"] == {"errorEntries": 6, "code123": 6,
+            "tables": {"tabBin": 3, "tabSales Order": 3}}, "Database observations")
+    app = run["borvat"]
+    m = app["merchant"]
+    base = record("native-compiled")["merchantReceipts"]
+    require(app["native"] == {"status": "PASS", "cases": {"PASS": 12}} and
+            app["compiled"] == {"status": "PASS", "cases": {"PASS": 13}} and
+            app["mobile"] == {"status": "PASS", "checks": 7}, "Packaged run cases")
+    require(m["status"] == "PASS" and m["vouchers"] == 12 and
+            m["observations"] == base["settledIllustration"] and
+            m["companies"] == [{k: row[k] for k in
+            ("company", "quantity", "issuer", "balancedVouchers", "creditCents")}
+            for row in base["documents"]], "Packaged accounting replay")
+    flow = base["handover"]
+    require(m["timeZone"] == flow["zone"] and m["reportedAt"] == flow["reportedAt"] and
+            m["handover"] == [{k: flow[day][k] for k in ("at", "due")} for day in ("sunday", "monday")],
+            "Packaged handover and reporting dates")
+    print("Packaged server reconciliation agrees. The additional combined installer timed out.")
+
+
 def native():
     data = record("native")
     cycle = record("native-cycle")
@@ -528,7 +584,7 @@ def native():
             b["matchedCents"] == b["paidWhileHeldCents"] + b["releasedCents"] == 3600 and b["feeCents"] == 400,
             "Reconciliation")
     print("Two local accounting sites, 12 balanced merchant vouchers and separate receipt weeks agree.")
-    print("Combined warehouse browser FAILED. Bootstrap and OS identity isolation remain BLOCKED.")
+    print("Attempt 9 warehouse browser FAILED. Bootstrap and OS identity isolation remain BLOCKED.")
     print("No live transfer or deployment is verified.")
 
 
@@ -545,4 +601,5 @@ if __name__ == "__main__":
     wednesdays(folder)
     calculations()
     statements()
+    packaged_native(folder)
     native()

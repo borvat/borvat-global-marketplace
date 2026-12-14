@@ -1,0 +1,154 @@
+{
+  "scope": "Separate isolated run using the same source and the server and public files from the packaged team lab. The original installer and browser limits are unchanged. No production parties, money or external orders.",
+  "marketplace": {
+    "branch": "DETACHED",
+    "dirty_paths": [],
+    "source": {
+      "content_sha256": "d177a8c47d9f8a4f710785363ad57b9308e2c933083da72fc9e2d39ec988bdd6",
+      "head": "2c70e6186761d7ae4394c29da5dd2372685c5152"
+    }
+  },
+  "teamArchiveSha256": "ba9880f229aafe83f2d8f12eaaf3e02c9ca6abff128ba38d7f69ed180dbeb605",
+  "serverEntrySha256": "4d72dd427812443c828b737f23a374fc27027972023e38bb9ae8f9d1112bbfd7",
+  "archiveFilesVerified": 340,
+  "browserSelection": "Playwright Chromium headless shell 1194",
+  "browserBinarySha256": "6c82af1bb96955970f0ff50884bcbd75f200222414dc136076ada667bf4628d1",
+  "durationSeconds": 914,
+  "bootstrap": {
+    "started_at_utc": "2026-12-14T22:18:09.543701+00:00",
+    "finished_at_utc": "2026-12-14T22:33:23.177498+00:00",
+    "status": "BLOCKED",
+    "source_after": {
+      "wms_sha": "582469d37d4ff3f920e009bdd9cfe9ce5a5fe2f0",
+      "accounting_sha": "a2ba7f813561147ef6ea61c4cf3dc93e70ce0714",
+      "wms_dirty": false,
+      "accounting_dirty": false
+    },
+    "os_identity_isolation": "BLOCKED",
+    "phase_complete": false,
+    "deploy_authorized": false,
+    "merge_authorized": false,
+    "fresh_database": true,
+    "private_runtime_removed": true,
+    "seed_restore_used": false,
+    "upstream_patched": false,
+    "fresh_install_succeeded": false,
+    "exit": 2,
+    "shutdown": [
+      0,
+      0
+    ],
+    "reportedCounts": {
+      "PASS": 55
+    },
+    "upstreamSummary": null,
+    "twoSitesFlag": null,
+    "lastCase": "C02_bundle_and_single_compete_for_the_same_last_component",
+    "databaseMessages": {
+      "errorEntries": 6,
+      "code123": 6,
+      "tables": {
+        "tabBin": 3,
+        "tabSales Order": 3
+      }
+    },
+    "installerDeadlineSeconds": 900,
+    "httpWindow": {
+      "scope": "Only the log prefix matching the bootstrap digest. Whole-second HTTP command completion timestamps after the BORVAT file write and through the bootstrap receipt. Excludes later output. Not a measure of the duration or outcome of any one request.",
+      "from": "2026-12-14T22:29:46.476+00:00",
+      "seconds": 216.701,
+      "prefixSha256": "bf595610feaace77522c1fe9f12dcf77c2366970e6ab7f7d548aaf9f38d5ba26",
+      "prefixBytes": 303820,
+      "retainedBytes": 313765,
+      "commandCompletions": {
+        "200": 149
+      }
+    },
+    "cleanup": {
+      "observedProcesses": 14,
+      "remaining": 0,
+      "separateHttpShutdown": true,
+      "latePrivateCapture": true,
+      "scratchRemoved": true
+    }
+  },
+  "borvat": {
+    "native": {
+      "status": "PASS",
+      "cases": {
+        "PASS": 12
+      }
+    },
+    "compiled": {
+      "status": "PASS",
+      "cases": {
+        "PASS": 13
+      }
+    },
+    "mobile": {
+      "status": "PASS",
+      "checks": 7
+    },
+    "merchant": {
+      "status": "PASS",
+      "vouchers": 12,
+      "companies": [
+        {
+          "company": "TEST-A",
+          "quantity": 1,
+          "issuer": "delegated",
+          "balancedVouchers": 6,
+          "creditCents": 2000
+        },
+        {
+          "company": "TEST-A",
+          "quantity": 5,
+          "issuer": "delegated",
+          "balancedVouchers": 3,
+          "creditCents": 0
+        },
+        {
+          "company": "TEST-B",
+          "quantity": 2,
+          "issuer": "seller",
+          "balancedVouchers": 3,
+          "creditCents": 0
+        }
+      ],
+      "timeZone": "Europe/Amsterdam",
+      "handover": [
+        {
+          "at": "2026-12-06T22:59:30.000Z",
+          "due": "2026-12-16"
+        },
+        {
+          "at": "2026-12-06T23:01:00.000Z",
+          "due": "2026-12-23"
+        }
+      ],
+      "reportedAt": "2026-12-06T23:01:00.000Z",
+      "observations": {
+        "delegated": {
+          "matchedCents": 12000,
+          "olderPayoutCents": 2000,
+          "creditedCents": 2000,
+          "remainingCents": 8000
+        },
+        "seller": {
+          "matchedCents": 3600,
+          "feeCents": 400,
+          "paidWhileHeldCents": 1600,
+          "releasedCents": 2000
+        }
+      }
+    }
+  },
+  "sourceRecordHashes": {
+    "bootstrap-results.json": "82687bc53382dbbadaf901a59f7748c67d2d39e53d863e713c22eed671825812",
+    "borvat-compiled-http.json": "5ffc339909686f1cc34034efa52a0a88e1353d3905a7f1ed0ef93e906ad0a94e",
+    "borvat-native-cycle.json": "8f31de8c39f341ec00ca43ae7e70c4a35735830131d06f6bc478659040175dce",
+    "frappe-http.log": "d48e00cb6d11fe17551b2e6d13b495523ab568f888e41ebb9391d65c3dd72003",
+    "mariadb.log": "f5daa31140afdea40bcb43e0c0db284d258d8f924637f3f28fa1f6ba6383a403",
+    "native-tests.json": "e9271ddfb3f060bbac8c26ee3b89926ad039652d068280316492394a185312fa"
+  }
+}
