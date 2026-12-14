@@ -46,6 +46,7 @@ export function createCommerceHandler({
   payments = null,
   testDay = null,
   testShortfall = null,
+  testMerchants = null,
   testOverdue = false,
   testYear = null,
   testCatalog = null,
@@ -69,6 +70,8 @@ export function createCommerceHandler({
     payments?.enableTestCapture === true &&
     payments.provider?.simulated === true &&
     payments.provider?.name === "simulated";
+  const merchantDesk =
+    localBank && testMerchants?.scope === "test-merchant-desk-v1";
   const annual = !secure && testYear?.scope === "isolated-year-check-v1";
   const late = localBank && testOverdue === true;
   const daily = localBank && testDay?.scope === "isolated-day-check-v1";
@@ -198,6 +201,15 @@ export function createCommerceHandler({
         request.method === "POST"
       )
         return response(testYear.read(token, body));
+      if (
+        merchantDesk &&
+        path === "/api/commerce/merchant-desk" &&
+        request.method === "GET"
+      ) {
+        if (new URL(request.url).search)
+          throw new CommerceError("INVALID_SCOPE", 422);
+        return response(testMerchants.read(token));
+      }
       if (path === "/api/commerce/seller-report" && request.method === "GET")
         return response(sellerReport(store, token, request.url));
       if (path === "/api/commerce/delivery-rates" && request.method === "GET")
@@ -318,6 +330,8 @@ export function createCommerceHandler({
       if (path === "/api/commerce/offers" && request.method === "GET")
         return response({
           offers: store.operatorOffers(token),
+          ...(merchantDesk &&
+            testMerchants.enabled(token) && { merchantDesk: true }),
           priceSheets: priceSheets(store, token),
           ...(matching && { matches: testCatalog.list(token) }),
           ...(annual && { annual: testYear.list(token) }),

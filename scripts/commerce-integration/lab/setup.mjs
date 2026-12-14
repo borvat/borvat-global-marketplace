@@ -8,6 +8,7 @@ import {
   installMatchBook,
   labCatalogReview,
 } from "../../../packages/commerce-server/catalog-match.mjs";
+import { merchantCatalog } from "./merchants.mjs";
 import { stockCards } from "./stock-cards.mjs";
 import { demoProduct } from "../../../packages/markets/demo-product.mjs";
 import { simulatedBank } from "./bank.mjs";
@@ -20,9 +21,13 @@ export function setupLab(
     dayCheck = false,
     catalogCheck = false,
     shortfallCheck = false,
+    merchantCheck = false,
   } = {},
 ) {
-  if ([dayCheck, catalogCheck, shortfallCheck].filter(Boolean).length > 1)
+  if (
+    [dayCheck, catalogCheck, shortfallCheck, merchantCheck].filter(Boolean)
+      .length > 1
+  )
     throw Error("Choose one lab exercise.");
   if (
     catalog.mode !== "synthetic-memory-only" ||
@@ -57,18 +62,26 @@ export function setupLab(
   };
   try {
     writeFileSync(join(dir, ".borvat-synthetic-only"), "");
+    if (merchantCheck) catalog = merchantCatalog(catalog);
     const sellers = catalog.stores.map((s) => ({
       id: s.id,
       company: s.companyId,
       name: s.name,
     }));
-    const invited = {
-      id: "demo-c",
-      company: "company-demo-c",
-      name: "Voorbeeldwinkel C",
-      invitation: true,
-    };
-    if (inviteThird) sellers.push(invited);
+    const invited = merchantCheck
+      ? {
+          id: "demo-g",
+          company: "company-demo-g",
+          name: "Studio G",
+          invitation: true,
+        }
+      : {
+          id: "demo-c",
+          company: "company-demo-c",
+          name: "Voorbeeldwinkel C",
+          invitation: true,
+        };
+    if (inviteThird || merchantCheck) sellers.push(invited);
     const users = [
       { id: "admin", role: "admin" },
       { id: "appeals", role: "admin" },
@@ -104,7 +117,7 @@ export function setupLab(
         },
       };
     });
-    if (inviteThird) {
+    if (inviteThird || merchantCheck) {
       // A distinct company may list the existing master SKU. Its stock is never
       // copied from another shop. The new sale offer starts as an unpublished draft.
       const sample = offers.find(
@@ -119,12 +132,12 @@ export function setupLab(
       });
       offers.push({
         ...sample,
-        id: "demo-offer-headphones-c",
+        id: "demo-offer-headphones-" + invited.id.slice(5),
         seller: invited.id,
         price: 6850,
       });
     }
-    const book = catalogCheck ? stockCards() : null;
+    const book = catalogCheck || merchantCheck ? stockCards() : null;
     if (book) stock.push(...book.stock);
     warehouse = simulatedWarehouse(dir, stock);
     bank = simulatedBank(
@@ -150,7 +163,16 @@ export function setupLab(
       testFees: new Map(
         sellers.map((s) => [
           s.id,
-          { version: "LAB-EUR-01", company: s.company, itemsBps: 1000 },
+          {
+            version: "LAB-EUR-01",
+            company: s.company,
+            itemsBps:
+              merchantCheck &&
+              catalog.stores.find((row) => row.id === s.id)?.commissionFree ===
+                true
+                ? 0
+                : 1000,
+          },
         ]),
       ),
     });

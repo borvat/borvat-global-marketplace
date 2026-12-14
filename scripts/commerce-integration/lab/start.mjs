@@ -14,6 +14,7 @@ import { shortfallReview, seedShortfall } from "./shortfall.mjs";
 import { yearReview } from "./year-check.mjs";
 import { seedExpired } from "./expired.mjs";
 import { prepareRecovery } from "./interrupted.mjs";
+import { prepareMerchants } from "./merchants.mjs";
 import { setupLab } from "./setup.mjs";
 
 if (process.versions.node.split(".")[0] !== "24")
@@ -23,6 +24,7 @@ if (process.platform === "win32")
     "This private test database requires Linux, macOS or WSL2. Use BORVAT-Local-Shop.zip for Windows.",
   );
 const root = new URL("../../../", import.meta.url);
+const merchantCheck = process.argv.includes("--merchants");
 const annualCheck = process.argv.includes("--year-check");
 const expiredCheck = process.argv.includes("--late-capture");
 const shortfallCheck = process.argv.includes("--shortfall");
@@ -31,6 +33,7 @@ const catalogCheck = process.argv.includes("--catalog");
 if (
   [
     annualCheck,
+    merchantCheck,
     expiredCheck,
     shortfallCheck,
     dayCheck,
@@ -41,7 +44,7 @@ if (
   throw Error("Choose one lab exercise.");
 const lab = setupLab(
   JSON.parse(readFileSync(new URL("catalog.json", root), "utf8")),
-  { inviteThird: true, dayCheck, catalogCheck, shortfallCheck },
+  { inviteThird: true, merchantCheck, dayCheck, catalogCheck, shortfallCheck },
 );
 const host = "127.0.0.1";
 const origin = "http://" + host + ":4175";
@@ -52,7 +55,8 @@ const handler = createCommerceHandler({
   collections: true,
   testOverdue: expiredCheck,
   ...(annualCheck && { testYear: yearReview(lab.store) }),
-  ...(catalogCheck && { testCatalog: lab.catalogReview }),
+  ...(merchantCheck && { testMerchants: await prepareMerchants(lab) }),
+  ...((catalogCheck || merchantCheck) && { testCatalog: lab.catalogReview }),
   ...(shortfallCheck && { testShortfall: shortfallReview(lab) }),
   ...(dayCheck && { testDay: dayReview(lab) }),
   payments: { provider: lab.provider, enableTestCapture: true },
@@ -161,13 +165,15 @@ try {
   assert.match(await home.text(), /lang="nl-NL"/);
   const catalog = await (await fetch(origin + "/api/commerce/catalog")).json();
   assert.equal(catalog.checkoutPolicy, "separate");
-  assert.equal(catalog.offers.length, 35);
+  assert.equal(catalog.offers.length, merchantCheck ? 39 : 35);
   assert.equal(new Set(catalog.offers.map((o) => o.product)).size, 29);
   const mail = await fetch(origin + "/api/email", { method: "POST" });
   assert.equal(mail.status, 405);
   if (process.argv.includes("--verify")) {
     console.log(
-      "BORVAT lab boot passed. Two active test shops and one invited shop, 35 published offers, 29 products.",
+      merchantCheck
+        ? "BORVAT six-shop rehearsal ready."
+        : "BORVAT lab boot passed. Two active test shops and one invited shop, 35 published offers, 29 products.",
     );
   } else {
     if (process.send) process.send({ ready: true, origin, users: lab.users });
@@ -175,6 +181,10 @@ try {
       console.log(
         "BORVAT · Alleen testgegevens · No real payment, delivery or external connections",
       );
+      if (merchantCheck)
+        console.log(
+          "Verkopers · demo-a · 20 ontvangsten · EUR 100,00 − EUR 50,00 · test",
+        );
       if (expiredCheck)
         console.log("Late testbetaling · admin → appeals · EUR 89,00");
       if (shortfallCheck)
