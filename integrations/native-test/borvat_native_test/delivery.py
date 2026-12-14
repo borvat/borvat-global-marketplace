@@ -33,6 +33,51 @@ def cents(amount):
     return int(value)
 
 
+def check_order(order, lines, warehouse):
+    """Match the whole physical test order, even when two SKUs have the same price."""
+    expected = sorted((x["skuId"], x["quantity"], x["unitPriceCents"]) for x in lines)
+    actual = sorted((x.item_code, x.qty, cents(x.rate)) for x in order.items)
+    if (order.docstatus != 1 or order.currency != "EUR" or not expected or actual != expected
+            or any(x.warehouse != warehouse or x.stock_qty != x.qty for x in order.items)
+            or len({x.name for x in order.items}) != len(expected)):
+        raise DeliveryMismatch("Frozen merchandise differs from the native sales order")
+
+
+def check_reservations(order, entries):
+    """The native lab uses one active reservation per sales order row."""
+    expected = sorted((x.name, x.item_code, x.warehouse, x.stock_qty) for x in order.items)
+    actual = sorted((x.voucher_detail_no or "", x.item_code, x.warehouse, x.reserved_qty) for x in entries)
+    if (not expected or actual != expected
+            or any(x.company != order.company or x.voucher_type != "Sales Order"
+                   or x.voucher_no != order.name or x.delivered_qty or x.docstatus != 1
+                   for x in entries)
+            or len({x.name for x in entries}) != len(entries)):
+        raise DeliveryMismatch("Each order line requires its own complete native reservation")
+
+
+def check_delivery(order, delivery):
+    expected = sorted((x.name, x.item_code, x.warehouse, x.stock_qty) for x in order.items)
+    actual = sorted((x.so_detail or "", x.item_code, x.warehouse, x.stock_qty) for x in delivery.items)
+    if (delivery.docstatus != 1 or delivery.is_return or delivery.company != order.company
+            or not expected or actual != expected
+            or any(x.against_sales_order != order.name or x.qty != x.stock_qty for x in delivery.items)):
+        raise DeliveryMismatch("Submitted delivery differs from the reserved order")
+
+
+def check_invoice(delivery, invoice):
+    """Each stock line must come from its own delivery or quarantine return."""
+    expected = sorted((x.name, x.item_code, x.qty) for x in delivery.items)
+    goods = [x for x in invoice.items if x.item_code not in SERVICES]
+    actual = sorted((x.dn_detail or "", x.item_code, x.qty) for x in goods)
+    if (not expected or expected != actual or invoice.company != delivery.company
+            or invoice.docstatus != 1 or delivery.docstatus != 1
+            or bool(invoice.is_return) != bool(delivery.is_return)
+            or invoice.currency != "EUR" or invoice.update_stock
+            or any(x.delivery_note != delivery.name or cents(x.rate) != 2000
+                   or cents(x.net_amount) != 2000 * x.qty or cents(x.amount) != 2000 * x.qty for x in goods)):
+        raise DeliveryMismatch("Native invoice stock rows must match the submitted delivery")
+
+
 def split_delivery(subtotal, charge):
     """Independent check of the order server's single-seller allocation."""
     if type(subtotal) is not int or subtotal <= 0:

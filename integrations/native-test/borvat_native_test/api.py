@@ -89,6 +89,16 @@ def command(envelope):
         frappe.set_user(old)
 
 
+def reservations(order):
+    return frappe.get_all(
+        "Stock Reservation Entry",
+        filters={"voucher_no": order.name, "docstatus": 1},
+        fields=["name", "company", "voucher_type", "voucher_no", "voucher_detail_no", "warehouse",
+                "item_code", "reserved_qty", "delivered_qty", "docstatus"],
+        order_by="name asc",
+    )
+
+
 def dispatch(operation, payload, company):
     lines = payload.get("lines")
     if not isinstance(lines, list) or not lines:
@@ -102,16 +112,25 @@ def dispatch(operation, payload, company):
     refs = payload.get("references", {})
     if operation == "reserve":
         result = wms._native("order", {"lines": [{"product_id": x["skuId"], "quantity": x["quantity"]} for x in lines]}, company)
-        names = frappe.get_all("Stock Reservation Entry", filters={"voucher_no": result["order_id"], "docstatus": 1}, pluck="name")
-        if not names:
-            frappe.throw("Native reservations missing")
-        return {"sales_order": result["order_id"], "reservation": ",".join(names)}
+        order = wms._document("Sales Order", result["order_id"], company)
+        charges.check_order(order, lines, frappe.conf.surooh_lab_warehouse)
+        holds = reservations(order)
+        charges.check_reservations(order, holds)
+        return {"sales_order": order.name, "reservation": ",".join(x.name for x in holds)}
     order = wms._document("Sales Order", refs.get("reserve", {}).get("sales_order"), company)
+    charges.check_order(order, lines, frappe.conf.surooh_lab_warehouse)
     if operation in ("pick", "pack", "ship", "cancel"):
-        return wms._native(operation, {"order_id": order.name}, company)
+        if operation != "cancel":
+            charges.check_reservations(order, reservations(order))
+        result = wms._native(operation, {"order_id": order.name}, company)
+        if operation == "pick":
+            charges.check_reservations(order, reservations(order))
+        if operation == "ship":
+            sent = wms._document("Delivery Note", result["delivery_note"], company)
+            charges.check_delivery(order, sent)
+        return result
     delivery = wms._document("Delivery Note", refs.get("ship", {}).get("delivery_note"), company)
-    if delivery.docstatus != 1 or delivery.is_return:
-        frappe.throw("Submitted original delivery required")
+    charges.check_delivery(order, delivery)
     if operation == "invoice":
         from erpnext.stock.doctype.delivery_note.delivery_note import make_sales_invoice
         doc = make_sales_invoice(delivery.name)
@@ -119,13 +138,13 @@ def dispatch(operation, payload, company):
         doc.insert()
         doc.submit()
         amounts = charges.document_amounts(doc, merchandise, services)
+        charges.check_invoice(delivery, doc)
         charge = payload.get("deliveryCharge") or {}
         if "shippingBasis" in charge:
             amounts["shippingBasis"] = charge["shippingBasis"]
         return {"invoice": doc.name, "delivery_note": delivery.name, **amounts}
     invoice = wms._document("Sales Invoice", refs.get("invoice", {}).get("invoice"), company)
-    if invoice.docstatus != 1 or invoice.is_return:
-        frappe.throw("Submitted original invoice required")
+    charges.check_invoice(delivery, invoice)
     if operation in ("receipt", "refund"):
         from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
         target = invoice
@@ -133,6 +152,10 @@ def dispatch(operation, payload, company):
             target = wms._document("Sales Invoice", refs.get("credit", {}).get("credit_note"), company)
             if not target.is_return or target.return_against != invoice.name or target.docstatus != 1:
                 frappe.throw("Submitted linked credit required")
+            returned = wms._document("Delivery Note", refs["return"]["return_note"], company)
+            if returned.return_against != delivery.name or not returned.is_return:
+                frappe.throw("Original delivery and credit must be linked")
+            charges.check_invoice(returned, target)
         cash = frappe.db.get_value("Account", {"company": company, "account_type": "Cash", "is_group": 0}, "name")
         if not cash:
             frappe.throw("Synthetic cash clearing account required")
@@ -170,7 +193,7 @@ def dispatch(operation, payload, company):
     if operation == "credit":
         from erpnext.accounts.doctype.sales_invoice.sales_invoice import make_sales_return
         returned = wms._document("Delivery Note", refs.get("return", {}).get("return_note"), company)
-        if returned.return_against != delivery.name or returned.docstatus != 1:
+        if returned.return_against != delivery.name or returned.docstatus != 1 or not returned.is_return:
             frappe.throw("Native return evidence mismatch")
         doc = make_sales_return(invoice.name)
         merchandise, services = charges.credit_rows(
@@ -179,6 +202,7 @@ def dispatch(operation, payload, company):
         doc.insert()
         doc.submit()
         amounts = charges.document_amounts(doc, merchandise, services)
+        charges.check_invoice(returned, doc)
         return {
             "credit_note": doc.name, "invoice": invoice.name, "return_note": returned.name,
             "invoiceReference": invoice.name, "returnReference": returned.name,
@@ -215,6 +239,12 @@ def inspect_order(company, sales_order):
     if names:
         invoices = frappe.db.sql("SELECT DISTINCT s.name,s.is_return,s.return_against,s.grand_total,s.outstanding_amount FROM `tabSales Invoice` s JOIN `tabSales Invoice Item` i ON i.parent=s.name WHERE i.delivery_note IN %(names)s AND s.company=%(company)s AND s.docstatus=1",dict(names=names,company=company),as_dict=True)
     documents = [s.name for s in invoices]
+    holds = reservations(order)
+    goods = frappe.get_all(
+        "Sales Invoice Item",
+        filters={"parent": ["in", documents], "item_code": ["not in", charges.SERVICES]},
+        fields=["parent", "item_code", "qty", "amount", "delivery_note", "dn_detail"],
+    ) if documents else []
     services = frappe.get_all(
         "Sales Invoice Item",
         filters={"parent": ["in", documents], "item_code": ["in", charges.SERVICES]},
@@ -226,4 +256,6 @@ def inspect_order(company, sales_order):
     vouchers = names+documents+[p.name for p in payments]
     gl = frappe.get_all("GL Entry",filters={"company":company,"voucher_no":["in",vouchers],"is_cancelled":0},fields=["voucher_no","debit","credit"]) if vouchers else []
     stock = frappe.get_all("Stock Ledger Entry",filters={"company":company,"voucher_no":["in",names],"is_cancelled":0},fields=["voucher_no","item_code","warehouse","actual_qty"]) if names else []
-    return {"company":company,"sales_order":order.name,"reservations":frappe.get_all("Stock Reservation Entry",filters={"voucher_no":order.name,"docstatus":1},pluck="name"),"deliveries":[dict(x)for x in deliveries],"invoices":[dict(x)for x in invoices],"service_lines":[dict(x)for x in services],"payments":[dict(x)for x in payments],"general_ledger":[dict(x)for x in gl],"stock_ledger":[dict(x)for x in stock],"source":"native ERPNext submitted documents, SRE, SLE, GL; no marketplace ledger"}
+    return {"company":company,"sales_order":order.name,"reservations":[x.name for x in holds],
+            "reservation_lines":[dict(x) for x in holds],"goods_lines":[dict(x) for x in goods],
+            "deliveries":[dict(x)for x in deliveries],"invoices":[dict(x)for x in invoices],"service_lines":[dict(x)for x in services],"payments":[dict(x)for x in payments],"general_ledger":[dict(x)for x in gl],"stock_ledger":[dict(x)for x in stock],"source":"native ERPNext submitted documents, SRE, SLE, GL; no marketplace ledger"}

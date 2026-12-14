@@ -1,4 +1,5 @@
 /** Disposable native WMS, compiled Nitro and an explicit Playwright profile. No PSP. */
+import { nativeBasketChecks } from "./native-basket.mjs";
 import { nativeDeliveryChecks } from "./native-delivery.mjs";
 import { nativeBuyerCycle } from "./native-browser.mjs";
 import { nativeReceiver } from "../../packages/commerce-server/native-receiver.mjs";
@@ -23,7 +24,7 @@ writeFileSync(bindingFile, JSON.stringify(config.bindings), { mode: 0o600 });
 const password = "local-test-" + randomUUID(),
   store = new CommerceStore({ path: join(dir, "orders.sqlite") });
 store.bootstrap({
-  products: ["native-product"].map(demoProduct),
+  products: ["native-product", "native-bottle"].map(demoProduct),
   sellers: [
     { id: "seller-a", company: "TEST-A", name: "Synthetic A" },
     { id: "seller-b", company: "TEST-B", name: "Synthetic B" },
@@ -46,6 +47,25 @@ store.bootstrap({
     },
   ],
   offers: [
+    // The second shop remains in review throughout the original journey.
+    {
+      id: "native-b",
+      product: "native-product",
+      sku: "TEST-C1",
+      seller: "seller-b",
+      price: 2000,
+      pack: 1,
+      info: { title: "Native test C1", variant: "One unit" },
+    },
+    {
+      id: "native-b-second",
+      product: "native-bottle",
+      sku: "TEST-C2",
+      seller: "seller-b",
+      price: 2000,
+      pack: 1,
+      info: { title: "Native test C2", variant: "One unit" },
+    },
     {
       id: "native-a",
       product: "native-product",
@@ -288,6 +308,23 @@ try {
     cases: report.cases,
     save,
   });
+  await nativeBasketChecks({
+    ok,
+    call,
+    admin,
+    seller: sellerB,
+    checkout,
+    receiver: nativeReceiver(config.bindings["TEST-B"]),
+    cases: report.cases,
+    save,
+    otherShop: (
+      await ok("/api/commerce/login", { email: "a@example.test", password })
+    ).cookie,
+    restart: async () => {
+      await stop();
+      await start();
+    },
+  });
   report.status = "PASS";
   save();
   console.log(JSON.stringify({ status: "PASS", cases: report.cases.length }));
@@ -299,7 +336,7 @@ try {
     status: report.status,
     error:
       report.browser?.status === "PASS"
-        ? "Native delivery check failed"
+        ? "Native fulfilment check failed"
         : report.browser
           ? "Native browser halted during " + (report.browser.stage ?? "launch")
           : error.message,

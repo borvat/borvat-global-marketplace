@@ -82,7 +82,10 @@ def commerce_then_browser(browser_config, output):
         # Fresh receipt through the approved WMS native writer, never direct Bin/SLE writes.
         from surooh_accounting.native_lab.api import _native
         _native("location_create",{"label":"BORVAT Return Quarantine","quarantine":True},company)
-        _native("receive",{"items":[{"item":"TEST-C1","qty":20,"rate":10},{"item":"BORVAT-LAST","qty":1,"rate":10}]},company)
+        stock = [{"item": "TEST-C1", "qty": 20, "rate": 10}, {"item": "BORVAT-LAST", "qty": 1, "rate": 10}]
+        if company == "TEST-B":
+            stock.append({"item": "TEST-C2", "qty": 6, "rate": 10})
+        _native("receive", {"items": stock}, company)
         frappe.db.commit()
         frappe.clear_cache()
         cfg=json.loads(Path(site,"site_config.json").read_text())
