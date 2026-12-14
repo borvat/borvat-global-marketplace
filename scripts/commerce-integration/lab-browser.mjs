@@ -1,4 +1,5 @@
 /** Exercise the exported, disposable team shop with separate browser profiles. */
+import { withdrawalJourney } from "./withdrawal-browser.mjs";
 import { parcelJourney } from "./parcels-browser.mjs";
 import { listJourney, watchList } from "./lists-browser.mjs";
 import { reviewExercise } from "./verification-browser.mjs";
@@ -155,15 +156,28 @@ try {
       watch: (page) => (active = page),
     });
   } else {
-    if (!process.argv.includes("--parcels")) await ordinaryLab();
-    evidence.parcels = await parcelJourney({
-      tab,
-      origin,
-      signIn,
-      shot,
-      pass,
-      watch: (page) => (active = page),
-    });
+    const onlyMail = process.argv.includes("--withdrawals");
+    const onlyParcels = process.argv.includes("--parcels");
+    if (!onlyMail && !onlyParcels) await ordinaryLab();
+    if (!onlyMail)
+      evidence.parcels = await parcelJourney({
+        tab,
+        origin,
+        signIn,
+        shot,
+        pass,
+        watch: (page) => (active = page),
+      });
+    if (!onlyParcels)
+      evidence.withdrawal = await withdrawalJourney({
+        tab,
+        origin,
+        signIn,
+        shot,
+        pass,
+        out,
+        watch: (page) => (active = page),
+      });
   }
   assert.deepEqual(evidence.outbound, []);
   assert.deepEqual(evidence.errors, []);

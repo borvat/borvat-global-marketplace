@@ -27,6 +27,7 @@ import { primaryButton, ProductImage } from "./shop/shop-parts";
 
 import { RecallPanel, ProductNotices, type ProductControl } from "./operations/recalls";
 import { ServerOffers, type OperatorOffer } from "./operations/server-offers";
+import { WithdrawalPanel } from "./shop/withdrawal";
 import { ReturnAction, NoticeStatus } from "./shop/order-service";
 import { PaymentReviewPanel, type ReviewQueue } from "./operations/payment-review";
 import { ApplicationPanel, type Application } from "./operations/application-panel";
@@ -210,6 +211,13 @@ function OrderCard({
                 reload={reload}
               />
             )}
+            <WithdrawalPanel
+              order={order}
+              portion={p}
+              run={run}
+              reload={reload}
+              operator={!!operator}
+            />
             <EarlierReturns
               order={order}
               portion={p}

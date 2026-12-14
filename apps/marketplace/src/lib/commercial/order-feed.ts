@@ -2,10 +2,14 @@ import type { DemoSnapshot } from "./demo-adapter";
 import type { ServerOrder } from "./server-adapter";
 export type OrderQuery = {
   number: string;
-  queue: "all" | "support" | "returns" | "reply" | "delivery";
+  queue: "all" | "support" | "returns" | "reply" | "delivery" | "withdrawals";
   page: number;
 };
-export type OrderPage = OrderQuery & { pages: number; total: number };
+export type OrderPage = OrderQuery & {
+  pages: number;
+  total: number;
+  withdrawals?: "history" | "inbox";
+};
 export type OrderResponse = { orders: ServerOrder[]; orderPage: OrderPage };
 export const initialOrders: OrderQuery = { number: "", queue: "all", page: 1 };
 export function orderParams(q: OrderQuery) {
@@ -25,6 +29,7 @@ export function localOrderPage(snapshot: DemoSnapshot, query: OrderQuery) {
       if (query.number && !order.id.toUpperCase().includes(query.number.toUpperCase()))
         return false;
       switch (query.queue) {
+        case "withdrawals":
         case "delivery":
           return false;
         case "support":

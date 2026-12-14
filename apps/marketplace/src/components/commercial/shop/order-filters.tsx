@@ -8,6 +8,7 @@ const options = {
   reply: "Actie nodig in gesprek",
   returns: "Met retourmelding",
   delivery: "Vertraging of mislukte bezorging",
+  withdrawals: "Herroepingen",
 };
 export function OrderFilters({ value, onChange, parcels }: Props) {
   const copy = useShopCopy();
@@ -58,10 +59,17 @@ export function OrderFilters({ value, onChange, parcels }: Props) {
             className={control}
           >
             {Object.entries(options)
-              .filter(([k]) => parcels || k !== "delivery")
+              .filter(
+                ([k]) =>
+                  (parcels || k !== "delivery") && (value.withdrawals || k !== "withdrawals"),
+              )
               .map(([k, v]) => (
                 <option key={k} value={k}>
-                  {copy(v)}
+                  {copy(
+                    k === "withdrawals" && value.withdrawals === "inbox"
+                      ? "Ongelezen herroepingen"
+                      : v,
+                  )}
                 </option>
               ))}
           </select>

@@ -102,6 +102,17 @@ export type TrackedParcel = {
   next: ParcelStage[];
 };
 export type ParcelStep = "pick" | "pack" | "ship";
+export type WithdrawalItem = { offerId: string; units: number };
+export type WithdrawalEntry = {
+  id: string;
+  revision: number;
+  language: string;
+  items: WithdrawalItem[];
+  receivedAt: string;
+  sha256?: string;
+  seenAt?: string;
+  seenBy?: "seller" | "admin";
+};
 export type ServerOrder = {
   id: string;
   createdAt: string;
@@ -143,6 +154,7 @@ export type ServerOrder = {
     sellerId: string;
     company: string;
     state: string;
+    withdrawals?: { entries: WithdrawalEntry[]; revision: number; remaining?: WithdrawalItem[] };
     canRequestReturn?: boolean;
     sequentialReturns?: boolean;
     returnRound?: number;
@@ -270,6 +282,13 @@ export async function commerceApi<T>(path: string, body?: unknown): Promise<T> {
       INVALID_DISPATCH: "Controleer de actuele pakketindeling en de volgende stap.",
       DISPATCH_EVIDENCE_INVALID:
         "Het magazijn kon dit pakket niet bevestigen. Controleer de documenten.",
+      INVALID_WITHDRAWAL: "Kies artikelen en het aantal stuks.",
+      WITHDRAWAL_CHANGED:
+        "De herroeping is gewijzigd. Vernieuw de bestelling en controleer de resterende stuks.",
+      WITHDRAWAL_NOT_OPEN:
+        "De herroeping is gewijzigd. Vernieuw de bestelling en controleer de resterende stuks.",
+      WITHDRAWAL_RECEIPT_UNAVAILABLE:
+        "We kunnen de bevestiging nu niet ophalen. Controleer de bestelling voordat je opnieuw probeert.",
       STALE_PARCEL: "Controleer de laatste pakketstatus.",
       INVALID_PARCEL: "Controleer de laatste pakketstatus.",
       INSPECTION_MISMATCH: "De retourcontrole kon niet worden bevestigd. Controleer het magazijn.",

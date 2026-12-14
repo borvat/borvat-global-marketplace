@@ -289,6 +289,8 @@ const dutchStatuses: Record<string, string> = {
   "payment-review-claim": "Controle toegewezen",
   "payment-review-escalate": "Nader onderzoek nodig",
   "payment-review-verify": "Betaling gecontroleerd",
+  "withdrawal-received": "Herroeping ontvangen",
+  "withdrawal-seen": "Herroeping bekeken",
   "return-notice": "Retour gemeld",
   "return-notice-seen": "Retourmelding bekeken",
   login: "Aangemeld",
