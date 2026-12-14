@@ -4,6 +4,7 @@ Only the local fixture with integer EUR20 stock units is supported. No calculate
 stock or returned quantity is persisted by the marketplace bridge.
 """
 from math import gcd
+from html import escape
 
 from . import delivery as charge
 
@@ -49,6 +50,26 @@ def check_shipment(order, note, pick, amounts, submitted):
 
 def goods(document):
     return [x for x in document.items if x.item_code not in charge.SERVICES]
+
+
+def label_rows(doc, notes):
+    """Put the actual delivery number on each line of a grouped invoice.
+
+    ERP calls two same-SKU rows with the same order, description and warehouse
+    duplicates. A buyer and bookkeeper need the physical origin of each line.
+    A repeated row for the *same* note is always invalid.
+    """
+    source = {(note.name, row.name): row for note in notes for row in note.items}
+    require(source and len(source) == sum(len(d.items) for d in notes), "Repeated delivery detail")
+    seen = set()
+    for row in goods(doc):
+        identity = (row.delivery_note, row.dn_detail)
+        require(identity in source and source[identity].item_code == row.item_code
+                and identity not in seen, "Unexpected or duplicate delivery mapping")
+        seen.add(identity)
+        label = escape(row.delivery_note)
+        row.description = (row.description or escape(row.item_code)) + f"<p>Delivery Note · {label}</p>"
+    require(seen == source.keys(), "Incomplete grouped invoice")
 
 
 def check_invoice(notes, invoice, original=None):

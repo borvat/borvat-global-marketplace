@@ -116,6 +116,7 @@ def invoice_for(sent, payload):
     doc = None
     for note in sent:
         doc = make_sales_invoice(note.name, target_doc=doc)
+    parcels.label_rows(doc, sent)
     merchandise, services = charges.append_delivery(doc, payload["lines"], payload.get("deliveryCharge"))
     doc.insert()
     doc.submit()
@@ -237,6 +238,7 @@ def settle(operation, order, payload, cash_entry, payment_rows):
     from erpnext.accounts.doctype.sales_invoice.sales_invoice import make_sales_return
     doc = make_sales_return(invoice.name)
     amount, fee = parcels.credit_rows(doc, invoice, current, not any(remaining.values()))
+    parcels.label_rows(doc, current)
     doc.insert()
     doc.submit()
     amounts = charges.document_amounts(doc, amount, fee)
