@@ -1,5 +1,19 @@
-import type { ShopLanguage } from "../../src/components/commercial/shop/i18n";
+import type { ShopLanguage } from "../../../shop/i18n";
 const labels = {
+  standalone: [
+    "Voorbeeld met fictieve orders. Je saldo en je bestellingen blijven ongewijzigd.",
+    "Beispiel mit fiktiven Bestellungen. Dein Guthaben und deine Aufträge bleiben unverändert.",
+    "Simulation avec des commandes fictives. Votre solde et vos commandes restent inchangés.",
+    "Practice with fictional orders. Your balance and orders stay unchanged.",
+    "مثال بطلبات افتراضية. لن تتغيّر مستحقات متجرك أو طلباته.",
+  ],
+  back: [
+    "Terug naar de rekenhulp",
+    "Zurück zum Rechner",
+    "Retour au simulateur",
+    "Back to calculator",
+    "العودة إلى الحاسبة",
+  ],
   test: ["Proefwinkel", "Testshop", "Boutique test", "Test shop", "متجر تجريبي"],
   language: [
     "Taal en regio",

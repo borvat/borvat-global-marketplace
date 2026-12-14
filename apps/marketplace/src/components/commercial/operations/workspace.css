@@ -1,4 +1,5 @@
 @import "./merchant/merchant.css";
+@import "./merchant/example/calculator.css";
 
 .bv .ops {
   background: #f4f6fb;

@@ -149,6 +149,50 @@ export async function merchantJourney({
   pass(
     "20 orders confirmed delivered, 100 EUR due on the second Wednesday, 50 EUR held against an older paid order, 10 EUR in an undelivered order excluded.",
   );
+  await nav("simulator");
+  await el("practice").waitFor();
+  await el("choose-atPoint").click();
+  assert.equal(await el("calc-due").count(), 0);
+  assert.match(await el("payout-next").innerText(), /0,00/);
+  await el("choose-monday").click();
+  await el("scenario").selectOption("noTicket");
+  assert.match(await el("payout-next").innerText(), /100,00/);
+  assert.match(await el("payout-day").innerText(), /23 dec/);
+  await el("choose-sunday").click();
+  await el("split-orders").click();
+  await el("split-count").fill("5");
+  await el("scenario").selectOption("open");
+  assert.match(await el("payout-next").innerText(), /25,00/);
+  assert.match(await el("calc-later").innerText(), /25,00/);
+  await el("practice").scrollIntoViewIfNeeded();
+  await shot(page, "nl-NL-practice");
+  await el("payout-open").click();
+  await el("merchant-finance").waitFor();
+  await el("week-2026-12-23").locator("summary").click();
+  await el("week-2026-12-23").locator(".md-entries button").first().click();
+  assert.equal(await el("trace-due").getAttribute("dateTime"), "2026-12-23");
+  assert.match(await el("receipt-trace").innerText(), /TEST-EXAMPLE/);
+  assert.equal(await el("server-order").count(), 0);
+  await el("practice-list").click();
+  await el("practice-back").click();
+  assert.equal(await el("split-count").inputValue(), "5");
+  await nav("overview");
+  await el("merchant-today").waitFor();
+  const afterPractice = (await desk(page)).data.summary;
+  for (const key of [
+    "weeks",
+    "deliveries",
+    "claims",
+    "transfers",
+    "upcomingCents",
+    "heldCents",
+    "awaitingCents",
+  ])
+    assert.deepEqual(afterPractice[key], s[key]);
+  assert.match(await el("payout-next").innerText(), /50,00/);
+  pass(
+    "The calculator models pickup, the following Monday and a two-week split in its own example. Returning to the shop restores the unchanged order, claim, transfer and payout facts.",
+  );
   await el("payout-open").click();
   await el("merchant-finance").waitFor();
   await shot(page, "nl-NL-payout");
@@ -389,6 +433,10 @@ export async function merchantJourney({
     await el("merchant-today").waitFor();
     const marker = lang + "-" + country;
     await shot(page, marker + "-desk");
+    await nav("simulator");
+    await el("choose-monday").click();
+    await el("practice").scrollIntoViewIfNeeded();
+    await shot(page, marker + "-practice");
     await nav("payments");
     await el("week-2026-12-16").locator("summary").click();
     await el("desk-weeks").scrollIntoViewIfNeeded();
@@ -418,9 +466,94 @@ export async function merchantJourney({
   assert.equal(await el("pick-download").count(), 0);
   await el("pick-restart").click();
   assert.equal(await el("pick-changed").count(), 0);
-  await otherWorker.close();
   pass(
     "EAN-13, GTIN-14 and SKU count one pack per scan. Invalid and extra scans leave counts intact. A pick in a second tab invalidates the first count and removes that job.",
+  );
+  watch(otherWorker);
+  await otherWorker.bringToFront();
+  const waiting = s.deliveries.find((p) => p.receivedAt === null);
+  const job = otherWorker.getByTestId("server-order-id");
+  assert.equal(await job.innerText(), waiting.order);
+  const op = (id) => otherWorker.getByTestId(id);
+  for (const [action, state] of [
+    ["pack", "packed"],
+    ["ship", "shipped"],
+    ["invoice", "invoiced"],
+    ["receipt", "receipted"],
+  ]) {
+    await op("step-demo-a-" + action).click();
+    await otherWorker
+      .locator('[data-testid="portion-demo-a"][data-state="' + state + '"]')
+      .waitFor();
+    assert.equal(await op("trace-due").count(), 0);
+  }
+  const earnings = async (after) => {
+    const { summary } = (await desk(page)).data;
+    const receipt = summary.deliveries.find((d) => d.order === waiting.order);
+    assert.ok(receipt);
+    assert.equal(receipt.state, "matched");
+    assert.equal(receipt.grossCents, 1000);
+    assert.equal(receipt.due, after ? "2026-12-30" : null);
+    assert.equal(summary.upcomingCents, 5000);
+    assert.equal(summary.heldCents, 5000);
+    assert.equal(summary.awaitingCents, after ? 0 : 1000);
+    assert.equal(summary.laterCents, after ? 1000 : 0);
+  };
+  await earnings(false);
+  watch(admin);
+  await admin.bringToFront();
+  await admin.getByTestId("order-number").fill(waiting.order);
+  await admin.getByTestId("filter-orders").click();
+  await admin
+    .getByTestId("server-order-id")
+    .filter({ hasText: waiting.order })
+    .waitFor();
+  await admin
+    .locator('[data-testid="portion-demo-a"][data-state="receipted"]')
+    .waitFor();
+  assert.equal(
+    await admin.getByTestId("server-order-id").innerText(),
+    waiting.order,
+  );
+  const parcel = admin.locator(
+    '[data-testid="parcel-demo-a"],[data-testid="parcel-demo-a-1"]',
+  );
+  await parcel.locator("summary").click();
+  for (const stage of ["collected", "transit", "out", "pickup", "delivered"]) {
+    await parcel.locator("select").selectOption(stage);
+    await parcel.getByRole("button").click();
+    await admin
+      .locator('[data-testid^="parcel-demo-a"][data-state="' + stage + '"]')
+      .waitFor();
+    await earnings(stage === "delivered");
+    if (stage === "pickup") {
+      watch(otherWorker);
+      await otherWorker.bringToFront();
+      await op("operator-refresh").click();
+      await otherWorker
+        .locator('[data-testid^="parcel-demo-a"][data-state="pickup"]')
+        .waitFor();
+      assert.equal(await op("trace-due").count(), 0);
+      await op("receipt-trace").scrollIntoViewIfNeeded();
+      await shot(otherWorker, "nl-NL-awaiting-collection");
+      watch(admin);
+      await admin.bringToFront();
+    }
+  }
+  watch(otherWorker);
+  await otherWorker.bringToFront();
+  await op("operator-refresh").click();
+  await op("trace-due").waitFor();
+  assert.equal(await op("trace-due").getAttribute("dateTime"), "2026-12-30");
+  await op("receipt-trace").scrollIntoViewIfNeeded();
+  await shot(otherWorker, "nl-NL-after-collection");
+  await op("desk-nav-payments").click();
+  await op("week-2026-12-30").waitFor();
+  assert.match(await op("week-2026-12-30").innerText(), /10,00/);
+  assert.match(await op("payout-next").innerText(), /50,00/);
+  await otherWorker.close();
+  pass(
+    "The paid EUR 10 order still uses its original price. Dispatch, invoice, accounting receipt, carrier collection and pickup-point arrival do not earn it. Customer collection on 14 December alone adds it to 30 December without changing the 16 December amount.",
   );
   const b = await signIn("demo-b", 390);
   watch(b);

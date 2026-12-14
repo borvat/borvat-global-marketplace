@@ -21,9 +21,10 @@ import {
   type RouteChoice,
 } from "../../src/components/commercial/operations/merchant/invoices";
 import { useMerchant } from "../../src/components/commercial/operations/merchant/format";
-import { exercise, defaults, shops, type Example } from "./model";
-import { Calculator } from "./calculator";
-import { words } from "./words";
+import { exercise, type Example } from "./model";
+import { defaults, shops } from "../../src/lib/commercial/payout-example";
+import { Calculator } from "../../src/components/commercial/operations/merchant/example/calculator";
+import { words } from "../../src/components/commercial/operations/merchant/example/words";
 
 const modes = [
   ["nl", "NL", "Nederlands · NL"],

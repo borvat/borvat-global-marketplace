@@ -1,6 +1,8 @@
 // DEMO DATA — NOT PRODUCTION. Frontend-only typed fixtures for M1V-0B.
 // Nothing in this file is read from or written to the database.
 
+import { deliveryWeek } from "../../../../packages/markets/settlement.mjs";
+
 export type DemoOrderStatus =
   | "new"
   | "processing"
@@ -761,14 +763,27 @@ export type DemoInvoice = {
   issuedAt: string;
 };
 
+// Only the two historical payout samples follow the customer handover week.
+// A commission or advertising document has its own independent billing period.
+function sampleReceiptWeek(handover: string) {
+  const { from, through, due } = deliveryWeek(Date.parse(handover + "T12:00Z"));
+  const label = (day: string) =>
+    new Date(day + "T12:00Z").toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "Europe/Amsterdam",
+    });
+  return { period: label(from) + " – " + label(through), issuedAt: due };
+}
+
 export const demoInvoices: DemoInvoice[] = [
   {
     id: "inv_1",
-    period: "01–15 Jul 2026",
+    ...sampleReceiptWeek("2026-07-05"),
     type: "payout",
     amountCents: 1842300,
     status: "paid",
-    issuedAt: "2026-07-16",
   },
   {
     id: "inv_2",
@@ -780,11 +795,10 @@ export const demoInvoices: DemoInvoice[] = [
   },
   {
     id: "inv_3",
-    period: "16–31 Jul 2026",
+    ...sampleReceiptWeek("2026-07-26"),
     type: "payout",
     amountCents: 1104500,
-    status: "processing",
-    issuedAt: "2026-08-01",
+    status: "paid",
   },
   {
     id: "inv_4",

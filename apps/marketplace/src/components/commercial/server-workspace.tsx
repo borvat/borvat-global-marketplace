@@ -1,3 +1,4 @@
+import { PayoutPractice } from "./operations/merchant/example/practice";
 import { OperatorReview, ReturnHandIn, type ShopReview } from "./operations/merchant/operator";
 import { ProductWorkspace, Picking } from "./operations/merchant/stock";
 import { readStock, type StockData } from "../../lib/commercial/merchant-stock";
@@ -910,6 +911,7 @@ export function ServerWorkspace() {
                     "delivery",
                     "payments",
                     "invoices",
+                    "simulator",
                   ]}
                 />
               )}
@@ -921,6 +923,7 @@ export function ServerWorkspace() {
                   details={() => setSection("payments")}
                 />
               )}
+              {desk && section === "simulator" && <PayoutPractice key={desk.summary.seller} />}
               {desk && section === "picking" && (
                 <Picking stock={stock} offers={offers} showOrder={showOrder} />
               )}

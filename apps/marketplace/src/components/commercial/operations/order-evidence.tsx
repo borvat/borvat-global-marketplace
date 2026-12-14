@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { isRate } from "../../../../../../packages/markets/delivery-rates.mjs";
+import { stages } from "../shop/parcel-labels";
 import { profileTitles } from "../shop/delivery-copy";
 import { commerceApi } from "../../../lib/commercial/server-adapter";
 import { Check, FileText } from "lucide-react";
@@ -213,9 +214,16 @@ export function OrderRoute({ portion }: { portion: Portion }) {
   // A return can be received without a parcel delivery scan. Never invent that scan.
   const includeDelivery = !!(portion.shipment || portion.dispatch) && (phase === 3 || delivered);
   const steps: string[] = phases.slice(0, phase >= 4 ? 6 : 4).map(([label]) => label);
+  const pickup = !!portion.shipment?.events.some((event) => event.stage === "pickup");
   if (includeDelivery)
-    steps.splice(4, 0, portion.dispatch ? "Alle pakketten bezorgd" : "Pakket bezorgd");
-  const position = phase + (includeDelivery && delivered ? 1 : 0);
+    steps.splice(
+      4,
+      0,
+      ...(pickup ? [stages.pickup] : []),
+      portion.dispatch ? "Alle pakketten bezorgd" : stages.delivered,
+    );
+  const position =
+    phase + (includeDelivery && pickup ? 1 : 0) + (includeDelivery && delivered ? 1 : 0);
   return (
     <ol
       aria-label={copy("Voortgang per verkoper")}

@@ -1,9 +1,13 @@
 import { useState } from "react";
 import { CalendarCheck2, Coins, Info, RotateCcw, SlidersHorizontal, Truck } from "lucide-react";
-import { PayoutHero } from "../../src/components/commercial/operations/merchant/desk";
-import { useMerchant } from "../../src/components/commercial/operations/merchant/format";
+import { PayoutHero } from "../desk";
+import { useMerchant } from "../format";
 import { words } from "./words";
-import type { Exercise, Scenario, Example } from "./model";
+import type {
+  Exercise,
+  Scenario,
+  PayoutExample,
+} from "../../../../../lib/commercial/payout-example";
 
 const statuses: Scenario[] = [
   "noTicket",
@@ -27,7 +31,7 @@ const asCents = (v: string) => {
 };
 const toField = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
 type Props = {
-  model: Example;
+  model: PayoutExample;
   config: Exercise;
   change: (v: Exercise) => void;
   reset: () => void;

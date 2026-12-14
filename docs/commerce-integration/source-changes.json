@@ -371,8 +371,12 @@
     {
       "path": "apps/marketplace/src/demo/ops.ts",
       "before": "252fabd7e11e8da3a0a1f2445c1d910f542a049564fe5bc869e671ab3c7dfb6f",
-      "after": "41b546837bf2fbd775aef4427d721b99e967f8adfac9aa0a3177f94f99fcd9e3",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "69a39178847cbfb095da5eeaf1e316863024a8aa5ffc077b70034aafc840c809",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Calculate the two archival payout examples from customer handover weeks with the shared Wednesday calendar. Preserve the separate billing periods for adjustments and fees.",
+      "previousReviewedAfterHashes": [
+        "41b546837bf2fbd775aef4427d721b99e967f8adfac9aa0a3177f94f99fcd9e3"
+      ],
+      "previousReviewedAfter": "41b546837bf2fbd775aef4427d721b99e967f8adfac9aa0a3177f94f99fcd9e3"
     },
     {
       "path": "apps/marketplace/src/demo/products.ts",
@@ -967,12 +971,13 @@
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.finances.tsx",
       "before": "0aae0d7a72b2e9bd59e29304e6fe06da244cb15516a716cf8f8560ec45305bdb",
-      "after": "d35d5e92b262667382b5c796b109baa331fb15744fe6e3c836ddca3310a0c928",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Keep manager navigation and shared status helpers in one non-component module. Preserve component imports and labels.",
+      "after": "a913ef6336a124227390afb8b42bb13b8b0d25187aff1d1535caf00ff657e6c9",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Keep manager navigation and shared status helpers in one non-component module. Preserve component imports and labels. Replace the fixed Saturday estimate and inert download actions with the shared customer-receipt calculator, scoped CSV, and a distinct archive of synthetic documents. Preserve the manager route and existing access boundary.",
       "previousReviewedAfterHashes": [
-        "5e02a95026e879652f706b5f2ce4d816cadb5793a23b484c080040a1f0a9e6c5"
+        "5e02a95026e879652f706b5f2ce4d816cadb5793a23b484c080040a1f0a9e6c5",
+        "d35d5e92b262667382b5c796b109baa331fb15744fe6e3c836ddca3310a0c928"
       ],
-      "previousReviewedAfter": "5e02a95026e879652f706b5f2ce4d816cadb5793a23b484c080040a1f0a9e6c5"
+      "previousReviewedAfter": "d35d5e92b262667382b5c796b109baa331fb15744fe6e3c836ddca3310a0c928"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.inventory.tsx",

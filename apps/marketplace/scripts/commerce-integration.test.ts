@@ -464,3 +464,77 @@ test("Statements reject a move to the order week, duplicate transfers, mismatche
     assert.throws(() => readDesk(draft, "shop"));
   }
 });
+
+import { demoInvoices } from "../src/demo/ops";
+import { defaults, payoutExample } from "../src/lib/commercial/payout-example";
+
+test("the seller manager archive and the local calculator follow customer handover weeks", () => {
+  const payoutDates = demoInvoices.filter((d) => d.type === "payout").map((d) => d.issuedAt);
+  assert.deepEqual(payoutDates, ["2026-07-15", "2026-08-05"]);
+  const sunday = payoutExample(null, defaults(0));
+  const monday = payoutExample(null, { ...defaults(0), date: "2026-12-07" });
+  const point = payoutExample(null, { ...defaults(0), collected: false });
+  assert.equal(sunday.data.summary.seller, "demo-example");
+  assert.equal(sunday.createdAt, monday.createdAt);
+  assert.equal(sunday.openedAt, monday.openedAt);
+  assert.equal(sunday.data.summary.upcomingCents, 5000);
+  assert.equal(sunday.data.summary.weeks.at(-1)?.due, "2026-12-16");
+  assert.equal(monday.data.summary.weeks.at(-1)?.due, "2026-12-23");
+  assert.equal(point.data.summary.upcomingCents, 0);
+  assert.equal(point.data.summary.awaiting, 21);
+  const split = payoutExample(null, { ...defaults(0), deferred: 5, status: "day20" });
+  assert.deepEqual(
+    split.previous.map((item) => item.amountCents),
+    [2500, 2500],
+  );
+  assert.equal(split.data.summary.upcomingCents, 5000);
+  assert.equal(split.data.summary.heldCents, 0);
+  assert.equal(split.data.summary.paidCents, 10000);
+});
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { OrderRoute } from "../src/components/commercial/operations/order-evidence";
+import { ShopLanguageContext } from "../src/components/commercial/shop/i18n";
+import type { ParcelStage } from "../src/lib/commercial/server-adapter";
+
+test("the active order step in every language distinguishes the pickup point from customer receipt", () => {
+  for (const [language, ready, received] of [
+    ["nl", "Klaar bij het afhaalpunt", "Pakket bezorgd bij de klant"],
+    ["fr", "Disponible au point relais", "Colis livré au client"],
+    ["de", "Abholbereit im Paketshop", "Vom Kunden entgegengenommen"],
+    ["en", "Ready at the pick-up point", "Parcel received by the customer"],
+    ["ar", "الطرد جاهز في نقطة الاستلام", "استلم العميل الطرد"],
+  ] as const) {
+    const active = (...events: ParcelStage[]) => {
+      const row = createElement(OrderRoute, {
+        portion: {
+          state: "receipted",
+          company: "TEST-A",
+          sellerId: "a",
+          references: {},
+          shipment: {
+            id: "box",
+            version: events.length,
+            stage: events.at(-1)!,
+            units: 1,
+            next: [],
+            events: events.map((stage) => ({ stage, at: "2026-12-06T22:59:30Z" })),
+          },
+        },
+      });
+      const html = renderToStaticMarkup(
+        createElement(ShopLanguageContext.Provider, { value: language }, row),
+      );
+      const rows = html.match(/<li[^>]*aria-current="step"[^>]*>[\s\S]*?<\/li>/g) ?? [];
+      assert.equal(rows.length, 1);
+      return rows[0].replace(/<[^>]+>/g, "").trim();
+    };
+    assert.equal(active("announced", "collected", "transit", "out", "pickup"), ready);
+    assert.equal(
+      active("announced", "collected", "transit", "out", "pickup", "delivered"),
+      received,
+    );
+    assert.equal(active("announced", "collected", "transit", "out", "delivered"), received);
+  }
+});
