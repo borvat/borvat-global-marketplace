@@ -614,4 +614,49 @@ export const lexicon = {
     "Each approved shop has its own forecast. No offset between companies or payment instruction.",
     "لكل متجر معتمد حساب مستقل. لا تتم مقاصة بين الشركات ولا تصدر أوامر تحويل من هذه الشاشة.",
   ],
+
+  traceSearch: [
+    "Zoek bestelling, pakket of retour",
+    "Bestellung, Paket oder Retoure suchen",
+    "Rechercher une commande, un colis ou un retour",
+    "Find order, parcel or return",
+    "ابحث برقم الطلب أو الطرد أو المرتجع",
+  ],
+  receiptTrace: [
+    "Van ontvangst tot uitbetaling",
+    "Vom Empfang zur Auszahlung",
+    "De la réception au versement",
+    "From receipt to payout",
+    "من استلام العميل حتى الدفعة",
+  ],
+  weekDue: [
+    "Oorspronkelijke betaaldag",
+    "Ursprünglicher Auszahlungstag",
+    "Date de versement initiale",
+    "Original payout date",
+    "موعد الدفعة الأصلي",
+  ],
+  afterFee: [
+    "Bedrag na commissie",
+    "Betrag nach Provision",
+    "Montant après commission",
+    "After commission",
+    "المبلغ بعد العمولة",
+  ],
+  offsetHelp: [
+    "De datum volgt uit de ontvangst van elk pakket. Retouren en eerdere betalingen tellen mee voor je hele winkel.",
+    "Das Datum richtet sich nach dem Erhalt jedes Pakets. Retouren und frühere Zahlungen werden für den gesamten Shop berücksichtigt.",
+    "La date dépend de la réception de chaque colis. Les retours et les versements antérieurs sont pris en compte pour toute la boutique.",
+    "The date follows each parcel’s receipt. Returns and previous payments are applied across the whole shop.",
+    "يتحدّد الموعد حسب تاريخ استلام كل طرد. تُحتسب المرتجعات والدفعات السابقة على مستوى المتجر كلّه.",
+  ],
+  clearSearch: [
+    "Zoekopdracht wissen",
+    "Suche löschen",
+    "Effacer la recherche",
+    "Clear search",
+    "مسح البحث",
+  ],
+
+  parcels: ["Pakketten", "Pakete", "Colis", "Parcels", "الطرود"],
 } as const;

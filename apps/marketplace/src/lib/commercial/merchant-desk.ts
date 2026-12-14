@@ -299,6 +299,8 @@ export function merchantCSV(s: SettlementSummary) {
       "restored_fee_cents",
       "paid_cents",
       "hold_deadline_utc",
+      "claim_amount_cents",
+      "customer_receipt_amsterdam",
     ],
   ];
   const iso = (ms: number | null) => (ms === null ? "" : new Date(ms).toISOString());
@@ -319,6 +321,8 @@ export function merchantCSV(s: SettlementSummary) {
       0,
       0,
       "",
+      0,
+      p.receivedAt === null ? "" : shopDay(p.receivedAt),
     ]);
   for (const c of s.claims)
     rows.push([
@@ -337,6 +341,8 @@ export function merchantCSV(s: SettlementSummary) {
       c.feeRestoredCents ?? 0,
       0,
       iso(c.deadline),
+      c.amountCents,
+      "",
     ]);
   for (const p of s.transfers)
     rows.push([
@@ -354,6 +360,8 @@ export function merchantCSV(s: SettlementSummary) {
       0,
       0,
       p.amountCents,
+      "",
+      0,
       "",
     ]);
   return rows.map((r) => r.join(",")).join("\r\n") + "\r\n";

@@ -3,6 +3,7 @@ import { ProductWorkspace, Picking } from "./operations/merchant/stock";
 import { readStock, type StockData } from "../../lib/commercial/merchant-stock";
 import { ConnectedInvoices, DocumentReceipt } from "./operations/merchant/invoices";
 import { RefreshCw, LogOut } from "lucide-react";
+import { ReceiptTrace } from "./operations/merchant/receipt-trace";
 import { MerchantNav, MerchantFinance, MerchantToday } from "./operations/merchant/desk";
 import { useMerchant } from "./operations/merchant/format";
 import { useDeskRefresh } from "./operations/merchant/use-desk-refresh";
@@ -1146,6 +1147,9 @@ export function ServerWorkspace() {
                     <p className="rounded-xl border border-dashed p-8 text-sm text-muted-foreground">
                       {copy("Nog geen orders binnen je bevoegdheid.")}
                     </p>
+                  )}
+                  {desk && !deskMissing && windowPage?.number && orders.length === 1 && (
+                    <ReceiptTrace s={desk.summary} order={orders[0].id} />
                   )}
                   {orders.map((order) => (
                     <OrderCard

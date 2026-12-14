@@ -222,7 +222,18 @@ test("Successive partial returns consume the exact pack cents and basic delivery
 });
 test("Immediate hold for a notice before shipment. An unreadable prior transfer or uncertain order cannot become payout evidence", async (t) => {
   const f = await sample(t);
+  assert.deepEqual(
+    f.view().tasks.map((t) => t.kind),
+    ["dispatch"],
+  );
   f.register(2);
+  assert.deepEqual(
+    f
+      .view()
+      .tasks.map((t) => t.kind)
+      .sort(),
+    ["check", "return"],
+  );
   assert.equal(f.read().heldCents, 1496);
   assert.equal(f.read().upcomingCents, 0);
   assert.equal(f.read().awaiting, 1);

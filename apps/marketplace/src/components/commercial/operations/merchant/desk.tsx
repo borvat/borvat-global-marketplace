@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { TraceSearch } from "./receipt-trace";
 import {
   ArrowRight,
   CalendarCheck2,
@@ -283,6 +284,7 @@ function ReceiptWeeks({ s, showOrder }: PanelProps) {
         </button>
       </div>
       <p className="md-muted">{t("explain")}</p>
+      <TraceSearch s={s} showOrder={showOrder} />
       {!s.weeks.length && <p>{t("empty")}</p>}
       {[...s.weeks].reverse().map((w) => (
         <details key={w.due} data-testid={"week-" + w.due}>
@@ -293,8 +295,7 @@ function ReceiptWeeks({ s, showOrder }: PanelProps) {
                 {date(w.from)} – {date(w.through)}
               </strong>
               <small>
-                {w.count} {t("orders").toLocaleLowerCase()} · {w.parcels}{" "}
-                {t("shipment").toLocaleLowerCase()}
+                {t("orders")} {w.count} · {t("parcels")} {w.parcels}
               </small>
             </div>
             <div>

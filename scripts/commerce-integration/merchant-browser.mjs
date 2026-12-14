@@ -174,12 +174,32 @@ export async function merchantJourney({
   );
   assert.doesNotMatch(csv, /firstName|email|address|@|demo-b/i);
   assert.match(csv, /TEST-DEC02/);
+  assert.ok(exported.every((r) => r.split(",").length === 17));
+  assert.equal(
+    exported.find((line) => line.startsWith("claim,")).split(",")[15],
+    "5000",
+  );
+  assert.ok(exported.some((line) => line.endsWith(",2026-12-06\r")));
+  const sample = s.deliveries.find((p) => p.due === "2026-12-16");
+  await el("trace-search").fill(sample.parcel.toLowerCase());
+  assert.equal(await el("trace-due").getAttribute("dateTime"), "2026-12-16");
+  await el("trace-search").fill("#" + s.claims[0].id);
+  await el("receipt-trace").scrollIntoViewIfNeeded();
+  assert.equal(await el("trace-due").getAttribute("dateTime"), "2026-12-02");
+  await shot(page, "nl-NL-claim-proof");
+  await el("trace-search").fill(
+    s.deliveries.find((p) => p.receivedAt === null).order,
+  );
+  assert.equal(await el("trace-due").count(), 0);
+  assert.match(await el("receipt-trace").innerText(), /Nog niet ontvangen/);
+  await el("trace-clear").click();
   await el("week-2026-12-16").locator("summary").click();
   const line = el("week-2026-12-16").locator(".md-entries button").first();
   await line.click();
   await el("server-order").waitFor();
   assert.equal(await el("server-order").count(), 1);
   const pageId = await el("server-order-id").innerText();
+  assert.equal(await el("trace-due").getAttribute("dateTime"), "2026-12-16");
   assert.ok(
     s.deliveries.some((d) => d.due === "2026-12-16" && d.order === pageId),
   );
@@ -198,6 +218,7 @@ export async function merchantJourney({
   await nav("overview");
   await el("desk-task-dispatch").click();
   await el("step-demo-a-pick").waitFor();
+  assert.equal(await el("trace-due").count(), 0);
   assert.equal(
     await el("server-order-id").innerText(),
     s.deliveries.find((p) => p.receivedAt === null).order,

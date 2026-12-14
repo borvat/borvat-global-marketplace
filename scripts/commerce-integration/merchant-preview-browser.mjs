@@ -227,6 +227,14 @@ try {
     );
     assert.doesNotMatch(csv, /demo-b|email|address|@/i);
   }
+  await el("trace-search").fill("box-a-1001");
+  assert.equal(await el("trace-due").getAttribute("dateTime"), "2026-12-16");
+  await el("trace-search").fill("#TEST-A-PACK");
+  assert.equal(await el("trace-due").count(), 0);
+  assert.equal(await el("trace-parcel").count(), 1);
+  await el("trace-search").fill("TICKET-A");
+  assert.equal(await el("trace-due").getAttribute("dateTime"), "2026-12-02");
+  await el("trace-clear").click();
   await el("week-2026-12-16").locator(".md-entries button").first().click();
   await el("order-dialog").waitFor();
   await el("invoice-document").locator("summary").click();

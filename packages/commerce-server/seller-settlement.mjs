@@ -399,10 +399,19 @@ function shopStatement(store, token, shop, transfers, proofs, asOf) {
     )
       add("return");
     else if (fact.claims.some((c) => c.status === "received")) add("credit");
-    if (
-      ["reserved", "picked", "packed", "partially_shipped"].includes(part.state)
-    )
-      add("dispatch");
+    const awaitingDispatch = [
+      "reserved",
+      "picked",
+      "packed",
+      "partially_shipped",
+    ].includes(part.state);
+    const paused = !!(
+      part.returnNotice ||
+      part.withdrawals?.entries.length ||
+      part.returnReview ||
+      order.payment.status !== "succeeded"
+    );
+    if (awaitingDispatch && !paused && fact.state !== "review") add("dispatch");
     if (["shipped", "invoiced"].includes(part.state)) add("documents");
     if (
       [part.shipment, ...(part.shipments ?? [])].some((p) =>
@@ -410,7 +419,7 @@ function shopStatement(store, token, shop, transfers, proofs, asOf) {
       )
     )
       add("delay");
-    if (fact.state === "review") add("check");
+    if (fact.state === "review" || (awaitingDispatch && paused)) add("check");
   }
   const own = transfers.filter((t) => t.seller === shop.seller);
   let projection;
