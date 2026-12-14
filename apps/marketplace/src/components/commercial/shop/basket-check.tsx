@@ -1,14 +1,18 @@
 import { useState, useRef, useEffect, useMemo } from "react";
-import { ArrowRight, Check, Sparkle, Undo2 } from "lucide-react";
-import { basketPlan, type BasketPlan } from "../../../lib/commercial/basket-plan";
+import { ArrowRight, Check, Sparkle, Undo2, Clock3, Store } from "lucide-react";
+import {
+  basketRecommendations,
+  type BasketIdea,
+  type BasketPlan,
+} from "../../../lib/commercial/basket-plan";
 import type { DemoSnapshot } from "../../../lib/commercial/demo-adapter";
 import { deliveryWindow } from "../../../../../../packages/markets/delivery-calendar.mjs";
 import { useShop } from "./shop-context";
 import { ShopDialog } from "./shop-header";
 import { ProductMedia } from "./shop-parts";
-import { useShopCopy, useShopMoney, useShopText } from "./i18n";
+import { useShopCopy, useShopLanguage, useShopMoney, useShopText } from "./i18n";
 import { Arrival } from "./delivery-info";
-import { useDeliveryClock } from "./delivery-date";
+import { formattedRange, useDeliveryClock } from "./delivery-date";
 
 const changed = "Je mandje of de aanbieding is gewijzigd. Vergelijk opnieuw.";
 type Change = BasketPlan["changes"][number];
@@ -59,11 +63,146 @@ function Item({ line, compare }: { line: Change; compare: boolean }) {
   );
 }
 
-function CompareShipping({ plan }: { plan: BasketPlan }) {
+function Difference({ plan, main = false }: { plan: BasketPlan; main?: boolean }) {
+  const copy = useShopCopy(),
+    money = useShopMoney();
+  const amount = plan.after.total - plan.before.total;
+  return amount === 0 ? (
+    <>{copy("Zelfde totaalprijs")}</>
+  ) : (
+    <>
+      {copy(amount < 0 ? "Je bespaart" : "Je betaalt extra")}{" "}
+      <bdi data-testid={main && amount < 0 ? "switch-saving" : undefined}>
+        {money(Math.abs(amount))}
+      </bdi>
+    </>
+  );
+}
+
+function LastArrival({
+  plan,
+  now,
+  row = false,
+}: {
+  plan: BasketPlan;
+  now: number | null;
+  row?: boolean;
+}) {
+  const copy = useShopCopy(),
+    language = useShopLanguage(),
+    {
+      route: { country },
+    } = useShop();
+  if (!plan.separate || now === null) return null;
+  const latest = (groups: BasketPlan["original"]) =>
+    groups
+      .map((g) => deliveryWindow(now, country, "standaard", g.rate).to)
+      .sort()
+      .at(-1)!;
+  const before = latest(plan.original),
+    after = latest(plan.proposed);
+  if (before === after) return null;
+  const date = (d: string) => (
+    <bdi>
+      <time dateTime={d}>
+        {formattedRange(
+          { from: d, to: d },
+          language,
+          country,
+          before.slice(0, 4) !== after.slice(0, 4),
+        )}
+      </time>
+    </bdi>
+  );
+  const label = copy("Laatste verwachte bezorgdag");
+  return row ? (
+    <tr data-testid="switch-arrival">
+      <th scope="row">{label}</th>
+      <td>{date(before)}</td>
+      <td>{date(after)}</td>
+    </tr>
+  ) : (
+    <p className={after > before ? "bv-choice-slower" : ""}>
+      {label} {date(before)} <ArrowRight className="bv-forward" aria-hidden size={14} />{" "}
+      <span className="sr-only">{copy("Andere keuze")} </span>
+      {date(after)}
+    </p>
+  );
+}
+
+function Suggestion({
+  idea,
+  now,
+  review,
+}: {
+  idea: BasketIdea;
+  now: number | null;
+  review: () => void;
+}) {
+  const copy = useShopCopy(),
+    t = useShopText();
+  const [goal] = idea.goals;
+  const price = goal === "price";
+  const label = copy(
+    price
+      ? "Goedkoper met dezelfde artikelen"
+      : goal === "earlier"
+        ? "Eerder in huis verwacht"
+        : "Bij minder winkels bestellen",
+  );
+  const Icon = price ? Sparkle : goal === "earlier" ? Clock3 : Store;
+  return (
+    <section
+      data-testid={price ? "basket-option" : "priority-" + goal}
+      aria-label={label}
+      className={"bv-save-choice bv-choice-" + goal}
+    >
+      <div>
+        <h2>
+          <Icon fill={price ? "#ffdd4c" : "none"} stroke="currentColor" aria-hidden size={20} />
+          {label}
+        </h2>
+        <p>
+          <Difference plan={idea} main={price} />
+          {" · "}
+          {t.standard}
+          {idea.changes.length > 1 && (
+            <>
+              {" · "}
+              {copy("Gewijzigde artikelen")}{" "}
+              <bdi data-testid={price ? "switch-count" : undefined}>{idea.changes.length}</bdi>
+            </>
+          )}
+        </p>
+        <LastArrival plan={idea} now={now} />
+        {idea.original.length !== idea.proposed.length && (
+          <p>
+            {copy(idea.separate ? "Afzonderlijke bestellingen" : "Winkels in je mandje")}{" "}
+            <bdi>{idea.original.length}</bdi>{" "}
+            <ArrowRight className="bv-forward" aria-hidden size={14} />{" "}
+            <span className="sr-only">{copy("Andere keuze")} </span>
+            <bdi>{idea.proposed.length}</bdi>
+          </p>
+        )}
+      </div>
+      <button
+        type="button"
+        className="bv-link"
+        data-testid={price ? "switch-review" : "review-" + goal}
+        aria-label={copy("Vergelijk met verzending") + " · " + label}
+        onClick={review}
+      >
+        {copy("Vergelijk met verzending")}{" "}
+        <ArrowRight size={17} className="bv-forward" aria-hidden />
+      </button>
+    </section>
+  );
+}
+
+function CompareShipping({ plan, now }: { plan: BasketPlan; now: number | null }) {
   const copy = useShopCopy(),
     money = useShopMoney(),
-    t = useShopText(),
-    now = useDeliveryClock();
+    t = useShopText();
   const {
     route: { country },
   } = useShop();
@@ -106,7 +245,7 @@ function CompareShipping({ plan }: { plan: BasketPlan }) {
   );
 }
 
-function Comparison({ chosen }: { chosen: BasketPlan }) {
+function Comparison({ chosen, now }: { chosen: BasketPlan; now: number | null }) {
   const copy = useShopCopy(),
     money = useShopMoney(),
     t = useShopText();
@@ -185,6 +324,7 @@ function Comparison({ chosen }: { chosen: BasketPlan }) {
               <td>{chosen.proposed.length}</td>
             </tr>
           )}
+          <LastArrival plan={chosen} now={now} row />
           <tr>
             <th scope="row">{t.subtotal}</th>
             <td>
@@ -216,12 +356,21 @@ function Comparison({ chosen }: { chosen: BasketPlan }) {
           </tr>
         </tfoot>
       </table>
-      <CompareShipping plan={chosen} />
-      <div className="bv-switch-note">
-        <strong>
-          {copy("Je bespaart")} <bdi>{money(before.total - after.total)}</bdi>
+      <CompareShipping plan={chosen} now={now} />
+      <div
+        className={
+          "bv-switch-note" +
+          (after.total > before.total
+            ? " bv-switch-extra"
+            : after.total === before.total
+              ? " bv-switch-equal"
+              : "")
+        }
+      >
+        <strong data-testid="switch-difference">
+          <Difference plan={chosen} />
         </strong>
-        {after.items > before.items && (
+        {after.total < before.total && after.items > before.items && (
           <p>
             {copy(
               single
@@ -229,6 +378,9 @@ function Comparison({ chosen }: { chosen: BasketPlan }) {
                 : "De artikelen samen kosten meer. Je bespaart op de verzending.",
             )}
           </p>
+        )}
+        {chosen.original.length > chosen.proposed.length && (
+          <p>{copy("Eén winkel kan meerdere pakketten versturen.")}</p>
         )}
         <p>{copy("De prijs wordt bij het afrekenen gecontroleerd.")}</p>
       </div>
@@ -243,13 +395,16 @@ export function BasketCheck() {
       route: { country },
     } = useShop(),
     copy = useShopCopy(),
-    money = useShopMoney(),
-    t = useShopText();
+    now = useDeliveryClock();
   const [chosen, setChosen] = useState<BasketPlan | null>(null);
   const [error, setError] = useState("");
   const [accepted, setAccepted] = useState<Feedback | null>(null);
   const notice = useRef<HTMLParagraphElement>(null);
-  const option = useMemo(() => basketPlan(snapshot, country), [snapshot, country]);
+  const ideas = useMemo(
+    () => basketRecommendations(snapshot, country, now),
+    [snapshot, country, now],
+  );
+  const valid = ideas.some((o) => o.key === chosen?.key);
   const current =
     accepted?.cart === snapshot.cart &&
     accepted.offers === snapshot.offers &&
@@ -257,13 +412,13 @@ export function BasketCheck() {
   useEffect(() => {
     if (current) notice.current?.focus();
   }, [accepted, current]);
-  if (!option && !chosen && !current) return null;
+  if (!ideas.length && !chosen && !current) return null;
   const close = () => {
     setChosen(null);
     setError("");
   };
   const apply = () => {
-    if (!chosen || option?.key !== chosen.key) return;
+    if (!chosen || !valid) return;
     try {
       adapter.acceptBasketOption(country, chosen.key);
       setAccepted({
@@ -288,7 +443,6 @@ export function BasketCheck() {
       setError(cause instanceof Error ? cause.message : changed);
     }
   };
-  const valid = chosen?.key === option?.key;
   return (
     <div className="bv-basket-check">
       {current && (
@@ -317,47 +471,21 @@ export function BasketCheck() {
           {error && !chosen && <p role="alert">{copy(error)}</p>}
         </div>
       )}
-      {option && (
-        <section data-testid="basket-option" className="bv-save-choice">
-          <div>
-            <h2>
-              <Sparkle fill="#ffdd4c" stroke="currentColor" aria-hidden size={20} />
-              {copy("Goedkoper met dezelfde artikelen")}
-            </h2>
-            <p>
-              {copy("Je bespaart")}{" "}
-              <bdi data-testid="switch-saving">
-                {money(option.before.total - option.after.total)}
-              </bdi>
-              {" · "}
-              {t.standard}
-              {option.changes.length > 1 && (
-                <>
-                  {" "}
-                  · {copy("Gewijzigde artikelen")}{" "}
-                  <bdi data-testid="switch-count">{option.changes.length}</bdi>
-                </>
-              )}
-            </p>
-          </div>
-          <button
-            type="button"
-            className="bv-link"
-            data-testid="switch-review"
-            onClick={() => {
-              setChosen(option);
-              setError("");
-            }}
-          >
-            {copy("Vergelijk met verzending")}{" "}
-            <ArrowRight size={17} className="bv-forward" aria-hidden />
-          </button>
-        </section>
-      )}
+      {ideas.map((idea) => (
+        <Suggestion
+          key={idea.goals[0]}
+          idea={idea}
+          now={now}
+          review={() => {
+            setChosen(idea);
+            setError("");
+          }}
+        />
+      ))}
       {chosen && (
         <ShopDialog title={copy("Vergelijk met verzending")} close={close}>
           <div data-testid="switch-comparison" className="bv-switch-review">
-            <Comparison chosen={chosen} />
+            <Comparison chosen={chosen} now={now} />
             {(!valid || error) && (
               <p role="alert" className="text-destructive">
                 {copy(error || changed)}

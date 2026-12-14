@@ -76,6 +76,10 @@ export async function prepareMerchants({ store: s, provider }) {
     });
     reviewRate(s, employee, { ...plan, action: "propose", version: 0 });
     reviewRate(s, admin, { ...plan, action: "approve", version: 1 });
+    // Belgium gives the customer a genuine choice between cost and arrival.
+    const light = { sellerId, country: "BE", profileId: "light" };
+    reviewRate(s, employee, { ...light, action: "propose", version: 0 });
+    reviewRate(s, admin, { ...light, action: "approve", version: 1 });
     const options = { country: "NL", offerId: "demo-offer-25", sellerId };
     set(old);
     // Keep an old paid sale in the source history. The claim is deliberately

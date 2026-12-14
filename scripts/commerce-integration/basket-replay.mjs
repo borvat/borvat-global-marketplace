@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { register } from "../../apps/marketplace/node_modules/tsx/dist/esm/api/index.mjs";
 const stop = register();
-const { basketPlan, checkedBasket } =
+const { basketPlan, basketRecommendations, checkedBasket } =
   await import("../../apps/marketplace/src/lib/commercial/basket-plan.ts");
 const { createCommercialDemoAdapter } =
   await import("../../apps/marketplace/src/lib/commercial/demo-adapter.ts");
@@ -49,6 +49,32 @@ function cost(cart, index, country, separate) {
     : shipping(items);
   return { items, shipping: fee, total: items + fee };
 }
+// Monday before all cutoffs, no national closures in the following 7
+// business days. Last possible standard arrival by day of November 2026.
+const monday = Date.parse("2026-11-16T08:30:00Z");
+const lastDay = { base: 19, included: 19, light: 20, regional: 23, large: 25 };
+function terms(cart, index, country, separate) {
+  const sellers = new Set();
+  let end = 0;
+  for (const id of cart.keys()) {
+    const offer = index.get(id);
+    sellers.add(offer.sellerId);
+    if (separate)
+      end = Math.max(end, lastDay[offer.rates?.[country]?.id ?? "base"]);
+  }
+  return { end, shops: sellers.size };
+}
+function priorities(original, proposed, total, moves) {
+  const { end, shops } = proposed;
+  return {
+    ...(end < original.end ? { earlier: [end, total, shops, moves] } : {}),
+    ...(shops < original.shops ? { together: [shops, total, end, moves] } : {}),
+  };
+}
+function compare(a, b) {
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i];
+  return 0;
+}
 function exhaustive(snapshot, country, metrics) {
   const { offers, cart } = snapshot;
   const index = new Map(offers.map((o) => [o.id, o]));
@@ -73,6 +99,8 @@ function exhaustive(snapshot, country, metrics) {
   const count = available.reduce((n, r) => n * r.length, 1);
   assert.ok(count > 0 && count <= 8192);
   const optimal = { before, minimum: before.total, changes: 0 };
+  const expected = {};
+  const initialTerms = terms(initial, index, country, separate);
   for (let ordinal = 0; ordinal < count; ordinal++) {
     let code = ordinal,
       moves = 0;
@@ -91,6 +119,16 @@ function exhaustive(snapshot, country, metrics) {
       metrics.overCapacity++;
       continue;
     }
+    const candidate = priorities(
+      initialTerms,
+      terms(proposal, index, country, separate),
+      price.total,
+      moves,
+    );
+    for (const [goal, rank] of Object.entries(candidate)) {
+      if (!expected[goal] || compare(rank, expected[goal]) < 0)
+        expected[goal] = rank;
+    }
     if (
       price.total < optimal.minimum ||
       (price.total === optimal.minimum && moves < optimal.changes)
@@ -99,6 +137,59 @@ function exhaustive(snapshot, country, metrics) {
       optimal.changes = moves;
     }
   }
+  const suggestions = basketRecommendations(snapshot, country, monday);
+  const seen = new Set(),
+    actions = new Set();
+  for (const s of suggestions) {
+    const revised = checkedBasket(snapshot, country, s.key, monday);
+    const unique = JSON.stringify(
+      revised.map((l) => [l.offerId, l.quantity]).sort(),
+    );
+    assert.ok(!actions.has(unique));
+    actions.add(unique);
+    const byId = new Map(revised.map((l) => [l.offerId, l.quantity]));
+    assert.equal(byId.size, revised.length);
+    assert.deepEqual(cost(byId, index, country, separate), s.after);
+    assert.deepEqual(s.before, before);
+    const rebuilt = new Map();
+    for (const [i, l] of cart.entries()) {
+      const match = s.changes.find((c) => c.source.id === l.offerId);
+      const id = match?.target.id ?? l.offerId;
+      if (match) assert.equal(match.quantity, l.quantity);
+      assert.ok(available[i].some((o) => o.id === id));
+      rebuilt.set(id, (rebuilt.get(id) ?? 0) + l.quantity);
+    }
+    assert.deepEqual(byId, rebuilt);
+    const next = terms(byId, index, country, separate);
+    const ranks = priorities(
+      initialTerms,
+      next,
+      s.after.total,
+      s.changes.length,
+    );
+    for (const goal of s.goals) {
+      assert.ok(!seen.has(goal));
+      seen.add(goal);
+      if (goal === "price") {
+        assert.equal(s.after.total, optimal.minimum);
+        assert.equal(s.changes.length, optimal.changes);
+        assert.ok(s.after.total < before.total);
+      } else {
+        assert.ok(ranks[goal]);
+        assert.deepEqual(ranks[goal], expected[goal]);
+        metrics[goal]++;
+      }
+    }
+    if (s.goals.length > 1) metrics.combinedGoals++;
+    if (s.after.total > before.total) metrics.tradeoffs++;
+  }
+  assert.deepEqual(
+    seen,
+    new Set([
+      ...Object.keys(expected),
+      ...(optimal.minimum < before.total ? ["price"] : []),
+    ]),
+  );
   const plan = basketPlan(snapshot, country);
   if (!plan) {
     assert.equal(before.total, optimal.minimum);
@@ -236,6 +327,10 @@ const metrics = {
   shopCountChanged: 0,
   overCapacity: 0,
   stale: 0,
+  earlier: 0,
+  together: 0,
+  combinedGoals: 0,
+  tradeoffs: 0,
 };
 const perMarketAndPolicy = 2500;
 for (const country of countries) {

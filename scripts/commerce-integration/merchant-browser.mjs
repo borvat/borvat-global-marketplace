@@ -1,7 +1,124 @@
 /** Exercise the real compiled connected shop inside the extracted test package. */
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-export async function merchantJourney({ signIn, origin, shot, pass, watch }) {
+async function tradeoffs({ origin, tab, pass, shot }) {
+  const nl = await tab(1280);
+  const el = (page, id) => page.getByTestId(id);
+  const money = async (page, id) =>
+    Number(
+      (await el(page, id).innerText())
+        .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632))
+        .replace(/\D/g, ""),
+    );
+  async function add(page, product, offer, query) {
+    await page.goto(
+      origin + "/product/" + product + "?" + query + "&offer=" + offer,
+    );
+    await el(page, "add-to-cart-button").click();
+    await el(page, "add-to-cart-notice").waitFor();
+  }
+  const bottle = "demo-offer-25",
+    pot = "demo-offer-6-medium";
+  for (const [product, offer] of [
+    ["prd_006", pot],
+    ["prd_025", bottle],
+  ])
+    await add(nl, product, offer, "country=NL&lang=nl");
+  await el(nl, "nav-cart").click();
+  await el(nl, "priority-together").waitFor();
+  assert.equal(await money(nl, "cart-separate-total"), 3990);
+  assert.equal(await el(nl, "basket-option").count(), 0);
+  await el(nl, "priority-together").scrollIntoViewIfNeeded();
+  await shot(nl, "nl-NL-shops");
+  await el(nl, "review-together").click();
+  assert.deepEqual(
+    await el(nl, "switch-shops").locator("td").allTextContents(),
+    ["2", "1"],
+  );
+  assert.equal(await money(nl, "switch-after"), 5090);
+  assert.equal(await money(nl, "switch-difference"), 1100);
+  assert.match(await el(nl, "switch-difference").innerText(), /extra/);
+  await el(nl, "switch-confirm").click();
+  await el(nl, "switch-success").waitFor();
+  assert.equal(await money(nl, "cart-total"), 5090);
+  await el(nl, "switch-undo").click();
+  await el(nl, "switch-restored").waitFor();
+  assert.equal(await money(nl, "cart-separate-total"), 3990);
+  await nl.context().close();
+  pass(
+    "Fewer shops is optional. The comparison shows two orders becoming one for an extra EUR 11 including shipping. Undo restores both.",
+  );
+  const locales = [];
+  for (const [lang, width] of [
+    ["fr", 320],
+    ["nl", 1120],
+    ["de", 390],
+    ["en", 820],
+    ["ar", 390],
+  ]) {
+    const p = await tab(width);
+    const item = (id) => el(p, id);
+    await p.clock.setFixedTime(new Date("2026-12-14T09:00:00Z"));
+    await add(p, "prd_025", bottle, "country=BE&lang=" + lang);
+    await item("nav-cart").click();
+    await item("priority-earlier").waitFor();
+    assert.equal(await money(p, "cart-total"), 795);
+    assert.equal(await item("basket-option").count(), 0);
+    await item("priority-earlier").scrollIntoViewIfNeeded();
+    await shot(p, lang + "-BE-speed");
+    await item("review-earlier").click();
+    await item("switch-arrival").waitFor();
+    assert.equal(await money(p, "switch-after"), 1000);
+    assert.equal(await money(p, "switch-difference"), 205);
+    assert.deepEqual(
+      await item("switch-arrival")
+        .locator("time")
+        .evaluateAll((nodes) => nodes.map((el) => el.dateTime)),
+      ["2026-12-18", "2026-12-17"],
+    );
+    const dialog = item("switch-comparison");
+    assert.ok(
+      await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    );
+    await shot(p, lang + "-BE-comparison");
+    if (lang === "fr") {
+      // The buyer opens the sheet before the cutoff but decides after it.
+      await p.clock.setFixedTime(new Date("2026-12-14T15:15:00Z"));
+      await item("switch-confirm").click();
+      await dialog.getByRole("alert").waitFor();
+      assert.equal(await item("cart-line-" + bottle).count(), 1);
+      assert.equal(await item("switch-success").count(), 0);
+      await item("switch-cancel").click();
+      await p.reload();
+      await item("cart-line-" + bottle).waitFor();
+      assert.equal(await item("priority-earlier").count(), 0);
+    } else {
+      await item("switch-confirm").click();
+      await item("switch-success").waitFor();
+      await item("cart-line-bottle-demo-c").waitFor();
+      assert.equal(await money(p, "cart-total"), 1000);
+      await item("switch-undo").click();
+      await item("switch-restored").waitFor();
+      assert.equal(await money(p, "cart-total"), 795);
+    }
+    await p.context().close();
+    locales.push(lang);
+  }
+  pass(
+    "Earlier standard arrival with an explicit EUR 2.05 premium in five languages. A changed cutoff prevents confirmation and leaves the original basket intact.",
+  );
+  return locales;
+}
+
+export async function merchantJourney({
+  signIn,
+  origin,
+  shot,
+  pass,
+  watch,
+  tab,
+}) {
+  const priorityLocales = await tradeoffs({ origin, tab, pass, shot });
   const page = await signIn("demo-a", 1440);
   const el = (id) => page.getByTestId(id);
   const nav = async (k) => el("desk-nav-" + k).click();
@@ -284,6 +401,7 @@ export async function merchantJourney({ signIn, origin, shot, pass, watch }) {
     "Another shop sees its own empty statement, without the prior payout, task or return.",
   );
   return {
+    priorityLocales,
     locales,
     orderCount: s.weeks[1].count,
     upcomingCents: s.upcomingCents,

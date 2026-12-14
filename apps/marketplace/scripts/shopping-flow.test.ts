@@ -1447,7 +1447,11 @@ test("malformed history cannot reprice receipts and malformed estimates do not s
   assert.equal(invalid.getSnapshot().cart.length, 1);
 });
 
-import { basketPlan, checkedBasket } from "../src/lib/commercial/basket-plan";
+import {
+  basketPlan,
+  checkedBasket,
+  basketRecommendations,
+} from "../src/lib/commercial/basket-plan";
 function combinationBasket() {
   const storage = memoryTestStorage(),
     adapter = createCommercialDemoAdapter(undefined, ids());
@@ -1459,6 +1463,119 @@ function combinationBasket() {
   reviewStep(adapter, "approve", 1, "large");
   return { storage, adapter };
 }
+function prioritiesBasket() {
+  const snapshot = combinationBasket().adapter.getSnapshot();
+  const offer = (
+    id: string,
+    sellerId: string,
+    priceCents: number,
+    profile: "light" | "regional" | "base" | "large",
+  ) => ({
+    ...snapshot.offers.find((o) => o.id === id)!,
+    id: id + "-" + sellerId,
+    sellerId,
+    priceCents,
+    sellerName: sellerId,
+    countries: ["NL" as const, "FR" as const],
+    rates: { NL: { id: profile, revision: 1 } },
+  });
+  const a = "demo-offer-25",
+    b = "demo-offer-15";
+  return {
+    ...snapshot,
+    offers: [
+      offer(a, "original", 1500, "regional"),
+      offer(b, "second", 8000, "base"),
+      offer(a, "second", 3900, "base"),
+      offer(a, "low", 100, "large"),
+      offer(a, "fast", 1200, "base"),
+    ],
+    cart: [
+      { offerId: a + "-original", quantity: 1 },
+      { offerId: b + "-second", quantity: 1 },
+    ],
+  };
+}
+const monday = Date.parse("2026-11-16T08:30:00Z");
+test("a buyer can choose among distinct totals, latest expected dates, and seller counts, with every shipping charge", () => {
+  const snapshot = prioritiesBasket();
+  const choices = basketRecommendations(snapshot, "NL", monday);
+  assert.deepEqual(
+    choices.map((i) => [
+      i.goals,
+      i.before.total,
+      i.after.total,
+      i.proposed.length,
+      i.changes[0].target.sellerId,
+    ]),
+    [
+      [["price"], 10145, 9395, 2, "low"],
+      [["earlier"], 10145, 9695, 2, "fast"],
+      [["together"], 10145, 11900, 1, "second"],
+    ],
+  );
+  assert.deepEqual(
+    basketRecommendations({ ...snapshot, offers: [...snapshot.offers].reverse() }, "NL", monday),
+    choices,
+  );
+  for (const c of choices) {
+    const cart = checkedBasket(snapshot, "NL", c.key, monday + 60000);
+    assert.equal(cart.length, 2);
+    assert.equal(cart[0].offerId, c.changes[0].target.id);
+    assert.throws(() => checkedBasket(snapshot, "FR", c.key, monday), /gewijzigd/);
+    assert.throws(
+      () =>
+        checkedBasket(
+          { ...snapshot, cart: [{ ...snapshot.cart[0], previousCents: 1400 }, snapshot.cart[1]] },
+          "NL",
+          c.key,
+          monday,
+        ),
+      /gewijzigd/,
+    );
+  }
+  assert.equal(snapshot.cart[0].offerId, "demo-offer-25-original");
+});
+test("same-day changes to cutoff, shipping revision or stock invalidate a timed suggestion without rewriting any line", () => {
+  const snapshot = prioritiesBasket();
+  for (const plan of basketRecommendations(snapshot, "NL", monday)) {
+    assert.throws(
+      () => checkedBasket(snapshot, "NL", plan.key, Date.parse("2026-11-16T14:00:00Z")),
+      /gewijzigd/,
+    );
+    for (const offers of [
+      snapshot.offers.map((o) =>
+        o.sellerId === plan.changes[0].target.sellerId ? { ...o, availabilityExample: 0 } : o,
+      ),
+      snapshot.offers.map((o) =>
+        o.sellerId === plan.changes[0].target.sellerId
+          ? { ...o, rates: { NL: { ...o.rates.NL, revision: 5 } } }
+          : o,
+      ),
+    ])
+      assert.throws(
+        () => checkedBasket({ ...snapshot, offers }, "NL", plan.key, monday),
+        /gewijzigd/,
+      );
+  }
+  assert.equal(basketRecommendations(snapshot, "NL", null).length, 1);
+  assert.ok(
+    !basketRecommendations(snapshot, "FR", monday).some((i) => i.goals.includes("earlier")),
+  );
+  assert.deepEqual(basketRecommendations(snapshot, "DE", monday), []);
+});
+test("a cheaper and faster single-shop basket only needs one decision, tied to the same calendar", () => {
+  const snapshot = prioritiesBasket();
+  snapshot.offers[2].priceCents = 900;
+  const choices = basketRecommendations(snapshot, "NL", monday);
+  assert.equal(choices.length, 1);
+  assert.deepEqual(choices[0].goals, ["price", "earlier", "together"]);
+  assert.equal(choices[0].after.total, 8900);
+  assert.throws(
+    () => checkedBasket(snapshot, "NL", choices[0].key, Date.parse("2026-11-16T14:00:00Z")),
+    /gewijzigd/,
+  );
+});
 test("two same-SKU changes can save four euros when every single move costs more", () => {
   const { adapter: a, storage } = combinationBasket();
   const start = a.getSnapshot();

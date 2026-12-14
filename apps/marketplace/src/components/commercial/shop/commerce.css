@@ -2247,8 +2247,25 @@ a.bv-option[aria-current="page"]:before {
     margin-block-start: 1px;
   }
 }
+.bv-save-choice + .bv-save-choice,
 .bv-checked + .bv-save-choice {
   margin-block-start: 12px;
+}
+.bv-choice-earlier,
+.bv-choice-together {
+  background: #fff;
+  border: 1px solid #d5def5;
+}
+.bv-save-choice p svg {
+  display: inline;
+  vertical-align: middle;
+  color: var(--bv-blue);
+}
+.bv-save-choice p + p {
+  margin-block-start: 4px;
+}
+.bv-save-choice .bv-choice-slower {
+  color: #824400;
 }
 .bv-switch-review {
   display: grid;
@@ -2320,6 +2337,14 @@ a.bv-option[aria-current="page"]:before {
   color: #00573a;
   padding: 12px 14px;
   font-size: 13px;
+}
+.bv-switch-review .bv-switch-extra {
+  background: #fff2cf;
+  color: #754100;
+}
+.bv-switch-review .bv-switch-equal {
+  background: #edf2ff;
+  color: var(--bv-blue);
 }
 .bv-switch-note strong {
   display: block;

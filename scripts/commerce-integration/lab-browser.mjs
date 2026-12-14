@@ -184,6 +184,7 @@ try {
       "Six local shops, a seventh invitation, simulated transfers and return holds. No real seller, carrier or money.";
     evidence.merchants = await merchantJourney({
       origin,
+      tab,
       signIn,
       shot,
       pass,

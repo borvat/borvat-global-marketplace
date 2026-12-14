@@ -415,6 +415,37 @@ export const storefrontCopy: Translations = {
     "The same items for less",
     "نفس المنتجات بكلفة أقل",
   ],
+  "Eerder in huis verwacht": [
+    "Voraussichtlich früher da",
+    "Livraison prévue plus tôt",
+    "Expected to arrive sooner",
+    "موعد الوصول المتوقع أقرب",
+  ],
+  "Bij minder winkels bestellen": [
+    "Bei weniger Shops bestellen",
+    "Commander auprès de moins de vendeurs",
+    "Order from fewer shops",
+    "اطلب من متاجر أقل",
+  ],
+  "Laatste verwachte bezorgdag": [
+    "Letzter erwarteter Liefertag",
+    "Dernier jour de livraison prévu",
+    "Latest estimated delivery",
+    "آخر موعد متوقّع للوصول",
+  ],
+  "Je betaalt extra": ["Du zahlst zusätzlich", "Supplément", "You pay extra", "تدفع زيادة"],
+  "Zelfde totaalprijs": [
+    "Gleicher Gesamtpreis",
+    "Même prix total",
+    "Same total price",
+    "المجموع نفسه",
+  ],
+  "Eén winkel kan meerdere pakketten versturen.": [
+    "Ein Shop kann mehrere Pakete verschicken.",
+    "Un vendeur peut envoyer plusieurs colis.",
+    "One shop can still send several parcels.",
+    "قد يُرسل المتجر الواحد أكثر من طرد.",
+  ],
   "Je bespaart": ["Du sparst", "Vous économisez", "You save", "توفّر"],
   "Vergelijk met verzending": [
     "Mit Versand vergleichen",
