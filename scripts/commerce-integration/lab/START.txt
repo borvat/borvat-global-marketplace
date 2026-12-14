@@ -194,3 +194,29 @@ is separate. No real funds move.
 AR · افتح /workbench?lang=ar بحساب admin. بقي في حساب البائع 9.95 يورو من أصل 69.95 يورو مطلوبة للاسترداد.
 اقرأ الكشف والملحق، ثم راجع الرصيد بحساب appeals وتحقّق من الاسترداد بالطلب.
 أكمل القيد المحاسبي بحساب demo-a. يبقى رصيد المتجر الثاني منفصلاً، ولا تُحوَّل أموال فعلية.
+
+node start.mjs --late-capture
+
+NL · Een betaalmelding van € 89 komt na de vrijgave van de voorraad. Een tweede klant heeft
+beide stuks al gekocht. Open /workbench als admin, wijs de melding aan jezelf toe en markeer
+die voor nader onderzoek. Controleer met appeals de vrijgave en de testterugbetaling.
+De eerste bestelling blijft geannuleerd. Geen echte betaling, terugbetaling of levering.
+
+DE · Nach Freigabe des Bestands geht eine Zahlungsmitteilung über 89 € ein. Eine andere
+Person hat beide Stück bereits gekauft. Öffne /workbench?country=DE als admin, übernimm
+die Meldung und markiere sie zur weiteren Prüfung. Bestätige mit appeals die Freigabe und
+die Testerstattung. Die erste Bestellung bleibt storniert. Kein echter Geldfluss.
+
+FR · Un avis de paiement de 89 € arrive après libération du stock. Une seconde personne a
+déjà acheté les deux articles. Dans /workbench?country=FR avec admin, attribuez-vous l’avis et
+signalez-le pour examen approfondi. Avec appeals, vérifiez la libération puis le remboursement
+test. La première commande reste annulée. Aucune opération réelle.
+
+EN · A payment notice for €89 arrives after stock was released and both units were sold.
+Open /workbench?lang=en as admin. Assign the notice to yourself and flag it for investigation.
+As appeals, check the original stock release and confirm the test refund. The first order
+stays cancelled. No real funds or goods move.
+
+AR · وصل إشعار دفع بقيمة 89 يورو بعد تحرير المخزون وبيع القطعتين لعميل آخر. افتح
+/workbench?lang=ar بحساب admin وتولَّ مراجعة الإشعار وحدّده لمزيد من التحقّق.
+راجِع تحرير المخزون بحساب appeals ثم أكّد الاسترداد التجريبي. يبقى الطلب الأول ملغى، ولا تتحرّك أموال فعلية.

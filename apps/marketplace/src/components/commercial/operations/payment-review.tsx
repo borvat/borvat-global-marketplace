@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { CircleAlert, CheckCircle2 } from "lucide-react";
 import { commerceApi } from "../../../lib/commercial/server-adapter";
 import { useShopCopy, useShopMoney, useShopDate } from "../shop/i18n";
@@ -35,7 +36,18 @@ type Issue = {
   mine: boolean;
   canClaim: boolean;
 };
+type LateCase = {
+  eventId: string;
+  revision: string;
+  order: string;
+  step: "investigate" | "ready" | "retry" | "blocked" | "confirmed";
+  amountCents: number;
+  observedAt: number;
+  releasedAt?: number;
+  canConfirm: boolean;
+};
 export type ReviewQueue = {
+  lateCases?: LateCase[];
   paymentExceptions: Issue[];
   openExceptionCount: number;
   providerConfigured: boolean;
@@ -75,7 +87,7 @@ export function PaymentReviewPanel({
         </span>
       </header>
       <p>
-        {copy("De controle wijzigt geen betaling of voorraad.")}{" "}
+        {!queue.lateCases?.length && copy("De controle wijzigt geen betaling of voorraad.")}{" "}
         {!queue.providerConfigured &&
           copy(
             "Geen betaalprovider gekoppeld. Hier kun je alleen de controle toewijzen of markeren.",
@@ -83,6 +95,7 @@ export function PaymentReviewPanel({
       </p>
       <div className="divide-y divide-border">
         {paymentExceptions.map((issue) => {
+          const late = queue.lateCases?.find((row) => row.eventId === issue.event_id);
           const resolved = issue.review_state === "verified";
           const status = copy(states[issue.review_state]);
           return (
@@ -99,7 +112,13 @@ export function PaymentReviewPanel({
                   ) : (
                     <CircleAlert className="shrink-0 text-amber-800" size={18} />
                   )}
-                  {copy(labels[issue.kind] ?? "Betaalcontrole")}
+                  {copy(
+                    late
+                      ? resolved
+                        ? "Late betaling terugbetaald"
+                        : "Late betaling in onderzoek"
+                      : (labels[issue.kind] ?? "Betaalcontrole"),
+                  )}
                 </h3>
                 {issue.amount !== null && <bdi className="font-bold">{money(issue.amount)}</bdi>}
               </div>
@@ -149,6 +168,7 @@ export function PaymentReviewPanel({
                     </button>
                   )}
                   {issue.mine &&
+                    !late &&
                     queue.providerConfigured &&
                     ["PAID_LOCALLY_NOT_AT_PROVIDER", "INVALID_PAYMENT_TRANSITION"].includes(
                       issue.kind,
@@ -163,6 +183,14 @@ export function PaymentReviewPanel({
                       </button>
                     )}
                 </div>
+              )}
+              {late && (
+                <LateNotice
+                  data={late}
+                  key={late.revision}
+                  run={run}
+                  reload={() => reload(reviewPage)}
+                />
               )}
             </article>
           );
@@ -189,6 +217,113 @@ export function PaymentReviewPanel({
           </button>
         </div>
       )}
+    </section>
+  );
+}
+
+function LateNotice({
+  data,
+  run,
+  reload,
+}: {
+  data: LateCase;
+  run: (fn: () => Promise<unknown>) => Promise<void>;
+  reload: () => Promise<void>;
+}) {
+  const copy = useShopCopy(),
+    money = useShopMoney(),
+    date = useShopDate();
+  const [checked, confirm] = useState(false);
+  const { eventId, revision, step, canConfirm } = data;
+  const done = step === "confirmed";
+  const apply = () =>
+    void run(async () => {
+      if (!checked || !canConfirm) return;
+      try {
+        await commerceApi("admin/expired-refund", { eventId, revision });
+      } finally {
+        await reload();
+      }
+    });
+  const status = {
+    blocked: "De vrijgave of de betaling kon niet worden gecontroleerd.",
+    confirmed: "De betaaldienst heeft de volledige terugbetaling bevestigd.",
+    investigate:
+      "Wijs de melding aan jezelf toe en markeer die voor nader onderzoek. Een tweede beheerder kan daarna de testbetaling terugbetalen.",
+    retry: "De bevestiging ontbreekt. Controleer de oorspronkelijke terugbetaling opnieuw.",
+    ready: "",
+  }[step];
+  return (
+    <section
+      aria-label={copy("Terugbetaling na annulering")}
+      data-testid="late-case"
+      data-step={step}
+      className={
+        "space-y-3 rounded-xl border p-3 sm:p-4 " +
+        (done
+          ? "border-emerald-200 bg-emerald-50 text-emerald-950"
+          : "border-blue-200 bg-blue-50 text-blue-950")
+      }
+    >
+      <div className="flex items-center flex-wrap justify-between gap-2 text-base font-bold">
+        <h4>{copy("Terugbetaling na annulering")}</h4>
+        <bdi data-testid="late-value">{money(data.amountCents)}</bdi>
+      </div>
+      <p>
+        {copy(
+          "Deze testbestelling blijft geannuleerd. De voorraad wordt niet opnieuw gereserveerd.",
+        )}
+      </p>
+      <dl className="divide-y divide-blue-100 rounded-lg bg-white px-3 text-sm">
+        {(
+          [
+            ["Voorraad vrijgegeven", data.releasedAt],
+            ["Betaalmelding ontvangen", data.observedAt],
+          ] as const
+        ).map(([label, stamp]) =>
+          stamp ? (
+            <div key={label} className="flex flex-wrap justify-between gap-x-2 gap-y-1 py-2">
+              <dt>{copy(label)}</dt>
+              <dd className="font-semibold">
+                <time dateTime={new Date(stamp).toISOString()}>{date.format(new Date(stamp))}</time>
+              </dd>
+            </div>
+          ) : null,
+        )}
+      </dl>
+      {status && (
+        <p role="status" className="font-semibold">
+          {copy(status)}
+        </p>
+      )}
+      {canConfirm ? (
+        <>
+          <label className="flex items-start gap-2 font-medium">
+            <input
+              type="checkbox"
+              data-testid="late-check"
+              className="mt-0.5 h-5 w-5 shrink-0"
+              checked={checked}
+              onChange={(e) => confirm(e.currentTarget.checked)}
+            />
+            {copy("Ik heb het bedrag en de vrijgave van de voorraad gecontroleerd.")}
+          </label>
+          <button
+            type="button"
+            className="brv-cta"
+            data-testid="late-refund"
+            disabled={!checked}
+            onClick={apply}
+          >
+            {copy(step === "retry" ? "Terugbetaling controleren" : "Testbetaling terugbetalen")}
+          </button>
+        </>
+      ) : (
+        (step === "ready" || step === "retry") && (
+          <p className="font-bold">{copy("Een andere beheerder moet dit beoordelen.")}</p>
+        )
+      )}
+      <p className="text-xs">{copy("Geen echt geld overgemaakt.")}</p>
     </section>
   );
 }

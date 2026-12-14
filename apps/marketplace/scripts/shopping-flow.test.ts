@@ -1895,3 +1895,32 @@ test("a lower item total can increase the bill, using the same current delivery 
   });
   assert.equal(priceImpact(split, "BE", "combined")?.shippingOutweighsSaving, true);
 });
+
+test("a charge after cancellation cannot be exported as a product return or expose a provider identifier", () => {
+  const sale = seriesReceipt();
+  const order: ServerOrder = {
+    ...sale,
+    cancellationRequested: true,
+    portions: [{ sellerId: "shop", company: "test-b", state: "cancelled", references: {} }],
+    payment: {
+      ...sale.payment,
+      status: "cancelled",
+      expiredCharge: { state: "review", amountCents: 3790 },
+    },
+  };
+  const pending = orderSummary(order);
+  assert.equal(pending?.refundedCents, 0);
+  assert.deepEqual(pending?.expiredCharge, { state: "review", amountCents: 3790 });
+  const paid = { state: "confirmed" as const, amountCents: 3790, reference: "private-4" };
+  order.payment.expiredCharge = paid;
+  const proof = orderSummary(order)!;
+  assert.deepEqual(proof.expiredCharge, { state: "confirmed", amountCents: 3790 });
+  assert.equal(proof.afterRefundCents, 0);
+  assert.equal(proof.refundedCents, 3790);
+  assert.deepEqual(proof.refunds, []);
+  assert.equal(JSON.stringify(proof).includes("private-"), false);
+  assert.equal(orderSummary({ ...order, cancellationRequested: false }), null);
+  assert.equal(orderSummary({ ...order, portions: sale.portions }), null);
+  order.payment.expiredCharge.amountCents = 3789;
+  assert.equal(orderSummary(order), null);
+});

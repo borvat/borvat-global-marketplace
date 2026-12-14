@@ -75,7 +75,26 @@ export function orderSummary(order: DemoOrder | ServerOrder) {
     return null;
   const totals = server ? order : order.checkout!;
   const refunds = server ? confirmedReturns(order) : [];
-  const refundedCents = refunds.reduce((sum, r) => sum + r.amountCents, 0);
+  const late = server ? order.payment.expiredCharge : undefined;
+  if (
+    late &&
+    (!server ||
+      order.payment.status !== "cancelled" ||
+      order.payment.mode !== "provider:simulated" ||
+      !order.cancellationRequested ||
+      order.portions.length !== 1 ||
+      order.portions[0].state !== "cancelled" ||
+      !["review", "confirmed"].includes(late.state) ||
+      !Number.isSafeInteger(late.amountCents) ||
+      late.amountCents < 1 ||
+      late.amountCents !== order.totalCents ||
+      refunds.length)
+  )
+    return null;
+  const refundedCents = refunds.reduce(
+    (sum, r) => sum + r.amountCents,
+    late?.state === "confirmed" ? late.amountCents : 0,
+  );
   if (refundedCents < 0 || !Number.isSafeInteger(refundedCents) || refundedCents > order.totalCents)
     return null;
   const notices = server
@@ -96,6 +115,7 @@ export function orderSummary(order: DemoOrder | ServerOrder) {
     country: totals.country,
     cancelled,
     payment: server ? order.payment.status : "not_executed",
+    ...(late && { expiredCharge: { amountCents: late.amountCents, state: late.state } }),
     lines: order.lines.map((line) => ({
       product: line.title,
       sku: line.skuId,

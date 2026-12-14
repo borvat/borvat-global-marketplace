@@ -54,8 +54,13 @@ function Paper({ value: s }: { value: PurchaseSummary }) {
     copy = useShopCopy(),
     language = useShopLanguage(),
     t = useShopText(s.country);
-  const status =
-    s.payment === "not_executed"
+  const status = s.expiredCharge
+    ? copy(
+        s.expiredCharge.state === "confirmed"
+          ? "Late betaling terugbetaald"
+          : "Late betaling in onderzoek",
+      )
+    : s.payment === "not_executed"
       ? copy("Niet uitgevoerd")
       : s.refunds.some((r) => r.source === "accounting")
         ? copy("Testterugbetaling geboekt")
@@ -160,6 +165,14 @@ function Paper({ value: s }: { value: PurchaseSummary }) {
             <dt>{t.vatIncluded}</dt>
             <dd>{s.vatIncludedCents === null ? "—" : money(s.vatIncludedCents)}</dd>
           </div>
+          {s.expiredCharge?.state === "confirmed" && (
+            <div>
+              <dt>{copy("Terugbetaling na annulering")}</dt>
+              <dd>
+                <bdi>{money(-s.expiredCharge.amountCents)}</bdi>
+              </dd>
+            </div>
+          )}
           {s.refunds.map((r, i) => (
             <div key={i} className="bv-credit-row">
               <dt>

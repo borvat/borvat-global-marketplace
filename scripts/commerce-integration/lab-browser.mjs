@@ -1,4 +1,5 @@
 /** Exercise the exported, disposable team shop with separate browser profiles. */
+import { expiredJourney } from "./expired-browser.mjs";
 import { shortfallJourney } from "./shortfall-browser.mjs";
 import { matchingJourney } from "./matching-browser.mjs";
 import { priceExercise } from "./prices-browser.mjs";
@@ -25,6 +26,7 @@ import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { checkImagesOn } from "./shop-navigation.mjs";
 const recovery = process.argv.includes("--recovery");
+const expiredCheck = process.argv.includes("--late-capture");
 const shortfallCheck = process.argv.includes("--shortfall");
 const catalogCheck = process.argv.includes("--catalog");
 const dayCheck = process.argv.includes("--day-check");
@@ -145,7 +147,9 @@ try {
           ? ["--catalog"]
           : shortfallCheck
             ? ["--shortfall"]
-            : [],
+            : expiredCheck
+              ? ["--late-capture"]
+              : [],
     {
       cwd,
       env,
@@ -167,7 +171,18 @@ try {
     executablePath: process.env.CHROMIUM_PATH,
     headless: true,
   });
-  if (shortfallCheck) {
+  if (expiredCheck) {
+    evidence.scope =
+      "Extracted local lab. Test provider reports a charge on an expired and cancelled order after both units have sold to another buyer.";
+    evidence.late = await expiredJourney({
+      origin,
+      tab,
+      signIn,
+      shot,
+      pass,
+      watch: (page) => (active = page),
+    });
+  } else if (shortfallCheck) {
     evidence.scope =
       "Extracted lab ZIP with separate test accounts, observed fictional payout and one returned item. No bank or seller transfers.";
     evidence.shortfall = await shortfallJourney({

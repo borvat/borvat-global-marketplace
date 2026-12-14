@@ -11,6 +11,7 @@ import assert from "node:assert/strict";
 import { createCommerceHandler } from "../../../packages/commerce-server/http.mjs";
 import { dayReview, prepareDay } from "./day-review.mjs";
 import { shortfallReview, seedShortfall } from "./shortfall.mjs";
+import { seedExpired } from "./expired.mjs";
 import { prepareRecovery } from "./interrupted.mjs";
 import { setupLab } from "./setup.mjs";
 
@@ -21,11 +22,13 @@ if (process.platform === "win32")
     "This private test database requires Linux, macOS or WSL2. Use BORVAT-Local-Shop.zip for Windows.",
   );
 const root = new URL("../../../", import.meta.url);
+const expiredCheck = process.argv.includes("--late-capture");
 const shortfallCheck = process.argv.includes("--shortfall");
 const dayCheck = process.argv.includes("--day-check");
 const catalogCheck = process.argv.includes("--catalog");
 if (
   [
+    expiredCheck,
     shortfallCheck,
     dayCheck,
     catalogCheck,
@@ -44,6 +47,7 @@ const handler = createCommerceHandler({
   store: lab.store,
   origin,
   collections: true,
+  testOverdue: expiredCheck,
   ...(catalogCheck && { testCatalog: lab.catalogReview }),
   ...(shortfallCheck && { testShortfall: shortfallReview(lab) }),
   ...(dayCheck && { testDay: dayReview(lab) }),
@@ -143,6 +147,7 @@ try {
   assert.equal(check.status, 503, "Use the connected-test build for the lab");
   assert.equal((await check.json()).error, "CONNECTED_TEST_NOT_CONFIGURED");
   if (process.argv.includes("--recovery")) await prepareRecovery(lab);
+  if (expiredCheck) await seedExpired(lab);
   if (dayCheck) await prepareDay(lab);
   if (shortfallCheck) await seedShortfall(lab);
   local.listen(4175, host);
@@ -166,6 +171,8 @@ try {
       console.log(
         "BORVAT · Alleen testgegevens · No real payment, delivery or external connections",
       );
+      if (expiredCheck)
+        console.log("Late testbetaling · admin → appeals · EUR 89,00");
       if (shortfallCheck)
         console.log("Testsaldo · admin → appeals → demo-a · EUR 60,00 tekort");
       if (dayCheck)

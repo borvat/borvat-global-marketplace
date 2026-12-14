@@ -3,6 +3,37 @@
 import assert from "node:assert/strict";
 import { MARKETS } from "../../../packages/markets/index.mjs";
 import { testCapture } from "../../../packages/commerce-server/refunds.mjs";
+export async function labReservation(
+  s,
+  guest,
+  { country, offerId, quantity, total, key },
+) {
+  const quote = await s.quote(guest, {
+    country,
+    shippingMethod: "standaard",
+    lines: [{ offerId, quantity }],
+  });
+  const { id, totalCents } = s.place(guest, {
+    quoteId: quote.id,
+    idempotencyKey: key,
+    checkout: {
+      firstName: "Demo",
+      lastName: "Test",
+      email: "example@example.test",
+      street: "Test",
+      houseNumber: "1",
+      addition: "",
+      postalCode: MARKETS[country].postalExample,
+      city: "Test",
+      phone: "0612345678",
+      country,
+    },
+  });
+  assert.equal(totalCents, total);
+  const reserved = await s.reserveOrder(guest, id);
+  assert.equal(reserved.portions[0].state, "reserved");
+  return reserved;
+}
 export async function labSale(
   s,
   provider,
@@ -13,30 +44,14 @@ export async function labSale(
     employee = s.createSession(sellerId).token,
     admin = s.createSession("admin").token;
   try {
-    const quote = await s.quote(guest, {
+    const reserved = await labReservation(s, guest, {
       country,
-      shippingMethod: "standaard",
-      lines: [{ offerId, quantity }],
+      offerId,
+      quantity,
+      total,
+      key,
     });
-    const { id, totalCents } = s.place(guest, {
-      quoteId: quote.id,
-      idempotencyKey: key,
-      checkout: {
-        firstName: "Demo",
-        lastName: "Test",
-        email: "example@example.test",
-        street: "Test",
-        houseNumber: "1",
-        addition: "",
-        postalCode: MARKETS[country].postalExample,
-        city: "Test",
-        phone: "0612345678",
-        country,
-      },
-    });
-    assert.equal(totalCents, total);
-    const reserved = await s.reserveOrder(guest, id);
-    assert.equal(reserved.portions[0].state, "reserved");
+    const { id } = reserved;
     await testCapture(s, admin, id, provider);
     const action = async (op, payload = {}) => {
       const result = await s.executePortion(

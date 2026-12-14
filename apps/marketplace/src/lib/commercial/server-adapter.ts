@@ -127,7 +127,12 @@ export type ServerOrder = {
   shippingMethod: ShippingMethodId;
   tax: string;
   currency: string;
-  payment: { status: string; mode: string; reference?: string };
+  payment: {
+    status: string;
+    mode: string;
+    reference?: string;
+    expiredCharge?: { state: "review" | "confirmed"; amountCents: number };
+  };
   cases?: SupportCase[];
   feedback?: FeedbackOptions;
   productNotices: {
@@ -210,6 +215,7 @@ export async function commerceApi<T>(path: string, body?: unknown): Promise<T> {
   });
   if (!r.ok) {
     const errors: Record<string, string> = {
+      EXPIRED_PAYMENT_CHANGED: "De betaalmelding is gewijzigd. Controleer de laatste gegevens.",
       TEST_BALANCE_UNAVAILABLE: "Controleer het saldo en de betaalbewijzen.",
       TEST_BALANCE_CHANGED: "Het saldo is gewijzigd. Controleer de laatste versie.",
       TEST_OBSERVER_REQUIRED: "Dezelfde beheerder moet de aanvulling inlezen.",

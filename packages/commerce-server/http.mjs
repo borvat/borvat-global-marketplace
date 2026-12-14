@@ -12,6 +12,7 @@ import { updateCase } from "./support.mjs";
 import { simulateParcel } from "./test-shipments.mjs";
 import { refundCredit, testCapture } from "./refunds.mjs";
 import { commandReview, checkCommand } from "./command-review.mjs";
+import { lateCases, settleExpired } from "./expired-payment.mjs";
 import { reviewPayment } from "./payment-review.mjs";
 
 async function readLimited(request, max = 16384) {
@@ -41,6 +42,7 @@ export function createCommerceHandler({
   payments = null,
   testDay = null,
   testShortfall = null,
+  testOverdue = false,
   testCatalog = null,
   collections = false,
 }) {
@@ -62,6 +64,7 @@ export function createCommerceHandler({
     payments?.enableTestCapture === true &&
     payments.provider?.simulated === true &&
     payments.provider?.name === "simulated";
+  const late = localBank && testOverdue === true;
   const daily = localBank && testDay?.scope === "isolated-day-check-v1";
   const funded =
     localBank && testShortfall?.scope === "isolated-refund-balance-v1";
@@ -221,14 +224,24 @@ export function createCommerceHandler({
         if (request.method === "POST")
           return response(await checkCommand(store, token, body, simulator));
       }
-      if (path === "/api/commerce/admin" && request.method === "GET")
+      if (
+        late &&
+        path === "/api/commerce/admin/expired-refund" &&
+        request.method === "POST"
+      )
+        return response(await settleExpired(store, token, simulator, body));
+      if (path === "/api/commerce/admin" && request.method === "GET") {
+        const report = store.admin(
+          token,
+          Number(new URL(request.url).searchParams.get("reviewPage") ?? 1),
+          Number(new URL(request.url).searchParams.get("feedbackPage") ?? 1),
+          orderQuery(request.url),
+        );
         return response({
-          ...store.admin(
-            token,
-            Number(new URL(request.url).searchParams.get("reviewPage") ?? 1),
-            Number(new URL(request.url).searchParams.get("feedbackPage") ?? 1),
-            orderQuery(request.url),
-          ),
+          ...report,
+          ...(late && {
+            lateCases: lateCases(store, token, report.paymentExceptions),
+          }),
           providerConfigured: Boolean(payments?.provider),
           ...(funded && { testBalance: testShortfall.summary(token) }),
           ...(daily && { dayCheck: testDay.summary(token) }),
@@ -236,6 +249,7 @@ export function createCommerceHandler({
             commands: commandReview(store, token, reviewPage(), simulator),
           }),
         });
+      }
       if (
         path === "/api/commerce/admin/payment-review" &&
         request.method === "POST"

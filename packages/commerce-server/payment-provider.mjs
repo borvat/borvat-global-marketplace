@@ -250,6 +250,29 @@ export class SimulatedPaymentProvider {
   }
 
   // ---- test controls (not part of the port) ----
+  // An ordinary simulated capture and cancellation must never overwrite
+  // one another. Only the explicit inconsistency injector below can do so.
+  decidePending({ reference, orderId, amountCents, currency }, status) {
+    this.#guard();
+    if (!["succeeded", "cancelled"].includes(status))
+      throw new PaymentProviderError("INTENT_INVALID");
+    return this.#transaction(() => {
+      const intent = this.#intents.get(reference);
+      if (
+        !intent ||
+        intent.orderId !== orderId ||
+        intent.reference !== reference ||
+        intent.currency !== currency ||
+        intent.amountCents !== amountCents
+      )
+        throw new PaymentProviderError("INTENT_INVALID");
+      if (intent.status !== "pending") return intent.status;
+      this.#intents.set(reference, { ...intent, status });
+      return status;
+    });
+  }
+
+  // Fault injection for tests that require contradictory provider histories.
   settle(reference, status) {
     const intent = this.#intents.get(reference);
     if (!intent) throw new PaymentProviderError("REFERENCE_UNKNOWN");

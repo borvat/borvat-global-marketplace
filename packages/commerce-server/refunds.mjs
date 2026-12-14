@@ -73,8 +73,26 @@ export async function testCapture(store, token, orderId, provider) {
     !["pending", "succeeded"].includes(latest.payment.status)
   )
     fail("PAYMENT_RECONCILIATION_REQUIRED", 409);
-  provider.settle(reference, "succeeded");
+  if (
+    provider.decidePending?.(
+      {
+        reference,
+        orderId,
+        currency: "EUR",
+        amountCents: latest.totalCents,
+      },
+      "succeeded",
+    ) !== "succeeded"
+  )
+    fail("PAYMENT_RECONCILIATION_REQUIRED", 409);
   const captured = await provider.fetchStatus(reference);
+  if (
+    captured?.status !== "succeeded" ||
+    captured.reference !== reference ||
+    captured.currency !== "EUR" ||
+    captured.amountCents !== latest.totalCents
+  )
+    fail("PAYMENT_RECONCILIATION_REQUIRED", 409);
   const { rawBody, headers } = provider.signedWebhook({
     eventId: "capture-" + orderId,
     orderId,
@@ -86,7 +104,7 @@ export async function testCapture(store, token, orderId, provider) {
   return store.order(token, orderId);
 }
 
-function adapter(provider, authorize) {
+export function testRefundAdapter(provider, authorize) {
   const verify = (command, proof) => {
     const x = command.payload;
     if (
@@ -110,7 +128,9 @@ function adapter(provider, authorize) {
         reference: proof.refundReference,
         totalCents: proof.amountCents,
         currency: proof.currency,
-        creditReference: x.creditReference,
+        ...(command.operation === "expired-payment-refund"
+          ? { paymentEvent: x.paymentEvent }
+          : { creditReference: x.creditReference }),
       },
     };
   };
@@ -255,8 +275,8 @@ export async function refundCredit(
     part.company,
     task.id,
     verifyId === undefined
-      ? adapter(provider, authorize)
-      : lookupOnly(adapter(provider, authorize)),
+      ? testRefundAdapter(provider, authorize)
+      : lookupOnly(testRefundAdapter(provider, authorize)),
   );
   const receipt = result.result?.receipt;
   if (result.state !== "completed" || !receipt)

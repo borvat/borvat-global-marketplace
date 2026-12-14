@@ -84,6 +84,7 @@ import {
   closePricesOnSuspension,
 } from "./price-sheets.mjs";
 import { supportTables, casesForOrder } from "./support.mjs";
+import { expiredPaymentNotice } from "./expired-payment.mjs";
 import { paymentQueue, reviewTables } from "./payment-review.mjs";
 import {
   ingestProviderEvent,
@@ -1025,6 +1026,11 @@ export class CommerceStore {
       checkoutPolicy: body.checkoutPolicy ?? null,
       payment: {
         ...payment,
+        ...(paymentProvider === "simulated" &&
+        payment.status === "cancelled" &&
+        lifecycle.cancel_requested
+          ? expiredPaymentNotice(this.db, orderId)
+          : {}),
         mode: paymentProvider
           ? "provider:" + paymentProvider
           : "simulator-no-provider",

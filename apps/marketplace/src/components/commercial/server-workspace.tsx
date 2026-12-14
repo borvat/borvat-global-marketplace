@@ -114,13 +114,17 @@ function OrderCard({
         {copy("Betaling:")}{" "}
         <strong data-testid="server-payment" data-status={order.payment.status}>
           {copy(
-            review
-              ? "Controle nodig"
-              : recorded
-                ? "Testterugbetaling geboekt"
-                : partial
-                  ? "Gedeeltelijk terugbetaald"
-                  : order.payment.status,
+            order.payment.expiredCharge
+              ? order.payment.expiredCharge.state === "confirmed"
+                ? "Late betaling terugbetaald"
+                : "Late betaling in onderzoek"
+              : review
+                ? "Controle nodig"
+                : recorded
+                  ? "Testterugbetaling geboekt"
+                  : partial
+                    ? "Gedeeltelijk terugbetaald"
+                    : order.payment.status,
           )}
         </strong>{" "}
         ·{" "}
@@ -128,6 +132,22 @@ function OrderCard({
           ? copy("Simulator, geen betaalprovider")
           : copy("Testbetaling")}
       </p>
+      {order.payment.expiredCharge && (
+        <p
+          role="status"
+          data-testid="late-order-charge"
+          data-state={order.payment.expiredCharge.state}
+          className="rounded-lg bg-blue-50 p-3 text-sm text-blue-950"
+        >
+          <strong>{formatEur(order.payment.expiredCharge.amountCents)}</strong>
+          {" · "}
+          {copy(
+            order.payment.expiredCharge.state === "confirmed"
+              ? "De testbetaling na annulering is helemaal terugbetaald. De bestelling blijft geannuleerd."
+              : "Na annulering kwam een betaalmelding binnen. We controleren de terugbetaling. Je bestelling blijft geannuleerd.",
+          )}
+        </p>
+      )}
       {cancelled ? (
         <p role="status" className="my-3 rounded-lg bg-surface p-3 text-sm">
           {copy(
