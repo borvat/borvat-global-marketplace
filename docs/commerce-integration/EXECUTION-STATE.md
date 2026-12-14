@@ -77,7 +77,7 @@ Final Render query: **LIVE**, source `b771e309191b9616007b6d83969202ff77629feb`,
     "blockers": [
       "Default checkout and C1 remain on hold. The formal A01\u2013A35 cases have no release certification. Original text parity differs and 69 original assets remain missing.",
       "The hosted workflow did not execute its four jobs. Source-qualified local evidence stays separate.",
-      "The warehouse browser portion of the combined lab remains unresolved. The pinned lab marks operating-system identity isolation blocked and the phase incomplete. Timing evidence cannot identify a particular database transaction or certify performance.",
+      "The 900-second installer deadline interrupted the package run before a final warehouse UI result. Operating-system identity isolation, database diagnostics, timing and the native phase remain unresolved.",
       "All merchants, carrier events, fees and payment transfers in this trial are fictional. Production seller verification, accounting authority, provider sandbox and release-stack review remain open."
     ],
     "deployment": {
@@ -94,111 +94,37 @@ Final Render query: **LIVE**, source `b771e309191b9616007b6d83969202ff77629feb`,
       "docs/commerce-integration/2026-12-14-merchants/evidence/commands.json",
       "docs/commerce-integration/2026-12-14-merchants/evidence/attempts.json",
       "docs/commerce-integration/2026-12-14-merchants/evidence/packages.json",
-      "docs/commerce-integration/2026-12-14-merchants/evidence/hosted.json",
-      "docs/commerce-integration/2026-12-14-merchants/verify.py"
+      "docs/commerce-integration/2026-12-14-merchants/verify.py",
+      "docs/commerce-integration/2026-12-14-merchants/evidence/headless.json"
     ],
-    "id": "borvat-receipt-week-pilot-20261214",
+    "id": "borvat-merchant-archive-reconciliation-20261214",
     "next_steps": [
       "Run the four merchant tasks in six fresh sessions, record unaided outcomes and repeat the first recurring difficulty.",
       "Agree bank cutoffs and holidays, issuer mandates, partial-return rules, commission taxes and shortfall handling with finance, legal and the regulated payment provider.",
-      "Measure warehouse snapshot work against order count and test simultaneous reads and mutations on a separately qualified stack. Reconcile observed database diagnostic windows.",
+      "Time site setup, the marketplace adapter and the warehouse order refresh separately on a qualified host. Review simultaneous stock and order changes and repeat the unmodified combined trial.",
       "Verify carrier proof for receipt, pickup and returns. Keep report and occurrence times separate. Reconcile the projection with provider and accounting statements before enabling any transfer.",
       "Preserve the formal decision gates. Complete original media recovery, obtain independent evidence on the intended release stack and resume hosted checks when available."
     ],
-    "recorded_at": "2026-12-14T22:14:34Z",
+    "recorded_at": "2026-12-14T22:36:43Z",
     "schema_version": 1,
     "source": {
-      "content_sha256": "52e08e43c59a6b917bdca29367a347ea6c499467bd6d9815da810e97f4d05405",
-      "head": "ea9d349a7b8c9127cfbc3a7ad0726c5766e7abc9"
+      "content_sha256": "cf9778f3fdf3258864649753ae36e1b3121154e7e302bf788016dc7e65c8fa65",
+      "head": "4a32549287cb5055f3cf9067f6b55cb43cc44068"
     },
     "status": "partial",
-    "summary": "The executable six-shop pilot at 2c70e61 assigns each parcel to the week the customer receives it. The second Wednesday follows that Sunday. Older return tickets immediately reserve proceeds for that same shop and company. The local exercise includes delayed carrier reports, collection, a 20-day release, separate issuer routes, picking, spreadsheet pricing and reversible buyer basket comparisons in four European markets. The two-site merchant scenario reconciled 12 balanced test vouchers in ERPNext. The warehouse browser portion of the combined lab remains unresolved. The tested revision precedes this evidence and documentation. No live transfer, legal invoice, release or deployment was performed.",
+    "summary": "In a detached checkout at 2c70e61, the packaged server reproduced the two legal shops\u2019 different receipt weeks, 12 balanced test vouchers, delegated and seller issuer choices and transfer observations. The same shopper handover rule and 20-day reserve example remain in the private trial. The tenth combined run finished the BORVAT checks but hit the original installer limit with 55 upstream passes and no final warehouse browser record. Earlier results remain independently documented. No payment, release, merge or deployment was authorised by these checks.",
     "tests": [
       {
         "evidence": [
           "docs/commerce-integration/2026-12-14-merchants/evidence/commands.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/lint.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/snapshot-check.json"
-        ],
-        "name": "Service and marketplace tests, type checks, native adapter tests and isolated lint",
-        "scope": "historical",
-        "source": {
-          "content_sha256": "d177a8c47d9f8a4f710785363ad57b9308e2c933083da72fc9e2d39ec988bdd6",
-          "head": "2c70e6186761d7ae4394c29da5dd2372685c5152"
-        },
-        "status": "pass"
-      },
-      {
-        "evidence": [
-          "docs/commerce-integration/2026-12-14-merchants/evidence/settlement.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/combinations.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/commands.json"
-        ],
-        "name": "Receipt weeks, 20-day calendar, 5,000 statements and basket choices",
-        "scope": "historical",
-        "source": {
-          "content_sha256": "d177a8c47d9f8a4f710785363ad57b9308e2c933083da72fc9e2d39ec988bdd6",
-          "head": "2c70e6186761d7ae4394c29da5dd2372685c5152"
-        },
-        "status": "pass"
-      },
-      {
-        "evidence": [
           "docs/commerce-integration/2026-12-14-merchants/evidence/coverage.json",
           "docs/commerce-integration/2026-12-14-merchants/evidence/browser-retries.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/merchants.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/lab.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/connected.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/layout.json"
-        ],
-        "name": "Rendered merchant desk, buyer lab, connected checks and mobile layout",
-        "scope": "historical",
-        "source": {
-          "content_sha256": "d177a8c47d9f8a4f710785363ad57b9308e2c933083da72fc9e2d39ec988bdd6",
-          "head": "2c70e6186761d7ae4394c29da5dd2372685c5152"
-        },
-        "status": "pass"
-      },
-      {
-        "evidence": [
-          "docs/commerce-integration/2026-12-14-merchants/evidence/packages.json",
           "docs/commerce-integration/2026-12-14-merchants/evidence/review-kit.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/merchants-chromium.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/merchants-firefox.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/merchants-webkit.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/device-clock.json"
-        ],
-        "name": "Offline packs and three browser engines at the recorded HTML digests",
-        "scope": "historical",
-        "source": {
-          "content_sha256": "d177a8c47d9f8a4f710785363ad57b9308e2c933083da72fc9e2d39ec988bdd6",
-          "head": "2c70e6186761d7ae4394c29da5dd2372685c5152"
-        },
-        "status": "pass"
-      },
-      {
-        "evidence": [
-          "docs/commerce-integration/2026-12-14-merchants/CASHFLOW.md",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/wednesdays.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/wednesdays-chromium.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/wednesdays-firefox.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/wednesdays-webkit.json"
-        ],
-        "name": "Four Wednesdays, two companies and cash already paid in 992 combinations per engine",
-        "scope": "historical",
-        "source": {
-          "content_sha256": "d177a8c47d9f8a4f710785363ad57b9308e2c933083da72fc9e2d39ec988bdd6",
-          "head": "2c70e6186761d7ae4394c29da5dd2372685c5152"
-        },
-        "status": "pass"
-      },
-      {
-        "evidence": [
           "docs/commerce-integration/2026-12-14-merchants/evidence/six-chromium.json",
           "docs/commerce-integration/2026-12-14-merchants/evidence/six-firefox.json",
           "docs/commerce-integration/2026-12-14-merchants/evidence/six-webkit.json"
         ],
-        "name": "Six concurrent seller profiles, independent price review and buyer price selection across three engines",
+        "name": "Six synthetic shop profiles, review-kit navigation and earlier completed browser comparisons on the executable snapshot",
         "scope": "historical",
         "source": {
           "content_sha256": "d177a8c47d9f8a4f710785363ad57b9308e2c933083da72fc9e2d39ec988bdd6",
@@ -208,11 +134,11 @@ Final Render query: **LIVE**, source `b771e309191b9616007b6d83969202ff77629feb`,
       },
       {
         "evidence": [
-          "docs/commerce-integration/2026-12-14-merchants/evidence/native-cycle.json",
+          "docs/commerce-integration/2026-12-14-merchants/evidence/headless.json",
           "docs/commerce-integration/2026-12-14-merchants/evidence/native-compiled.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/native.json"
+          "docs/commerce-integration/2026-12-14-merchants/evidence/packages.json"
         ],
-        "name": "Native BORVAT service, compiled HTTP, mobile flow and direct two-company merchant reconciliation",
+        "name": "Packaged server on new private sites, receipt and release arithmetic, 12 service cases, 13 HTTP cases and seven mobile checks",
         "scope": "historical",
         "source": {
           "content_sha256": "d177a8c47d9f8a4f710785363ad57b9308e2c933083da72fc9e2d39ec988bdd6",
@@ -223,13 +149,11 @@ Final Render query: **LIVE**, source `b771e309191b9616007b6d83969202ff77629feb`,
       {
         "evidence": [
           "docs/commerce-integration/2026-12-14-merchants/NATIVE.md",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/native.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/attempts.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/timing.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/comparison.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/control.json"
+          "docs/commerce-integration/2026-12-14-merchants/evidence/headless.json",
+          "docs/commerce-integration/2026-12-14-merchants/evidence/control.json",
+          "docs/commerce-integration/2026-12-14-merchants/evidence/attempts.json"
         ],
-        "name": "Combined bootstrap including the upstream warehouse browser",
+        "name": "Combined installer with the distributed server and Chromium headless shell, original 900-second deadline",
         "scope": "historical",
         "source": {
           "content_sha256": "d177a8c47d9f8a4f710785363ad57b9308e2c933083da72fc9e2d39ec988bdd6",
@@ -239,23 +163,11 @@ Final Render query: **LIVE**, source `b771e309191b9616007b6d83969202ff77629feb`,
       },
       {
         "evidence": [
-          "docs/commerce-integration/2026-12-14-merchants/evidence/hosted.json"
-        ],
-        "name": "Hosted preparation workflow on the executable snapshot",
-        "scope": "historical",
-        "source": {
-          "content_sha256": "d177a8c47d9f8a4f710785363ad57b9308e2c933083da72fc9e2d39ec988bdd6",
-          "head": "2c70e6186761d7ae4394c29da5dd2372685c5152"
-        },
-        "status": "blocked"
-      },
-      {
-        "evidence": [
+          "docs/commerce-integration/2026-12-14-merchants/evidence/hosted.json",
           "docs/commerce-integration/2026-12-14-merchants/evidence/gate.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/evolution.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/commands.json"
+          "docs/commerce-integration/2026-12-14-merchants/evidence/evolution.json"
         ],
-        "name": "Default hold, source evolution and unresolved source completeness",
+        "name": "Hosted jobs, acceptance and source recovery remain open",
         "scope": "historical",
         "source": {
           "content_sha256": "d177a8c47d9f8a4f710785363ad57b9308e2c933083da72fc9e2d39ec988bdd6",
@@ -265,7 +177,7 @@ Final Render query: **LIVE**, source `b771e309191b9616007b6d83969202ff77629feb`,
       }
     ]
   },
-  "event_digest": "66b9e0e8232dde89f60fc15a87d6b6407a9b537327fe62eb226d84de993c151e",
+  "event_digest": "9813b1470803d8ddc7ee4b2b1399ecf19c4d2b23bf948b1b15cebd1e5e5564f5",
   "schema_version": 1
 }
 ```
