@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import assert from "node:assert/strict";
 import { createCommerceHandler } from "../../../packages/commerce-server/http.mjs";
+import { dayReview, prepareDay } from "./day-review.mjs";
 import { prepareRecovery } from "./interrupted.mjs";
 import { setupLab } from "./setup.mjs";
 
@@ -19,9 +20,12 @@ if (process.platform === "win32")
     "This private test database requires Linux, macOS or WSL2. Use BORVAT-Local-Shop.zip for Windows.",
   );
 const root = new URL("../../../", import.meta.url);
+const dayCheck = process.argv.includes("--day-check");
+if (dayCheck && process.argv.includes("--recovery"))
+  throw Error("Choose one lab exercise.");
 const lab = setupLab(
   JSON.parse(readFileSync(new URL("catalog.json", root), "utf8")),
-  { inviteThird: true },
+  { inviteThird: true, dayCheck },
 );
 const host = "127.0.0.1";
 const origin = "http://" + host + ":4175";
@@ -30,6 +34,7 @@ const handler = createCommerceHandler({
   store: lab.store,
   origin,
   collections: true,
+  ...(dayCheck && { testDay: dayReview(lab) }),
   payments: { provider: lab.provider, enableTestCapture: true },
 });
 const env = Object.fromEntries(
@@ -126,6 +131,7 @@ try {
   assert.equal(check.status, 503, "Use the connected-test build for the lab");
   assert.equal((await check.json()).error, "CONNECTED_TEST_NOT_CONFIGURED");
   if (process.argv.includes("--recovery")) await prepareRecovery(lab);
+  if (dayCheck) await prepareDay(lab);
   local.listen(4175, host);
   await once(local, "listening");
   const home = await fetch(origin + "/");
@@ -147,6 +153,10 @@ try {
       console.log(
         "BORVAT · Alleen testgegevens · No real payment, delivery or external connections",
       );
+      if (dayCheck)
+        console.log(
+          "Dagcontrole 25-10-2026 · admin → appeals · EUR 128,80 · test",
+        );
       console.log("Shop:", origin + "/");
       console.log(
         "Open a different browser profile per role:",

@@ -38,6 +38,7 @@ export function createCommerceHandler({
   store,
   origin,
   payments = null,
+  testDay = null,
   collections = false,
 }) {
   const url = new URL(origin);
@@ -52,6 +53,12 @@ export function createCommerceHandler({
     throw Error("Explicit HTTPS or loopback origin required");
   const catalog = publicCatalog(store, collections);
   const secure = url.protocol === "https:";
+  const daily =
+    !secure &&
+    payments?.enableTestCapture === true &&
+    payments.provider?.simulated === true &&
+    payments.provider?.name === "simulated" &&
+    testDay?.scope === "isolated-day-check-v1";
   const cookieName = secure ? "__Host-borvat-test" : "borvat-test";
   const headers = {
     "content-type": "application/json; charset=utf-8",
@@ -191,6 +198,11 @@ export function createCommerceHandler({
         !secure && payments?.enableTestCapture ? payments.provider : undefined;
       const reviewPage = () =>
         Number(new URL(request.url).searchParams.get("commandPage") ?? 1);
+      if (daily && path === "/api/commerce/admin/day-check") {
+        if (request.method === "GET") return response(testDay.read(token));
+        if (request.method === "POST")
+          return response(testDay.apply(token, body));
+      }
       if (!secure && path === "/api/commerce/admin/command-review") {
         if (request.method === "GET")
           return response(commandReview(store, token, reviewPage(), simulator));
@@ -206,6 +218,7 @@ export function createCommerceHandler({
             orderQuery(request.url),
           ),
           providerConfigured: Boolean(payments?.provider),
+          ...(daily && { dayCheck: testDay.summary(token) }),
           ...(!secure && {
             commands: commandReview(store, token, reviewPage(), simulator),
           }),

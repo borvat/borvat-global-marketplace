@@ -8,7 +8,10 @@ import { demoProduct } from "../../../packages/markets/demo-product.mjs";
 import { simulatedBank } from "./bank.mjs";
 import { simulatedWarehouse } from "./warehouse.mjs";
 
-export function setupLab(catalog, { inviteThird = false } = {}) {
+export function setupLab(
+  catalog,
+  { inviteThird = false, dayCheck = false } = {},
+) {
   if (
     catalog.mode !== "synthetic-memory-only" ||
     catalog.version !== "borvat.catalog.v1" ||
@@ -110,7 +113,10 @@ export function setupLab(catalog, { inviteThird = false } = {}) {
       });
     }
     warehouse = simulatedWarehouse(dir, stock);
-    bank = simulatedBank(dir);
+    bank = simulatedBank(
+      dir,
+      dayCheck ? { statementClock: () => store.now() } : {},
+    );
     store = new CommerceStore({
       path: join(dir, "orders.sqlite"),
       receivers: warehouse.receivers,
@@ -152,7 +158,13 @@ export function setupLab(catalog, { inviteThird = false } = {}) {
       catalog.offers.filter((o) => o.state === "published").length
     )
       throw Error("Unexpected catalog projection");
-    return { store, users, close, provider: bank.provider };
+    return {
+      store,
+      users,
+      close,
+      provider: bank.provider,
+      ...(dayCheck && { statement: bank.statement }),
+    };
   } catch (error) {
     close();
     throw error;
