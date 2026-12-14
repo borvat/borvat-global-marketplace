@@ -9,7 +9,7 @@ import {
 import { cleanSearch, productLink, useShop } from "./shop-context";
 import { useShopCopy, useShopMoney } from "./i18n";
 import { ProductCard, ProductImage } from "./shop-parts";
-import { categoryProducts, giftImage, giftIds, visibleDepartments } from "./demo-media";
+import { categoryProducts, giftImage, visibleDepartments } from "./demo-media";
 import type { CollectionKey } from "../../../lib/commercial/catalog-locale";
 
 export function ProductRail({
@@ -132,7 +132,7 @@ function GiftHero() {
             <strong>{copy("Verras iemand")}</strong> <span>{copy("met iets bijzonders")}</span>
           </h1>
           <span className="bv-shop-now">
-            {copy("Shop nu")}
+            {copy("Vind een cadeau")}
             <ArrowRight className="bv-forward" />
           </span>
         </div>
@@ -231,7 +231,7 @@ function Promotions({ items }: { items: ProductListing[] }) {
                 ...(p.category
                   ? { category: p.category }
                   : p.budget
-                    ? { max: "50" }
+                    ? { view: "gifts", budget: "50" }
                     : { view: "gifts" }),
               })}
               className={"bv-promo bv-" + p.color}

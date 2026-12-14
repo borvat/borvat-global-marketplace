@@ -1,4 +1,5 @@
 /** Exercise the exported, disposable team shop with separate browser profiles. */
+import { giftJourney } from "./gift-browser.mjs";
 import assert from "node:assert/strict";
 import { propose, decide, windowOf, cents } from "./delivery-browser.mjs";
 import { adminSales, inspectSales } from "./sales-browser.mjs";
@@ -147,6 +148,16 @@ try {
     ).available;
   assert.equal(await stock(), 20);
   active = buyer;
+  await buyer.goto(origin + "/?country=BE&lang=fr");
+  evidence.gifts = await giftJourney({
+    page: buyer,
+    connected: true,
+    shot: (name) => shot(buyer, "fr-BE-lab-" + name),
+  });
+  assert.equal(await stock(), 20);
+  pass(
+    "A single eligible gift costs 24.90 with standard delivery through server confirmation. Earlier or cheaper limits return no match. No order is placed.",
+  );
   evidence.saving = await compareBasket({
     page: buyer,
     origin,

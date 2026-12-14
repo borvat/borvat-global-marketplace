@@ -1,5 +1,6 @@
 /** Verify the self-contained review file. No HTTP server or web session is involved. */
 import assert from "node:assert/strict";
+import { giftJourney } from "./gift-browser.mjs";
 import { compareCombination } from "./basket-browser.mjs";
 import { localDeliveryExercise } from "./delivery-browser.mjs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -140,6 +141,7 @@ try {
       await test("results-count").waitFor();
       await page.goBack();
       await test("gift-campaign").waitFor();
+      report.gifts = await giftJourney({ page, shot });
       await test("search-input").fill(term);
       await test("search-suggestion-prd_006").waitFor();
       await page.keyboard.press("ArrowDown");
@@ -151,6 +153,10 @@ try {
       await test("cart-line-demo-offer-6-medium").waitFor();
       await documentLoad(() => page.reload());
       await test("cart-line-demo-offer-6-medium").waitFor();
+      assert.equal(
+        await page.locator("html").getAttribute("lang"),
+        lang + "-" + country,
+      );
       await shot("cart");
       await test("cart-checkout-button").click();
       await test("fill-example").click();

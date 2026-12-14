@@ -40,24 +40,7 @@ export const categoryProducts: Record<CollectionKey, string> = {
   Opbergen: "prd_012",
 };
 export const DEMO_CATEGORIES = collectionKeys.map((key) => ({ key, id: categoryProducts[key] }));
-export const giftIds = [
-  "prd_015",
-  "prd_019",
-  "prd_021",
-  "prd_017",
-  "prd_025",
-  "prd_018",
-  "prd_010",
-  "prd_013",
-  "prd_011",
-  "prd_012",
-  "prd_020",
-  "prd_026",
-  "prd_022",
-  "prd_024",
-  "prd_030",
-  "prd_028",
-];
+export { giftIds } from "../../../lib/commercial/gift-selection";
 export function demoMedia(id: string, sku?: string) {
   if (!/^prd_0\d\d$/.test(id)) return null;
   const n = Number(id.slice(4)) - 1;

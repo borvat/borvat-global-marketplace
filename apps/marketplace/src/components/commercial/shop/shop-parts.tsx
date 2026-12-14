@@ -6,6 +6,7 @@ import { orderTotals, type ShippingMethodId } from "../../../lib/commercial/shop
 import type { ProductListing } from "../../../lib/commercial/product-listing";
 import type { BuyerCountry } from "../../../lib/commercial/buyer-discovery";
 import { useShop, productLink } from "./shop-context";
+import { formattedRange } from "./delivery-date";
 import { ProductRating } from "./product-reviews";
 import { demoMedia } from "./demo-media";
 
@@ -110,11 +111,11 @@ export function ProductCard({
   item: ProductListing;
   priority?: boolean;
 }) {
-  const { link } = useShop(),
+  const { link, route } = useShop(),
     t = useShopText(),
     copy = useShopCopy(),
     money = useShopMoney();
-  const { offer, product, priceRange, sellers } = item;
+  const { offer, product, priceRange, sellers, delivered } = item;
   const href = productLink(link, offer),
     title = copy(product.title);
   return (
@@ -137,11 +138,41 @@ export function ProductCard({
         <ProductRating productId={product.id} />
         <div className="bv-card-price">
           {priceRange && <small>{t.from}</small>}
-          <bdi>{money(offer.priceCents)}</bdi>
+          {delivered ? (
+            <bdi data-testid={"gift-total-" + product.id} data-cents={delivered.totalCents}>
+              {money(delivered.totalCents)}
+            </bdi>
+          ) : (
+            <bdi>{money(offer.priceCents)}</bdi>
+          )}
         </div>
+        {delivered && (
+          <div
+            className="bv-gift-cost"
+            data-testid={"gift-cost-" + product.id}
+            data-price={offer.priceCents}
+            data-shipping={delivered.shippingCents}
+          >
+            <div>
+              <p>
+                {copy("Product")} <bdi>{money(offer.priceCents)}</bdi>
+              </p>
+              <p>
+                {copy("Bezorging")}{" "}
+                {delivered.shippingCents ? <bdi>{money(delivered.shippingCents)}</bdi> : t.free}
+              </p>
+            </div>
+            {delivered.arrival && (
+              <span data-testid={"gift-date-" + product.id} data-to={delivered.arrival.to}>
+                {copy("Verwacht")}{" "}
+                <bdi>{formattedRange(delivered.arrival, route.language, route.country)}</bdi>
+              </span>
+            )}
+          </div>
+        )}
         <AvailabilityBadge available={offer.availabilityExample} />
         <div className="bv-card-seller" data-testid={"card-seller-" + product.id}>
-          {sellers > 1 ? (
+          {sellers > 1 && !delivered ? (
             <LocalLink className="bv-link" href={href}>
               <SellerCount n={sellers} />
             </LocalLink>

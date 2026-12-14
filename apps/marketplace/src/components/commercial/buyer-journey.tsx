@@ -186,10 +186,19 @@ function BuyerJourneyView({
             ? copy("Bestelling")
             : route.path === "/workbench"
               ? nl.workbench
-              : route.saved
-                ? copy("Favorieten")
-                : route.query ||
-                  copy(route.category === "Alles" ? "Alle producten" : route.category);
+              : route.gifts
+                ? copy("Cadeauvinder")
+                : route.saved
+                  ? copy("Favorieten")
+                  : route.query ||
+                    copy(route.category === "Alles" ? "Alle producten" : route.category);
+  // Commit document language and direction before either focus or the first painted frame.
+  useLayoutEffect(() => {
+    if (manageDocument)
+      document.title = route.path === "/" ? "BORVAT · Marketplace" : title + " · BORVAT";
+    document.documentElement.lang = route.locale;
+    document.documentElement.dir = route.language === "ar" ? "rtl" : "ltr";
+  }, [route.path, route.locale, route.language, manageDocument, title]);
   useLayoutEffect(() => {
     const previous = lastPage.get(adapter);
     if (!previous) {
@@ -206,12 +215,6 @@ function BuyerJourneyView({
     heading.focus({ preventScroll: true });
     window.scrollTo({ top: 0 });
   }, [adapter, route.path, load.status, snapshot.restored, pageProduct?.id]);
-  useEffect(() => {
-    if (manageDocument)
-      document.title = route.path === "/" ? "BORVAT · Marketplace" : title + " · BORVAT";
-    document.documentElement.lang = route.locale;
-    document.documentElement.dir = route.language === "ar" ? "rtl" : "ltr";
-  }, [route.path, route.locale, route.language, manageDocument, title]);
   const link = (path: string, changes: Record<string, string | null> = {}) =>
     buyerHref(path, href, changes);
   const reviews = useMemo(

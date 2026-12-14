@@ -11,7 +11,15 @@ import { orderTotals, shippingCents } from "../src/lib/commercial/shop-pricing";
 import { validateCheckout, type CheckoutInput } from "../src/lib/commercial/checkout-validation";
 import { memoryTestStorage } from "../src/lib/commercial/test-storage";
 import { isolatedCommerceRequestStatus } from "../src/lib/commercial/runtime-mode";
-import { buyerLocation } from "../src/lib/commercial/buyer-discovery";
+import {
+  giftEstimates,
+  giftBudget,
+  budgetAmount,
+  giftFilters,
+  giftIds,
+  giftDate,
+} from "../src/lib/commercial/gift-selection";
+import { buyerHref, buyerLocation } from "../src/lib/commercial/buyer-discovery";
 
 const valid: CheckoutInput = {
   firstName: "Test",
@@ -1587,4 +1595,139 @@ test("a single switch also has an explicit local undo until the cart or offers c
   a.acceptBasketOption("FR", option.key);
   reviewStep(a, "propose", 0, "light", "FR");
   assert.throws(() => a.undoBasketOption("FR", option.key), /gewijzigd/);
+});
+
+const choices = (filter: string) => giftFilters(new URLSearchParams(filter));
+
+test("gift amounts use exact euro cents and calendar dates have to exist", () => {
+  for (const [input, n] of [
+    ["9,95", 995],
+    ["24.9", 2490],
+    ["١٩٫٩٥", 1995],
+    ["٠٫٠١", 1],
+    [" 125 ", 12500],
+    ["10.00", 1000],
+    ["9999999,99", 999999999],
+  ] as const) {
+    assert.equal(giftBudget(input), n);
+    assert.equal(giftBudget(budgetAmount(n)), n);
+    assert.equal(giftBudget(budgetAmount(n, ",")), n);
+  }
+  for (const v of ["", "-5", "1.000", "9,921", "1e4", "0", "0,00", "80000000", "1 200", "5€"])
+    assert.equal(giftBudget(v), null);
+  for (const v of ["2026-02-29", "2026-13-01", "2026-00-15", "2026-02-10Z", "12/10/2026"])
+    assert.equal(giftDate(v), null);
+  assert.equal(giftDate("2028-02-29"), "2028-02-29");
+  for (const s of ["until=2026-04-31", "budget=5&budget=10", "interest=brand", "budget=1.000"])
+    assert.equal(choices(s).invalid, true);
+});
+test("gift filters survive a product detour and leave no limits on a normal search or checkout", () => {
+  const initial =
+    "/discover?country=BE&lang=fr&view=gifts&interest=home&budget=35.55&until=2027-01-15&page=2";
+  const selected = buyerHref("/product/prd_012", initial, { offer: "first", sku: "mand" });
+  assert.deepEqual(buyerLocation(selected).gift, {
+    interest: "home",
+    budgetCents: 3555,
+    until: "2027-01-15",
+    invalid: false,
+  });
+  assert.equal(buyerHref("/discover", selected), initial);
+  assert.equal(buyerLocation(buyerHref("/discover", selected, { interest: "away" })).page, 1);
+  assert.equal(
+    buyerLocation(buyerHref("/discover", selected, { country: "DE" })).gift?.until,
+    "2027-01-15",
+  );
+  assert.equal(buyerHref("/cart", selected), "/cart?country=BE&lang=fr");
+  assert.equal(
+    buyerHref("/discover", selected, { view: null, q: "box" }),
+    "/discover?country=BE&lang=fr&q=box",
+  );
+});
+test("a more expensive article can be the only gift under budget after delivery", () => {
+  const snapshot = createCommercialDemoAdapter().getSnapshot();
+  const first = snapshot.offers.find((x) => x.productId === "prd_025")!;
+  const offers = [
+    {
+      ...first,
+      id: "item",
+      priceCents: 1995,
+      rates: { NL: { id: "large" as const, revision: 2 } },
+    },
+    {
+      ...first,
+      id: "total",
+      sellerId: "b",
+      priceCents: 2100,
+      rates: { NL: { id: "included" as const, revision: 4 } },
+    },
+    { ...first, id: "sold", priceCents: 1490, availabilityExample: 0 },
+    { ...first, id: "foreign", priceCents: 1599, countries: ["FR" as const] },
+    { ...first, id: "draft", priceCents: 1495, state: "review" as const },
+  ];
+  const catalog = { products: snapshot.products, offers };
+  const nl = (query: string) =>
+    listProducts(catalog, {
+      ...listing,
+      country: "NL",
+      delivered: giftEstimates(offers, "NL", choices(query), null),
+    });
+  assert.equal(listProducts(catalog, listing)[0].offer.id, "item");
+  const [row] = nl("interest=away");
+  assert.equal(row.offer.id, "total");
+  assert.equal(row.sellers, 2);
+  assert.equal(row.delivered!.totalCents, 2100);
+  assert.equal(nl("budget=21")[0].sellers, 1);
+  assert.equal(nl("budget=20.99").length, 0);
+  assert.equal(nl("interest=music").length, 0);
+  assert.equal(nl("interest=oops").length, 0);
+  assert.equal(nl("until=2030-01-01").length, 0);
+});
+test("a gift must arrive by the deadline even on the last estimated day for the correct destination", () => {
+  const snapshot = createCommercialDemoAdapter().getSnapshot();
+  const first = snapshot.offers.find((x) => x.productId === "prd_025")!;
+  const offers = [{ ...first, countries: undefined, rates: undefined }];
+  // Monday morning before Bastille Day. France skips Tuesday in the test calendar.
+  const morning = Date.parse("2026-07-13T10:00:00Z");
+  const until = choices("interest=away&until=2026-07-16");
+  const choice = (country: "FR" | "NL", at: number) => giftEstimates(offers, country, until, at);
+  assert.equal(choice("NL", morning).get(first.id)!.arrival!.to, "2026-07-16");
+  assert.equal(choice("FR", morning).size, 0);
+  assert.equal(choice("NL", Date.parse("2026-07-13T14:00:00Z")).size, 0);
+  assert.equal(
+    giftEstimates(offers, "FR", choices("until=2026-07-17"), morning).get(first.id)!.arrival!.to,
+    "2026-07-17",
+  );
+});
+test("each gift listing keeps the cheapest eligible delivered offer and respects the selected country, shop, sort and budget", () => {
+  const snapshot = createCommercialDemoAdapter().getSnapshot();
+  assert.equal(giftIds.length, 16);
+  for (const country of ["NL", "BE", "DE", "FR"] as const) {
+    const at = Date.parse("2026-12-10T09:00:00Z");
+    const delivered = giftEstimates(snapshot.offers, country, choices("budget=50"), at);
+    const rows = listProducts(snapshot, { ...listing, delivered, country });
+    assert.ok(rows.length > 3);
+    for (const [i, row] of rows.entries()) {
+      assert.ok(giftIds.includes(row.product.id));
+      assert.ok(row.offers.every((o) => o.availabilityExample > 0));
+      const total = row.delivered!.totalCents;
+      assert.equal(total, row.offer.priceCents + (row.offer.priceCents < 5000 ? 495 : 0));
+      assert.ok(total <= 5000 && (i === 0 || rows[i - 1].delivered!.totalCents <= total));
+      const own = listProducts(snapshot, {
+        ...listing,
+        delivered,
+        country,
+        merchant: row.offer.sellerId,
+      }).find((x) => x.product.id === row.product.id)!;
+      assert.equal(own.offer.id, row.offer.id);
+    }
+    assert.equal(
+      listProducts(snapshot, { ...listing, delivered, country, maxCents: 1000 }).length,
+      0,
+    );
+    assert.equal(
+      listProducts(snapshot, { ...listing, delivered, country, sort: "price-desc" })[0].delivered!
+        .totalCents,
+      rows.at(-1)!.delivered!.totalCents,
+    );
+  }
 });

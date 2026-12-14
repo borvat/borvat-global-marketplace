@@ -1,3 +1,4 @@
+import type { GiftEstimate } from "./gift-selection";
 import type { BuyerCountry } from "../../../../../packages/markets/index.mjs";
 import { catalogLabels, catalogText, type MarketLanguage } from "./catalog-locale";
 import { productDetails } from "./demo-product-details";
@@ -15,6 +16,7 @@ export type ProductQuery = {
   inStockOnly?: boolean;
   merchant?: string | null;
   includeIds?: ReadonlySet<string>;
+  delivered?: ReadonlyMap<string, GiftEstimate>;
 };
 
 export function normalizeSearch(value: string) {
@@ -110,6 +112,7 @@ export type ProductListing = {
   priceRange: boolean;
   variants: number;
   offers: DemoOffer[];
+  delivered?: GiftEstimate;
 };
 
 /** Group once by master product. Filter at offer/variant level, then link the winning pair. */
@@ -119,13 +122,15 @@ export function listProducts(
 ): ProductListing[] {
   const language = options.language ?? "nl";
   const terms = searchTerms(options.query);
+  const price = (o: DemoOffer) => options.delivered?.get(o.id)?.totalCents ?? o.priceCents;
   const byProduct = new Map<string, DemoOffer[]>();
   for (const offer of catalog.offers) {
     if (!soldIn(offer, options.country ?? "NL")) continue;
+    if (options.delivered && !options.delivered.has(offer.id)) continue;
     if (options.merchant && options.merchant !== offer.sellerId) continue;
     if (options.inStockOnly && offer.availabilityExample < 1) continue;
-    if (options.minCents != null && offer.priceCents < options.minCents) continue;
-    if (options.maxCents != null && offer.priceCents > options.maxCents) continue;
+    if (options.minCents != null && price(offer) < options.minCents) continue;
+    if (options.maxCents != null && price(offer) > options.maxCents) continue;
     const offers = byProduct.get(offer.productId) ?? [];
     offers.push(offer);
     byProduct.set(offer.productId, offers);
@@ -167,7 +172,9 @@ export function listProducts(
         }
       }
     }
-    const [offer] = offers.sort(compareOffers);
+    const [offer] = offers.sort(
+      options.delivered ? (a, b) => price(a) - price(b) || compareOffers(a, b) : compareOffers,
+    );
     if (!offer) continue;
     relevant.push({
       product,
@@ -175,7 +182,8 @@ export function listProducts(
       offers,
       sellers: new Set(offers.map((o) => o.sellerId)).size,
       variants: new Set(offers.map((o) => o.skuId)).size,
-      priceRange: offers.some((o) => o.availabilityExample > 0 && o.priceCents > offer.priceCents),
+      priceRange: offers.some((o) => o.availabilityExample > 0 && price(o) > price(offer)),
+      ...(options.delivered && { delivered: options.delivered.get(offer.id) }),
     });
   }
   if (!rows.length) rows.push(...descriptionOnly);
@@ -187,7 +195,7 @@ export function listProducts(
             catalogText(a.product.title, language),
             catalogText(b.product.title, language),
           )
-        : (options.sort === "price" ? 1 : -1) * (a.offer.priceCents - b.offer.priceCents)) ||
+        : (options.sort === "price" ? 1 : -1) * (price(a.offer) - price(b.offer))) ||
       a.product.id.localeCompare(b.product.id, "en"),
   );
 }

@@ -24,7 +24,10 @@ import { collectionKeys } from "../../../lib/commercial/catalog-locale";
 import { cleanSearch, productLink, useShop } from "./shop-context";
 import { useShopCopy, useShopText, useShopMoney } from "./i18n";
 import { AvailabilityBadge, ProductCard, ProductImage, secondaryButton } from "./shop-parts";
-import { giftImage, giftIds } from "./demo-media";
+import { GiftFinder, GiftAlternatives } from "./gift-finder";
+import { giftChips } from "./gift-copy";
+import { giftEstimates } from "../../../lib/commercial/gift-selection";
+import { useDeliveryClock, formattedRange } from "./delivery-date";
 import { MarketplaceHome } from "./home";
 import { ShopDialog } from "./shop-header";
 
@@ -119,22 +122,26 @@ function Filters({ options }: { options: ProductQuery }) {
           </LocalLink>
         ))}
       </details>
-      <details open>
-        <summary>{t.price}</summary>
-        <PriceFilter key={route.minPrice + "-" + route.maxPrice} />
-      </details>
-      <details open>
-        <summary>{copy("Voorraad")}</summary>
-        <label className="bv-option">
-          <input
-            type="checkbox"
-            data-testid="filter-in-stock"
-            checked={route.inStock}
-            onChange={() => navigate(link("/discover", { stock: route.inStock ? null : "1" }))}
-          />
-          {t.inStock}
-        </label>
-      </details>
+      {!route.gifts && (
+        <>
+          <details open>
+            <summary>{t.price}</summary>
+            <PriceFilter key={route.minPrice + "-" + route.maxPrice} />
+          </details>
+          <details open>
+            <summary>{copy("Voorraad")}</summary>
+            <label className="bv-option">
+              <input
+                type="checkbox"
+                data-testid="filter-in-stock"
+                checked={route.inStock}
+                onChange={() => navigate(link("/discover", { stock: route.inStock ? null : "1" }))}
+              />
+              {t.inStock}
+            </label>
+          </details>
+        </>
+      )}
       {!!shops.size && (
         <details open>
           <summary>{t.soldBy}</summary>
@@ -162,7 +169,11 @@ function ActiveFilters({ hideMerchant }: { hideMerchant: boolean }) {
     t = useShopText(),
     copy = useShopCopy(),
     money = useShopMoney();
-  const filters: [string, string][] = [];
+  const filters: [string, string][] = route.gift
+    ? giftChips(route.gift, copy, money, (d) =>
+        formattedRange({ from: d, to: d }, route.language, route.country, true),
+      )
+    : [];
   if (route.query) filters.push(["q", route.query]);
   if (route.category !== "Alles") filters.push(["category", copy(route.category)]);
   if (route.minPrice != null) filters.push(["min", t.min + " " + money(route.minPrice * 100)]);
@@ -253,6 +264,16 @@ function Compare({ items, close }: { items: ProductListing[]; close: () => void 
                 </td>
               ))}
             </tr>
+            {items.every((row) => row.delivered) && (
+              <tr>
+                <th scope="row">{copy("Prijs met bezorging")}</th>
+                {items.map(({ offer, delivered }) => (
+                  <td key={offer.id}>
+                    <bdi>{money(delivered!.totalCents)}</bdi>
+                  </td>
+                ))}
+              </tr>
+            )}
             <tr>
               <th scope="row">{t.variant}</th>
               {items.map(({ offer }) => (
@@ -297,7 +318,11 @@ export function DiscoveryView() {
   const [mobile, setMobile] = useState(false),
     [selected, setSelected] = useState<string[]>([]),
     [comparing, setComparing] = useState(false);
-  const loading = load.status === "loading" || (route.saved && !preferences.ready);
+  const at = useDeliveryClock(route.gifts);
+  const loading =
+    load.status === "loading" ||
+    (route.saved && !preferences.ready) ||
+    (!!route.gift?.until && at === null);
   if (load.status === "error") return <LoadError />;
   const isHome =
     route.path === "/" &&
@@ -328,11 +353,10 @@ export function DiscoveryView() {
     inStockOnly: route.inStock,
     language: route.language,
     merchant: route.merchant,
-    includeIds: route.saved
-      ? new Set(preferences.saved)
-      : route.gifts
-        ? new Set(giftIds)
-        : undefined,
+    includeIds: route.saved ? new Set(preferences.saved) : undefined,
+    delivered: route.gift
+      ? giftEstimates(catalog.offers, route.country, route.gift, at)
+      : undefined,
   };
   const rows = listProducts(catalog, options);
   const corrections = !rows.length && route.query ? spellingOptions(catalog, options) : [];
@@ -400,6 +424,9 @@ export function DiscoveryView() {
         )}
         <span>{label}</span>
       </nav>
+      {route.gift && (
+        <GiftFinder key={JSON.stringify([route.gift, route.language])} filters={route.gift} />
+      )}
       <div className="bv-listing-layout">
         {!savedEmpty && (
           <aside aria-label={t.filters}>
@@ -407,21 +434,14 @@ export function DiscoveryView() {
           </aside>
         )}
         <div className="bv-results">
-          {merchantName ? (
+          {route.gift ? null : merchantName ? (
             <MerchantIntro rows={merchantRows} name={label} />
           ) : (
             <h1 id="listing-title" tabIndex={-1}>
               {label}
             </h1>
           )}
-          {route.gifts && (
-            <>
-              <div className="bv-collection-banner">
-                <h2>{copy("Cadeaus die bij je passen")}</h2>
-                <img src={giftImage} alt="" />
-              </div>
-            </>
-          )}
+
           {landing ? (
             <CategoryIntro key={landing} category={landing} rows={rows} />
           ) : (
@@ -429,7 +449,7 @@ export function DiscoveryView() {
           )}
           {!savedEmpty && (
             <div className="bv-sort">
-              <p role="status" data-testid="results-count">
+              <p role="status" id="results-head" tabIndex={-1} data-testid="results-count">
                 {t.results(rows.length)}
               </p>
               <button
@@ -460,8 +480,12 @@ export function DiscoveryView() {
                   }
                 >
                   <option value="title">{t.sortTitle}</option>
-                  <option value="price">{t.sortPrice}</option>
-                  <option value="price-desc">{t.sortPriceDesc}</option>
+                  <option value="price">
+                    {route.gifts ? copy("Totaal oplopend") : t.sortPrice}
+                  </option>
+                  <option value="price-desc">
+                    {route.gifts ? copy("Totaal aflopend") : t.sortPriceDesc}
+                  </option>
                 </select>
               </label>
               <button
@@ -493,7 +517,11 @@ export function DiscoveryView() {
           {rows.length ? (
             <ul
               aria-label={copy("Productresultaten")}
-              className={"bv-results-grid bv-layout-" + route.layout}
+              className={
+                "bv-results-grid bv-layout-" +
+                route.layout +
+                (route.gift && rows.length === 1 ? " bv-single-gift" : "")
+              }
             >
               {rows.slice(start, start + PAGE_SIZE).map((item, i) => {
                 const id = item.product.id,
@@ -524,7 +552,13 @@ export function DiscoveryView() {
           ) : (
             <div className="bv-empty" data-testid={savedEmpty ? "saved-empty" : "no-results"}>
               {savedEmpty ? <Heart /> : <SearchX />}
-              <h2>{savedEmpty ? copy("Je favorieten zijn nog leeg") : t.noResults}</h2>
+              <h2>
+                {savedEmpty
+                  ? copy("Je favorieten zijn nog leeg")
+                  : route.gifts
+                    ? copy("Geen cadeau binnen je selectie")
+                    : t.noResults}
+              </h2>
               {corrections.length > 0 && (
                 <div className="bv-corrections">
                   <strong>{copy("Bedoel je misschien")}</strong>
@@ -540,21 +574,27 @@ export function DiscoveryView() {
                   ))}
                 </div>
               )}
-              <p>
-                {savedEmpty
-                  ? copy("Tik op het hartje bij een product om het hier te bewaren.")
-                  : t.noResultsHint}
-              </p>
-              <LocalLink
-                className={secondaryButton}
-                data-testid="no-results-clear"
-                href={link(
-                  "/discover",
-                  merchantName ? { ...cleanSearch, merchant: route.merchant } : cleanSearch,
-                )}
-              >
-                {savedEmpty ? t.backToShop : t.clearFilters}
-              </LocalLink>
+              {route.gifts ? (
+                <GiftAlternatives options={options} at={at} />
+              ) : (
+                <>
+                  <p>
+                    {savedEmpty
+                      ? copy("Tik op het hartje bij een product om het hier te bewaren.")
+                      : t.noResultsHint}
+                  </p>
+                  <LocalLink
+                    className={secondaryButton}
+                    data-testid="no-results-clear"
+                    href={link(
+                      "/discover",
+                      merchantName ? { ...cleanSearch, merchant: route.merchant } : cleanSearch,
+                    )}
+                  >
+                    {savedEmpty ? t.backToShop : t.clearFilters}
+                  </LocalLink>
+                </>
+              )}
             </div>
           )}
           {pages > 1 && (

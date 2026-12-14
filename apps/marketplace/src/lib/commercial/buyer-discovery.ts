@@ -1,3 +1,4 @@
+import { giftFilters, giftParams } from "./gift-selection";
 import { collectionKeys } from "./catalog-locale";
 import type { DemoSnapshot, ProductSort } from "./demo-adapter";
 import { buyerCatalog, rehearsalCatalog } from "./catalog-rehearsal";
@@ -46,6 +47,7 @@ export function buyerLocation(href: string) {
     query: (url.searchParams.get("q") ?? "").trim().slice(0, 200),
     saved: url.searchParams.get("view") === "saved",
     gifts: url.searchParams.get("view") === "gifts",
+    gift: url.searchParams.get("view") === "gifts" ? giftFilters(url.searchParams) : null,
     layout: url.searchParams.get("layout") === "list" ? "list" : "grid",
     page: Math.max(1, euros("page") ?? 1),
     merchant: url.searchParams.get("merchant"),
@@ -82,6 +84,7 @@ export function buyerHref(
       "testfout",
       "merchant",
       "layout",
+      ...giftParams,
       "page",
     ])
       url.searchParams.delete(key);
@@ -94,6 +97,7 @@ export function buyerHref(
     Object.keys(changes).some((key) =>
       [
         "q",
+        ...giftParams,
         "view",
         "category",
         "min",
@@ -111,5 +115,7 @@ export function buyerHref(
     if (!value) url.searchParams.delete(key);
     else url.searchParams.set(key, value);
   }
+  if (url.searchParams.get("view") !== "gifts")
+    for (const key of giftParams) url.searchParams.delete(key);
   return url.pathname + url.search;
 }

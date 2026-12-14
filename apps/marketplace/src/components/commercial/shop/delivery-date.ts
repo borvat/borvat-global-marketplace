@@ -4,9 +4,10 @@ import type { DeliveryWindow } from "../../../../../../packages/markets/delivery
 import type { MethodRule } from "../../../../../../packages/markets/delivery-rates.mjs";
 
 // Use relative working days during SSR. Read the clock only after hydration.
-export function useDeliveryClock() {
+export function useDeliveryClock(active = true) {
   const [clock, setClock] = useState<number | null>(null);
   useEffect(() => {
+    if (!active) return;
     let timer: ReturnType<typeof setTimeout>;
     const tick = () => {
       clearTimeout(timer);
@@ -20,7 +21,7 @@ export function useDeliveryClock() {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, []);
+  }, [active]);
   return clock;
 }
 

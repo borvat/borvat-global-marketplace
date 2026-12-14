@@ -21,6 +21,7 @@ import { deliveryPrice } from "../../../../../../packages/markets/delivery-rates
 import { DeliveryInfo } from "./delivery-info";
 import { maxOrderable } from "../../../lib/commercial/shop-pricing";
 import { useShopCopy, useShopMoney, useShopText } from "./i18n";
+import { GiftProduct } from "./gift-finder";
 import { cleanSearch, productLink, useShop } from "./shop-context";
 import {
   AvailabilityBadge,
@@ -304,6 +305,7 @@ function Product({ row, related }: { row: ProductListing; related: ProductListin
               ))}
             </fieldset>
           )}
+          {route.gift && <GiftProduct offer={active} filters={route.gift} />}
           <AvailabilityBadge available={active.availabilityExample} testId="product-stock" />
           <p className="bv-sold" data-testid="product-seller">
             <Store size={17} />
