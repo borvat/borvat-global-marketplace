@@ -71,184 +71,186 @@ Final Render query: **LIVE**, source `b771e309191b9616007b6d83969202ff77629feb`,
 {
   "event": {
     "blockers": [
-      "The original source parity check records deliberate changes. 69 originals remain unavailable. Legacy full-app ESLint and the historical stage gate remain open.",
-      "Formal acceptance, OS identity isolation, independent commercial and legal review, fulfilment and provider sign-offs are outstanding."
+      "Original text parity differs intentionally. The 69 missing original binaries remain unresolved.",
+      "Formal C1 gate ineligible. Hosted jobs have no executed steps on the tested revision. No release approval or selected production foundation.",
+      "Native OS identity isolation remains blocked. Six storage diagnostics were observed per full run. The new traces establish timing only."
     ],
     "deployment": {
       "status": "unverified"
     },
     "evidence": [
-      "docs/commerce-integration/2026-12-14/REPORT.md",
-      "docs/commerce-integration/2026-12-14/ACCEPTANCE.md",
-      "docs/commerce-integration/2026-12-14/RUNBOOK.md",
-      "docs/commerce-integration/2026-12-14/NATIVE.md",
-      "docs/commerce-integration/2026-12-14/SHA256SUMS",
-      "docs/commerce-integration/2026-12-14/evidence/commands.json",
-      "docs/commerce-integration/2026-12-14/evidence/source.json",
-      "docs/commerce-integration/2026-12-14/evidence/packages.json"
+      "docs/commerce-integration/2026-12-14-continuation/REPORT.md",
+      "docs/commerce-integration/2026-12-14-continuation/RUNBOOK.md",
+      "docs/commerce-integration/2026-12-14-continuation/ACCEPTANCE.md",
+      "docs/commerce-integration/2026-12-14-continuation/NATIVE.md",
+      "docs/commerce-integration/2026-12-14-continuation/SHA256SUMS",
+      "docs/commerce-integration/2026-12-14-continuation/evidence/source.json",
+      "docs/commerce-integration/2026-12-14-continuation/evidence/commands.json",
+      "docs/commerce-integration/2026-12-14-continuation/verify.py",
+      "docs/commerce-integration/2026-12-14-continuation/evidence/coverage.json",
+      "docs/commerce-integration/2026-12-14-continuation/evidence/packages.json"
     ],
-    "id": "borvat-eu-storefront-rehearsal-20261214",
+    "id": "eu-marketplace-20261214-delivery-continuation",
     "next_steps": [
-      "Use the dated report, runbook and 35-case map for review. Rehearse with owners of the four markets. Audit the missing source assets and language, content and accessibility claims.",
-      "Resolve financial foundation, operator responsibility, PSP, tax and delivery contracts before integrating any real funds, inventory, communications or production identity.",
-      "Reproduce the pinned native tests under independently isolated sites. Correlate the MariaDB 123 diagnostics by transaction. Qualify restoration across services before a controlled release review."
+      "Use the report, native notes, runbook, offline verifier and exact tested source to reproduce the bounded results. Keep prior attempts and release holds visible.",
+      "Resolve financial ownership, legal seller and tax duties, product rights, jurisdiction review and actual release criteria.",
+      "Exercise approved sandbox tenants end to end. Qualify stock conflicts, database topology, identity isolation, backed-up restoration, payment, settlement and carrier effects under agreed load."
     ],
-    "recorded_at": "2026-12-14T00:16:06Z",
+    "recorded_at": "2026-12-14T08:53:24Z",
     "schema_version": 1,
     "source": {
-      "content_sha256": "e8bab464c966aa4abcfec5658550350fef7d06b04accda8c744e994d84d37716",
-      "head": "81f2703f28ba8613041087bf73692d600f4b40ab"
+      "content_sha256": "44a06b2deb407b8edbe475a7de3a109703f09a91620622d9a0fe1cf37858c01f",
+      "head": "3394fbbe36c35b0d6f3fa055b85ace69601b106b"
     },
     "status": "partial",
-    "summary": "Built the four-country BORVAT review branch from ed2c31f. The storefront starts in Dutch with German and French market defaults, separate Belgian language selection, optional English and Arabic, multi-seller offers, comparison, explicit basket alternatives and delivery quotes. Order recovery, support, returns, refunds, moderated reviews, third-shop admission, safety and accounting were exercised under synthetic identities. Three local formats were built and tested. A separate pinned ERPNext run exercised both native components including a mobile purchase and a partial credit. All provider effects remained simulated. No live sale, remote migration, main merge or deployment. Receipts describe 1774b0b, followed only by documentation and continuity changes.",
+    "summary": "Second four-market continuation on feature/borvat-signature. Executable f6655c2 supports shoppable city scenes, delivered budgets, exact-offer comparison, bounded basket optimization with consent, private list transfers, reviewed matching, tariffs and price sheets, recalls, parcel and return lineage, withdrawal, support and reviews. Local reconciliation covers missing receipts, shortfalls, late captures and annual synthetic examples. The clean build, application, service, three browser engines and ERPNext stock and accounting rehearsals have separate evidence. A fresh connected rebuild changed five generated entries. An independent replay used all 339 original output files. Payment and carrier effects are simulated. Upstream receipt timing does not establish transaction attribution. All 35 formal acceptance states remain open. Documentation and one inactive lesson candidate follow the tested commit.",
     "tests": [
       {
         "evidence": [
-          "docs/commerce-integration/2026-12-14/evidence/logs/types-unit.txt",
-          "docs/commerce-integration/2026-12-14/evidence/logs/service.txt",
-          "docs/commerce-integration/2026-12-14/evidence/logs/native-fee.txt"
+          "docs/commerce-integration/2026-12-14-continuation/evidence/logs/types-unit.txt",
+          "docs/commerce-integration/2026-12-14-continuation/evidence/logs/service.txt"
         ],
-        "name": "npm run commerce:test:unit, commerce:test:service and commerce:test:delivery",
+        "name": "App type check and 136 app tests, 224 service tests",
         "scope": "historical",
         "source": {
-          "content_sha256": "dc32d7ff3324f61d20a0236e3abd63b51c9b37af6bffa0aa41ec1b22feb2db16",
-          "head": "1774b0bba5f8899f1e37df2a9ec05d379b214718"
+          "content_sha256": "7b1c366bbd777d1eb2300fcc0c936e0f86d5641e81f8badbced8a8531f889bf3",
+          "head": "f6655c2ba1a562e123725fe989a6098dc2b84d9d"
         },
         "status": "pass"
       },
       {
         "evidence": [
-          "docs/commerce-integration/2026-12-14/evidence/logs/evolution.txt",
-          "docs/commerce-integration/2026-12-14/evidence/logs/sources.txt",
-          "docs/commerce-integration/2026-12-14/evidence/logs/guard.txt",
-          "docs/commerce-integration/2026-12-14/evidence/logs/foundation.txt",
-          "docs/commerce-integration/2026-12-14/evidence/logs/journal.txt",
-          "docs/commerce-integration/2026-12-14/evidence/logs/prototype.txt",
-          "docs/commerce-integration/2026-12-14/evidence/logs/money.txt",
-          "docs/commerce-integration/2026-12-14/evidence/logs/buyer.txt",
-          "docs/commerce-integration/2026-12-14/evidence/logs/memory.txt"
+          "docs/commerce-integration/2026-12-14-continuation/evidence/lint.json",
+          "docs/commerce-integration/2026-12-14-continuation/evidence/emission.json"
         ],
-        "name": "npm run commerce:source-review, commerce:test:source, foundation:check, test:foundation, test:integration-journal, test:prototype, test:core-money, buyer and memory tests",
+        "name": "Scoped and full strict ESLint plus historical compiled-emission comparison",
         "scope": "historical",
         "source": {
-          "content_sha256": "dc32d7ff3324f61d20a0236e3abd63b51c9b37af6bffa0aa41ec1b22feb2db16",
-          "head": "1774b0bba5f8899f1e37df2a9ec05d379b214718"
+          "content_sha256": "7b1c366bbd777d1eb2300fcc0c936e0f86d5641e81f8badbced8a8531f889bf3",
+          "head": "f6655c2ba1a562e123725fe989a6098dc2b84d9d"
         },
         "status": "pass"
       },
       {
         "evidence": [
-          "docs/commerce-integration/2026-12-14/evidence/commands.json",
-          "docs/commerce-integration/2026-12-14/evidence/logs/http-default.txt",
-          "docs/commerce-integration/2026-12-14/evidence/logs/http-iso.txt",
-          "docs/commerce-integration/2026-12-14/evidence/isolated.json",
-          "docs/commerce-integration/2026-12-14/evidence/local.json",
-          "docs/commerce-integration/2026-12-14/evidence/markets.json",
-          "docs/commerce-integration/2026-12-14/evidence/portable-chromium.json",
-          "docs/commerce-integration/2026-12-14/evidence/portable-firefox.json",
-          "docs/commerce-integration/2026-12-14/evidence/portable-webkit.json"
+          "docs/commerce-integration/2026-12-14-continuation/evidence/commands.json",
+          "docs/commerce-integration/2026-12-14-continuation/evidence/local.json",
+          "docs/commerce-integration/2026-12-14-continuation/evidence/markets.json"
         ],
-        "name": "npm run commerce:build profiles, HTTP, package and isolated, local, portable and market browser checks",
+        "name": "Default, connected and isolated builds, HTTP checks, extracted local profile, and seven market journeys",
         "scope": "historical",
         "source": {
-          "content_sha256": "dc32d7ff3324f61d20a0236e3abd63b51c9b37af6bffa0aa41ec1b22feb2db16",
-          "head": "1774b0bba5f8899f1e37df2a9ec05d379b214718"
+          "content_sha256": "7b1c366bbd777d1eb2300fcc0c936e0f86d5641e81f8badbced8a8531f889bf3",
+          "head": "f6655c2ba1a562e123725fe989a6098dc2b84d9d"
         },
         "status": "pass"
       },
       {
         "evidence": [
-          "docs/commerce-integration/2026-12-14/evidence/connected.json",
-          "docs/commerce-integration/2026-12-14/evidence/lab.json"
+          "docs/commerce-integration/2026-12-14-continuation/evidence/portable-chromium.json",
+          "docs/commerce-integration/2026-12-14-continuation/evidence/portable-firefox.json",
+          "docs/commerce-integration/2026-12-14-continuation/evidence/portable-webkit.json"
         ],
-        "name": "npm run commerce:test:connected and commerce:test:lab with local simulators",
+        "name": "Portable document in Chromium, Firefox and WebKit. Alternative display languages included separately.",
         "scope": "historical",
         "source": {
-          "content_sha256": "dc32d7ff3324f61d20a0236e3abd63b51c9b37af6bffa0aa41ec1b22feb2db16",
-          "head": "1774b0bba5f8899f1e37df2a9ec05d379b214718"
+          "content_sha256": "7b1c366bbd777d1eb2300fcc0c936e0f86d5641e81f8badbced8a8531f889bf3",
+          "head": "f6655c2ba1a562e123725fe989a6098dc2b84d9d"
         },
         "status": "pass"
       },
       {
         "evidence": [
-          "docs/commerce-integration/2026-12-14/evidence/capacity.json"
+          "docs/commerce-integration/2026-12-14-continuation/evidence/connected.json",
+          "docs/commerce-integration/2026-12-14-continuation/evidence/lab.json",
+          "docs/commerce-integration/2026-12-14-continuation/evidence/prices.json",
+          "docs/commerce-integration/2026-12-14-continuation/evidence/matching.json",
+          "docs/commerce-integration/2026-12-14-continuation/evidence/transfer.json"
         ],
-        "name": "npm run commerce:test:capacity, flat and grouped local fixtures with restore",
+        "name": "Compiled connected buyer, two shops, invitation, price and GTIN decisions, linked transfer and returns",
         "scope": "historical",
         "source": {
-          "content_sha256": "dc32d7ff3324f61d20a0236e3abd63b51c9b37af6bffa0aa41ec1b22feb2db16",
-          "head": "1774b0bba5f8899f1e37df2a9ec05d379b214718"
+          "content_sha256": "7b1c366bbd777d1eb2300fcc0c936e0f86d5641e81f8badbced8a8531f889bf3",
+          "head": "f6655c2ba1a562e123725fe989a6098dc2b84d9d"
         },
         "status": "pass"
       },
       {
         "evidence": [
-          "docs/commerce-integration/2026-12-14/evidence/native.json",
-          "docs/commerce-integration/2026-12-14/evidence/native-compiled.json",
-          "docs/commerce-integration/2026-12-14/evidence/native-cycle.json"
+          "docs/commerce-integration/2026-12-14-continuation/evidence/recovery.json",
+          "docs/commerce-integration/2026-12-14-continuation/evidence/shortfall.json",
+          "docs/commerce-integration/2026-12-14-continuation/evidence/late.json",
+          "docs/commerce-integration/2026-12-14-continuation/evidence/day.json",
+          "docs/commerce-integration/2026-12-14-continuation/evidence/annual.json"
         ],
-        "name": "Native test bootstrap, compiled HTTP and mobile ERPNext test sites with simulated payment",
+        "name": "Lookup-only recovery, shortfall, expiry, day and year rehearsals",
         "scope": "historical",
         "source": {
-          "content_sha256": "dc32d7ff3324f61d20a0236e3abd63b51c9b37af6bffa0aa41ec1b22feb2db16",
-          "head": "1774b0bba5f8899f1e37df2a9ec05d379b214718"
+          "content_sha256": "7b1c366bbd777d1eb2300fcc0c936e0f86d5641e81f8badbced8a8531f889bf3",
+          "head": "f6655c2ba1a562e123725fe989a6098dc2b84d9d"
         },
         "status": "pass"
       },
       {
         "evidence": [
-          "docs/commerce-integration/2026-12-14/evidence/lint.json",
-          "docs/commerce-integration/2026-12-14/evidence/commands.json"
+          "docs/commerce-integration/2026-12-14-continuation/evidence/native.json",
+          "docs/commerce-integration/2026-12-14-continuation/evidence/native-cycle.json",
+          "docs/commerce-integration/2026-12-14-continuation/evidence/native-compiled.json",
+          "docs/commerce-integration/2026-12-14-continuation/evidence/warehouse-timing.json",
+          "docs/commerce-integration/2026-12-14-continuation/evidence/build-comparison.json"
         ],
-        "name": "ESLint targeted 83 files",
+        "name": "Fresh native stock, accounting, mobile, rebuilt and identical-output exercises with simulated provider messages",
         "scope": "historical",
         "source": {
-          "content_sha256": "dc32d7ff3324f61d20a0236e3abd63b51c9b37af6bffa0aa41ec1b22feb2db16",
-          "head": "1774b0bba5f8899f1e37df2a9ec05d379b214718"
+          "content_sha256": "7b1c366bbd777d1eb2300fcc0c936e0f86d5641e81f8badbced8a8531f889bf3",
+          "head": "f6655c2ba1a562e123725fe989a6098dc2b84d9d"
         },
         "status": "pass"
       },
       {
         "evidence": [
-          "docs/commerce-integration/2026-12-14/evidence/lint.json",
-          "docs/commerce-integration/2026-12-14/evidence/logs/full-eslint.txt"
+          "docs/commerce-integration/2026-12-14-continuation/evidence/combinations.json",
+          "docs/commerce-integration/2026-12-14-continuation/evidence/capacity.json",
+          "docs/commerce-integration/2026-12-14-continuation/evidence/restore.json"
         ],
-        "name": "App-wide ESLint on retained legacy tree",
+        "name": "20,000 baskets, 50 concurrent simulated buyers and interrupted three-file restoration",
         "scope": "historical",
         "source": {
-          "content_sha256": "dc32d7ff3324f61d20a0236e3abd63b51c9b37af6bffa0aa41ec1b22feb2db16",
-          "head": "1774b0bba5f8899f1e37df2a9ec05d379b214718"
+          "content_sha256": "7b1c366bbd777d1eb2300fcc0c936e0f86d5641e81f8badbced8a8531f889bf3",
+          "head": "f6655c2ba1a562e123725fe989a6098dc2b84d9d"
+        },
+        "status": "pass"
+      },
+      {
+        "evidence": [
+          "docs/commerce-integration/2026-12-14-continuation/evidence/logs/historic.txt",
+          "docs/commerce-integration/2026-12-14-continuation/evidence/logs/completeness.txt",
+          "docs/commerce-integration/2026-12-14-continuation/evidence/logs/evolution.txt"
+        ],
+        "name": "Exact historical text comparison and original binary completeness",
+        "scope": "historical",
+        "source": {
+          "content_sha256": "7b1c366bbd777d1eb2300fcc0c936e0f86d5641e81f8badbced8a8531f889bf3",
+          "head": "f6655c2ba1a562e123725fe989a6098dc2b84d9d"
         },
         "status": "fail"
       },
       {
         "evidence": [
-          "docs/commerce-integration/2026-12-14/evidence/logs/historic.txt",
-          "docs/commerce-integration/2026-12-14/evidence/logs/completeness.txt"
+          "docs/commerce-integration/2026-12-14-continuation/evidence/hosted.json",
+          "docs/commerce-integration/2026-12-14-continuation/evidence/logs/release-hold.txt"
         ],
-        "name": "npm run source:check and source:require-complete",
+        "name": "Hosted preparation workflow and C1 eligibility check",
         "scope": "historical",
         "source": {
-          "content_sha256": "dc32d7ff3324f61d20a0236e3abd63b51c9b37af6bffa0aa41ec1b22feb2db16",
-          "head": "1774b0bba5f8899f1e37df2a9ec05d379b214718"
-        },
-        "status": "fail"
-      },
-      {
-        "evidence": [
-          "docs/commerce-integration/2026-12-14/evidence/logs/release-hold.txt"
-        ],
-        "name": "npm run stage:status",
-        "scope": "historical",
-        "source": {
-          "content_sha256": "dc32d7ff3324f61d20a0236e3abd63b51c9b37af6bffa0aa41ec1b22feb2db16",
-          "head": "1774b0bba5f8899f1e37df2a9ec05d379b214718"
+          "content_sha256": "7b1c366bbd777d1eb2300fcc0c936e0f86d5641e81f8badbced8a8531f889bf3",
+          "head": "f6655c2ba1a562e123725fe989a6098dc2b84d9d"
         },
         "status": "blocked"
       }
     ]
   },
-  "event_digest": "e6b81def00dfd7e48b51896a0e4bc42a969b06f4ec04061241e17e6668d30d76",
+  "event_digest": "5dba3692bfb36716f0884474235adbab9133f269320dd1e338c2bd3780265323",
   "schema_version": 1
 }
 ```
