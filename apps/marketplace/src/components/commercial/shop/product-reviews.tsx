@@ -1,8 +1,9 @@
 import { useId, useState } from "react";
-import { MessageSquare, Star } from "lucide-react";
+import { MessageSquare, Star, PackageCheck } from "lucide-react";
 import {
   feedbackContent,
   type Review,
+  type ReviewArrival,
   type FeedbackOptions,
   type ReviewInput,
 } from "../../../../../../packages/markets/reviews.mjs";
@@ -82,7 +83,39 @@ export function ProductReviews({ productId }: { productId: string }) {
 
 type Line = { offerId: string; title: string; sellerName: string };
 type Submit = (id: string, input: ReviewInput) => void | Promise<void>;
-function ReviewForm({ line, submit }: { line: Line; submit: Submit }) {
+function ReviewDelivery({ arrival }: { arrival?: ReviewArrival }) {
+  const date = useShopDate(),
+    copy = useShopCopy();
+  if (!arrival) return null;
+  return (
+    <div
+      className="flex items-start gap-2 rounded-lg bg-surface p-2 text-xs [overflow-wrap:anywhere]"
+      data-testid="review-arrival"
+    >
+      <PackageCheck aria-hidden size={16} className="shrink-0 text-success" />
+      <div className="min-w-0">
+        <p className="font-semibold">{copy("Bezorging geregistreerd in de testwinkel")}</p>
+        <p className="mt-1">
+          {copy("Pakket")}{" "}
+          <bdi dir="ltr" className="whitespace-nowrap tabular-nums">
+            {arrival.parcel} / {arrival.parcels}
+          </bdi>
+          {" · "}
+          <time dateTime={arrival.deliveredAt}>{date.format(new Date(arrival.deliveredAt))}</time>
+        </p>
+      </div>
+    </div>
+  );
+}
+function ReviewForm({
+  line,
+  submit,
+  arrival,
+}: {
+  line: Line;
+  submit: Submit;
+  arrival?: ReviewArrival;
+}) {
   const copy = useShopCopy(),
     language = useShopLanguage(),
     id = useId();
@@ -123,6 +156,7 @@ function ReviewForm({ line, submit }: { line: Line; submit: Submit }) {
           }
         }}
       >
+        <ReviewDelivery arrival={arrival} />
         <fieldset>
           <legend className="font-bold">{copy("Aantal sterren")}</legend>
           <div className="flex gap-0.5">
@@ -209,6 +243,7 @@ export function SubmittedReview({ review }: { review: Review }) {
       <p>
         <strong>{copy(review.title)}</strong> · <bdi>{review.stars}/5</bdi>
       </p>
+      <ReviewDelivery arrival={review.arrival} />
       <p dir="auto" lang={review.language}>
         {review.comment}
       </p>
@@ -234,7 +269,16 @@ export function BuyerReviews({
       {lines
         .filter((l) => options.eligible.includes(l.offerId))
         .map((line) => (
-          <ReviewForm key={line.offerId} line={line} submit={submit} />
+          <ReviewForm
+            key={line.offerId}
+            line={line}
+            arrival={
+              options.arrivals && Object.hasOwn(options.arrivals, line.offerId)
+                ? options.arrivals[line.offerId]
+                : undefined
+            }
+            submit={submit}
+          />
         ))}
       {options.submitted.map((review) => (
         <SubmittedReview key={review.id} review={review} />

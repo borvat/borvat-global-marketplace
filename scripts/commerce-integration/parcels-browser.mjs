@@ -1,3 +1,4 @@
+import { confirmAfterDelivery } from "./withdrawal-browser.mjs";
 import assert from "node:assert/strict";
 import { cents } from "./delivery-browser.mjs";
 const tid = (p, id) => p.getByTestId(id);
@@ -8,6 +9,7 @@ async function open(locator) {
     await locator.locator("summary").click();
 }
 export async function parcelJourney({
+  out,
   tab,
   origin,
   signIn,
@@ -157,6 +159,13 @@ export async function parcelJourney({
     await scan(2, stage);
   await focus(control(admin, "parcel-progress"), "start");
   await shot(admin, "nl-NL-parcels-exceptions-1280");
+  const review = tid(card(buyer), "rate-" + offer);
+  const state = (base, x) =>
+    base.locator(
+      '[data-testid="review-status-' + offer + '"][data-state="' + x + '"]',
+    );
+  await refresh(buyer, "receipted");
+  assert.equal(await review.count(), 0);
   for (const stage of ["redelivery", "delivered"]) await scan(2, stage);
   await refresh(buyer, "receipted");
   assert.deepEqual(
@@ -188,6 +197,26 @@ export async function parcelJourney({
   await parcel(buyer, 2).locator("summary").click();
   await focus(progress, "start");
   await shot(buyer, "fr-FR-parcels-delay-360");
+  await open(review);
+  const arrived = (loc) => tid(loc, "review-arrival");
+  const arrival = await arrived(review)
+    .locator("time")
+    .getAttribute("datetime");
+  assert.equal(
+    arrival,
+    await parcel(buyer, 2).locator("time").last().getAttribute("datetime"),
+  );
+  assert.match(await arrived(review).innerText(), /Colis 2 \/ 2/);
+  await tid(review, "star-4").check();
+  const comment = "La taille du pot convient à mon rebord de fenêtre.";
+  await tid(review, "review-comment").fill(comment);
+  assert.ok(await tid(review, "review-send").isDisabled());
+  await tid(review, "review-received").check();
+  await focus(review);
+  await shot(buyer, "fr-FR-parcel-review-360");
+  await tid(review, "review-send").click();
+  await state(buyer, "pending").waitFor();
+  assert.equal(await review.count(), 0);
   await buyer.setViewportSize({ width: 1440, height: 1000 });
   await open(parcel(buyer, 1));
   await open(parcel(buyer, 2));
@@ -242,6 +271,81 @@ export async function parcelJourney({
     await focus(progress, "start");
     await shot(buyer, lang + "-" + country + "-parcels-delivered-" + width);
   }
+  const pendingReview = state(buyer, "pending");
+  await pendingReview.waitFor();
+  assert.equal(
+    await arrived(pendingReview).locator("time").getAttribute("datetime"),
+    arrival,
+  );
+  assert.match(await arrived(pendingReview).innerText(), /Colis 2 \/ 2/);
+  const viewer = await tab(390);
+  watch(viewer);
+  await viewer.goto(origin + "/product/prd_006?country=DE&lang=de");
+  await tid(viewer, "product-no-reviews").waitFor();
+  watch(admin);
+  await tid(admin, "operator-refresh").click();
+  await open(tid(admin, "moderation-panel"));
+  const decision = tid(admin, "moderate-" + offer);
+  await state(decision, "pending").waitFor();
+  assert.equal(
+    await arrived(decision).locator("time").getAttribute("datetime"),
+    arrival,
+  );
+  assert.match(await arrived(decision).innerText(), /Pakket 2 \/ 2/);
+  await focus(decision);
+  await shot(admin, "nl-NL-parcel-moderation-1280");
+  const decide = async (what, result) => {
+    watch(admin);
+    await tid(decision, "review-decision").selectOption(what);
+    await tid(decision, "review-apply").click();
+    await state(decision, result).waitFor();
+  };
+  await decide("publish", "published");
+  watch(viewer);
+  await viewer.reload();
+  const pub = tid(viewer, "published-reviews");
+  await pub.waitFor();
+  assert.ok((await pub.innerText()).includes(comment));
+  assert.equal(await arrived(viewer).count(), 0);
+  const projection = (
+    await (await fetch(origin + "/api/commerce/catalog")).json()
+  ).reviews.prd_006;
+  assert.equal(projection.count, 1);
+  assert.deepEqual(Object.keys(projection.latest[0]).sort(), [
+    "comment",
+    "language",
+    "stars",
+    "submittedAt",
+  ]);
+  await focus(pub);
+  await shot(viewer, "de-DE-parcel-rating-390");
+  await decide("irrelevant", "removed");
+  watch(viewer);
+  await viewer.reload();
+  await tid(viewer, "product-no-reviews").waitFor();
+  await refresh(buyer, "receipted");
+  const saved = state(buyer, "removed");
+  await saved.waitFor();
+  assert.ok((await saved.innerText()).includes(comment));
+  assert.equal(
+    await arrived(saved).locator("time").getAttribute("datetime"),
+    arrival,
+  );
+  assert.equal(await review.count(), 0);
+  pass(
+    "A failed delivery cannot open a review. The first matching delivery and buyer declaration are retained for the moderator after the other parcel arrives. Only the rating, text, language and submission time reach the German product page.",
+  );
+  const withdrawal = await confirmAfterDelivery({
+    buyer,
+    seller,
+    card,
+    offer,
+    id,
+    shot,
+    watch,
+    pass,
+    out,
+  });
   const after = await inventory();
   assert.equal(after.available, before.available - 3);
   pass(
@@ -254,6 +358,8 @@ export async function parcelJourney({
     invoiceCents: total,
     shippingCents: 795,
     historyLengths: [6, 7],
+    review: { firstArrival: 2, retained: true, publicDeliveryDetails: false },
+    withdrawal,
     warehoused: before.available - after.available,
     remainingDeliveryIssues: 0,
   };

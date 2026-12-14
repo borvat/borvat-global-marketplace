@@ -9,7 +9,13 @@ export type ReviewContent = {
 };
 export type ReviewInput = ReviewContent & { received: boolean };
 export type ReviewStatus = "pending" | "published" | "removed";
+export type ReviewArrival = {
+  parcel: number;
+  parcels: number;
+  deliveredAt: string;
+};
 export type Review = ReviewContent & {
+  arrival?: ReviewArrival;
   id: string;
   orderId: string;
   offerId: string;
@@ -28,7 +34,11 @@ export type PublicFeedback = Record<
     latest: (ReviewContent & { submittedAt: string })[];
   }
 >;
-export type FeedbackOptions = { eligible: string[]; submitted: Review[] };
+export type FeedbackOptions = {
+  eligible: string[];
+  submitted: Review[];
+  arrivals?: Record<string, ReviewArrival>;
+};
 export type ModerationQueue = {
   items: Review[];
   pending: number;

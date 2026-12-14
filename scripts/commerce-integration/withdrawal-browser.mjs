@@ -239,3 +239,66 @@ export async function withdrawalJourney({
     localOnly: true,
   };
 }
+/** Use a completed delivery too. Merchant review is never a prerequisite. */
+export async function confirmAfterDelivery({
+  buyer,
+  seller,
+  card,
+  offer,
+  id,
+  shot,
+  watch,
+  pass,
+  out,
+}) {
+  watch(buyer);
+  const open = tid(card(buyer), "withdraw-demo-b");
+  await open.locator("summary").click();
+  await tid(open, "withdraw-item-" + offer).check();
+  assert.equal(await tid(open, "withdraw-units-" + offer).inputValue(), "3");
+  await tid(open, "withdraw-next").click();
+  await tid(open, "withdraw-confirm").click();
+  const receipt = tid(card(buyer), "withdrawal-1");
+  await receipt.waitFor();
+  const when = await receipt.locator("time").getAttribute("datetime");
+  const data = await saveMessage(buyer, receipt);
+  const decoded = parse(data);
+  assert.equal(decoded.lang, "fr-FR");
+  assert.ok(decoded.text.includes(id));
+  assert.ok(decoded.text.includes(when));
+  assert.ok(decoded.html.includes(when));
+  assert.equal(await open.count(), 0);
+  assert.equal(await tid(card(buyer), "notice-demo-b").count(), 0);
+  assert.equal(
+    await tid(card(buyer), "portion-demo-b").getAttribute("data-state"),
+    "receipted",
+  );
+  for (const n of [1, 2]) {
+    const parcel = tid(card(buyer), "parcel-demo-b-" + n);
+    assert.equal(await parcel.getAttribute("data-state"), "delivered");
+    assert.ok(
+      when >= (await parcel.locator("time").last().getAttribute("datetime")),
+    );
+  }
+  await writeFile(join(out, "fr-FR-withdrawal.eml"), data);
+  await focus(receipt);
+  await shot(buyer, "fr-FR-delivered-withdrawal-390");
+  watch(seller);
+  await tid(seller, "order-queue").selectOption("withdrawals");
+  await tid(seller, "filter-orders").click();
+  await tid(card(seller), "withdrawal-seen").click();
+  await card(seller).waitFor({ state: "detached" });
+  watch(buyer);
+  await buyer.reload();
+  await receipt.locator("time").nth(1).waitFor();
+  assert.deepEqual(await saveMessage(buyer, receipt), data);
+  pass(
+    "After both deliveries the buyer withdraws all three units. The timestamp and local French mailbox copy predate the merchant acknowledgement. No operational return or refund is created.",
+  );
+  return {
+    units: 3,
+    locale: decoded.lang,
+    reviewedBySeller: true,
+    sha256: createHash("sha256").update(data).digest("hex"),
+  };
+}

@@ -161,6 +161,7 @@ try {
     if (!onlyMail && !onlyParcels) await ordinaryLab();
     if (!onlyMail)
       evidence.parcels = await parcelJourney({
+        out,
         tab,
         origin,
         signIn,

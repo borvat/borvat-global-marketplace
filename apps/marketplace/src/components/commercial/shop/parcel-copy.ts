@@ -7,6 +7,12 @@ export const parcelCopy: Translations = {
     "Together in one parcel",
     "الكل في طرد واحد",
   ],
+  "Bezorging geregistreerd in de testwinkel": [
+    "Testzustellung erfasst",
+    "Livraison enregistrée dans la boutique test",
+    "Delivery recorded in the test shop",
+    "سُجّل التسليم في المتجر التجريبي",
+  ],
   Pakket: ["Paket", "Colis", "Parcel", "الطرد"],
   "Verpakkingen × stuks per verpakking": [
     "Packungen × Stück pro Packung",
