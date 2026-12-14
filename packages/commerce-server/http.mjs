@@ -7,6 +7,7 @@ import { publicCatalog } from "./catalog.mjs";
 import { recallProduct, acknowledgeRecall } from "./product-safety.mjs";
 import { CommerceError } from "./commerce-errors.mjs";
 import { orderQuery, orderWindow } from "./order-feed.mjs";
+import { priceSheets, changePrices } from "./price-sheets.mjs";
 import { updateCase } from "./support.mjs";
 import { simulateParcel } from "./test-shipments.mjs";
 import { refundCredit, testCapture } from "./refunds.mjs";
@@ -277,6 +278,7 @@ export function createCommerceHandler({
       if (path === "/api/commerce/offers" && request.method === "GET")
         return response({
           offers: store.operatorOffers(token),
+          priceSheets: priceSheets(store, token),
           applications: applications(store, token),
         });
       if (
@@ -295,6 +297,8 @@ export function createCommerceHandler({
         return response(
           store.reviewOffer(token, body.offerId, body.version, body.decision),
         );
+      if (path === "/api/commerce/offers/prices" && request.method === "POST")
+        return response(changePrices(store, token, body));
       if (path === "/api/commerce/offers/price" && request.method === "POST")
         return response(
           store.setPrice(token, body.offerId, body.price, body.version),

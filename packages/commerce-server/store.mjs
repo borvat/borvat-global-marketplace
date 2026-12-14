@@ -78,6 +78,11 @@ import {
 } from "./product-reviews.mjs";
 import { withdrawalTables, withdrawalsFor } from "./withdrawal.mjs";
 import { orderIndexes, orderWindow } from "./order-feed.mjs";
+import {
+  priceTables,
+  priceHeld,
+  closePricesOnSuspension,
+} from "./price-sheets.mjs";
 import { supportTables, casesForOrder } from "./support.mjs";
 import { paymentQueue, reviewTables } from "./payment-review.mjs";
 import {
@@ -204,6 +209,7 @@ export class CommerceStore {
       ${safetyTables}
       ${feedbackTables}
       ${supportTables}
+      ${priceTables}
       ${shipmentTables}
       ${this.testMailbox ? withdrawalTables : ""}
       ${orderIndexes}
@@ -403,6 +409,7 @@ export class CommerceStore {
       this.db
         .prepare("UPDATE sellers SET state=? WHERE id=?")
         .run(state, seller);
+      if (state === "suspended") closePricesOnSuspension(this, p, seller);
       this.audit(p.user, "seller-review", seller, {
         before: old.state,
         after: state,
@@ -491,6 +498,8 @@ export class CommerceStore {
       if (reviewing && actor.seller === offer.seller)
         fail("INDEPENDENT_REVIEW_REQUIRED", 403);
       if (offer.version !== version) fail("STALE_OFFER", 409);
+      if (action === "edit" && priceHeld(this.db, offer.seller, offer.id))
+        fail("PRICE_SHEET_PENDING", 409);
       if (offer.seller_state !== "approved" && action !== "return")
         fail("SELLER_SUSPENDED", 403);
       if (
