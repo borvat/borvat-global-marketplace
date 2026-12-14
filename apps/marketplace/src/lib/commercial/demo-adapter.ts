@@ -38,6 +38,7 @@ import {
   type ReturnNotice,
 } from "./after-sales";
 import { changeOffer, replayOffers, type OfferChange } from "./offer-history";
+import type { ListItem } from "./shopping-lists";
 import { basketCommands } from "./basket-plan";
 import { cartSelection, remainingCart } from "./basket";
 import { assortment } from "./assortment";
@@ -136,6 +137,7 @@ export interface CommercialDemoAdapter {
   subscribe(listener: () => void): () => void;
   quote(sellerId?: string | null): DemoQuote;
   setQuantity(offerId: string, quantity: number): void;
+  addShoppingList(country: BuyerCountry, entries: ListItem[], key: string): void;
   acceptBasketOption(country: BuyerCountry, key: string): void;
   undoBasketOption(country: BuyerCountry, key: string): void;
   submitDemoRequest(): string;

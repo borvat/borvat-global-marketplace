@@ -2,6 +2,7 @@
  * not a reservation or a reason to bypass a fresh server quote.
  */
 import type { DemoSnapshot, DemoCartLine, DemoOffer } from "./demo-adapter";
+import { listCartCommands } from "./list-pricing";
 import { basketOption, checkedSwitch, type BasketOption } from "./basket-check";
 import type { BuyerCountry } from "./buyer-discovery";
 import { cartLines, sellerGroups } from "./basket";
@@ -242,6 +243,7 @@ export function basketCommands(read: () => DemoSnapshot, write: (cart: DemoCartL
     offers: DemoOffer[];
   } | null = null;
   return {
+    ...listCartCommands(read, write),
     acceptBasketOption(country: BuyerCountry, key: string) {
       const before = read();
       const cart = checkedBasket(before, country, key);

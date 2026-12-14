@@ -34,11 +34,12 @@
     {
       "path": "apps/marketplace/package.json",
       "before": "26ab38aca5af47aa3156dfd9f01c8dc0f64ddbf35832866ddacd2b027acc22ef",
-      "after": "65049137f91736a801a6eda6d8d973b9db257d20cd4fa9cd63438e713b4d10bf",
-      "reason": "Isolated integration and canonical-catalog test commands; dependencies unchanged; refreshed 2026-10-24 after explicit review of inherited PR32 test command and generated checkout/confirmation routes Include offline order and account email render coverage in the existing commerce suite.",
-      "previousReviewedAfter": "589e7c83ccebc228b5316829df935ad72cc2d5dff53e0d3e59027f40c777ea46",
+      "after": "6b24c889338833f67d8ac539a8164fe19f4087c6c04add141f4f20e751c24c12",
+      "reason": "Isolated integration and canonical-catalog test commands; dependencies unchanged; refreshed 2026-10-24 after explicit review of inherited PR32 test command and generated checkout/confirmation routes Include offline order and account email render coverage in the existing commerce suite. Run the offline named shopping list, price comparison and atomic basket tests with the existing isolated commerce, catalogue, buyer, and localized email checks. No change to dependencies.",
+      "previousReviewedAfter": "65049137f91736a801a6eda6d8d973b9db257d20cd4fa9cd63438e713b4d10bf",
       "previousReviewedAfterHashes": [
-        "589e7c83ccebc228b5316829df935ad72cc2d5dff53e0d3e59027f40c777ea46"
+        "589e7c83ccebc228b5316829df935ad72cc2d5dff53e0d3e59027f40c777ea46",
+        "65049137f91736a801a6eda6d8d973b9db257d20cd4fa9cd63438e713b4d10bf"
       ]
     },
     {
