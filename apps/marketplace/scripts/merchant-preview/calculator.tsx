@@ -43,20 +43,23 @@ export function Calculator({ model, config, change, reset, details }: Props) {
     arrival,
     openedAt,
     deadline,
-    priorWednesday,
+    previous,
+    followingMonday,
+    nextWeek,
   } = model;
   const [raw, set] = useState({
     price: toField(config.price),
     count: String(config.count),
     claim: toField(config.claim),
     date: config.date,
+    deferred: config.deferred,
   });
   const [collect, choose] = useState(config.collected);
   const [mode, select] = useState<Scenario>(config.status);
   function parse(fields: typeof raw, collected: boolean, status: Scenario): Exercise | null {
     const count = Number(fields.count),
       price = asCents(fields.price),
-      claim = asCents(fields.claim);
+      claim = asCents(fields.claim) || (status === "noTicket" ? config.claim : 0);
     const day = fields.date;
     if (
       !Number.isInteger(count) ||
@@ -69,10 +72,21 @@ export function Calculator({ model, config, change, reset, details }: Props) {
       new Date(day).toISOString().slice(0, 10) !== day
     )
       return null;
-    return { date: day, count, price, claim, collected, status };
+    return {
+      date: day,
+      count,
+      price,
+      claim,
+      collected,
+      status,
+      deferred: collected ? Math.max(0, Math.min(count - 1, fields.deferred)) : 0,
+    };
   }
   function update(delta: Partial<typeof raw>, collected = collect, status = mode) {
     const fields = { ...raw, ...delta };
+    if (!collected) fields.deferred = 0;
+    else if (Number(fields.count) > 0 && fields.deferred >= Number(fields.count))
+      fields.deferred = Math.max(0, Math.floor(Number(fields.count)) - 1);
     set(fields);
     choose(collected);
     select(status);
@@ -94,6 +108,8 @@ export function Calculator({ model, config, change, reset, details }: Props) {
               : "held";
   const isLate = ["day19", "day20", "transit", "dispute", "review"].includes(mode);
   const total = config.count * config.price;
+  const split = !!config.deferred;
+  const next = s.weeks.find((g) => g.due === nextWeek.due);
   const shortcuts = [
     { name: "sunday", date: "2026-12-06" },
     { name: "monday", date: "2026-12-07" },
@@ -192,6 +208,37 @@ export function Calculator({ model, config, change, reset, details }: Props) {
               <bdi data-testid="calc-total">{valid ? money(total) : "—"}</bdi>
             </span>
           </div>
+          {collect && config.count > 1 && valid && (
+            <div className="pv-split">
+              <button
+                type="button"
+                className="md-link"
+                data-testid="split-orders"
+                aria-expanded={split}
+                onClick={() => update({ deferred: split ? 0 : Math.floor(config.count / 2) })}
+              >
+                {w(split ? "together" : "split")}
+              </button>
+              {split && (
+                <label>
+                  <span>
+                    {w("defer")} · {date(followingMonday)}
+                  </span>
+                  <bdi>
+                    {config.deferred} / {config.count}
+                  </bdi>
+                  <input
+                    type="range"
+                    min="1"
+                    max={config.count - 1}
+                    data-testid="split-count"
+                    value={config.deferred}
+                    onChange={(e) => update({ deferred: Number(e.target.value) })}
+                  />
+                </label>
+              )}
+            </div>
+          )}
         </div>
         <div className="pv-step">
           <label htmlFor="scenario">
@@ -248,7 +295,10 @@ export function Calculator({ model, config, change, reset, details }: Props) {
               </div>
               <div>
                 <dt>{t("recent")}</dt>
-                <dd data-testid="calc-received">{arrival ? date(arrival) : w("atPoint")}</dd>
+                <dd data-testid="calc-received">
+                  {split && <bdi>{config.count - config.deferred} × </bdi>}
+                  {arrival ? date(arrival) : w("atPoint")}
+                </dd>
               </div>
               {arrival !== null && (
                 <>
@@ -260,6 +310,29 @@ export function Calculator({ model, config, change, reset, details }: Props) {
                     <dt>{w("original")}</dt>
                     <dd data-testid="calc-due">{date(week.due, true)}</dd>
                   </div>
+                </>
+              )}
+              {split && (
+                <>
+                  <div>
+                    <dt>{w("second")}</dt>
+                    <dd>
+                      <bdi>{config.deferred} × </bdi>
+                      {date(followingMonday)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{w("original")}</dt>
+                    <dd data-testid="calc-next-due">{date(nextWeek.due, true)}</dd>
+                  </div>
+                  {!isLate && next && (
+                    <div>
+                      <dt>{t("afterThis")}</dt>
+                      <dd data-testid="calc-later">
+                        <bdi>{money(next.remainingCents)}</bdi>
+                      </dd>
+                    </div>
+                  )}
                 </>
               )}
               {mode !== "noTicket" && (
@@ -274,16 +347,16 @@ export function Calculator({ model, config, change, reset, details }: Props) {
                   <dd data-testid="calc-expiry">{time(deadline)}</dd>
                 </div>
               )}
-              {!!priorWednesday && (
-                <div>
+              {previous.map((p) => (
+                <div key={p.at}>
                   <dt>
-                    {t("paid")} · {date(week.due)}
+                    {t("paid")} · {date(p.at)}
                   </dt>
                   <dd data-testid="calc-paid">
-                    <bdi>{money(priorWednesday)}</bdi>
+                    <bdi>{money(p.amountCents)}</bdi>
                   </dd>
                 </div>
-              )}
+              ))}
               {s.shortfallCents > 0 && (
                 <div className="md-warning">
                   <dt>{t("deficit")}</dt>
@@ -314,6 +387,7 @@ export function Calculator({ model, config, change, reset, details }: Props) {
               <p>
                 {arrival === null ? w("wait") + " " : ""}
                 {w(note)}
+                {split && " " + w("splitHelp")}
               </p>
             </div>
             <p className="md-muted">

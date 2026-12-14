@@ -1,0 +1,86 @@
+BORVAT   /   Verkoperscentrum   /   Six independent test shops
+NL   DE   BE   FR                                              EUR
+
+Netherlands               http://127.0.0.1:4175/
+Belgium in Dutch          http://127.0.0.1:4175/?country=BE
+Belgium in French         http://127.0.0.1:4175/?country=BE&lang=fr
+Deutschland               http://127.0.0.1:4175/?country=DE
+France                    http://127.0.0.1:4175/?country=FR
+Verkoper en beheer        http://127.0.0.1:4175/workbench
+مركز التاجر بالعربية       http://127.0.0.1:4175/workbench?country=NL&lang=ar
+
+NL
+Pak de volledige map uit op een privécomputer met Node.js 24.
+Gebruik Linux, macOS of WSL2. Open de terminal in de map BORVAT.
+Start één oefening tegelijk. Houd poorten 4175 en 4176 vrij.
+
+    node start-merchants.mjs
+
+Laat de terminal open. Je ziet negen tijdelijke accounts voor deze sessie.
+Gebruik voor elke rol een eigen browserprofiel. Houd de koper als gast.
+Vul uitsluitend de fictieve gegevens van de oefening in. Stop met Ctrl+C.
+Elke start maakt nieuwe lokale databases. Je browser kan je mandje onthouden.
+
+1  Open /workbench met demo-a. Er zijn 20 ontvangen bestellingen van € 5,00.
+   De week eindigt zondag 6 december. De tweede woensdag is 16 december.
+   Een retour van € 50,00 op een oudere bestelling verlaagt de raming tot € 50,00.
+   De extra € 10,00 voor een nog te versturen bestelling telt nog niet mee.
+2  Open Uitbetalingen. Zoek op een bestelnummer, pakket of retour.
+   Eén overdracht aan de klant op zondag is door de vervoerder op maandag gemeld.
+   De oorspronkelijke betaaldag blijft 16 december. Download de specificatie.
+3  Open Picklijst. Scan 2098406000050 en 02098406000050. De telling is 2 van 2.
+   Tellen bevestigt niets in het magazijn. Open de bestelling om verder te gaan.
+4  Zoek hetzelfde artikel in Artikelen. Bekijk de 28 beschikbare stuks.
+   Probeer bij de prijswijzigingen deze twee voorbeeldregels.
+
+       2098406000050;5,35
+       sku-prd_015;71,99
+
+   Beoordeel het voorstel in een tweede profiel als admin. Vernieuw bij demo-a.
+   Oude bestellingen blijven gelijk. Gebruik demo-b om een ander bedrijf te zien.
+5  Facturen toont het gekozen testsysteem. Wijzigingen gelden voor nieuwe orders.
+   Een bestaand document en een latere creditnota houden dezelfde bron.
+6  Open als admin het overzicht van de zes winkels. Volg de retour van demo-a.
+   Simuleer een afgifte aan de vervoerder. De reservering blijft staan.
+   In de losse rekenhulp BORVAT-Merchants.html kun je ook dag 19 en 20 kiezen.
+
+DE
+Entpacke alle Dateien. Nutze unter Linux, macOS oder WSL2 mit Node.js 24 den
+Startbefehl oben im Ordner BORVAT. Melde dich auf /workbench?country=DE
+als demo-a an. Verwende pro Rolle ein eigenes Browserprofil. Testdaten verwenden.
+Der Empfang beim Kunden zählt. Nach Sonntag, dem 6. Dezember, ist Mittwoch,
+der 16. Dezember, der Auszahlungstermin. Von 100 € bleiben nach dem Einbehalt
+50 €. Mit Strg+C beendest du die Sitzung und löschst die Testdatenbanken.
+
+FR
+Décompressez l’archive. Sous Linux, macOS ou WSL2 avec Node.js 24, exécutez
+la commande ci-dessus dans BORVAT. Utilisez un profil de navigateur par rôle.
+Ouvrez /workbench?country=BE&lang=fr avec demo-a. Données fictives uniquement.
+La date de réception par le client détermine la semaine. Pour la semaine
+se terminant le dimanche 6 décembre, le versement est prévu le mercredi 16.
+Une réserve de 50 € sur 100 € laisse 50 €. Ctrl+C supprime les bases de test.
+
+EN
+Run the command above in the extracted BORVAT folder using Node.js 24 on
+Linux, macOS or WSL2. The command is equivalent to node start.mjs --merchants.
+Read the temporary test accounts in the terminal. Use separate browser profiles
+for each role. Accounts demo-a to demo-f represent active fictional shops.
+The invitation belongs to demo-g. The two reviewers are admin and appeals.
+The simulated clock starts at noon in Amsterdam on 14 December 2026.
+Use Ctrl+C to stop the server and dispose of the temporary databases.
+
+العربية
+فكّ الضغط على جهاز خاص وافتح الطرفية داخل مجلد BORVAT. شغّل الأمر أعلاه
+باستخدام Node.js 24 على لينكس أو ماك أو WSL2 في ويندوز. اترك الطرفية مفتوحة.
+افتح رابط مركز التاجر بالعربية. استخدم حساب demo-a المؤقّت من الطرفية.
+افتح حساب الإدارة في ملف متصفح مستقل، واترك المشتري ضيفاً في ملف ثالث.
+من المستحقات، افتح أسبوع ٣٠ نوفمبر حتى ٦ ديسمبر. قيمة الطلبات المستلمة ١٠٠ يورو.
+الدفعة المتوقعة يوم الأربعاء ١٦ ديسمبر هي ٥٠ يورو بعد حجز قيمة مرتجع قديم.
+الطلب المدفوع بقيمة ١٠ يورو لم يستلمه الزبون بعد، فيبقى بلا موعد استحقاق.
+جرّب الرمزين الواردين في الخطوة الثالثة من الدليل الهولندي في قائمة التجهيز.
+من الفواتير يمكنك تغيير مصدر المستند للطلبات الجديدة فقط. عند الانتهاء أوقف التشغيل
+باستخدام Ctrl+C. لا تدخل معلومات حقيقية.
+
+This private exercise uses synthetic roles, payments, stock, carrier events,
+invoices, credits and transfer observations. It sends nothing to a real seller,
+warehouse, accountant, carrier or bank. Do not publish or expose this archive.

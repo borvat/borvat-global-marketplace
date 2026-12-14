@@ -12,8 +12,53 @@ const unregister = register();
 const { demoMedia, inspiration, giftImage, studioImages } =
   await import("../src/components/commercial/shop/demo-media.ts");
 const { createCommercialDemoAdapter } = await import("../src/lib/commercial/demo-adapter.ts");
+const { memoryTestStorage } = await import("../src/lib/commercial/test-storage.ts");
+const { basketRecommendations } = await import("../src/lib/commercial/basket-plan.ts");
 unregister();
 
+// The optional starter is a separate artifact and a separate local cart.
+// Seed through the regular price and delivery reviews, never by editing a quote.
+function starter() {
+  if (!process.argv.includes("--basket")) return null;
+  const shop = createCommercialDemoAdapter(() => "2026-12-14T08:30:00Z");
+  const store = memoryTestStorage();
+  shop.restore(store);
+  const bottle = "demo-offer-25";
+  shop.setOfferPrice(bottle, 1150);
+  shop.requestReview(bottle);
+  shop.moderate(bottle, "publish");
+  const countries = ["NL", "BE", "DE", "FR"];
+  for (const country of countries) {
+    for (const [role, action, version] of [
+      ["seller", "propose", 0],
+      ["admin", "approve", 1],
+    ])
+      shop.reviewDelivery({
+        role,
+        command: { sellerId: "demo-a", country, profileId: "regional", action, version },
+      });
+  }
+  for (const id of [bottle, "demo-offer-6-medium", "demo-offer-headphones-b"])
+    shop.setQuantity(id, 1);
+  const replay = createCommercialDemoAdapter();
+  replay.restore(store);
+  for (const country of countries) {
+    const choices = basketRecommendations(
+      replay.getSnapshot(),
+      country,
+      Date.parse("2026-12-14T08:30Z"),
+    );
+    assert.deepEqual(
+      choices.map((i) => [i.goals, i.before.total, i.after.total]),
+      [
+        [["price"], 12085, 11635],
+        [["earlier", "together"], 12085, 12385],
+      ],
+    );
+  }
+  return store.read();
+}
+const example = starter();
 const app = fileURLToPath(new URL("../", import.meta.url));
 const output = resolve(process.argv[2] || "dist/BORVAT-Demo.html");
 assert.equal(extname(output), ".html");
@@ -57,6 +102,7 @@ const result = await build({
   plugins: [react(), tailwind()],
   define: {
     "process.env.NODE_ENV": JSON.stringify("production"),
+    __BORVAT_CART_SAMPLE__: JSON.stringify(example),
     "import.meta.env.VITE_BORVAT_RUNTIME": JSON.stringify("isolated"),
   },
   build: {
@@ -109,7 +155,7 @@ mkdirSync(dirname(output), { recursive: true });
 writeFileSync(output, html);
 console.log(
   JSON.stringify({
-    profile: "portable-isolated",
+    profile: example ? "portable-basket" : "portable-isolated",
     files: files.size,
     bytes: Buffer.byteLength(html),
     sha256: createHash("sha256").update(html).digest("hex"),

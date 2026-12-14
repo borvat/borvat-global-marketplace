@@ -3,6 +3,7 @@
   "include": [
     "scripts/merchant-preview/*.ts",
     "scripts/merchant-preview/*.tsx",
+    "scripts/portable-entry.tsx",
     "scripts/portable-schema.ts",
     "src/**/*.d.ts"
   ]

@@ -33,6 +33,7 @@ export type Exercise = {
   date: string;
   collected: boolean;
   count: number;
+  deferred: number;
   price: number;
   claim: number;
   status: Scenario;
@@ -42,6 +43,7 @@ export function defaults(shop: number): Exercise {
     date: "2026-12-06",
     collected: true,
     count: [20, 8, 7, 5, 12, 10][shop],
+    deferred: 0,
     price: [500, 2095, 505, 525, 545, 565][shop],
     claim: [5000, 2095, 505, 525, 545, 565][shop],
     status: shop === 0 ? "open" : "noTicket",
@@ -63,7 +65,7 @@ function shift(day: string, n: number) {
   return noon(new Date(Date.parse(day + "T12:00Z") + n * 86400000).toISOString().slice(0, 10));
 }
 export function exercise(index: number, settings: Exercise) {
-  const { date, collected, status, count, price, claim } = settings;
+  const { date, collected, status, count, price, claim, deferred } = settings;
   const code = String.fromCharCode(97 + index);
   const name = shops[index];
   const shop: ShopIdentity = {
@@ -116,9 +118,17 @@ export function exercise(index: number, settings: Exercise) {
           }),
     });
   }
+  const followingMonday = shift(week.through, 1);
+  const nextWeek = deliveryWeek(followingMonday);
   const delivered = Array.from({ length: count }, (_, i) =>
-    make(String(1001 + i), createdAt + i * 1000, price, arrival),
+    make(
+      String(1001 + i),
+      createdAt + i * 1000,
+      price,
+      collected && i >= count - deferred ? followingMonday : arrival,
+    ),
   );
+  if (arrival !== null && week.through === date) delivered[0].parts[0].reportedAt = followingMonday;
   const due = noon(week.due);
   const pending = make("PACK", shift(week.due, -2) - 3600000, price * 2, null);
   pending.state = "pending";
@@ -148,20 +158,25 @@ export function exercise(index: number, settings: Exercise) {
       { name, tasks, summary: settlement({ ...shop, asOf: at, sales: events, transfers }) },
       seller,
     );
-  let priorWednesday = 0;
+  const previous: { at: number; amountCents: number }[] = [];
   if (later) {
-    // First compute the transfer that would already have occurred while the
-    // ticket was open, then project day 19/20 using that observed example.
+    // Rehearse each earlier Wednesday with the original hold still active.
+    // A transfer observed in that rehearsal must not become payable again.
     const before = structuredClone(sales);
     before[0].claims[0].status = "open";
-    priorWednesday = project(due, before).summary.upcomingCents ?? 0;
-    if (priorWednesday > 0)
-      transfers.push({
-        ...shop,
-        reference: "TEST-WED-" + code,
-        at: due,
-        amountCents: priorWednesday,
-      });
+    for (const at of deferred ? [due, noon(nextWeek.due)] : [due]) {
+      if (at >= asOf) continue;
+      const amountCents = project(at, before).summary.upcomingCents ?? 0;
+      if (amountCents > 0) {
+        previous.push({ at, amountCents });
+        transfers.push({
+          ...shop,
+          reference: "TEST-WED-" + code + "-" + previous.length,
+          at,
+          amountCents,
+        });
+      }
+    }
   }
   const data = project(asOf, sales);
   const sku = "sku-prd_025",
@@ -274,7 +289,9 @@ export function exercise(index: number, settings: Exercise) {
     due,
     openedAt,
     deadline,
-    priorWednesday,
+    previous,
+    followingMonday,
+    nextWeek,
     detail,
     delivered,
   };

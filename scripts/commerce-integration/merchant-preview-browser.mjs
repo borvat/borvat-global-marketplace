@@ -1,135 +1,13 @@
-/** Exercise the exact artifact offline. Firefox and WebKit load the file
- * directly. Managed Chromium can deny file navigation, so only its initial
- * document is fulfilled in memory, using the same bytes and no server. */
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { scanPacks } from "./pack-check-browser.mjs";
-import { createHash } from "node:crypto";
-import { readFile, mkdir, writeFile } from "node:fs/promises";
-import { resolve, join } from "node:path";
-import { pathToFileURL } from "node:url";
-const engine = process.env.BORVAT_TEST_BROWSER ?? "chromium";
-assert.ok(["chromium", "firefox", "webkit"].includes(engine));
-const app = resolve(
-  process.argv[2] || "apps/marketplace/dist/BORVAT-Merchants.html",
-);
-const out = resolve(
-  process.env.BROWSER_EVIDENCE_DIR || "/tmp/borvat-merchant-preview-" + engine,
-);
-await mkdir(out, { recursive: true });
-const browsers = await import(
-  pathToFileURL(resolve(process.env.PLAYWRIGHT_MODULE))
-);
-const chromium = engine === "chromium";
-const browser = await browsers[engine].launch({
-  headless: true,
-  executablePath: chromium
-    ? process.env.CHROMIUM_PATH
-    : process.env.BORVAT_TEST_EXECUTABLE,
-});
-const result = {
+import { preview } from "./offline-preview.mjs";
+const { open, shot, pass, chromium, verify, close } = await preview({
+  file: "BORVAT-Merchants",
+  ready: "payout-next",
   scope:
     "Synthetic statements only. No real money, seller, ERP, bank, carrier or issuance.",
-  engine,
-  version: browser.version(),
-  load: chromium ? "document bytes" : "direct file",
-  checks: [],
-  files: [],
-  accessibility: [],
-  outbound: [],
-  errors: [],
-  screens: [],
-  status: "FAILED",
-};
-const pass = (m) => {
-  result.checks.push(m);
-  console.log("PASS", m);
-};
-async function open(ar = false) {
-  const name = ar ? app.replace(/\.html$/, "-AR.html") : app;
-  const html = await readFile(name);
-  const url = chromium
-    ? "http://127.0.0.1:4122/BORVAT-Merchants.html"
-    : pathToFileURL(name).href;
-  result.files.push({
-    language: ar ? "ar" : "nl",
-    bytes: html.length,
-    sha256: createHash("sha256").update(html).digest("hex"),
-  });
-  const context = await browser.newContext({
-    offline: true,
-    viewport: { width: ar ? 390 : 1440, height: 960 },
-    timezoneId: "America/Los_Angeles",
-    reducedMotion: "reduce",
-  });
-  if (chromium) {
-    assert.ok(process.env.AXE_MODULE);
-    await context.addInitScript({ path: resolve(process.env.AXE_MODULE) });
-  }
-  await context.route("**/*", (route) => {
-    const r = route.request();
-    if (r.url() === url && r.isNavigationRequest())
-      return chromium
-        ? route.fulfill({ body: html, contentType: "text/html; charset=utf-8" })
-        : route.continue();
-    result.outbound.push(new URL(r.url()).protocol);
-    return route.abort();
-  });
-  const p = await context.newPage();
-  p.setDefaultTimeout(7500);
-  p.on("pageerror", (err) => result.errors.push(err.message.slice(0, 200)));
-  p.on("console", (m) => {
-    if (m.type() === "error") result.errors.push(m.text().slice(0, 210));
-  });
-  await p.goto(url);
-  await p.getByTestId("payout-next").waitFor();
-  return p;
-}
-async function shot(p, label, axe = false) {
-  const info = await p.evaluate(async () => {
-    await document.fonts.ready;
-    const loaded = [...document.fonts]
-      .filter((f) => f.status === "loaded")
-      .map((f) => f.family);
-    return {
-      dir: document.documentElement.dir,
-      lang: document.documentElement.lang,
-      loaded,
-      overflow: document.documentElement.scrollWidth > innerWidth,
-      width: innerWidth,
-    };
-  });
-  assert.ok(info.loaded.length > 0);
-  assert.equal(info.overflow, false, label + " overflow");
-  if (axe && chromium) {
-    const issues = await p.evaluate(async () =>
-      (
-        await window.axe.run({
-          runOnly: {
-            type: "tag",
-            values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
-          },
-        })
-      ).violations.map((v) => [
-        v.id,
-        v.nodes[0].target,
-        v.nodes[0].failureSummary,
-      ]),
-    );
-    result.accessibility.push({ label, issues });
-    assert.deepEqual(
-      issues,
-      [],
-      label + " accessibility " + JSON.stringify(issues),
-    );
-  }
-  result.screens.push({ label, ...info });
-  await p.screenshot({
-    path: join(out, label + ".jpg"),
-    quality: 90,
-    fullPage: true,
-  });
-  return info;
-}
+});
 try {
   const p = await open();
   const el = (k) => p.getByTestId(k);
@@ -167,6 +45,35 @@ try {
   await day(16);
   pass(
     "20 x EUR 5, earlier paid order, immediate EUR 50 hold. Sunday 6 December to Wednesday 16, Monday 7 to 23, no collection to no accrual.",
+  );
+  await el("split-orders").click();
+  await amount("payout-next", 0);
+  await amount("calc-later", 5000);
+  await day(16);
+  assert.match(await el("calc-next-due").innerText(), /23 dec[.]? 2026/);
+  await scenario("noTicket");
+  await amount("payout-next", 5000);
+  await amount("calc-later", 5000);
+  await el("split-count").fill("5");
+  await amount("payout-next", 7500);
+  await amount("calc-later", 2500);
+  await scenario("open");
+  await amount("payout-next", 2500);
+  await amount("calc-later", 2500);
+  await shot(p, "nl-NL-split", true);
+  await scenario("day19");
+  assert.equal(await el("calc-paid").count(), 2);
+  await amount("payout-next", 0);
+  await scenario("day20");
+  await amount("payout-next", 5000);
+  await scenario("open");
+  await el("split-orders").click();
+  await el("old-amount").fill("");
+  await scenario("noTicket");
+  await amount("payout-next", 10000);
+  await el("calc-reset").click();
+  pass(
+    "Fifteen Sunday receipts and five Monday receipts keep separate Wednesdays. One EUR 50 hold, two earlier test payments, one release.",
   );
   await scenario("credited");
   await amount("payout-next", 5000);
@@ -229,6 +136,10 @@ try {
     assert.doesNotMatch(csv, /demo-b|email|address|@/i);
   }
   await el("trace-search").fill("box-a-1001");
+  assert.equal(
+    await el("trace-reported").getAttribute("dateTime"),
+    "2026-12-07T11:00:00.000Z",
+  );
   assert.equal(await el("trace-due").getAttribute("dateTime"), "2026-12-16");
   await el("trace-search").fill("#TEST-A-PACK");
   assert.equal(await el("trace-due").count(), 0);
@@ -295,6 +206,27 @@ try {
     await p.waitForFunction((v) => document.documentElement.lang === v, lang);
     const info = await shot(p, lang + "-calculator", true);
     assert.equal(info.dir, lang === "ar" ? "rtl" : "ltr");
+    await el("split-orders").click();
+    await shot(p, lang + "-split", true);
+    for (const key of [
+      "receipt-date",
+      "unit-price",
+      "split-count",
+      "old-amount",
+    ]) {
+      await el(key).scrollIntoViewIfNeeded();
+      await el(key).focus();
+      const unobscured = await el(key).evaluate((node) => {
+        const r = node.getBoundingClientRect();
+        return (
+          document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) ===
+          node
+        );
+      });
+      assert.ok(unobscured, lang + " " + key + " focus");
+    }
+    await p.evaluate(() => window.scrollTo(0, 0));
+    await el("split-orders").click();
     await nav("overview");
     await shot(p, lang + "-dashboard", true);
     await nav("payments");
@@ -329,13 +261,7 @@ try {
   pass(
     "NL, DE, BE in French and Dutch, FR, optional English and RTL Arabic. Second document starts in Arabic. No horizontal overflow.",
   );
-  assert.deepEqual(result.errors, []);
-  assert.deepEqual(result.outbound, []);
-  result.status = "PASS";
+  verify();
 } finally {
-  await writeFile(
-    join(out, "result.json"),
-    JSON.stringify(result, null, 2) + "\n",
-  );
-  await browser.close();
+  await close();
 }

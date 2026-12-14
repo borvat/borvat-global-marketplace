@@ -3,7 +3,7 @@ import { offlineValidatorConfig } from "./portable-schema";
 import { createRoot } from "react-dom/client";
 import { BuyerJourney } from "../src/components/commercial/buyer-journey";
 import { createCommercialDemoAdapter } from "../src/lib/commercial/demo-adapter";
-import { browserTestStorage } from "../src/lib/commercial/test-storage";
+import { browserTestStorage, type ShopStorage } from "../src/lib/commercial/test-storage";
 import {
   createHostBuyerNavigation,
   type BuyerNavigation,
@@ -11,11 +11,21 @@ import {
 import "../src/styles.css";
 
 if (!offlineValidatorConfig.jitless) throw new Error("Offline schema configuration missing.");
+declare const __BORVAT_CART_SAMPLE__: string | null;
+const startPage = __BORVAT_CART_SAMPLE__ === null ? "/" : "/cart";
+function practiceStorage(sample: string): ShopStorage {
+  const key = "borvat.isolated-basket-sample.v1";
+  return {
+    read: () => window.localStorage.getItem(key) ?? sample,
+    write: (value) => window.localStorage.setItem(key, value),
+    clear: () => window.localStorage.removeItem(key),
+  };
+}
 const anchorHref = (href: string) => "#" + href;
-const getLocation = () => (location.hash.startsWith("#/") ? location.hash.slice(1) : "/");
+const getLocation = () => (location.hash.startsWith("#/") ? location.hash.slice(1) : startPage);
 const navigation: BuyerNavigation = {
   ...createHostBuyerNavigation({
-    initialLocation: "/",
+    initialLocation: startPage,
     getLocation,
     subscribe(listener) {
       window.addEventListener("hashchange", listener);
@@ -45,7 +55,9 @@ document.addEventListener("click", (event) => {
 });
 
 const adapter = createCommercialDemoAdapter();
-adapter.restore(browserTestStorage());
+adapter.restore(
+  __BORVAT_CART_SAMPLE__ === null ? browserTestStorage() : practiceStorage(__BORVAT_CART_SAMPLE__),
+);
 createRoot(document.getElementById("shop")!).render(
   <BuyerJourney adapter={adapter} navigation={navigation} />,
 );

@@ -436,7 +436,7 @@ main:focus {
   }
   .pv-tools select {
     font-size: 13px;
-    max-width: 115px;
+    max-width: 146px;
     padding-inline: 2px;
   }
   .pv-brand svg {
@@ -667,4 +667,27 @@ main:focus {
   .pv-result .md-contrast svg {
     display: none;
   }
+}
+.pv-split {
+  margin-bottom: -11px;
+}
+.pv-split label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 4px;
+  padding: 12px 14px 0;
+  background: #edf2ff;
+  color: #182578;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.pv-fields .pv-split input[type="range"] {
+  grid-column: 1/-1;
+  padding: 0;
+  margin: 0;
+  background: none;
+  border: none;
+  accent-color: #1738cb;
+  cursor: pointer;
 }

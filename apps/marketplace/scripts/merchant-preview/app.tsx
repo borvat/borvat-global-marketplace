@@ -94,6 +94,12 @@ function OrderDialog({ detail, onDismiss }: { detail: Detail; onDismiss: () => v
               <dt>{t("recent")}</dt>
               <dd>{delivery.receivedAt === null ? t("waiting") : time(delivery.receivedAt)}</dd>
             </div>
+            {delivery.reportedAt !== undefined && (
+              <div>
+                <dt>{t("reportedLate")}</dt>
+                <dd>{time(delivery.reportedAt)}</dd>
+              </div>
+            )}
             {claim && (
               <div>
                 <dt>{t(claim.status)}</dt>

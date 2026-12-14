@@ -78,6 +78,8 @@ def add_lab(archive):
     archive.writestr("BORVAT/catalog.json", catalog)
     archive.writestr("BORVAT/start.mjs", 'import "./scripts/commerce-integration/lab/start.mjs";\n')
     archive.write(HERE / "lab/START.txt", "BORVAT/START.txt")
+    archive.writestr("BORVAT/start-merchants.mjs", 'process.argv.push("--merchants");\nawait import("./start.mjs");\n')
+    archive.write(HERE / "lab/MERCHANTS.txt", "BORVAT/MERCHANTS.txt")
     lab = ["scripts/commerce-integration/lab/" + name for name in
            ("setup.mjs", "merchants.mjs", "merchant-stock.mjs", "billing.mjs", "stock-cards.mjs", "warehouse.mjs", "bank.mjs", "interrupted.mjs", "partial.mjs", "day-books.mjs", "day-journal.mjs", "lab-sale.mjs", "test-balances.mjs", "shortfall.mjs", "expired.mjs", "year-check.mjs", "day-seed.mjs", "day-review.mjs", "start.mjs")]
     lab += ["scripts/foundation/no-external-network.mjs",
@@ -122,9 +124,10 @@ def package(lab=False):
             if check.testzip() is not None:
                 raise RuntimeError("Archive verification failed")
             check.extractall(folder)
-        subprocess.run(["node", "--import", "./no-external-network.mjs", "start.mjs", "--verify"],
-                       cwd=folder / "BORVAT", timeout=40, check=True,
-                       env={k: os.environ[k] for k in ("PATH","HOME","TMPDIR","TEMP","SYSTEMROOT") if k in os.environ})
+        for entry in (["start.mjs", "start-merchants.mjs"] if lab else ["start.mjs"]):
+            subprocess.run(["node", "--import", "./no-external-network.mjs", entry, "--verify"],
+                           cwd=folder / "BORVAT", timeout=60 if entry == "start-merchants.mjs" else 40, check=True,
+                           env={k: os.environ[k] for k in ("PATH","HOME","TMPDIR","TEMP","SYSTEMROOT") if k in os.environ})
         packed.replace(target)
         print(target.name, target.stat().st_size, sha256(target.read_bytes()).hexdigest())
 

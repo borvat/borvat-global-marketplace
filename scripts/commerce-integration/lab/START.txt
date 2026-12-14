@@ -1,5 +1,10 @@
 BORVAT  |  Teamtest  |  Testumgebung  |  Atelier de test  |  Local team lab
 
+Zes winkels · Sechs Shops · Six boutiques · Six shops · تجربة المتاجر الستة
+Open MERCHANTS.txt.   node start-merchants.mjs
+
+Andere oefeningen · Other exercises · التمارين الأخرى
+
 NL · Pak het bestand volledig uit. Open de map BORVAT op Linux, macOS of WSL2.
 Start met Node.js 24 via node start.mjs en open http://127.0.0.1:4175/.
 Gebruik per rol een apart browserprofiel. De tijdelijke accounts staan in de terminal.
