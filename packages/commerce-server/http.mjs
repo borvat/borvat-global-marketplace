@@ -1,3 +1,4 @@
+import { withdraw, captureNotice, seeWithdrawal } from "./withdrawal.mjs";
 import { writeReview, decideReview } from "./product-reviews.mjs";
 import { applications, changeApplication } from "./seller-applications.mjs";
 import { sellerReport } from "./seller-report.mjs";
@@ -286,7 +287,7 @@ export function createCommerceHandler({
           store.setPrice(token, body.offerId, body.price, body.version),
         );
       const match = path.match(
-        /^\/api\/commerce\/orders\/([A-Za-z0-9._:-]+)(?:\/(action|payment-simulator|refund-credit|test-shipment|cancel|pay|return-notice|return-seen|recall-seen|feedback|support))?$/,
+        /^\/api\/commerce\/orders\/([A-Za-z0-9._:-]+)(?:\/(action|payment-simulator|refund-credit|test-shipment|cancel|pay|return-notice|return-seen|withdraw|withdrawal-receipt|withdrawal-seen|recall-seen|feedback|support))?$/,
       );
       if (match && request.method === "GET" && !match[2])
         return response(store.order(token, match[1]));
@@ -312,6 +313,20 @@ export function createCommerceHandler({
       if (match && request.method === "POST" && match[2] === "test-shipment") {
         if (secure) throw new CommerceError("NOT_FOUND", 404);
         return response(simulateParcel(store, token, match[1], body));
+      }
+      if (
+        !secure &&
+        match &&
+        request.method === "POST" &&
+        ["withdraw", "withdrawal-receipt", "withdrawal-seen"].includes(match[2])
+      ) {
+        const fn =
+          match[2] === "withdraw"
+            ? withdraw
+            : match[2] === "withdrawal-receipt"
+              ? captureNotice
+              : seeWithdrawal;
+        return response(fn(store, token, match[1], body));
       }
       if (match && request.method === "POST" && match[2] === "return-notice")
         return response(

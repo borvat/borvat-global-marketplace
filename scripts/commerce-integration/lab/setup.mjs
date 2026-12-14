@@ -115,6 +115,13 @@ export function setupLab(catalog, { inviteThird = false } = {}) {
       path: join(dir, "orders.sqlite"),
       receivers: warehouse.receivers,
       checkoutPolicy: "separate",
+      testMailbox: {
+        capture: "local-only",
+        label: (value, language) =>
+          Object.hasOwn(catalog.receiptLabels ?? {}, value)
+            ? (catalog.receiptLabels[value][language] ?? value)
+            : value,
+      },
       // Illustration for this disposable exercise only. No configured marketplace rate.
       testFees: new Map(
         sellers.map((s) => [

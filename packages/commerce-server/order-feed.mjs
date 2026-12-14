@@ -21,7 +21,10 @@ export function orderWindow(store, token, query) {
   if (
     !Number.isSafeInteger(page) ||
     page < 1 ||
-    !["all", "support", "reply", "returns", "delivery"].includes(queue) ||
+    !["all", "support", "reply", "returns", "delivery", "withdrawals"].includes(
+      queue,
+    ) ||
+    (queue === "withdrawals" && !store.testMailbox) ||
     typeof number !== "string" ||
     !/^[a-zA-Z0-9._:-]{0,128}$/.test(number)
   )
@@ -43,6 +46,12 @@ export function orderWindow(store, token, query) {
   if (number) {
     where.push("instr(upper(o.id), upper(?))>0");
     args.push(number);
+  }
+  if (queue === "withdrawals") {
+    where.push(`EXISTS(SELECT 1 FROM withdrawals w
+        WHERE w.order_id=o.id ${merchant ? " AND w.seller=?" : ""}
+        ${principal.role === "guest" ? "" : " AND NOT EXISTS(SELECT 1 FROM withdrawal_acknowledgements ack WHERE ack.notice=w.id)"})`);
+    if (merchant) args.push(principal.seller);
   }
   if (queue === "delivery") {
     // The newest event per parcel decides if attention is still needed.
@@ -101,7 +110,16 @@ export function orderWindow(store, token, query) {
     )
     .all(...args, size, (active - 1) * size);
   return {
-    orderPage: { page: active, total, pages, queue, number },
+    orderPage: {
+      page: active,
+      total,
+      pages,
+      queue,
+      number,
+      ...(store.testMailbox && {
+        withdrawals: principal.role === "guest" ? "history" : "inbox",
+      }),
+    },
     orders: rows.map((row) => store.order(token, row.id)),
   };
 }

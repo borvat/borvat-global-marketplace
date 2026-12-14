@@ -76,6 +76,7 @@ import {
   buyerFeedback,
   reviewQueue,
 } from "./product-reviews.mjs";
+import { withdrawalTables, withdrawalsFor } from "./withdrawal.mjs";
 import { orderIndexes, orderWindow } from "./order-feed.mjs";
 import { supportTables, casesForOrder } from "./support.mjs";
 import { paymentQueue, reviewTables } from "./payment-review.mjs";
@@ -155,11 +156,14 @@ export class CommerceStore {
     receivers = {},
     checkoutPolicy = "combined",
     testFees = null,
+    testMailbox = null,
   }) {
     if (!isCheckoutPolicy(checkoutPolicy))
       throw new Error("INVALID_CHECKOUT_POLICY");
     this.checkoutPolicy = checkoutPolicy;
     this.testFees = testFees;
+    this.testMailbox =
+      testMailbox?.capture === "local-only" ? testMailbox : null;
     // Deliberate local/test deployment opt-in. Refuse an arbitrary existing cloud DB or repository path.
     if (
       !isAbsolute(path) ||
@@ -201,6 +205,7 @@ export class CommerceStore {
       ${feedbackTables}
       ${supportTables}
       ${shipmentTables}
+      ${this.testMailbox ? withdrawalTables : ""}
       ${orderIndexes}
       CREATE TABLE IF NOT EXISTS order_lifecycle(order_id TEXT PRIMARY KEY REFERENCES orders(id),cancel_requested INTEGER NOT NULL DEFAULT 0,expires INTEGER NOT NULL,reason TEXT);
       INSERT OR IGNORE INTO order_lifecycle(order_id,expires) SELECT id,created+900000 FROM orders;
@@ -941,6 +946,7 @@ export class CommerceStore {
       lines,
       portions: portions.map((part) => ({
         ...part,
+        ...withdrawalsFor(this, orderId, part, lines, p, payment),
         ...returnView(
           this.receivers[part.company],
           part,
