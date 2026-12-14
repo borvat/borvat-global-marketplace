@@ -9,6 +9,7 @@ import { orderQuery, orderWindow } from "./order-feed.mjs";
 import { updateCase } from "./support.mjs";
 import { simulateParcel } from "./test-shipments.mjs";
 import { refundCredit, testCapture } from "./refunds.mjs";
+import { commandReview, checkCommand } from "./command-review.mjs";
 import { reviewPayment } from "./payment-review.mjs";
 
 async function readLimited(request, max = 16384) {
@@ -184,6 +185,17 @@ export function createCommerceHandler({
       }
       if (path === "/api/commerce/orders" && request.method === "GET")
         return response(orderWindow(store, token, orderQuery(request.url)));
+      // Only a loopback test service can surface or reconcile local test commands.
+      const simulator =
+        !secure && payments?.enableTestCapture ? payments.provider : undefined;
+      const reviewPage = () =>
+        Number(new URL(request.url).searchParams.get("commandPage") ?? 1);
+      if (!secure && path === "/api/commerce/admin/command-review") {
+        if (request.method === "GET")
+          return response(commandReview(store, token, reviewPage(), simulator));
+        if (request.method === "POST")
+          return response(await checkCommand(store, token, body, simulator));
+      }
       if (path === "/api/commerce/admin" && request.method === "GET")
         return response({
           ...store.admin(
@@ -193,6 +205,9 @@ export function createCommerceHandler({
             orderQuery(request.url),
           ),
           providerConfigured: Boolean(payments?.provider),
+          ...(!secure && {
+            commands: commandReview(store, token, reviewPage(), simulator),
+          }),
         });
       if (
         path === "/api/commerce/admin/payment-review" &&

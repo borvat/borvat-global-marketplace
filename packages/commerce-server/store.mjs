@@ -12,6 +12,7 @@ import {
   RATE_CONTRACT,
 } from "../markets/delivery-rates.mjs";
 import { deliveryWindow, validWindow } from "../markets/delivery-calendar.mjs";
+import { lookupOnly } from "./lookup-only.mjs";
 import { deliveryTables, sellerRate } from "./delivery-review.mjs";
 import {
   shipmentTables,
@@ -214,6 +215,11 @@ export class CommerceStore {
           .prepare("SELECT 1 FROM sellers WHERE company=?")
           .get(company) !== undefined,
     });
+    this.db.exec(`
+      CREATE INDEX IF NOT EXISTS command_application ON audit(action,json_extract(change,'$.command'),resource) WHERE json_valid(change);
+      CREATE INDEX IF NOT EXISTS command_reviews ON audit(resource,action,seq);
+      CREATE INDEX IF NOT EXISTS command_activity ON channel_commands(source,updated_at,id);
+    `);
     this.worker = Object.freeze({ internalWorker: randomUUID() });
   }
   close() {
@@ -1293,6 +1299,7 @@ export class CommerceStore {
     payload = {},
     externalKey = action,
     round = 1,
+    verifyId,
   ) {
     const p = this.require(token);
     this.order(token, orderId);
@@ -1439,6 +1446,11 @@ export class CommerceStore {
         "SELECT id,state,envelope FROM channel_commands WHERE company=? AND source=? AND operation=? AND external_key=?",
       )
       .get(portion.company, "borvat-test", action, commandKey);
+    if (
+      verifyId !== undefined &&
+      (p.role !== "admin" || !oldCommand || oldCommand.id !== verifyId)
+    )
+      fail("COMMAND_REVIEW_CHANGED", 409);
     if (action === "return" && !oldCommand) {
       // A later round always requires a fresh buyer notice.
       const notice = this.db
@@ -1496,7 +1508,7 @@ export class CommerceStore {
       this.worker,
       portion.company,
       intent.id,
-      receiver,
+      verifyId === undefined ? receiver : lookupOnly(receiver),
     );
     // Reauthorize after I/O, not a stale role snapshot. Native completion remains durable even if actor revoked.
     const currentPrincipal = this.require(token);

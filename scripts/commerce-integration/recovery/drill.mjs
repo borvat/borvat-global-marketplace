@@ -11,6 +11,10 @@ import { existsSync } from "node:fs";
 import { recoveryExercise } from "./checkpoint.mjs";
 import { openLab, prepare, actors, execute, scenarios } from "./orders.mjs";
 import { reconcile } from "./reconcile.mjs";
+import {
+  checkCommand,
+  commandReview,
+} from "../../../packages/commerce-server/command-review.mjs";
 import { refundCredit } from "../../../packages/commerce-server/refunds.mjs";
 const ms = (since) => Number((performance.now() - since).toFixed(2));
 async function recoveryWorker(directory, interrupt) {
@@ -38,6 +42,35 @@ async function recoveryWorker(directory, interrupt) {
       ["inspect", "invoice"].includes(e.operation) ? stop() : send(e);
   }
   try {
+    const queue = (page) => commandReview(s, admin, page, provider);
+    const first = queue(1);
+    assert.equal(first.total, before);
+    const tickets = [];
+    for (let page = 1; page <= first.pages; page++) {
+      const group = queue(page);
+      assert.equal(group.page, page);
+      assert.ok(group.entries.length <= 10);
+      tickets.push(...group.entries);
+    }
+    assert.equal(new Set(tickets.map((r) => r.id)).size, before);
+    for (const entry of tickets) {
+      assert.equal(entry.state, "unknown");
+      assert.equal(entry.canCheck, true);
+      assert.equal(entry.attempts, 1);
+      const { id, revision } = entry;
+      const result = await checkCommand(s, admin, { id, revision }, provider);
+      assert.equal(result.outcome, "applied");
+      found++;
+      assert.equal(missing(), before - found);
+      assert.equal(resend, 0);
+      if (interrupt && found === 7) {
+        // No graceful close, no active application connections in the parent.
+        process.kill(process.pid, "SIGKILL");
+        throw Error("Interruption failed");
+      }
+    }
+    assert.equal(queue(1).total, 0);
+    // Verify ordinary workflow replay too, then record only the missing next steps.
     for (const { seller, action, key } of scenarios) {
       const { id } = s.db
         .prepare("SELECT id FROM orders WHERE external_key=?")
@@ -49,7 +82,6 @@ async function recoveryWorker(directory, interrupt) {
       }
       const step = (op, round = 1, payload = {}) =>
         execute(s, token, id, seller, op, round, payload);
-      const initial = missing();
       if (action === "provider-refund") {
         await refundCredit(
           s,
@@ -67,13 +99,7 @@ async function recoveryWorker(directory, interrupt) {
         assert.equal(response.command.state, "completed");
         assert.equal(response.command.dispatches, 1);
       }
-      if (missing() === initial - 1) found++;
       assert.equal(resend, 0);
-      if (interrupt && found === 7) {
-        // No graceful close, no active application connections in the parent.
-        process.kill(process.pid, "SIGKILL");
-        throw Error("Interruption failed");
-      }
       const order = s.order(token, id),
         part = order.portions[0];
       assert.ok(!part.returnReview);
@@ -98,7 +124,21 @@ async function recoveryWorker(directory, interrupt) {
     assert.equal(missing(), 0);
     assert.equal(resend, 0);
     assert.equal(found, before);
-    return { unknownAtStart: before, recovered: found, redispatches: resend };
+    assert.equal(queue(1).total, 0);
+    assert.equal(
+      s.db
+        .prepare(
+          "SELECT count(*) AS n FROM audit WHERE action='command-result' AND json_extract(change,'$.outcome')='applied'",
+        )
+        .get().n,
+      24,
+    );
+    return {
+      unknownAtStart: before,
+      recovered: found,
+      redispatches: resend,
+      reviewQueueAtEnd: queue(1).total,
+    };
   } finally {
     lab.close();
   }

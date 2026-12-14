@@ -1,5 +1,6 @@
 /** A deliberately simulated provider path. No payout, supplier, production route or financial ledger. */
 import { createHash } from "node:crypto";
+import { lookupOnly } from "./lookup-only.mjs";
 import { fail } from "./commerce-errors.mjs";
 import { matchesCredit, matchesInvoiceBasis } from "../markets/test-credit.mjs";
 import {
@@ -11,7 +12,7 @@ import {
   paymentMatches,
   cashMatches,
 } from "./return-series.mjs";
-const identifier = (order, seller, round) =>
+export const refundKey = (order, seller, round) =>
   createHash("sha256")
     .update(
       JSON.stringify(round === 1 ? [order, seller] : [order, seller, round]),
@@ -42,7 +43,7 @@ export function refundView(db, orderId, part, payment) {
     .prepare(
       "SELECT 1 FROM channel_commands WHERE company=? AND source='borvat-test' AND operation='provider-refund' AND external_key=?",
     )
-    .get(part.company, identifier(orderId, part.sellerId, roundOf(part)));
+    .get(part.company, refundKey(orderId, part.sellerId, roundOf(part)));
   return {
     state: done ? "confirmed" : started ? "checking" : "ready",
     amountCents: credit.totalCents,
@@ -210,6 +211,7 @@ export async function refundCredit(
   orderId,
   { sellerId, round = 1, ...extra },
   provider,
+  verifyId,
 ) {
   if (typeof sellerId !== "string" || Object.keys(extra).length)
     fail("INVALID_ACTION_PAYLOAD");
@@ -226,18 +228,29 @@ export async function refundCredit(
       fail("REFUND_CHECK_REQUIRED", 409);
     return current;
   };
+  if (
+    verifyId !== undefined &&
+    store.db
+      .prepare(
+        "SELECT id FROM channel_commands WHERE company=? AND source='borvat-test' AND operation='provider-refund' AND external_key=?",
+      )
+      .get(part.company, refundKey(orderId, sellerId, round))?.id !== verifyId
+  )
+    fail("COMMAND_REVIEW_CHANGED", 409);
   const task = store.journal.enqueue(store.worker, {
     company: part.company,
     operation: "provider-refund",
     source: "borvat-test",
-    externalKey: identifier(orderId, sellerId, round),
+    externalKey: refundKey(orderId, sellerId, round),
     payload,
   });
   const result = await store.journal.run(
     store.worker,
     part.company,
     task.id,
-    adapter(provider, authorize),
+    verifyId === undefined
+      ? adapter(provider, authorize)
+      : lookupOnly(adapter(provider, authorize)),
   );
   const receipt = result.result?.receipt;
   if (result.state !== "completed" || !receipt)
