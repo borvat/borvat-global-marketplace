@@ -1,3 +1,7 @@
+import { RefreshCw, LogOut } from "lucide-react";
+import { MerchantNav, MerchantFinance, MerchantToday } from "./operations/merchant/desk";
+import { useMerchant } from "./operations/merchant/format";
+import { readDesk, type DeskData, type ShopSection } from "../../lib/commercial/merchant-desk";
 import { BalancePanel, type BalanceView } from "./operations/balance-panel";
 import { CommandPanel, type CommandQueue } from "./operations/command-panel";
 import { EarlierReturns } from "./operations/earlier-returns";
@@ -542,6 +546,11 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
 }
 
 export function ServerWorkspace() {
+  const { t: word } = useMerchant();
+  const [desk, setDesk] = useState<DeskData | null>(null);
+  const [section, setSection] = useState<ShopSection>("overview");
+  const [deskMissing, setDeskMissing] = useState(false);
+  const visible = (item: ShopSection) => !desk || section === item;
   const copy = useShopCopy(),
     date = useShopDate();
   const { adapter } = useShop();
@@ -585,6 +594,9 @@ export function ServerWorkspace() {
     ) => {
       const s = await commerceApi<Session>("session");
       if (s.role === "guest") {
+        setDesk(null);
+        setDeskMissing(false);
+        setSection("overview");
         setSession(s);
         setOrders([]);
         setWindowPage(null);
@@ -608,6 +620,7 @@ export function ServerWorkspace() {
         commerceApi<{
           offers: OperatorOffer[];
           priceSheets?: PriceSheet[];
+          merchantDesk?: boolean;
           matches?: MatchCard[];
           annual?: YearCard[];
           applications?: Application[];
@@ -636,6 +649,18 @@ export function ServerWorkspace() {
             )
           : null,
       ]);
+      let data: DeskData | null = null;
+      const active = !!(s.role === "seller" && s.seller && inventory.merchantDesk);
+      if (active && s.seller) {
+        try {
+          data = readDesk(await commerceApi<unknown>("merchant-desk"), s.seller);
+        } catch {
+          // Keep order, support and catalogue work available without showing stale money.
+          data = null;
+        }
+      }
+      setDesk(data);
+      setDeskMissing(active && !data);
       setSession(s);
       const page = admin?.orderPage ?? list?.orderPage ?? null;
       setWindowPage(page);
@@ -675,6 +700,7 @@ export function ServerWorkspace() {
   const showOrder = (number: string) =>
     void run(async () => {
       await reload(queue?.reviewPage, moderation?.page, { ...initialOrders, number });
+      setSection("orders");
       requestAnimationFrame(() => {
         heading.current?.focus();
         heading.current?.scrollIntoView({ block: "start" });
@@ -684,6 +710,7 @@ export function ServerWorkspace() {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
     void run(async () => {
+      setSection("overview");
       await commerceApi("login", { email: data.get("email"), password: data.get("password") });
       await reload();
     });
@@ -693,37 +720,67 @@ export function ServerWorkspace() {
       <OperationsHeader />
       <main className="bv-shell space-y-6 py-6" aria-busy={busy}>
         <fieldset className="min-w-0 space-y-5" disabled={busy}>
-          <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-5">
+          <header
+            className={
+              desk
+                ? "md-bar"
+                : "flex flex-wrap items-start justify-between gap-4 border-b border-border pb-5"
+            }
+          >
             <div>
               <h1 tabIndex={-1} className="mt-1 text-2xl font-bold sm:text-3xl text-primary">
-                {copy("Verkoper & beheer")}
+                {desk ? <bdi>{desk.name}</bdi> : copy("Verkoper & beheer")}
               </h1>
               <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-                {copy(
-                  "Testserver voor voorraad en boekhouding. Betaling gesimuleerd, zonder vervoerder.",
-                )}
+                {desk
+                  ? word("test")
+                  : copy(
+                      "Testserver voor voorraad en boekhouding. Betaling gesimuleerd, zonder vervoerder.",
+                    )}
               </p>
             </div>
             {session && session.role !== "guest" && (
-              <button
-                className="rounded-md border px-4 py-2 text-sm"
-                onClick={() =>
-                  void run(async () => {
-                    await commerceApi("logout", {});
-                    setOffers([]);
-                    setSheets([]);
-                    setMatches([]);
-                    setAnnual([]);
-                    setQueue(null);
-                    setSession(null);
-                    setOrders([]);
-                    setSellers([]);
-                    setAudit([]);
-                  })
-                }
-              >
-                {copy("Uitloggen")}
-              </button>
+              <div className="flex items-center gap-2">
+                {desk && (
+                  <button
+                    title={copy("Vernieuwen")}
+                    aria-label={copy("Vernieuwen")}
+                    data-testid="operator-refresh"
+                    type="button"
+                    onClick={() => void run(reload)}
+                  >
+                    <RefreshCw size={17} aria-hidden />
+                    <span>{copy("Vernieuwen")}</span>
+                  </button>
+                )}
+                <button
+                  aria-label={copy("Uitloggen")}
+                  title={copy("Uitloggen")}
+                  className="rounded-md border px-4 py-2 text-sm"
+                  onClick={() =>
+                    void run(async () => {
+                      await commerceApi("logout", {});
+                      setDesk(null);
+                      setDeskMissing(false);
+                      setSection("overview");
+                      currentOrders.current = initialOrders;
+                      setWindowPage(null);
+                      setOffers([]);
+                      setSheets([]);
+                      setMatches([]);
+                      setAnnual([]);
+                      setQueue(null);
+                      setSession(null);
+                      setOrders([]);
+                      setSellers([]);
+                      setAudit([]);
+                    })
+                  }
+                >
+                  {desk && <LogOut size={17} aria-hidden />}
+                  <span>{copy("Uitloggen")}</span>
+                </button>
+              </div>
             )}
           </header>
           {error && (
@@ -769,19 +826,51 @@ export function ServerWorkspace() {
             </form>
           ) : (
             <>
-              <div className="flex flex-wrap justify-between gap-3">
-                <p className="text-sm">
-                  {copy("Aangemeld als")} <strong>{copy(session.role)}</strong>
-                  {session.seller ? ` · ${session.seller}` : ""}
+              {!desk && (
+                <div className="flex flex-wrap justify-between gap-3">
+                  <p className="text-sm">
+                    {copy("Aangemeld als")} <strong>{copy(session.role)}</strong>
+                    {session.seller ? ` · ${session.seller}` : ""}
+                  </p>
+                  <button
+                    className="rounded-md border px-4 py-2 text-sm"
+                    data-testid="operator-refresh"
+                    onClick={() => void run(reload)}
+                  >
+                    {copy("Vernieuwen")}
+                  </button>
+                </div>
+              )}
+              {deskMissing && (
+                <p role="alert" className="rounded-lg border border-destructive p-4">
+                  {word("unavailable")}
                 </p>
-                <button
-                  className="rounded-md border px-4 py-2 text-sm"
-                  data-testid="operator-refresh"
-                  onClick={() => void run(reload)}
-                >
-                  {copy("Vernieuwen")}
-                </button>
-              </div>
+              )}
+              {desk && (
+                <MerchantNav
+                  current={section}
+                  select={(next) => {
+                    if (next === "orders" && currentOrders.current.number)
+                      void run(async () => {
+                        await reload(1, 1, initialOrders);
+                        setSection(next);
+                      });
+                    else setSection(next);
+                  }}
+                  sections={["overview", "orders", "products", "delivery", "payments"]}
+                />
+              )}
+              {desk && section === "overview" && (
+                <MerchantToday
+                  key={desk.summary.seller}
+                  data={desk}
+                  showOrder={showOrder}
+                  details={() => setSection("payments")}
+                />
+              )}
+              {desk && section === "payments" && (
+                <MerchantFinance key={desk.summary.seller} s={desk.summary} showOrder={showOrder} />
+              )}
               {session.role === "admin" && queue?.testBalance && (
                 <BalancePanel
                   data={queue.testBalance}
@@ -897,96 +986,106 @@ export function ServerWorkspace() {
                   rows={annual}
                 />
               )}
-              <SellerReport
-                key={session.role + "/" + (session.seller ?? "")}
-                admin={session.role === "admin"}
-                shops={
-                  session.role === "admin"
-                    ? sellers
-                    : session.seller
-                      ? [{ id: session.seller, name: session.seller }]
-                      : []
-                }
-                version={orders}
-                busy={busy}
-                showOrder={showOrder}
-              />
-              <DeliveryReview
-                rows={rates}
-                admin={session.role === "admin"}
-                busy={busy}
-                submit={(command) =>
-                  void run(async () => {
-                    try {
-                      await commerceApi("delivery-rates", command);
-                    } finally {
-                      await reload();
-                    }
-                  })
-                }
-              />
-              <PricePanel
-                sheets={sheets}
-                offers={offers}
-                admin={session.role === "admin"}
-                submit={(input) =>
-                  void run(async () => {
-                    try {
-                      await commerceApi("offers/prices", input);
-                    } finally {
-                      await reload();
-                    }
-                  })
-                }
-              />
-              <ServerOffers
-                matches={matches}
-                pending={sheets
-                  .filter((s) => s.action === "propose")
-                  .flatMap((s) => s.lines.map((l) => l.offerId))}
-                offers={offers}
-                admin={session.role === "admin"}
-                busy={busy}
-                run={run}
-                reload={reload}
-              />
-              <section className="space-y-4">
-                <h2
-                  className="text-xl font-bold"
-                  ref={heading}
-                  tabIndex={-1}
-                  data-testid="staff-orders-heading"
-                >
-                  {copy("Mijn bestellingen")} · {windowPage?.total ?? orders.length}
-                </h2>
-                {windowPage &&
-                  (!!windowPage.total || !!windowPage.number || windowPage.queue !== "all") && (
-                    <OrderFilters
-                      parcels
-                      key={windowPage.queue + "/" + windowPage.number}
-                      value={windowPage}
-                      onChange={(query) =>
-                        void run(() => reload(queue?.reviewPage, moderation?.page, query))
+              {visible("payments") && (
+                <SellerReport
+                  key={session.role + "/" + (session.seller ?? "")}
+                  admin={session.role === "admin"}
+                  shops={
+                    session.role === "admin"
+                      ? sellers
+                      : session.seller
+                        ? [{ id: session.seller, name: session.seller }]
+                        : []
+                  }
+                  version={orders}
+                  busy={busy}
+                  showOrder={showOrder}
+                />
+              )}
+              {visible("delivery") && (
+                <DeliveryReview
+                  rows={rates}
+                  admin={session.role === "admin"}
+                  busy={busy}
+                  submit={(command) =>
+                    void run(async () => {
+                      try {
+                        await commerceApi("delivery-rates", command);
+                      } finally {
+                        await reload();
                       }
-                    />
-                  )}
-                {!orders.length && !windowPage?.number && windowPage?.queue === "all" && (
-                  <p className="rounded-xl border border-dashed p-8 text-sm text-muted-foreground">
-                    {copy("Nog geen orders binnen je bevoegdheid.")}
-                  </p>
-                )}
-                {orders.map((order) => (
-                  <OrderCard
-                    key={order.id}
-                    order={order}
-                    operator={session}
-                    balance={queue?.testBalance}
-                    caseClock={windowPage?.replies?.asOf}
-                    reload={reload}
-                    run={run}
+                    })
+                  }
+                />
+              )}
+              {visible("products") && (
+                <>
+                  <PricePanel
+                    sheets={sheets}
+                    offers={offers}
+                    admin={session.role === "admin"}
+                    submit={(input) =>
+                      void run(async () => {
+                        try {
+                          await commerceApi("offers/prices", input);
+                        } finally {
+                          await reload();
+                        }
+                      })
+                    }
                   />
-                ))}
-              </section>
+                  <ServerOffers
+                    matches={matches}
+                    pending={sheets
+                      .filter((s) => s.action === "propose")
+                      .flatMap((s) => s.lines.map((l) => l.offerId))}
+                    offers={offers}
+                    admin={session.role === "admin"}
+                    busy={busy}
+                    run={run}
+                    reload={reload}
+                  />
+                </>
+              )}
+              {visible("orders") && (
+                <section className="space-y-4">
+                  <h2
+                    className="text-xl font-bold"
+                    ref={heading}
+                    tabIndex={-1}
+                    data-testid="staff-orders-heading"
+                  >
+                    {copy("Mijn bestellingen")} · {windowPage?.total ?? orders.length}
+                  </h2>
+                  {windowPage &&
+                    (!!windowPage.total || !!windowPage.number || windowPage.queue !== "all") && (
+                      <OrderFilters
+                        parcels
+                        key={windowPage.queue + "/" + windowPage.number}
+                        value={windowPage}
+                        onChange={(query) =>
+                          void run(() => reload(queue?.reviewPage, moderation?.page, query))
+                        }
+                      />
+                    )}
+                  {!orders.length && !windowPage?.number && windowPage?.queue === "all" && (
+                    <p className="rounded-xl border border-dashed p-8 text-sm text-muted-foreground">
+                      {copy("Nog geen orders binnen je bevoegdheid.")}
+                    </p>
+                  )}
+                  {orders.map((order) => (
+                    <OrderCard
+                      key={order.id}
+                      order={order}
+                      operator={session}
+                      balance={queue?.testBalance}
+                      caseClock={windowPage?.replies?.asOf}
+                      reload={reload}
+                      run={run}
+                    />
+                  ))}
+                </section>
+              )}
               {session.role === "admin" && (
                 <section className="rounded-xl border bg-card p-5">
                   <h2 className="mb-3 text-lg font-bold">{copy("Audit · laatste 100 acties")}</h2>

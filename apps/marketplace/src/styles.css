@@ -4,6 +4,7 @@
 @import "./components/commercial/shop/storefront.css";
 @import "./components/commercial/shop/commerce.css";
 @import "./components/commercial/operations/workspace.css";
+@import "./components/commercial/operations/merchant/merchant.css";
 
 @custom-variant dark (&:is(.dark *));
 
