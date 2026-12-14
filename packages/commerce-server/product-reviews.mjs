@@ -1,4 +1,4 @@
-/** A buyer can attest receipt after simulated dispatch. This is separate from carrier evidence. */
+/** Simulated shipment evidence and a separate buyer receipt declaration. */
 import { randomUUID } from "node:crypto";
 import {
   feedbackContent,
@@ -14,8 +14,19 @@ export const feedbackTables = `
   submitted INTEGER NOT NULL,status TEXT NOT NULL CHECK(status IN ('pending','published','removed')),
   reason TEXT,reviewer TEXT REFERENCES users(id),decided INTEGER,UNIQUE(order_id,offer_id));
  CREATE INDEX IF NOT EXISTS publication_by_product ON product_reviews(status,product,submitted DESC);
+ CREATE TABLE IF NOT EXISTS review_arrivals(
+  review_id TEXT PRIMARY KEY REFERENCES product_reviews(id),
+  parcel TEXT NOT NULL,version INTEGER NOT NULL,
+  sequence INTEGER NOT NULL, parcels INTEGER NOT NULL CHECK(sequence BETWEEN 1 AND parcels),
+  FOREIGN KEY(parcel,version) REFERENCES parcel_events(parcel,version));
 `;
+const records = `SELECT r.*,a.sequence,a.parcels,e.recorded_at AS delivered
+  FROM product_reviews r LEFT JOIN review_arrivals a ON a.review_id=r.id
+  LEFT JOIN parcel_events e ON e.parcel=a.parcel AND e.version=a.version
+    AND e.order_id=r.order_id AND e.seller=r.seller AND e.stage='delivered'`;
 function record(row) {
+  if (row.sequence != null && row.delivered == null)
+    fail("DISPATCH_EVIDENCE_INVALID", 502);
   return {
     id: row.id,
     orderId: row.order_id,
@@ -27,46 +38,109 @@ function record(row) {
     comment: row.comment,
     submittedAt: new Date(row.submitted).toISOString(),
     status: row.status,
+    ...(row.delivered != null && {
+      arrival: {
+        parcel: row.sequence,
+        parcels: row.parcels,
+        deliveredAt: new Date(row.delivered).toISOString(),
+      },
+    }),
     reason: row.reason,
     ...(row.decided != null
       ? { decidedAt: new Date(row.decided).toISOString() }
       : {}),
   };
 }
+// Confirm only the exact product the buyer received. The tracking history has
+// already been checked against the delivery documents and quantities by
+// shipmentView and parcelSummary. Use the earliest matching scan in event
+// order, including when parcel two got there before parcel one.
+const dispatched = [
+  "shipped",
+  "invoiced",
+  "receipted",
+  "return_requested",
+  "returned",
+  "credited",
+  "refund_recorded",
+];
 export function buyerFeedback(db, orderId, lines, portions, payment) {
   const submitted = db
-    .prepare(
-      "SELECT * FROM product_reviews WHERE order_id=? ORDER BY submitted DESC,id",
-    )
+    .prepare(records + " WHERE r.order_id=? ORDER BY r.submitted DESC,r.id")
     .all(orderId)
     .map(record);
-  const dispatched = new Set(
-    portions
-      .filter((p) =>
-        [
-          "shipped",
-          "invoiced",
-          "receipted",
-          "return_requested",
-          "returned",
-          "credited",
-          "refund_recorded",
-        ].includes(p.state),
-      )
-      .map((p) => p.sellerId),
-  );
-  const eligible = ["succeeded", "refund_pending", "refunded"].includes(
-    payment.status,
-  )
-    ? lines
-        .filter(
-          (l) =>
-            dispatched.has(l.sellerId) &&
-            !submitted.some((note) => note.offerId === l.offerId),
-        )
-        .map((l) => l.offerId)
-    : [];
-  return { submitted, eligible };
+  if (!["succeeded", "refund_pending", "refunded"].includes(payment.status))
+    return { submitted, eligible: [] };
+  const eligible = new Set(),
+    arrivals = new Map();
+  const scans = db
+    .prepare(
+      "SELECT seller,parcel,stage,recorded_at FROM parcel_events WHERE order_id=? ORDER BY version",
+    )
+    .all(orderId);
+  for (const part of portions) {
+    const seller = part.sellerId,
+      rows = scans.filter((x) => x.seller === seller);
+    const tracked =
+      Object.hasOwn(part, "shipment") ||
+      part.shipments ||
+      part.references.dispatch ||
+      rows.length;
+    const boxes = part.shipments ?? (part.shipment ? [part.shipment] : []);
+    lines
+      .filter((l) => l.sellerId === seller)
+      .forEach(({ offerId }, index) => {
+        if (submitted.some((r) => r.offerId === offerId)) return;
+        // A test receiver without tracking still requires dispatch and the
+        // buyer's separate confirmation. A lost receiver never unlocks a review.
+        if (!tracked) {
+          if (dispatched.includes(part.state)) eligible.add(offerId);
+          return;
+        }
+        for (const row of rows) {
+          if (row.stage !== "delivered") continue;
+          const box = boxes.find(
+            (b) => b.id === row.parcel && b.stage === "delivered",
+          );
+          if (!box || (part.shipments && !(box.packs[index] > 0))) continue;
+          arrivals.set(offerId, {
+            parcel: box.parcel ?? 1,
+            parcels: box.parcels ?? 1,
+            deliveredAt: new Date(row.recorded_at).toISOString(),
+          });
+          eligible.add(offerId);
+          break;
+        }
+      });
+  }
+  return {
+    submitted,
+    eligible: lines
+      .filter((l) => eligible.has(l.offerId))
+      .map((l) => l.offerId),
+    ...(arrivals.size && { arrivals: Object.fromEntries(arrivals) }),
+  };
+}
+function bindArrival(db, id, order, line, arrival) {
+  const part = order.portions.find((p) => p.sellerId === line.sellerId);
+  const box = part.shipments?.[arrival.parcel - 1] ?? part.shipment;
+  if (!box || box.stage !== "delivered") fail("FEEDBACK_NOT_AVAILABLE", 409);
+  const result = db
+    .prepare(
+      `INSERT INTO review_arrivals
+    SELECT ?,parcel,version,?,? FROM parcel_events
+    WHERE order_id=? AND seller=? AND parcel=? AND stage='delivered' AND recorded_at=?`,
+    )
+    .run(
+      id,
+      arrival.parcel,
+      arrival.parcels,
+      order.id,
+      line.sellerId,
+      box.id,
+      Date.parse(arrival.deliveredAt),
+    );
+  if (result.changes !== 1) fail("FEEDBACK_NOT_AVAILABLE", 409);
 }
 export function writeReview(store, token, orderId, input) {
   const principal = store.require(token, "guest");
@@ -104,14 +178,19 @@ export function writeReview(store, token, orderId, input) {
         content.comment,
         store.now(),
       );
+    const arrivals = order.feedback.arrivals;
+    const arrival =
+      arrivals && Object.hasOwn(arrivals, line.offerId)
+        ? arrivals[line.offerId]
+        : undefined;
+    if (arrival) bindArrival(store.db, id, order, line, arrival);
     store.audit(principal.owner, "feedback-submit", id, {
+      ...(arrival && { arrival }),
       orderId,
       offerId: line.offerId,
       receipt: "buyer-test-confirmation",
     });
-    return record(
-      store.db.prepare("SELECT * FROM product_reviews WHERE id=?").get(id),
-    );
+    return record(store.db.prepare(records + " WHERE r.id=?").get(id));
   });
 }
 export function reviewQueue(db, page) {
@@ -127,7 +206,8 @@ export function reviewQueue(db, page) {
   page = Math.min(page, pages);
   const rows = db
     .prepare(
-      `SELECT * FROM product_reviews ORDER BY (status='pending') DESC,submitted DESC,id LIMIT ? OFFSET ?`,
+      records +
+        " ORDER BY (r.status='pending') DESC,r.submitted DESC,r.id LIMIT ? OFFSET ?",
     )
     .all(size, (page - 1) * size);
   return { items: rows.map(record), pending, total, page, pages };

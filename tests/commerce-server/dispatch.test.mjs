@@ -1,5 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {
+  writeReview,
+  decideReview,
+  publishedReviews,
+} from "../../packages/commerce-server/product-reviews.mjs";
 import { start } from "./_lab-support.mjs";
 import { checkout, ORIGIN } from "./_payments-support.mjs";
 import {
@@ -212,6 +217,7 @@ test("one reservation, two uneven parcels, one invoice, one delivery charge and 
     read,
     id,
     send,
+    move,
     step,
     act,
   } = await sample(t);
@@ -274,6 +280,8 @@ test("one reservation, two uneven parcels, one invoice, one delivery charge and 
     final.references.ship.deliveries,
     final.references.dispatch.batches.map((x) => x.ship.reference),
   );
+  assert.deepEqual(order().feedback.eligible, []);
+  for (const [i, stage] of route.entries()) move(1, stage, i + 1);
   assert.deepEqual(order().feedback.eligible, ["a2"]);
   for (const op of ["invoice", "invoice", "receipt", "receipt"]) await act(op);
   assert.equal(part().references.invoice.shippingCents, initial.shippingCents);
@@ -581,4 +589,171 @@ test("the maximum ten parcel plan terminates with one posting and no extra stock
   await act("receipt");
   assert.equal(part().state, "receipted");
   assert.deepEqual(await read(), before);
+});
+const rating = (offerId = "a2") => ({
+  offerId,
+  received: true,
+  stars: 4,
+  comment: "Het formaat past goed op de vensterbank.",
+  language: "nl",
+});
+const route = ["collected", "transit", "out", "delivered"];
+test("a tracked line requires a delivered parcel and a separate buyer declaration, including between split picks", async (t) => {
+  const { s, id, a, order, part, send, step, move, admin, buyer, b } =
+    await sample(t, [2, 4], true, true);
+  for (const op of ["pick", "pack", "ship"])
+    await s.executePortion(b, id, "seller-b", op);
+  await send(1);
+  for (const stage of [
+    "collected",
+    "transit",
+    "out",
+    "attempted",
+    "redelivery",
+    "delivered",
+  ]) {
+    assert.deepEqual(order().feedback.eligible, []);
+    assert.throws(
+      () =>
+        writeReview(s, buyer, id, {
+          ...rating(),
+          arrival: { parcel: 1, parcels: 2 },
+        }),
+      /FEEDBACK_NOT_AVAILABLE/,
+    );
+    move(1, stage, part().shipments[0].version);
+  }
+  assert.equal(part().state, "partially_shipped");
+  const scan = {
+    parcel: 1,
+    parcels: 2,
+    deliveredAt: part().shipments[0].events.at(-1).at,
+  };
+  assert.deepEqual(order().feedback.eligible.sort(), ["a1", "a2"]);
+  assert.deepEqual(order().feedback.arrivals, { a1: scan, a2: scan });
+  assert.throws(
+    () => writeReview(s, buyer, id, rating("b1")),
+    /FEEDBACK_NOT_AVAILABLE/,
+  );
+  assert.throws(
+    () => writeReview(s, buyer, id, { ...rating(), received: false }),
+    /INVALID_FEEDBACK/,
+  );
+  for (const who of [a, b, admin])
+    assert.throws(() => writeReview(s, who, id, rating()), /FORBIDDEN/);
+  await step("pick", 2);
+  const posted = writeReview(s, buyer, id, {
+    ...rating(),
+    arrival: { parcel: 2, parcels: 2 },
+  });
+  assert.deepEqual(posted.arrival, scan);
+  assert.equal(posted.status, "pending");
+  await step("pack", 2);
+  assert.deepEqual(order().feedback.eligible, ["a1"]);
+  await step("ship", 2);
+  assert.deepEqual(writeReview(s, buyer, id, rating()), posted);
+  assert.throws(
+    () => writeReview(s, buyer, id, { ...rating(), stars: 3 }),
+    /FEEDBACK_ALREADY_SUBMITTED/,
+  );
+  assert.equal(
+    s.db.prepare("SELECT count(*) AS n FROM review_arrivals").get().n,
+    1,
+  );
+  const approval = () =>
+    decideReview(s, admin, {
+      id: posted.id,
+      status: "pending",
+      decision: "publish",
+    });
+  const second = new CommerceStore({
+    path: s.db.prepare("PRAGMA database_list").get().file,
+    receivers: s.receivers,
+  });
+  try {
+    assert.deepEqual(second.order(buyer, id).feedback.submitted, [posted]);
+    assert.deepEqual(second.admin(admin).moderation.items[0].arrival, scan);
+  } finally {
+    second.close();
+  }
+  approval();
+  const pub = publishedReviews(s.db, s.catalog()).pot;
+  assert.equal(pub.count, 1);
+  assert.deepEqual(Object.keys(pub.latest[0]).sort(), [
+    "comment",
+    "language",
+    "stars",
+    "submittedAt",
+  ]);
+  assert.ok(!JSON.stringify(order(b)).includes(posted.comment));
+  decideReview(s, admin, {
+    id: posted.id,
+    status: "published",
+    decision: "private",
+  });
+  assert.deepEqual(publishedReviews(s.db, s.catalog()), {});
+  const saved = order().feedback.submitted[0];
+  assert.equal(saved.reason, "private");
+  assert.equal(saved.comment, posted.comment);
+  assert.deepEqual(saved.arrival, scan);
+  assert.equal(order(a).feedback, undefined);
+  assert.deepEqual(s.db.prepare("PRAGMA foreign_key_check").all(), []);
+});
+test("the receipt stays bound to parcel two when the first is delivered later, even if the clock is identical", async (t) => {
+  const { s, id, send, move, order, part, buyer } = await sample(t, [2, 4]);
+  await send(1);
+  await send(2);
+  let now = Date.now() + 60_000;
+  s.now = () => now;
+  for (const n of [2, 1]) {
+    for (const [i, stage] of route.entries()) move(n, stage, i + 1);
+    assert.equal(order().feedback.arrivals.a1.parcel, 2);
+    const line = writeReview(s, buyer, id, rating(n === 2 ? "a2" : "a1"));
+    assert.deepEqual(line.arrival, {
+      parcel: 2,
+      parcels: 2,
+      deliveredAt: new Date(now).toISOString(),
+    });
+  }
+  const rows = s.db.prepare("SELECT parcel,version FROM review_arrivals").all();
+  assert.equal(rows.length, 2);
+  for (const r of rows) {
+    assert.equal(r.parcel, part().shipments[1].id);
+    assert.equal(r.version, 6);
+  }
+  assert.deepEqual(order().feedback.eligible, []);
+});
+test("a single parcel cannot be reviewed when tracking disappears or a different shipment is substituted", async (t) => {
+  const { s, buyer, admin, ship } = start(t);
+  const id = await ship();
+  const order = () => s.order(buyer, id);
+  const parcel = order().portions[0].shipment.id;
+  const receiver = s.receivers["test-a"];
+  const retained = receiver.shipmentContract;
+  delete receiver.shipmentContract;
+  assert.deepEqual(order().feedback.eligible, []);
+  receiver.shipmentContract = retained;
+  s.db
+    .prepare(
+      "UPDATE parcel_events SET parcel='TEST-different' WHERE order_id=?",
+    )
+    .run(id);
+  assert.throws(order, /DISPATCH_EVIDENCE_INVALID/);
+  s.db
+    .prepare("UPDATE parcel_events SET parcel=? WHERE order_id=?")
+    .run(parcel, id);
+  for (const [i, stage] of route.entries())
+    simulateParcel(s, admin, id, { parcel, sellerId, stage, version: i + 1 });
+  const posted = writeReview(s, buyer, id, rating("a1"));
+  assert.equal(posted.arrival.parcel, 1);
+  assert.equal(posted.arrival.parcels, 1);
+  assert.throws(
+    () =>
+      s.db.prepare("DELETE FROM parcel_events WHERE stage='delivered'").run(),
+    /FOREIGN KEY/,
+  );
+  assert.equal(
+    order().feedback.submitted[0].arrival.deliveredAt,
+    posted.arrival.deliveredAt,
+  );
 });

@@ -931,11 +931,21 @@ export class CommerceStore {
     const lifecycle = this.db
       .prepare("SELECT * FROM order_lifecycle WHERE order_id=?")
       .get(orderId);
+    const tracked = portions.map((part) => ({
+      ...part,
+      ...shipmentView(
+        this,
+        orderId,
+        part,
+        p.role === "admin",
+        lines.filter((l) => l.sellerId === part.sellerId),
+      ),
+    }));
     return {
       id: orderId,
       ...(p.role === "guest"
         ? {
-            feedback: buyerFeedback(this.db, orderId, lines, portions, payment),
+            feedback: buyerFeedback(this.db, orderId, lines, tracked, payment),
           }
         : {}),
       cases: casesForOrder(this.db, orderId, sellerView ? p.seller : null),
@@ -944,7 +954,7 @@ export class CommerceStore {
       reservationExpiresAt: new Date(lifecycle.expires).toISOString(),
       createdAt: new Date(row.created).toISOString(),
       lines,
-      portions: portions.map((part) => ({
+      portions: tracked.map((part) => ({
         ...part,
         ...withdrawalsFor(this, orderId, part, lines, p, payment),
         ...returnView(
@@ -975,13 +985,6 @@ export class CommerceStore {
           lines.filter((l) => l.sellerId === part.sellerId),
           p.role !== "guest" && !pendingReview && !lifecycle.cancel_requested,
           payment,
-        ),
-        ...shipmentView(
-          this,
-          orderId,
-          part,
-          p.role === "admin",
-          lines.filter((l) => l.sellerId === part.sellerId),
         ),
         refund: refundView(this.db, orderId, part, {
           provider: paymentProvider,

@@ -88,10 +88,10 @@ export function shipmentView(store, orderId, part, admin, lines) {
     fail("DISPATCH_EVIDENCE_INVALID", 502);
   const parcels = Array.from(logs, ([parcel, events], i) => {
     const current = events.at(-1);
-    if (
-      ships &&
-      tracking(orderId, part.sellerId, ships[i].ship.reference) !== parcel
-    )
+    const reference = ships
+      ? ships[i].ship.reference
+      : part.references.ship?.reference;
+    if (!reference || tracking(orderId, part.sellerId, reference) !== parcel)
       fail("DISPATCH_EVIDENCE_INVALID", 502);
     const units = lines.reduce(
       (n, l, j) =>
