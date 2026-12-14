@@ -13,6 +13,7 @@ import { useShopCopy, useShopText } from "../../shop/i18n";
 import { normalizeSearch } from "../../../../lib/commercial/product-listing";
 import {
   groupPicks,
+  pickScope,
   pickingCSV,
   displayCode,
   type StockData,
@@ -20,6 +21,8 @@ import {
 } from "../../../../lib/commercial/merchant-stock";
 import type { OperatorOffer } from "../server-offers";
 import { useMerchant } from "./format";
+import { usePackCount } from "./use-pack-count";
+import { PackScan, PackButtons } from "./count-packs";
 
 type Props = { stock: StockData | null; offers: OperatorOffer[] };
 function Label({ offer, item }: { offer: OperatorOffer; item: StockItem }) {
@@ -230,13 +233,14 @@ function download(stock: StockData) {
 }
 export function Picking({ stock, offers, showOrder }: Props & { showOrder: (id: string) => void }) {
   const { t, time } = useMerchant();
+  const rows = stock ? groupPicks(stock) : [];
+  const check = usePackCount(stock ? pickScope(stock, rows) : "", rows);
   if (!stock)
     return (
       <div className="md-layout">
         <Notice />
       </div>
     );
-  const rows = groupPicks(stock);
   const byId = new Map(offers.map((o) => [o.id, o]));
   return (
     <div className="md-layout">
@@ -259,40 +263,45 @@ export function Picking({ stock, offers, showOrder }: Props & { showOrder: (id: 
           )}
         </div>
         <p className="md-muted">{t("pickingIntro")}</p>
+        <PackScan rows={rows} check={check} />
         {!rows.length && <p className="md-empty">{t("pickNone")}</p>}
-        {rows.map(({ item, packs, units, orders }) => (
-          <article key={item.offer} className="md-pick" data-testid="pick-row">
-            <div className="md-stock-row">
-              <Label item={item} offer={byId.get(item.offer)!} />
-              <div>
-                <small>{t("packs")}</small>
-                <strong>{packs}</strong>
+        {rows.map((row) => {
+          const { item, packs, units, orders } = row;
+          return (
+            <article key={item.offer} className="md-pick" data-testid="pick-row">
+              <div className="md-stock-row">
+                <Label item={item} offer={byId.get(item.offer)!} />
+                <div>
+                  <small>{t("packs")}</small>
+                  <strong>{packs}</strong>
+                </div>
+                <div>
+                  <small>{t("units")}</small>
+                  <strong data-testid="pick-units">{units}</strong>
+                </div>
+                <div>
+                  <small>{t("orders")}</small>
+                  <strong>{orders.length}</strong>
+                </div>
               </div>
-              <div>
-                <small>{t("units")}</small>
-                <strong data-testid="pick-units">{units}</strong>
+              <PackButtons row={row} check={check} />
+              <div className="md-pick-orders">
+                {orders.map((p) => (
+                  <button
+                    type="button"
+                    key={p.order}
+                    className="md-outline"
+                    data-testid="pick-order"
+                    onClick={() => showOrder(p.order)}
+                  >
+                    <bdi>#{p.order.slice(-8).toUpperCase()}</bdi> · {t("packs")} {p.packs}
+                    <ChevronRight aria-hidden size={16} />
+                  </button>
+                ))}
               </div>
-              <div>
-                <small>{t("orders")}</small>
-                <strong>{orders.length}</strong>
-              </div>
-            </div>
-            <div className="md-pick-orders">
-              {orders.map((p) => (
-                <button
-                  type="button"
-                  key={p.order}
-                  className="md-outline"
-                  data-testid="pick-order"
-                  onClick={() => showOrder(p.order)}
-                >
-                  <bdi>#{p.order.slice(-8).toUpperCase()}</bdi> · {t("packs")} {p.packs}
-                  <ChevronRight aria-hidden size={16} />
-                </button>
-              ))}
-            </div>
-          </article>
-        ))}
+            </article>
+          );
+        })}
         <small className="md-muted">
           {time(stock.asOf)} · <bdi>{stock.company}</bdi>
         </small>

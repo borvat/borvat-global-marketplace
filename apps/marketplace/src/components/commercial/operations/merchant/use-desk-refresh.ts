@@ -1,4 +1,6 @@
 import { useEffect } from "react";
+import type { OperatorOffer } from "../server-offers";
+import { readStock, type StockData } from "../../../../lib/commercial/merchant-stock";
 import { commerceApi } from "../../../../lib/commercial/server-adapter";
 import {
   readDesk,
@@ -7,7 +9,7 @@ import {
 } from "../../../../lib/commercial/merchant-desk";
 
 /** The underlying read recalculates the entire statement on every request.
- * Only update visible money or task views. Don't discard an in-progress
+ * Only update visible stock, money or task views. Don't discard an in-progress
  * invoice choice, catalogue change or open order when a return comes in. */
 export function useDeskRefresh(
   desk: DeskData | null,
@@ -15,11 +17,20 @@ export function useDeskRefresh(
   busy: boolean,
   update: (state: DeskData) => void,
   unavailable: (v: boolean) => void,
+  offers: OperatorOffer[],
+  updateStock: (value: StockData | null) => void,
 ) {
   const seller = desk?.summary.seller;
   const company = desk?.summary.company;
   useEffect(() => {
-    if (!seller || !company || busy || !(section === "payments" || section === "overview")) return;
+    const warehousing = section === "picking" || section === "products";
+    if (
+      !seller ||
+      !company ||
+      busy ||
+      !(warehousing || section === "payments" || section === "overview" || section === "orders")
+    )
+      return;
     let current = true,
       reading = false;
     let timer: number | undefined;
@@ -29,6 +40,11 @@ export function useDeskRefresh(
       reading = true;
       let delay = 10000;
       try {
+        if (warehousing) {
+          const value = await commerceApi<unknown>("merchant-stock");
+          if (current) updateStock(readStock(value, { seller, company }, offers));
+          return;
+        }
         const latest = readDesk(await commerceApi<unknown>("merchant-desk"), seller);
         if (!current) return;
         if (latest.summary.company !== company) throw Error("MERCHANT_SCOPE_CHANGED");
@@ -40,7 +56,10 @@ export function useDeskRefresh(
         update(latest);
         unavailable(false);
       } catch {
-        if (current) unavailable(true);
+        if (current) {
+          if (warehousing) updateStock(null);
+          else unavailable(true);
+        }
       } finally {
         reading = false;
         if (current) timer = window.setTimeout(refresh, delay);
@@ -58,5 +77,5 @@ export function useDeskRefresh(
       window.removeEventListener("focus", show);
       window.removeEventListener("online", show);
     };
-  }, [seller, company, section, busy, update, unavailable]);
+  }, [seller, company, section, busy, update, unavailable, offers, updateStock]);
 }

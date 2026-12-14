@@ -1,5 +1,6 @@
 /** Exercise the real compiled connected shop inside the extracted test package. */
 import assert from "node:assert/strict";
+import { scanPacks } from "./pack-check-browser.mjs";
 import { readFile } from "node:fs/promises";
 async function tradeoffs({ origin, tab, pass, shot }) {
   const nl = await tab(1280);
@@ -257,6 +258,7 @@ export async function merchantJourney({
   );
   await nav("picking");
   assert.equal(await el("pick-units").innerText(), "2");
+  await scanPacks(page);
   await shot(page, "nl-NL-picking");
   const loadPick = page.waitForEvent("download");
   await el("pick-download").click();
@@ -390,6 +392,24 @@ export async function merchantJourney({
   }
   pass(
     "Dutch, French, German, English and Arabic desk and receipt weeks checked, including French and Dutch for Belgium.",
+  );
+  // A second tab takes the exact outstanding job after one scan.
+  await el("pick-more").click();
+  assert.equal(await el("pick-count").innerText(), "1 / 2");
+  const otherWorker = await page.context().newPage();
+  await otherWorker.goto(origin + "/workbench?country=NL");
+  await otherWorker.getByTestId("desk-task-dispatch").click();
+  await otherWorker.getByTestId("step-demo-a-pick").click();
+  await otherWorker.getByTestId("step-demo-a-pack").waitFor();
+  await page.bringToFront();
+  await el("pick-changed").waitFor({ timeout: 15000 });
+  assert.equal(await el("pick-row").count(), 0);
+  assert.equal(await el("pick-download").count(), 0);
+  await el("pick-restart").click();
+  assert.equal(await el("pick-changed").count(), 0);
+  await otherWorker.close();
+  pass(
+    "EAN-13, GTIN-14 and SKU count one pack per scan. Invalid and extra scans leave counts intact. A pick in a second tab invalidates the first count and removes that job.",
   );
   const b = await signIn("demo-b", 390);
   watch(b);

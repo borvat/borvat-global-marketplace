@@ -605,7 +605,7 @@ export function ServerWorkspace() {
     >([]);
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
-  useDeskRefresh(desk, section, busy, setDesk, setDeskMissing);
+  useDeskRefresh(desk, section, busy, setDesk, setDeskMissing, offers, setStock);
   const commandPage = useRef(1);
   const currentOrders = useRef<OrderQuery>(initialOrders);
   const heading = useRef<HTMLHeadingElement>(null);

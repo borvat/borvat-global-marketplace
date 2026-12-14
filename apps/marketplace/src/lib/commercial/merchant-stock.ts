@@ -34,7 +34,14 @@ const packet = z
   .strict();
 export type StockItem = z.infer<typeof item>;
 export type StockData = z.infer<typeof packet>;
-type Binding = { id: string; sku: string; version: number; pack: number; seller: string };
+type Binding = {
+  id: string;
+  sku: string;
+  version: number;
+  pack: number;
+  seller: string;
+  gtin?: string | null;
+};
 function check(ok: unknown): asserts ok {
   if (!ok) throw Error("INVALID_STOCK_READING");
 }
@@ -56,6 +63,7 @@ export function readStock(
         o.seller === result.seller &&
         o.version === row.version &&
         o.sku === row.sku &&
+        (o.gtin === undefined || o.gtin === row.gtin) &&
         o.pack === row.pack,
     );
     check(!seen.has(row.sku));
@@ -99,6 +107,29 @@ export function groupPicks(input: StockData) {
       rows.set(offer, row);
     }
   return [...rows.values()].sort((a, b) => a.item.sku.localeCompare(b.item.sku));
+}
+export type PickRows = ReturnType<typeof groupPicks>;
+// Buyer details, price and the current stock balance do not affect a pick.
+// The exact list of packs, labels and target parcels must still agree.
+export function pickScope(input: StockData, rows = groupPicks(input)) {
+  return JSON.stringify([
+    input.seller,
+    input.company,
+    rows.map(({ item, orders }) => [
+      item.offer,
+      item.sku,
+      item.gtin,
+      item.pack,
+      orders.map((p) => [p.order, p.parcel, p.packs]),
+    ]),
+  ]);
+}
+export function identifyPick(source: string, rows: PickRows) {
+  const key = source.trim();
+  if (!key) return null;
+  const code = gtinKey(key);
+  const hits = rows.filter(({ item }) => item.sku === key || !!(code && item.gtin === code));
+  return hits.length === 1 ? hits[0] : null;
 }
 // Identifiers stay textual in spreadsheets, even with leading zeroes. This
 // is an order index, never a shipping label. No addresses, names or prices.

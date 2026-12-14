@@ -306,7 +306,13 @@ test("the batch limit counts prices being changed rather than rows in a seller t
 });
 
 import { pastePrices } from "../src/lib/commercial/price-paste";
-import { groupPicks, readStock, pickingCSV } from "../src/lib/commercial/merchant-stock";
+import {
+  groupPicks,
+  readStock,
+  pickingCSV,
+  pickScope,
+  identifyPick,
+} from "../src/lib/commercial/merchant-stock";
 import { readDesk } from "../src/lib/commercial/merchant-desk";
 import { settlement } from "../../../packages/markets/settlement.mjs";
 
@@ -386,12 +392,31 @@ test("Stock view binds the exact company, version, pack and GTIN. Picking aggreg
   assert.equal(groupPicks(get(source))[0].units, 6);
   assert.equal(groupPicks(get(source))[0].packs, 3);
   assert.match(pickingCSV(get(source)), /gtin:02098406000043,2,one,2,2,4/);
+  const checked = get(source);
+  const scope = pickScope(checked);
+  const rows = groupPicks(checked);
+  for (const s of ["2098406000043", "02098406000043", "sku-two"])
+    assert.equal(identifyPick(s, rows)?.item.offer, "pair");
+  for (const s of ["2098406000044", "sku-one", "02098406000050", "2098406000050", ""])
+    assert.equal(identifyPick(s, rows), null);
+  assert.equal(identifyPick("2098406000043", [...rows, ...rows]), null);
+  assert.equal(
+    pickScope({ ...checked, asOf: 55555, items: checked.items.map((i) => ({ ...i, units: 20 })) }),
+    scope,
+  );
+  assert.notEqual(pickScope({ ...checked, seller: "shop2" }), scope);
+  assert.notEqual(
+    pickScope({ ...checked, picks: checked.picks.map((p) => ({ ...p, parcel: 3 })) }),
+    scope,
+  );
+  assert.notEqual(pickScope({ ...checked, picks: [checked.picks[0]] }), scope);
   const [first, second] = source.items;
   for (const invalid of [
     { ...source, company: "elsewhere" },
     { ...source, seller: "another" },
     { ...source, picks: [source.picks[0], source.picks[0]] },
     { ...source, items: [first, first] },
+    { ...source, items: [first, { ...second, gtin: first.gtin }] },
     ...[{ pack: 4 }, { version: 3 }, { units: -1 }, { gtin: "02098406000051" }].map((change) => ({
       ...source,
       items: [{ ...first, ...change }, second],

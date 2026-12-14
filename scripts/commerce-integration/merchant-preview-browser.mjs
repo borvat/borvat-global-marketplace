@@ -2,6 +2,7 @@
  * directly. Managed Chromium can deny file navigation, so only its initial
  * document is fulfilled in memory, using the same bytes and no server. */
 import assert from "node:assert/strict";
+import { scanPacks } from "./pack-check-browser.mjs";
 import { createHash } from "node:crypto";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { resolve, join } from "node:path";
@@ -249,6 +250,7 @@ try {
   await nav("picking");
   await el("pick-row").waitFor();
   assert.equal(await el("pick-units").innerText(), "2");
+  await scanPacks(p);
   await shot(p, "nl-NL-pick", true);
   await nav("orders");
   await el("order-search").fill("TEST-A-1000");
@@ -299,6 +301,9 @@ try {
     await shot(p, lang + "-payouts", true);
     await nav("products");
     await shot(p, lang + "-products", true);
+    await nav("picking");
+    await el("pick-more").click();
+    await shot(p, lang + "-pick", true);
     await nav("invoices");
     await shot(p, lang + "-invoices", true);
     await nav("simulator");
