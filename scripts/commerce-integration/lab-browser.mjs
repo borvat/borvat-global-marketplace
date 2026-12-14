@@ -1,4 +1,5 @@
 /** Exercise the exported, disposable team shop with separate browser profiles. */
+import { matchingJourney } from "./matching-browser.mjs";
 import { priceExercise } from "./prices-browser.mjs";
 import { crossBrowserList } from "./transfer-cross-browser.mjs";
 import { dayExercise } from "./day-browser.mjs";
@@ -23,6 +24,7 @@ import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { checkImagesOn } from "./shop-navigation.mjs";
 const recovery = process.argv.includes("--recovery");
+const catalogCheck = process.argv.includes("--catalog");
 const dayCheck = process.argv.includes("--day-check");
 const archive = resolve("apps/marketplace/dist/BORVAT-Team-Lab.zip");
 const origin = "http://127.0.0.1:4175";
@@ -133,7 +135,13 @@ try {
   const cwd = join(dir, "BORVAT");
   child = fork(
     join(cwd, "start.mjs"),
-    recovery ? ["--recovery"] : dayCheck ? ["--day-check"] : [],
+    recovery
+      ? ["--recovery"]
+      : dayCheck
+        ? ["--day-check"]
+        : catalogCheck
+          ? ["--catalog"]
+          : [],
     {
       cwd,
       env,
@@ -155,7 +163,18 @@ try {
     executablePath: process.env.CHROMIUM_PATH,
     headless: true,
   });
-  if (process.argv.includes("--prices")) {
+  if (catalogCheck) {
+    evidence.scope =
+      "Extracted lab ZIP with synthetic trade numbers and two independent receipts. No supplier registry or live stock.";
+    evidence.matches = await matchingJourney({
+      origin,
+      tab,
+      signIn,
+      shot,
+      pass,
+      watch: (page) => (active = page),
+    });
+  } else if (process.argv.includes("--prices")) {
     evidence.scope =
       "Exported lab ZIP with controlled offer price changes and an explicit delivery threshold comparison.";
     evidence.prices = await priceExercise({

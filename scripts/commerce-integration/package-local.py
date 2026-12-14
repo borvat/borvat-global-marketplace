@@ -79,13 +79,13 @@ def add_lab(archive):
     archive.writestr("BORVAT/start.mjs", 'import "./scripts/commerce-integration/lab/start.mjs";\n')
     archive.write(HERE / "lab/START.txt", "BORVAT/START.txt")
     lab = ["scripts/commerce-integration/lab/" + name for name in
-           ("setup.mjs", "warehouse.mjs", "bank.mjs", "interrupted.mjs", "partial.mjs", "day-books.mjs", "day-journal.mjs", "day-seed.mjs", "day-review.mjs", "start.mjs")]
+           ("setup.mjs", "stock-cards.mjs", "warehouse.mjs", "bank.mjs", "interrupted.mjs", "partial.mjs", "day-books.mjs", "day-journal.mjs", "day-seed.mjs", "day-review.mjs", "start.mjs")]
     lab += ["scripts/foundation/no-external-network.mjs",
             "packages/integration-contracts/command-journal.mjs"]
     lab += ["packages/markets/" + name + ".mjs" for name in
-            ("index", "delivery", "delivery-rates", "delivery-calendar", "demo-product", "reviews", "support", "test-credit")]
+            ("index", "delivery", "delivery-rates", "delivery-calendar", "demo-product", "reviews", "support", "gtin", "test-credit")]
     lab += ["packages/commerce-server/" + name + ".mjs" for name in
-            ("store", "http", "catalog", "command-review", "lookup-only", "price-sheets", "delivery-review", "seller-applications", "seller-statement", "seller-report", "commerce-errors", "order-feed", "product-reviews", "support",
+            ("store", "http", "catalog", "command-review", "lookup-only", "catalog-match", "price-sheets", "delivery-review", "seller-applications", "seller-statement", "seller-report", "commerce-errors", "order-feed", "product-reviews", "support",
              "payment-provider", "provider-events", "payment-review", "product-safety", "refunds", "return-series", "test-shipments", "dispatch", "withdrawal", "withdrawal-mail", "reconciliation")]
     for item in lab:
         archive.write(ROOT / item, "BORVAT/" + item)

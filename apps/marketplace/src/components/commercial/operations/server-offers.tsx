@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { CatalogMatching, type MatchCard } from "./catalog-matching";
 import { issues } from "../shop/product-messages";
 import { Search } from "lucide-react";
 import { commerceApi } from "../../../lib/commercial/server-adapter";
@@ -163,11 +164,13 @@ function OfferEditor({
 export function ServerOffers({
   offers,
   pending,
+  matches,
   ...props
-}: Props & { offers: OperatorOffer[]; pending: string[] }) {
+}: Props & { matches: MatchCard[]; offers: OperatorOffer[]; pending: string[] }) {
   const copy = useShopCopy(),
     t = useShopText(),
     language = useShopLanguage();
+  const section = useRef<HTMLHeadingElement>(null);
   const [query, setQuery] = useState(""),
     [size, setSize] = useState(6);
   const rows = offers.filter(
@@ -178,53 +181,79 @@ export function ServerOffers({
       ),
   );
   return (
-    <section className="op-panel" data-testid="server-offers">
-      <header className="op-section">
-        <h2>{copy(props.admin ? "Aanbodbeoordeling" : "Mijn aanbiedingen")}</h2>
-        <b>{t.results(rows.length)}</b>
-      </header>
-      {!props.admin && (
-        <p className="op-panel-info mt-2">
-          {copy(
-            "Bewaar je een zichtbaar aanbod als concept? Dan gaat het direct offline tot de volgende goedkeuring. Gebruik een prijsvoorstel om zichtbaar te blijven.",
-          )}
-        </p>
-      )}
-      {offers.length > 6 && (
-        <div className="op-filters">
-          <label>
-            <Search size={18} aria-hidden />
-            <input
-              type="search"
-              value={query}
-              placeholder={copy("Zoek op product of SKU")}
-              aria-label={copy("Zoek op product of SKU")}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setSize(6);
-              }}
-            />
-          </label>
-        </div>
-      )}
-      {rows.slice(0, size).map((o) => (
-        <OfferEditor
-          key={[o.id, o.version, language].join("/")}
-          offer={o}
-          held={pending.includes(o.id)}
-          {...props}
-        />
-      ))}
-      {!rows.length && (
-        <p className="op-empty">
-          {props.admin && !query ? copy("Geen aanbiedingen in de wachtrij.") : t.noResults}
-        </p>
-      )}
-      {rows.length > size && (
-        <button type="button" className="bv-link op-more" onClick={() => setSize((s) => s + 6)}>
-          {copy("Meer tonen")} ({rows.length - size})
-        </button>
-      )}
-    </section>
+    <>
+      <CatalogMatching
+        admin={props.admin}
+        cards={matches}
+        offers={offers}
+        send={(body) =>
+          void props.run(async () => {
+            try {
+              await commerceApi("offers/match", body);
+            } finally {
+              await props.reload();
+            }
+          })
+        }
+        show={(id) => {
+          setQuery(id);
+          setSize(6);
+          requestAnimationFrame(() => {
+            section.current?.focus();
+            section.current?.scrollIntoView({ block: "center" });
+          });
+        }}
+      />
+      <section className="op-panel" data-testid="server-offers">
+        <header className="op-section">
+          <h2 ref={section} tabIndex={-1}>
+            {copy(props.admin ? "Aanbodbeoordeling" : "Mijn aanbiedingen")}
+          </h2>
+          <b>{t.results(rows.length)}</b>
+        </header>
+        {!props.admin && (
+          <p className="op-panel-info mt-2">
+            {copy(
+              "Bewaar je een zichtbaar aanbod als concept? Dan gaat het direct offline tot de volgende goedkeuring. Gebruik een prijsvoorstel om zichtbaar te blijven.",
+            )}
+          </p>
+        )}
+        {(offers.length > 6 || !!query) && (
+          <div className="op-filters">
+            <label>
+              <Search size={18} aria-hidden />
+              <input
+                type="search"
+                value={query}
+                placeholder={copy("Zoek op product of SKU")}
+                aria-label={copy("Zoek op product of SKU")}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setSize(6);
+                }}
+              />
+            </label>
+          </div>
+        )}
+        {rows.slice(0, size).map((o) => (
+          <OfferEditor
+            key={[o.id, o.version, language].join("/")}
+            offer={o}
+            held={pending.includes(o.id)}
+            {...props}
+          />
+        ))}
+        {!rows.length && (
+          <p className="op-empty">
+            {props.admin && !query ? copy("Geen aanbiedingen in de wachtrij.") : t.noResults}
+          </p>
+        )}
+        {rows.length > size && (
+          <button type="button" className="bv-link op-more" onClick={() => setSize((s) => s + 6)}>
+            {copy("Meer tonen")} ({rows.length - size})
+          </button>
+        )}
+      </section>
+    </>
   );
 }

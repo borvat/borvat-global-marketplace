@@ -27,6 +27,7 @@ import { demoMedia } from "./shop/demo-media";
 import { primaryButton, ProductImage } from "./shop/shop-parts";
 
 import { RecallPanel, ProductNotices, type ProductControl } from "./operations/recalls";
+import type { MatchCard } from "./operations/catalog-matching";
 import { PricePanel } from "./operations/price-panel";
 import type { PriceSheet } from "../../lib/commercial/price-files";
 import { ServerOffers, type OperatorOffer } from "./operations/server-offers";
@@ -492,6 +493,7 @@ export function ServerWorkspace() {
   const [products, setProducts] = useState<ProductControl[]>([]);
   const [applications, setApplications] = useState<Application[]>([]);
   const [rates, setRates] = useState<OperatorDelivery[]>([]);
+  const [matches, setMatches] = useState<MatchCard[]>([]);
   const [sheets, setSheets] = useState<PriceSheet[]>([]);
   const [offers, setOffers] = useState<OperatorOffer[]>([]);
   const [session, setSession] = useState<Session | null>(null),
@@ -531,6 +533,7 @@ export function ServerWorkspace() {
         setAudit([]);
         setOffers([]);
         setSheets([]);
+        setMatches([]);
         setRates([]);
         setApplications([]);
         setProducts([]);
@@ -543,6 +546,7 @@ export function ServerWorkspace() {
         commerceApi<{
           offers: OperatorOffer[];
           priceSheets?: PriceSheet[];
+          matches?: MatchCard[];
           applications?: Application[];
         }>("offers"),
         commerceApi<OperatorDelivery[]>("delivery-rates"),
@@ -577,6 +581,7 @@ export function ServerWorkspace() {
       commandPage.current = admin?.commands?.page ?? 1;
       setOffers(inventory.offers);
       setSheets(inventory.priceSheets ?? []);
+      setMatches(inventory.matches ?? []);
       setRates(deliveryRates);
       setApplications(inventory.applications ?? []);
       setProducts(admin?.products ?? []);
@@ -642,6 +647,7 @@ export function ServerWorkspace() {
                     await commerceApi("logout", {});
                     setOffers([]);
                     setSheets([]);
+                    setMatches([]);
                     setQueue(null);
                     setSession(null);
                     setOrders([]);
@@ -853,6 +859,7 @@ export function ServerWorkspace() {
                 }
               />
               <ServerOffers
+                matches={matches}
                 pending={sheets
                   .filter((s) => s.action === "propose")
                   .flatMap((s) => s.lines.map((l) => l.offerId))}

@@ -256,6 +256,12 @@ export async function commerceApi<T>(path: string, body?: unknown): Promise<T> {
       RETURN_NOTICE_MISMATCH: "Controleer het artikel en aantal op de retourmelding.",
       RETURN_NOTICE_CONFLICT: "Voor deze verkoper is al een retour aangemeld.",
       INVALID_RETURN_QUANTITY: "Kies een geleverd artikel en een geldig aantal.",
+      INVALID_TEST_GTIN: "Controleer de lengte en het controlecijfer van de GTIN.",
+      INVALID_ITEM_CLAIM: "Controleer het model, de uitvoering, het aantal en de prijs.",
+      STALE_ITEM_CLAIM: "De aanvraag is gewijzigd. Controleer de laatste versie.",
+      ITEM_CLAIM_CONFLICT: "De gegevens wijken af. Stuur de aanvraag terug naar de verkoper.",
+      ITEM_CLAIM_UNAVAILABLE:
+        "De koppeling is niet meer mogelijk. Controleer de winkel en het artikel.",
       INVALID_PRICE_SHEET: "Controleer de prijzen en kies maximaal 50 verschillende aanbiedingen.",
       STALE_PRICE_SHEET:
         "De prijzen of de beoordeling zijn gewijzigd. Controleer het bijgewerkte aanbod.",

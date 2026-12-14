@@ -4,13 +4,18 @@ import { writeFileSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { CommerceStore } from "../../../packages/commerce-server/store.mjs";
+import {
+  installMatchBook,
+  labCatalogReview,
+} from "../../../packages/commerce-server/catalog-match.mjs";
+import { stockCards } from "./stock-cards.mjs";
 import { demoProduct } from "../../../packages/markets/demo-product.mjs";
 import { simulatedBank } from "./bank.mjs";
 import { simulatedWarehouse } from "./warehouse.mjs";
 
 export function setupLab(
   catalog,
-  { inviteThird = false, dayCheck = false } = {},
+  { inviteThird = false, dayCheck = false, catalogCheck = false } = {},
 ) {
   if (
     catalog.mode !== "synthetic-memory-only" ||
@@ -112,6 +117,8 @@ export function setupLab(
         price: 6850,
       });
     }
+    const book = catalogCheck ? stockCards() : null;
+    if (book) stock.push(...book.stock);
     warehouse = simulatedWarehouse(dir, stock);
     bank = simulatedBank(
       dir,
@@ -158,9 +165,11 @@ export function setupLab(
       catalog.offers.filter((o) => o.state === "published").length
     )
       throw Error("Unexpected catalog projection");
+    if (book) installMatchBook(store, book);
     return {
       store,
       users,
+      ...(book && { catalogReview: labCatalogReview(store) }),
       close,
       provider: bank.provider,
       ...(dayCheck && { statement: bank.statement }),

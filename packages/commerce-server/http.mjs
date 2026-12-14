@@ -40,6 +40,7 @@ export function createCommerceHandler({
   origin,
   payments = null,
   testDay = null,
+  testCatalog = null,
   collections = false,
 }) {
   const url = new URL(origin);
@@ -54,6 +55,7 @@ export function createCommerceHandler({
     throw Error("Explicit HTTPS or loopback origin required");
   const catalog = publicCatalog(store, collections);
   const secure = url.protocol === "https:";
+  const matching = !secure && testCatalog?.scope === "test-receipts-v1";
   const daily =
     !secure &&
     payments?.enableTestCapture === true &&
@@ -279,6 +281,7 @@ export function createCommerceHandler({
         return response({
           offers: store.operatorOffers(token),
           priceSheets: priceSheets(store, token),
+          ...(matching && { matches: testCatalog.list(token) }),
           applications: applications(store, token),
         });
       if (
@@ -297,6 +300,12 @@ export function createCommerceHandler({
         return response(
           store.reviewOffer(token, body.offerId, body.version, body.decision),
         );
+      if (
+        matching &&
+        path === "/api/commerce/offers/match" &&
+        request.method === "POST"
+      )
+        return response(testCatalog.change(token, body));
       if (path === "/api/commerce/offers/prices" && request.method === "POST")
         return response(changePrices(store, token, body));
       if (path === "/api/commerce/offers/price" && request.method === "POST")

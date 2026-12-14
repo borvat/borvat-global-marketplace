@@ -21,11 +21,15 @@ if (process.platform === "win32")
   );
 const root = new URL("../../../", import.meta.url);
 const dayCheck = process.argv.includes("--day-check");
-if (dayCheck && process.argv.includes("--recovery"))
+const catalogCheck = process.argv.includes("--catalog");
+if (
+  [dayCheck, catalogCheck, process.argv.includes("--recovery")].filter(Boolean)
+    .length > 1
+)
   throw Error("Choose one lab exercise.");
 const lab = setupLab(
   JSON.parse(readFileSync(new URL("catalog.json", root), "utf8")),
-  { inviteThird: true, dayCheck },
+  { inviteThird: true, dayCheck, catalogCheck },
 );
 const host = "127.0.0.1";
 const origin = "http://" + host + ":4175";
@@ -34,6 +38,7 @@ const handler = createCommerceHandler({
   store: lab.store,
   origin,
   collections: true,
+  ...(catalogCheck && { testCatalog: lab.catalogReview }),
   ...(dayCheck && { testDay: dayReview(lab) }),
   payments: { provider: lab.provider, enableTestCapture: true },
 });
