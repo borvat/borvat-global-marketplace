@@ -140,6 +140,11 @@ test("only an eligible, approved and paid order can begin a partial pick on a su
   await pay();
   assert.equal(part().parcelLimit, undefined);
   assert.equal(part(a).parcelLimit, 3);
+  assert.equal(part().parcelPlans, undefined);
+  assert.deepEqual(part(admin).parcelPlans, {
+    2: [[2], [1]],
+    3: [[1], [1], [1]],
+  });
   const valid = { parcel: 1, parcels: 2 };
   for (const payload of [
     { parcel: 1 },
@@ -220,6 +225,16 @@ test("one reservation, two uneven parcels, one invoice, one delivery charge and 
   assert.equal(first.references.ship, undefined);
   assert.equal(first.shipment, undefined);
   assert.equal(first.shipments.length, 1);
+  assert.deepEqual(first.parcelPlans, { 2: [[2], [1]] });
+  assert.equal(first.parcelDocuments, undefined);
+  assert.deepEqual(part(a).parcelDocuments, [
+    Object.fromEntries(
+      Object.entries(first.references.dispatch.batches[0]).map(([k, v]) => [
+        k,
+        v.reference,
+      ]),
+    ),
+  ]);
   assert.equal(first.shipments[0].units, 4);
   assert.deepEqual(first.shipments[0].packs, [2]);
   assert.deepEqual(first.dispatch, {

@@ -1,4 +1,4 @@
-import type { ParcelStage } from "../../../lib/commercial/server-adapter";
+import type { ParcelStage, ServerOrder } from "../../../lib/commercial/server-adapter";
 export const stages: Record<ParcelStage, string> = {
   announced: "Aangemeld door de winkel",
   collected: "Opgehaald door de vervoerder",
@@ -10,3 +10,29 @@ export const stages: Record<ParcelStage, string> = {
   redelivery: "Opnieuw onderweg naar jou",
   delivered: "Pakket bezorgd",
 };
+
+export function shipmentStatus(portion: ServerOrder["portions"][number], operator: boolean) {
+  const { state, dispatch } = portion;
+  if (
+    operator ||
+    !dispatch ||
+    ![
+      "reserved",
+      "picked",
+      "packed",
+      "partially_shipped",
+      "shipped",
+      "invoiced",
+      "receipted",
+    ].includes(state)
+  )
+    return state;
+  const parcels = portion.shipments ?? [];
+  if (parcels.some((x) => x.stage === "delay" || x.stage === "attempted"))
+    return "Bezorging vraagt aandacht";
+  if (!dispatch.shipped) return "In voorbereiding";
+  if (dispatch.shipped !== dispatch.parcels) return "Gedeeltelijk verzonden";
+  return parcels.length === dispatch.parcels && parcels.every((x) => x.stage === "delivered")
+    ? "Alle pakketten bezorgd"
+    : "shipped";
+}

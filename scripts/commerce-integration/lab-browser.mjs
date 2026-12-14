@@ -1,4 +1,5 @@
 /** Exercise the exported, disposable team shop with separate browser profiles. */
+import { parcelJourney } from "./parcels-browser.mjs";
 import { listJourney, watchList } from "./lists-browser.mjs";
 import { reviewExercise } from "./verification-browser.mjs";
 import { repeatReturns } from "./returns-browser.mjs";
@@ -153,7 +154,17 @@ try {
       pass,
       watch: (page) => (active = page),
     });
-  } else await ordinaryLab();
+  } else {
+    if (!process.argv.includes("--parcels")) await ordinaryLab();
+    evidence.parcels = await parcelJourney({
+      tab,
+      origin,
+      signIn,
+      shot,
+      pass,
+      watch: (page) => (active = page),
+    });
+  }
   assert.deepEqual(evidence.outbound, []);
   assert.deepEqual(evidence.errors, []);
   assert.deepEqual(

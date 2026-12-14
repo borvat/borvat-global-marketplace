@@ -251,6 +251,7 @@ const dutchStatuses: Record<string, string> = {
   reserved: "Gereserveerd",
   picked: "Verzameld",
   packed: "Verpakt",
+  partially_shipped: "Gedeeltelijk verzonden",
   shipped: "Leverbon geboekt",
   invoiced: "Factuur geboekt",
   receipted: "Ontvangst geboekt",

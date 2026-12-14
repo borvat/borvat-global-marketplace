@@ -93,6 +93,15 @@ export type EarlierReturn = {
   inspect?: Reference;
   notice?: ReturnNotice;
 };
+export type TrackedParcel = {
+  id: string;
+  version: number;
+  stage: ParcelStage;
+  units: number;
+  events: { stage: ParcelStage; at: string }[];
+  next: ParcelStage[];
+};
+export type ParcelStep = "pick" | "pack" | "ship";
 export type ServerOrder = {
   id: string;
   createdAt: string;
@@ -145,14 +154,12 @@ export type ServerOrder = {
     returnReview?: boolean;
     invoiceBlocked?: boolean;
     illustration?: TestCalculation;
-    shipment?: {
-      id: string;
-      version: number;
-      stage: ParcelStage;
-      units: number;
-      events: { stage: ParcelStage; at: string }[];
-      next: ParcelStage[];
-    };
+    shipment?: TrackedParcel;
+    shipments?: (TrackedParcel & { parcel: number; parcels: number; packs: number[] })[];
+    dispatch?: { parcels: number; parcel: number; step: ParcelStep | null; shipped: number };
+    parcelLimit?: number;
+    parcelPlans?: Record<number, number[][]>;
+    parcelDocuments?: Partial<Record<ParcelStep, string>>[];
     refund?: {
       state: "ready" | "checking" | "confirmed";
       amountCents: number;
@@ -259,6 +266,10 @@ export async function commerceApi<T>(path: string, body?: unknown): Promise<T> {
       REFUND_CHECK_REQUIRED:
         "De testaanbieder heeft de terugbetaling nog niet bevestigd. Controleer de bestaande aanvraag opnieuw.",
       CREDIT_NOT_CONFIRMED: "Controleer de creditnota en het geretourneerde artikel.",
+      DISPATCH_CHANGED: "Controleer de actuele pakketindeling en de volgende stap.",
+      INVALID_DISPATCH: "Controleer de actuele pakketindeling en de volgende stap.",
+      DISPATCH_EVIDENCE_INVALID:
+        "Het magazijn kon dit pakket niet bevestigen. Controleer de documenten.",
       STALE_PARCEL: "Controleer de laatste pakketstatus.",
       INVALID_PARCEL: "Controleer de laatste pakketstatus.",
       INSPECTION_MISMATCH: "De retourcontrole kon niet worden bevestigd. Controleer het magazijn.",

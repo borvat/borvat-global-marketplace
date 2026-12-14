@@ -1,14 +1,15 @@
 import { useState } from "react";
 import { initialOrders, type OrderPage, type OrderQuery } from "../../../lib/commercial/order-feed";
 import { useShopCopy } from "./i18n";
-type Props = { value: OrderPage; onChange: (query: OrderQuery) => void };
+type Props = { parcels?: boolean; value: OrderPage; onChange: (query: OrderQuery) => void };
 const options = {
   all: "Alle bestellingen",
   support: "Met een gesprek",
   reply: "Actie nodig in gesprek",
   returns: "Met retourmelding",
+  delivery: "Vertraging of mislukte bezorging",
 };
-export function OrderFilters({ value, onChange }: Props) {
+export function OrderFilters({ value, onChange, parcels }: Props) {
   const copy = useShopCopy();
   const [number, enter] = useState(value.number);
   const [queue, select] = useState(value.queue);
@@ -56,11 +57,13 @@ export function OrderFilters({ value, onChange }: Props) {
             onChange={(e) => select(e.target.value as OrderQuery["queue"])}
             className={control}
           >
-            {Object.entries(options).map(([k, v]) => (
-              <option key={k} value={k}>
-                {copy(v)}
-              </option>
-            ))}
+            {Object.entries(options)
+              .filter(([k]) => parcels || k !== "delivery")
+              .map(([k, v]) => (
+                <option key={k} value={k}>
+                  {copy(v)}
+                </option>
+              ))}
           </select>
         </label>
         <button type="submit" className="brv-cta" data-testid="filter-orders">

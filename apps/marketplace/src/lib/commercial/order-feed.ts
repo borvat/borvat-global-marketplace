@@ -2,7 +2,7 @@ import type { DemoSnapshot } from "./demo-adapter";
 import type { ServerOrder } from "./server-adapter";
 export type OrderQuery = {
   number: string;
-  queue: "all" | "support" | "returns" | "reply";
+  queue: "all" | "support" | "returns" | "reply" | "delivery";
   page: number;
 };
 export type OrderPage = OrderQuery & { pages: number; total: number };
@@ -25,6 +25,8 @@ export function localOrderPage(snapshot: DemoSnapshot, query: OrderQuery) {
       if (query.number && !order.id.toUpperCase().includes(query.number.toUpperCase()))
         return false;
       switch (query.queue) {
+        case "delivery":
+          return false;
         case "support":
           return conversations.has(order.id);
         case "returns":

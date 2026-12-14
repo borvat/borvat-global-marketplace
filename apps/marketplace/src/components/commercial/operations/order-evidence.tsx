@@ -42,6 +42,8 @@ const names: Record<string, string> = {
   pick_list: "Verzamellijst",
   packing_slip: "Pakbon",
   delivery_note: "Leverbon",
+  delivery_notes: "Leverbonnen",
+  return_notes: "Retourbonnen",
   invoice: "Factuur",
   payment_entry: "Betaalboeking",
   provider: "Betaaldienst",
@@ -89,7 +91,36 @@ export function OrderEvidence({ portion, earlier }: { portion: Portion; earlier?
       <summary className="cursor-pointer py-3 font-semibold text-primary">
         {copy("Referenties")}
       </summary>
+      {portion.parcelDocuments?.map((row, i) => (
+        <div
+          className="border-t border-border py-3"
+          data-testid={"parcel-references-" + (i + 1)}
+          key={i}
+        >
+          <h4 className="mb-2 text-sm font-bold">
+            {copy("Pakket")} {i + 1}
+          </h4>
+          <dl className="space-y-2">
+            {(["pick", "pack", "ship"] as const).map(
+              (k) =>
+                row[k] && (
+                  <div key={k}>
+                    <dt className="text-muted-foreground">{copy(documents[k])}</dt>
+                    <dd className="break-all font-mono text-[11px] leading-4">
+                      <bdi dir="ltr">{row[k]}</bdi>
+                    </dd>
+                  </div>
+                ),
+            )}
+          </dl>
+        </div>
+      ))}
       {Object.entries(portion.references)
+        .filter(
+          ([action]) =>
+            action !== "dispatch" &&
+            !(portion.dispatch && ["pick", "pack", "ship"].includes(action)),
+        )
         .sort(([a], [b]) => rank.indexOf(b) - rank.indexOf(a))
         .map(([action, fields]) => (
           <div key={action} className="border-t border-border py-3">
@@ -100,6 +131,7 @@ export function OrderEvidence({ portion, earlier }: { portion: Portion; earlier?
             <dl className="space-y-1">
               {Object.entries(fields)
                 .filter(([key, value]) => {
+                  if (key === "return_note" && fields.return_notes) return false;
                   if (key === "gross_minor") return value !== fields.totalCents;
                   if (key === "invoiceReference") return value !== fields.invoice;
                   if (key === "returnReference") return value !== fields.return_note;
@@ -171,11 +203,17 @@ export function OrderRoute({ portion }: { portion: Portion }) {
       ? phases.length - 1
       : phases.findIndex(([, states]) => states.some((state) => state === portion.state));
   if (phase < 0) return null;
-  const delivered = portion.shipment?.stage === "delivered";
+  if (portion.dispatch && phase < 4) return null;
+  const delivered =
+    portion.shipment?.stage === "delivered" ||
+    (!!portion.dispatch &&
+      portion.shipments?.length === portion.dispatch.parcels &&
+      portion.shipments.every((x) => x.stage === "delivered"));
   // A return can be received without a parcel delivery scan. Never invent that scan.
-  const includeDelivery = !!portion.shipment && (phase === 3 || delivered);
+  const includeDelivery = !!(portion.shipment || portion.dispatch) && (phase === 3 || delivered);
   const steps: string[] = phases.slice(0, phase >= 4 ? 6 : 4).map(([label]) => label);
-  if (includeDelivery) steps.splice(4, 0, "Pakket bezorgd");
+  if (includeDelivery)
+    steps.splice(4, 0, portion.dispatch ? "Alle pakketten bezorgd" : "Pakket bezorgd");
   const position = phase + (includeDelivery && delivered ? 1 : 0);
   return (
     <ol

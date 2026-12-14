@@ -39,6 +39,8 @@ type Entry = {
   updatedAt: string;
   attempts: number;
   round?: number;
+  parcel?: number;
+  parcels?: number;
   amountCents?: number;
   sku?: string;
   units?: number;
@@ -165,6 +167,14 @@ export function CommandPanel({
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <h3 className="text-base font-bold">
                   {copy(steps[entry.operation])}
+                  {entry.parcel && entry.parcels && (
+                    <span className="block text-xs font-medium text-muted-foreground">
+                      {copy("Pakket")}{" "}
+                      <bdi dir="ltr">
+                        {entry.parcel} / {entry.parcels}
+                      </bdi>
+                    </span>
+                  )}
                   {entry.round && (
                     <span className="block text-xs font-medium text-muted-foreground">
                       {copy("Retour")} {entry.round}

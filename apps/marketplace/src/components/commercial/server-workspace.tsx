@@ -3,7 +3,7 @@ import { EarlierReturns } from "./operations/earlier-returns";
 import { confirmedReturns } from "../../lib/commercial/order-summary";
 import { DeliveryReview } from "./operations/delivery-review";
 import type { OperatorDelivery } from "../../lib/commercial/local-delivery";
-import { stages } from "./shop/parcel-labels";
+import { stages, shipmentStatus } from "./shop/parcel-labels";
 import { BuyAgain, OrderTools } from "./shop/order-tools";
 import { PackageTimeline } from "./operations/package-timeline";
 import { ReviewPanel } from "./operations/review-panel";
@@ -196,14 +196,14 @@ function OrderCard({
                 {copy(
                   !operator && p.shipment && ["shipped", "invoiced", "receipted"].includes(p.state)
                     ? stages[p.shipment.stage]
-                    : p.state,
+                    : shipmentStatus(p, !!operator),
                 )}
               </strong>
             </p>
             {!operator && !order.cancellationRequested && <OrderRoute portion={p} />}
-            {p.shipment && (
+            {(p.shipment || p.dispatch) && (
               <PackageTimeline
-                orderId={order.id}
+                order={order}
                 portion={p}
                 buyer={!operator}
                 run={run}
@@ -443,7 +443,11 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
         </p>
       )}
       {windowPage && (!!windowPage.total || !!windowPage.number || windowPage.queue !== "all") && (
-        <OrderFilters value={windowPage} onChange={(query) => void run(() => reload(query))} />
+        <OrderFilters
+          parcels
+          value={windowPage}
+          onChange={(query) => void run(() => reload(query))}
+        />
       )}
       {!loading &&
         !error &&
@@ -820,6 +824,7 @@ export function ServerWorkspace() {
                 {windowPage &&
                   (!!windowPage.total || !!windowPage.number || windowPage.queue !== "all") && (
                     <OrderFilters
+                      parcels
                       key={windowPage.queue + "/" + windowPage.number}
                       value={windowPage}
                       onChange={(query) =>

@@ -1,3 +1,4 @@
+import { ParcelName, PlanChoice } from "./parcel-plan";
 import { useState } from "react";
 import { commerceApi, type ServerOrder } from "../../../lib/commercial/server-adapter";
 import { useShopCopy } from "../shop/i18n";
@@ -48,7 +49,14 @@ export function ServerStep({
     0,
   );
   const limit = item ? Math.max(0, item.quantity * item.packQuantity - priorUnits) : 0;
-  const action = nextAction[portion.state];
+  const [parcels, selectCount] = useState(1);
+  const action = portion.dispatch?.step ?? nextAction[portion.state];
+  const planned = action === "pick" && !!portion.parcelPlans?.[parcels] && !!portion.parcelLimit;
+  const batch = portion.dispatch?.step
+    ? { parcel: portion.dispatch.parcel, parcels: portion.dispatch.parcels }
+    : planned
+      ? { parcel: 1, parcels }
+      : undefined;
   if (!action || order.cancellationRequested || portion.returnReview) return null;
   if (
     ["reserve", "pick", "pack", "ship"].includes(action) &&
@@ -95,19 +103,23 @@ export function ServerStep({
         sellerId: portion.sellerId,
         round: portion.returnRound,
         action,
-        payload: action === "return" ? { quantity, lineId: item!.skuId } : {},
+        payload: action === "return" ? { quantity, lineId: item!.skuId } : (batch ?? {}),
       },
     );
+    if (batch) await reload();
     if (result.command.state !== "completed")
       throw new Error(
         result.command.state === "unknown"
           ? "Uitkomst nog onbekend. Controleer opnieuw met dezelfde actie; niet opnieuw bestellen."
           : "De gekoppelde dienst heeft de actie geweigerd.",
       );
-    await reload();
+    if (!batch) await reload();
   };
   return (
     <div className="space-y-3 border-t border-border pt-3">
+      {action === "pick" && portion.parcelLimit && (
+        <PlanChoice portion={portion} lines={lines} selected={parcels} change={selectCount} />
+      )}
       {action === "return" && (
         <>
           <label className="block text-sm">
@@ -159,6 +171,12 @@ export function ServerStep({
         onClick={() => void run(act)}
       >
         {copy(labels[action])}
+        {batch && (
+          <span>
+            {" "}
+            · <ParcelName i={batch.parcel} count={batch.parcels} />
+          </span>
+        )}
       </button>
     </div>
   );

@@ -1,3 +1,4 @@
+import { parcelCopy } from "./parcel-copy";
 import { listCopy } from "./list-copy";
 import { commandCopy } from "./command-copy";
 import { giftCopy } from "./gift-copy";
@@ -9,6 +10,7 @@ export const storefrontCopy: Translations = {
   ...giftCopy,
   ...commandCopy,
   ...listCopy,
+  ...parcelCopy,
   "Deze retour is gewijzigd. Vernieuw de bestelling en controleer de resterende stuks.": [
     "Diese Rücksendung hat sich geändert. Lade die Bestellung neu und prüfe die verbleibende Stückzahl.",
     "Ce retour a changé. Actualisez la commande et vérifiez les quantités restantes.",

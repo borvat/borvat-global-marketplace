@@ -183,16 +183,56 @@ export function applyParcel(current, refs, frozen, action, native) {
   }
   return true;
 }
+// Only render plans computed from this seller's frozen, ordered lines.
+// The browser chooses a count. It never submits or recalculates a quantity.
+function choices(lines, min, max = min) {
+  const options = {};
+  for (let count = min; count <= max; count++) {
+    options[count] = Array.from(
+      { length: count },
+      (_, i) => distribution(lines, count, i + 1).packs,
+    );
+  }
+  return { parcelPlans: options };
+}
+
 export function parcelSummary(store, orderId, part, lines, operator, payment) {
   const receiver = store.receivers[part.company];
   const dispatch = part.references.dispatch;
   if (receiver?.dispatchContract !== DISPATCH_CONTRACT && !dispatch) return {};
   const maximum = bundleLimit(lines);
   if (maximum < 2 && !dispatch) return {};
-  if (dispatch)
+  if (dispatch) {
+    const summary = history(lines, dispatch);
+    const last = dispatch.batches.at(-1);
+    if (summary.step === null) {
+      if (
+        !same(part.references.pick, last.pick) ||
+        !same(part.references.pack, last.pack) ||
+        !same(part.references.ship, {
+          ...last.ship,
+          deliveries: dispatch.batches.map((row) => row.ship.reference),
+        })
+      )
+        broken();
+    } else if (
+      part.references.pick ||
+      part.references.pack ||
+      part.references.ship
+    )
+      broken();
     return {
-      dispatch: { parcels: dispatch.parcels, ...history(lines, dispatch) },
+      dispatch: { parcels: dispatch.parcels, ...summary },
+      ...choices(lines, dispatch.parcels),
+      ...(operator && {
+        parcelDocuments: dispatch.batches.map((row) =>
+          Object.fromEntries(
+            Object.entries(row).map(([op, doc]) => [op, doc.reference]),
+          ),
+        ),
+      }),
     };
+  }
   if (!operator || part.state !== "reserved" || payment.status !== "succeeded")
     return {};
   // A lost first pick acknowledgement already fixes the mode. Keep the
@@ -202,11 +242,12 @@ export function parcelSummary(store, orderId, part, lines, operator, payment) {
       "SELECT envelope FROM channel_commands WHERE company=? AND source='borvat-test' AND operation='pick' AND external_key=?",
     )
     .get(part.company, [orderId, part.sellerId, "pick"].join(":"));
-  if (!first) return { parcelLimit: maximum };
+  if (!first) return { parcelLimit: maximum, ...choices(lines, 2, maximum) };
   const batch = JSON.parse(first.envelope).payload.batch;
   if (!batch) return {};
   if (!same(batch, distribution(lines, batch.parcels, 1))) broken();
   return {
     dispatch: { parcels: batch.parcels, step: "pick", parcel: 1, shipped: 0 },
+    ...choices(lines, batch.parcels),
   };
 }
