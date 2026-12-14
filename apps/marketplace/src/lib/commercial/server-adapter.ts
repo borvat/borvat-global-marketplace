@@ -203,6 +203,8 @@ export async function commerceApi<T>(path: string, body?: unknown): Promise<T> {
       FEEDBACK_NOT_AVAILABLE: "Dit artikel kan nu niet worden beoordeeld.",
       FEEDBACK_ALREADY_SUBMITTED: "Dit artikel kan nu niet worden beoordeeld.",
       STALE_FEEDBACK: "Controleer de actuele status van deze review.",
+      INVALID_COMMAND_REVIEW: "De controle is ongeldig. Vernieuw het overzicht.",
+      COMMAND_REVIEW_CHANGED: "Deze handeling is gewijzigd. Controleer het bijgewerkte overzicht.",
       DELIVERY_REVIEW_CHANGED: "Er is een nieuwere aanvraag. Vernieuw het overzicht.",
       INVALID_DELIVERY_REVIEW: "Controleer de gegevens van de testwinkel.",
       DELIVERY_REVIEW_UNAVAILABLE:

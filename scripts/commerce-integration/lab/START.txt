@@ -83,3 +83,16 @@ A new run starts a fresh store. A browser may remember its own basket and favori
 لتجربة انضمام المتجر الثالث افتح حساب demo-c، وقدّم الطلب. بحساب الإدارة اطلب تعديل اللغة، ثم أعد التقديم من حساب المتجر.
 بعد قبول المتجر قدّم عرض السماعة للمراجعة. انشر العرض من حساب الإدارة وقارن الأسعار الثلاثة من نافذة المشتري.
 جميع الحركات محاكاة محلية. أوقف التشغيل باستخدام Ctrl+C لحذف قواعد الاختبار المؤقّتة.
+
+Optional exercise · node start.mjs --recovery
+NL · Meld je bij /workbench aan als admin. Controleer de ontbrekende bevestigingen van een factuur,
+een tweede terugbetaling van € 29,95 en een retourcontrole. Je stuurt geen tweede opdracht.
+DE · Melde dich als admin unter /workbench?country=DE an. Prüfe die fehlenden Bestätigungen
+für eine Rechnung, die zweite Erstattung über 29,95 € und eine Retourenprüfung. Es wird kein neuer Auftrag gesendet.
+FR · Connectez-vous avec admin sur /workbench?country=FR. Vérifiez les confirmations manquantes
+d’une facture, du deuxième remboursement de 29,95 € et du contrôle d’un retour. Aucune opération n’est renvoyée.
+EN · Sign in as admin at /workbench?lang=en. Look up an invoice, the second €29.95 refund
+and a return inspection. This only checks existing receipts. No action will be sent again.
+After checking, open the second order as demo-b to record the final accounting reference.
+AR · افتح /workbench?lang=ar بحساب admin، وتحقق من الفاتورة والاسترداد الثاني بقيمة ٢٩٫٩٥ يورو ونتيجة فحص المرتجع.
+يسترجع النظام الإثبات الأصلي فقط. يمكنك بعدها إتمام التسجيل المحاسبي للاسترداد من حساب demo-b.

@@ -263,6 +263,8 @@ const dutchStatuses: Record<string, string> = {
   "product-recall": "Terugroepactie",
   "recall-seen": "Gelezen door de koper",
   "offer-price": "Prijswijziging",
+  "command-check": "Bevestiging opgevraagd",
+  "command-result": "Resultaat van controle vastgelegd",
   "delivery-propose": "Verzendtarief voorgesteld",
   "delivery-approve": "Verzendtarief goedgekeurd",
   "delivery-decline": "Tariefvoorstel afgewezen",

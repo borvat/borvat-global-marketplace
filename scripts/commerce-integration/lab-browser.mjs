@@ -1,4 +1,5 @@
 /** Exercise the exported, disposable team shop with separate browser profiles. */
+import { reviewExercise } from "./verification-browser.mjs";
 import { repeatReturns } from "./returns-browser.mjs";
 import { giftJourney } from "./gift-browser.mjs";
 import assert from "node:assert/strict";
@@ -14,6 +15,7 @@ import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { checkImagesOn } from "./shop-navigation.mjs";
+const recovery = process.argv.includes("--recovery");
 const archive = resolve("apps/marketplace/dist/BORVAT-Team-Lab.zip");
 const origin = "http://127.0.0.1:4175";
 const out = resolve(process.env.BROWSER_EVIDENCE_DIR ?? "/tmp/borvat-lab");
@@ -117,7 +119,7 @@ const step = async (p, action, after) => {
 try {
   execFileSync("python3", ["-m", "zipfile", "-e", archive, dir]);
   const cwd = join(dir, "BORVAT");
-  child = fork(join(cwd, "start.mjs"), [], {
+  child = fork(join(cwd, "start.mjs"), recovery ? ["--recovery"] : [], {
     cwd,
     env,
     execArgv: [],
@@ -137,6 +139,44 @@ try {
     executablePath: process.env.CHROMIUM_PATH,
     headless: true,
   });
+  if (recovery) {
+    evidence.scope =
+      "Exported lab ZIP with three interrupted acknowledgements. Synthetic data only.";
+    evidence.review = await reviewExercise({
+      origin,
+      signIn,
+      tab,
+      shot,
+      pass,
+      watch: (page) => (active = page),
+    });
+  } else await ordinaryLab();
+  assert.deepEqual(evidence.outbound, []);
+  assert.deepEqual(evidence.errors, []);
+  assert.deepEqual(
+    evidence.accessibility.flatMap((a) => a.issues),
+    [],
+  );
+  evidence.status = "PASS";
+} catch (e) {
+  evidence.status = "FAIL";
+  if (active && !(await tid(active, "server-login").count()))
+    await active
+      .screenshot({ path: join(out, "lab-failure.jpg"), fullPage: true })
+      .catch(() => {});
+  throw e;
+} finally {
+  await browser?.close();
+  if (child?.connected) child.disconnect();
+  if (exited) await exited;
+  await rm(dir, { recursive: true, force: true });
+  await writeFile(
+    join(out, "lab-result.json"),
+    JSON.stringify(evidence, null, 2) + "\n",
+  );
+}
+
+async function ordinaryLab() {
   const buyer = await tab(390);
   const data = await (await fetch(origin + "/api/commerce/catalog")).json();
   assert.equal(data.offers.length, 35);
@@ -634,29 +674,6 @@ try {
     out,
     watch: (page) => (active = page),
   });
-  assert.deepEqual(evidence.outbound, []);
-  assert.deepEqual(evidence.errors, []);
-  assert.deepEqual(
-    evidence.accessibility.flatMap((a) => a.issues),
-    [],
-  );
-  evidence.status = "PASS";
-} catch (e) {
-  evidence.status = "FAIL";
-  if (active && !(await tid(active, "server-login").count()))
-    await active
-      .screenshot({ path: join(out, "lab-failure.jpg"), fullPage: true })
-      .catch(() => {});
-  throw e;
-} finally {
-  await browser?.close();
-  if (child?.connected) child.disconnect();
-  if (exited) await exited;
-  await rm(dir, { recursive: true, force: true });
-  await writeFile(
-    join(out, "lab-result.json"),
-    JSON.stringify(evidence, null, 2) + "\n",
-  );
 }
 
 async function inviteCycle(admin, other) {

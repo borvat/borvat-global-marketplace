@@ -1,3 +1,4 @@
+import { CommandPanel, type CommandQueue } from "./operations/command-panel";
 import { EarlierReturns } from "./operations/earlier-returns";
 import { confirmedReturns } from "../../lib/commercial/order-summary";
 import { DeliveryReview } from "./operations/delivery-review";
@@ -466,7 +467,7 @@ export function ServerWorkspace() {
   const copy = useShopCopy(),
     date = useShopDate();
   const { adapter } = useShop();
-  const [queue, setQueue] = useState<ReviewQueue | null>(null);
+  const [queue, setQueue] = useState<(ReviewQueue & { commands?: CommandQueue }) | null>(null);
   const [moderation, setModeration] = useState<ModerationQueue | null>(null);
   const [products, setProducts] = useState<ProductControl[]>([]);
   const [applications, setApplications] = useState<Application[]>([]);
@@ -476,21 +477,35 @@ export function ServerWorkspace() {
     [orders, setOrders] = useState<ServerOrder[]>([]);
   const [sellers, setSellers] = useState<{ id: string; name: string; state: string }[]>([]),
     [audit, setAudit] = useState<
-      { seq: number; actor: string; action: string; resource: string; at: number }[]
+      {
+        seq: number;
+        actor: string;
+        action: string;
+        resource: string;
+        at: number;
+        change?: { order?: string };
+      }[]
     >([]);
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  const commandPage = useRef(1);
   const currentOrders = useRef<OrderQuery>(initialOrders);
   const heading = useRef<HTMLHeadingElement>(null);
   const [windowPage, setWindowPage] = useState<OrderPage | null>(null);
   const reload = useCallback(
-    async (reviewPage = 1, feedbackPage = 1, query: OrderQuery = currentOrders.current) => {
+    async (
+      reviewPage = 1,
+      feedbackPage = 1,
+      query: OrderQuery = currentOrders.current,
+      workPage = commandPage.current,
+    ) => {
       const s = await commerceApi<Session>("session");
       if (s.role === "guest") {
         setSession(s);
         setOrders([]);
         setWindowPage(null);
         currentOrders.current = initialOrders;
+        commandPage.current = 1;
         setSellers([]);
         setAudit([]);
         setOffers([]);
@@ -508,6 +523,7 @@ export function ServerWorkspace() {
         s.role === "admin"
           ? commerceApi<
               ReviewQueue & {
+                commands?: CommandQueue;
                 moderation: ModerationQueue;
                 products: ProductControl[];
                 sellers: typeof sellers;
@@ -518,6 +534,8 @@ export function ServerWorkspace() {
                 reviewPage +
                 "&feedbackPage=" +
                 feedbackPage +
+                "&commandPage=" +
+                workPage +
                 "&" +
                 orderParams(query),
             )
@@ -529,6 +547,7 @@ export function ServerWorkspace() {
       currentOrders.current = page ?? initialOrders;
       setOrders(admin?.orders ?? list?.orders ?? []);
       setQueue(admin);
+      commandPage.current = admin?.commands?.page ?? 1;
       setOffers(inventory.offers);
       setRates(deliveryRates);
       setApplications(inventory.applications ?? []);
@@ -555,6 +574,14 @@ export function ServerWorkspace() {
   useEffect(() => {
     void reload().catch((e) => setError(e.message));
   }, [reload]);
+  const showOrder = (number: string) =>
+    void run(async () => {
+      await reload(queue?.reviewPage, moderation?.page, { ...initialOrders, number });
+      requestAnimationFrame(() => {
+        heading.current?.focus();
+        heading.current?.scrollIntoView({ block: "start" });
+      });
+    });
   const login = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
@@ -654,6 +681,16 @@ export function ServerWorkspace() {
                   {copy("Vernieuwen")}
                 </button>
               </div>
+              {session.role === "admin" && queue?.commands && (
+                <CommandPanel
+                  queue={queue.commands}
+                  run={run}
+                  reload={(n) =>
+                    reload(queue.reviewPage, moderation?.page, currentOrders.current, n)
+                  }
+                  showOrder={showOrder}
+                />
+              )}
               {applications.map((row) => (
                 <ApplicationPanel
                   key={row.seller + "-" + row.version}
@@ -748,15 +785,7 @@ export function ServerWorkspace() {
                 }
                 version={orders}
                 busy={busy}
-                showOrder={(number) =>
-                  void run(async () => {
-                    await reload(queue?.reviewPage, moderation?.page, { ...initialOrders, number });
-                    requestAnimationFrame(() => {
-                      heading.current?.focus();
-                      heading.current?.scrollIntoView({ block: "start" });
-                    });
-                  })
-                }
+                showOrder={showOrder}
               />
               <DeliveryReview
                 rows={rates}
@@ -824,7 +853,9 @@ export function ServerWorkspace() {
                         </time>{" "}
                         · <strong>{copy(event.action)}</strong> · {event.actor}
                         <span className="block break-all text-muted-foreground">
-                          {event.resource}
+                          {["command-check", "command-result"].includes(event.action)
+                            ? event.change?.order
+                            : event.resource}
                         </span>
                       </li>
                     ))}

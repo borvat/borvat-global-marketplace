@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import assert from "node:assert/strict";
 import { createCommerceHandler } from "../../../packages/commerce-server/http.mjs";
+import { prepareRecovery } from "./interrupted.mjs";
 import { setupLab } from "./setup.mjs";
 
 if (process.versions.node.split(".")[0] !== "24")
@@ -124,6 +125,7 @@ try {
   const check = await fetch(ssr + "/api/commerce/catalog");
   assert.equal(check.status, 503, "Use the connected-test build for the lab");
   assert.equal((await check.json()).error, "CONNECTED_TEST_NOT_CONFIGURED");
+  if (process.argv.includes("--recovery")) await prepareRecovery(lab);
   local.listen(4175, host);
   await once(local, "listening");
   const home = await fetch(origin + "/");

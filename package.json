@@ -17,6 +17,7 @@
     "commerce:test:local": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/browser.mjs --local-zip",
     "commerce:test:markets": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/markets-browser.mjs",
     "commerce:test:lab": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/lab-browser.mjs",
+    "commerce:test:command-review": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/lab-browser.mjs --recovery",
     "commerce:test:connected": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/connected-browser.mjs",
     "commerce:test:portable": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/portable-browser.mjs",
     "commerce:test:service": "node --import ./scripts/foundation/no-external-network.mjs --test tests/commerce-server/*.test.mjs",

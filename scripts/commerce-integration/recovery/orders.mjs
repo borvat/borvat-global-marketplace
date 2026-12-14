@@ -5,10 +5,8 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { CommerceStore } from "../../../packages/commerce-server/store.mjs";
 import { demoProduct } from "../../../packages/markets/demo-product.mjs";
-import {
-  testCapture,
-  refundCredit,
-} from "../../../packages/commerce-server/refunds.mjs";
+import { interruptStep } from "../lab/interrupted.mjs";
+export { execute } from "../lab/interrupted.mjs";
 import { simulatedWarehouse } from "../lab/warehouse.mjs";
 import { simulatedBank } from "../lab/bank.mjs";
 
@@ -83,27 +81,6 @@ export function actors(s) {
   );
   return { admin, staff };
 }
-export function execute(s, token, id, seller, action, round = 1, payload = {}) {
-  return s.executePortion(token, id, seller, action, payload, action, round);
-}
-async function loseWarehouseReply(receiver, op, operation) {
-  const send = receiver.execute;
-  let committed = 0;
-  receiver.execute = async (event) => {
-    assert.equal(event.operation, op);
-    const proof = await send(event);
-    assert.equal(proof.status, "completed");
-    committed++;
-    throw Error("Synthetic reply loss");
-  };
-  try {
-    const result = await operation();
-    assert.equal(committed, 1);
-    assert.equal(result.command.state, "unknown");
-  } finally {
-    receiver.execute = send;
-  }
-}
 export async function prepare({ s, provider }) {
   const users = [
     { id: "admin", role: "admin" },
@@ -161,50 +138,18 @@ export async function prepare({ s, provider }) {
       assert.equal(s.order(guest, id).portions[0].state, "cancelled");
       continue;
     }
-    await testCapture(s, admin, id, provider);
-    const step = (op, round, payload) =>
-      execute(s, employee, id, seller, op, round, payload);
-    const run = async (...args) =>
-      assert.equal((await step(...args)).command.state, "completed");
-    for (const op of ["pick", "pack", "ship"]) await run(op);
-    if (action === "invoice") {
-      await loseWarehouseReply(s.receivers[company], action, () =>
-        step(action),
-      );
-      continue;
-    }
-    await run("invoice");
-    await run("receipt");
-    for (let round = 1; round <= (action === "inspect" ? 1 : 2); round++) {
-      s.requestReturn(guest, id, offerId, 1, round);
-      s.seeReturn(employee, id, seller, round);
-      await run("return", round, { lineId: sku, quantity: 1 });
-      await run("credit", round);
-      const request = () =>
-        refundCredit(s, admin, id, { sellerId: seller, round }, provider);
-      if (round === 2) {
-        let committed = 0;
-        const pay = provider.refund;
-        provider.refund = async (data) => {
-          const response = await pay.call(provider, data);
-          assert.equal(response.status, "refunded");
-          committed++;
-          throw Error("Lost result from second simulator refund");
-        };
-        try {
-          await assert.rejects(request(), /REFUND_CHECK_REQUIRED/);
-          assert.equal(committed, 1);
-        } finally {
-          provider.refund = pay;
-        }
-      } else {
-        await request();
-        await run("refund", round);
-      }
-    }
-    if (action === "inspect")
-      await loseWarehouseReply(s.receivers[company], action, () =>
-        step("inspect", 1, { disposition: "released" }),
-      );
+    await interruptStep({
+      s,
+      provider,
+      admin,
+      guest,
+      employee,
+      company,
+      id,
+      seller,
+      offerId,
+      sku,
+      action,
+    });
   }
 }
