@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import {
   ManagerShell,
-  SELLER_NAV,
   DataTable,
   Row,
   Cell,
@@ -13,6 +12,7 @@ import {
   EmptyState,
   Card,
 } from "@/components/demo/shell";
+import { SELLER_NAV } from "@/components/demo/shell-data";
 import { useActiveSellerWorkspace, useSellerInventory } from "@/hooks/useSellerData";
 
 export const Route = createFileRoute("/_authenticated/seller/inventory")({
@@ -40,7 +40,7 @@ function SellerInventory() {
   const [q, setQ] = useState("");
   const [onlyLow, setOnlyLow] = useState(false);
 
-  const all = inventory.data ?? [];
+  const all = useMemo(() => inventory.data ?? [], [inventory.data]);
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return all

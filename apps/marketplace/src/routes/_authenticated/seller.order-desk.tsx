@@ -2,12 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import {
   ManagerShell,
-  SELLER_NAV,
   DataTable,
   Row,
   Cell,
   StatusBadge,
-  toneForStatus,
   SearchInput,
   FilterSelect,
   Tabs,
@@ -18,6 +16,7 @@ import {
   Pagination,
   EmptyState,
 } from "@/components/demo/shell";
+import { SELLER_NAV, toneForStatus } from "@/components/demo/shell-data";
 import { demoActiveStoreId, storeById } from "@/demo/companies";
 import { ordersForStore, type DemoOrder } from "@/demo/ops";
 import { formatEur } from "@/lib/format";

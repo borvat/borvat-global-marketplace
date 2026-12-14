@@ -1,13 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-  DataTable,
-  Row,
-  Cell,
-  StatusBadge,
-  toneForStatus,
-  Metric,
-  Card,
-} from "@/components/demo/shell";
+import { DataTable, Row, Cell, StatusBadge, Metric, Card } from "@/components/demo/shell";
+import { toneForStatus } from "@/components/demo/shell-data";
 import { demoCases, demoConversations } from "@/demo/messages";
 
 export const Route = createFileRoute("/_authenticated/admin/support")({

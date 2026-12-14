@@ -6,10 +6,10 @@ import {
   Row,
   Cell,
   StatusBadge,
-  toneForStatus,
   SearchInput,
   Card,
 } from "@/components/demo/shell";
+import { toneForStatus } from "@/components/demo/shell-data";
 import { demoCompanies, demoStores } from "@/demo/companies";
 
 export const Route = createFileRoute("/_authenticated/admin/companies")({

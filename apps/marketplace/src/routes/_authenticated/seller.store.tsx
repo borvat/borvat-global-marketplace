@@ -1,13 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  ManagerShell,
-  SELLER_NAV,
-  Card,
-  StatusBadge,
-  toneForStatus,
-  DemoAction,
-  EmptyState,
-} from "@/components/demo/shell";
+import { ManagerShell, Card, StatusBadge, DemoAction, EmptyState } from "@/components/demo/shell";
+import { SELLER_NAV, toneForStatus } from "@/components/demo/shell-data";
 import {
   useActiveSellerWorkspace,
   useSellerOverview,

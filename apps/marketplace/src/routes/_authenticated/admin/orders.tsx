@@ -5,13 +5,13 @@ import {
   Row,
   Cell,
   StatusBadge,
-  toneForStatus,
   Metric,
   Tabs,
   Toolbar,
   SearchInput,
   DemoAction,
 } from "@/components/demo/shell";
+import { toneForStatus } from "@/components/demo/shell-data";
 import { demoOrders } from "@/demo/ops";
 import { storeById } from "@/demo/companies";
 import { formatEur } from "@/lib/format";

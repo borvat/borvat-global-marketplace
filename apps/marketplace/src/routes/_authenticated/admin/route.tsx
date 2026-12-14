@@ -2,7 +2,8 @@ import { createFileRoute, Outlet, useRouterState } from "@tanstack/react-router"
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ShieldAlert } from "lucide-react";
-import { ManagerShell, ADMIN_NAV, DemoAction } from "@/components/demo/shell";
+import { ManagerShell, DemoAction } from "@/components/demo/shell";
+import { ADMIN_NAV } from "@/components/demo/shell-data";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   ssr: false,

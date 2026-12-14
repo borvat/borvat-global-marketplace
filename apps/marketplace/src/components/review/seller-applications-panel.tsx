@@ -6,12 +6,12 @@ import {
   Row,
   Cell,
   StatusBadge,
-  toneForStatus,
   FilterSelect,
   EmptyState,
   LoadingRows,
   Drawer,
 } from "@/components/demo/shell";
+import { toneForStatus } from "@/components/demo/shell-data";
 import { Button } from "@/components/ui/button";
 import {
   applicationErrorMessage,

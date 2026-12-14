@@ -1,14 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import {
-  ManagerShell,
-  SELLER_NAV,
-  Card,
-  StatusBadge,
-  toneForStatus,
-  EmptyState,
-} from "@/components/demo/shell";
+import { ManagerShell, Card, StatusBadge, EmptyState } from "@/components/demo/shell";
+import { SELLER_NAV, toneForStatus } from "@/components/demo/shell-data";
 import { Button } from "@/components/ui/button";
 import { useActiveSellerWorkspace } from "@/hooks/useSellerData";
 import {

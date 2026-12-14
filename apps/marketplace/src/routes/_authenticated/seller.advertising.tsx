@@ -2,18 +2,17 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import {
   ManagerShell,
-  SELLER_NAV,
   DataTable,
   Row,
   Cell,
   StatusBadge,
-  toneForStatus,
   Metric,
   Card,
   Tabs,
   DemoAction,
   BarChart,
 } from "@/components/demo/shell";
+import { SELLER_NAV, toneForStatus } from "@/components/demo/shell-data";
 import { demoActiveStoreId, storeById } from "@/demo/companies";
 import { demoAdCampaigns } from "@/demo/ops";
 import { formatEur } from "@/lib/format";

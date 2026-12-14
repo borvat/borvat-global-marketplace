@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { DemoBanner, Card, StatusBadge, toneForStatus, DemoAction } from "@/components/demo/shell";
+import { DemoBanner, Card, StatusBadge, DemoAction } from "@/components/demo/shell";
+import { toneForStatus } from "@/components/demo/shell-data";
 import { conversationsByChannel, caseById } from "@/demo/messages";
 import { productById } from "@/demo/products";
 import { quoteById } from "@/demo/quotes";

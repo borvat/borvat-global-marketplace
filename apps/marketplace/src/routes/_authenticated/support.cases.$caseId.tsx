@@ -1,13 +1,6 @@
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
-import {
-  ManagerShell,
-  SUPPORT_NAV,
-  Card,
-  StatusBadge,
-  toneForStatus,
-  DemoAction,
-  EmptyState,
-} from "@/components/demo/shell";
+import { ManagerShell, Card, StatusBadge, DemoAction, EmptyState } from "@/components/demo/shell";
+import { SUPPORT_NAV, toneForStatus } from "@/components/demo/shell-data";
 import { caseById, conversationById, messagesFor, demoCases } from "@/demo/messages";
 import { productById } from "@/demo/products";
 import { quoteById } from "@/demo/quotes";

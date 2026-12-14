@@ -2,17 +2,16 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import {
   ManagerShell,
-  SELLER_NAV,
   Card,
   Tabs,
   DemoAction,
   KeyValue,
   StatusBadge,
-  toneForStatus,
   DataTable,
   Row,
   Cell,
 } from "@/components/demo/shell";
+import { SELLER_NAV, toneForStatus } from "@/components/demo/shell-data";
 import { demoActiveStoreId, storeById, companyById } from "@/demo/companies";
 
 export const Route = createFileRoute("/_authenticated/seller/settings")({

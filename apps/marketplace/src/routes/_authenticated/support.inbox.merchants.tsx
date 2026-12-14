@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ManagerShell, SUPPORT_NAV } from "@/components/demo/shell";
+import { ManagerShell } from "@/components/demo/shell";
+import { SUPPORT_NAV } from "@/components/demo/shell-data";
 import { ChannelInbox } from "@/components/demo/inbox";
 
 export const Route = createFileRoute("/_authenticated/support/inbox/merchants")({

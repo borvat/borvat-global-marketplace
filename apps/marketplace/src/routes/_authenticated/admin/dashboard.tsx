@@ -3,13 +3,13 @@ import {
   Metric,
   Card,
   StatusBadge,
-  toneForStatus,
   DataTable,
   Row,
   Cell,
   BarChart,
   DemoAction,
 } from "@/components/demo/shell";
+import { toneForStatus } from "@/components/demo/shell-data";
 import { demoCompanies, demoStores } from "@/demo/companies";
 import { demoProducts } from "@/demo/products";
 import { demoQuoteRequests } from "@/demo/quotes";

@@ -1,13 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  DemoBanner,
-  DataTable,
-  Row,
-  Cell,
-  StatusBadge,
-  toneForStatus,
-  Card,
-} from "@/components/demo/shell";
+import { DemoBanner, DataTable, Row, Cell, StatusBadge, Card } from "@/components/demo/shell";
+import { toneForStatus } from "@/components/demo/shell-data";
 import { demoQuoteRequests } from "@/demo/quotes";
 import { storeById } from "@/demo/companies";
 import { productById } from "@/demo/products";

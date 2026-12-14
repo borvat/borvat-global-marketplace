@@ -1,17 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
   ManagerShell,
-  SELLER_NAV,
   DataTable,
   Row,
   Cell,
   StatusBadge,
-  toneForStatus,
   Metric,
   Card,
   DemoAction,
   BarChart,
 } from "@/components/demo/shell";
+import { SELLER_NAV, toneForStatus } from "@/components/demo/shell-data";
 import { demoActiveStoreId, storeById } from "@/demo/companies";
 import { demoServiceStandards, demoOrdersSeries } from "@/demo/ops";
 

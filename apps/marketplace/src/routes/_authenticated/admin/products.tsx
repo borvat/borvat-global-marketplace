@@ -6,11 +6,11 @@ import {
   Row,
   Cell,
   StatusBadge,
-  toneForStatus,
   SearchInput,
   Tabs,
   EmptyState,
 } from "@/components/demo/shell";
+import { toneForStatus } from "@/components/demo/shell-data";
 import { demoProducts } from "@/demo/products";
 import { storeById } from "@/demo/companies";
 import { formatEur } from "@/lib/format";

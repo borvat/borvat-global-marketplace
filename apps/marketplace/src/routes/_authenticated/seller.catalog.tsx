@@ -2,12 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import {
   ManagerShell,
-  SELLER_NAV,
   DataTable,
   Row,
   Cell,
   StatusBadge,
-  toneForStatus,
   SearchInput,
   FilterSelect,
   Tabs,
@@ -19,6 +17,7 @@ import {
   EmptyState,
   Card,
 } from "@/components/demo/shell";
+import { SELLER_NAV, toneForStatus } from "@/components/demo/shell-data";
 import { formatEur } from "@/lib/format";
 import {
   useActiveSellerWorkspace,
@@ -84,7 +83,7 @@ function SellerCatalog() {
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<SellerCatalogRow | null>(null);
 
-  const all = catalog.data ?? [];
+  const all = useMemo(() => catalog.data ?? [], [catalog.data]);
   const statuses = useMemo(
     () => Array.from(new Set(all.map((r) => r.product_status).filter(Boolean) as string[])).sort(),
     [all],

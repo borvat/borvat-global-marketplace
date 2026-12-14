@@ -2,17 +2,16 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import {
   ManagerShell,
-  SUPPORT_NAV,
   DataTable,
   Row,
   Cell,
   StatusBadge,
-  toneForStatus,
   Metric,
   Tabs,
   Toolbar,
   SearchInput,
 } from "@/components/demo/shell";
+import { SUPPORT_NAV, toneForStatus } from "@/components/demo/shell-data";
 import { demoCases } from "@/demo/messages";
 
 export const Route = createFileRoute("/_authenticated/support/queue")({

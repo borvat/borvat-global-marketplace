@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ManagerShell, SELLER_NAV } from "@/components/demo/shell";
+import { ManagerShell } from "@/components/demo/shell";
+import { SELLER_NAV } from "@/components/demo/shell-data";
 import { ChannelInbox } from "@/components/demo/inbox";
 
 export const Route = createFileRoute("/_authenticated/seller/messages")({

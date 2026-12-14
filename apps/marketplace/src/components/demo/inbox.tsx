@@ -3,13 +3,8 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
-import {
-  DemoAction,
-  InboxLayout,
-  SearchInput,
-  StatusBadge,
-  toneForStatus,
-} from "@/components/demo/shell";
+import { DemoAction, InboxLayout, SearchInput, StatusBadge } from "@/components/demo/shell";
+import { toneForStatus } from "@/components/demo/shell-data";
 import {
   caseById,
   conversationsByChannel,
