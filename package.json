@@ -23,6 +23,8 @@
     "commerce:test:delivery": "python3 -B -m unittest discover -s tests/commerce-native -v",
     "commerce:test:capacity": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/capacity.mjs",
     "commerce:test:source": "node --test tests/commerce-source/*.test.mjs",
+    "commerce:review-emission": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/review-emission.mjs",
+    "commerce:check-phases": "node --import ./scripts/foundation/no-external-network.mjs apps/marketplace/node_modules/typescript/bin/tsc --noEmit -p apps/marketplace/tsconfig.phases.json",
     "commerce:source-review": "node scripts/commerce-integration/source-review.mjs",
     "foundation:check": "node scripts/foundation/check.mjs",
     "test:foundation": "node --test tests/foundation/*.test.mjs",
