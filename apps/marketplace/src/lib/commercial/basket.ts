@@ -82,6 +82,48 @@ export function sellerGroups(lines: BasketLine[], country: BuyerCountry) {
   }));
 }
 
+/** Compare only the price change. The current destination, pack quantities,
+ * checkout policy and delivery terms are identical on the two sides. */
+export function priceImpact(
+  lines: BasketLine[],
+  country: BuyerCountry,
+  checkout: CheckoutPolicy = "combined",
+) {
+  if (
+    !lines.some((l) => l.priceChanged) ||
+    lines.some(
+      (l) =>
+        !l.product ||
+        l.offer?.state !== "published" ||
+        l.quantity > l.max ||
+        l.quantity < 1 ||
+        (!!l.issue && !l.priceChanged),
+    )
+  )
+    return null;
+
+  const total = (basket: BasketLine[]) => {
+    const groups =
+      checkout === "separate"
+        ? sellerGroups(basket, country).map((g) => g.totals)
+        : [orderTotals(basket, "standaard", country)];
+    const items = groups.reduce((sum, group) => sum + group.subtotalCents, 0);
+    const shipping = groups.reduce((sum, group) => sum + group.shippingCents, 0);
+    return { items, shipping, total: items + shipping };
+  };
+  const before = total(
+    lines.map((l) =>
+      l.priceChanged && l.previousCents != null ? { ...l, unitPriceCents: l.previousCents } : l,
+    ),
+  );
+  const after = total(lines);
+  return {
+    before,
+    after,
+    shippingOutweighsSaving: after.items < before.items && after.total > before.total,
+  };
+}
+
 /** Do not remove another seller's items or a quantity added during a server round-trip. */
 export function remainingCart(cart: DemoCartLine[], accepted: DemoCartLine[]) {
   const ordered = new Map(accepted.map((l) => [l.offerId, l.quantity]));

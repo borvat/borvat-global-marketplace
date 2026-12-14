@@ -201,3 +201,106 @@ test("reports reject stale scope, mixed shops, broken arithmetic, duplicates and
   ])
     assert.throws(() => readSales({ ...v, ...change }, filters), /SALES_REPORT_UNAVAILABLE/);
 });
+
+import {
+  priceTemplate,
+  parsePriceFile,
+  PriceFileError,
+  makePriceLine,
+  maxPriceFileBytes,
+} from "../src/lib/commercial/price-files";
+
+const priceShop = { seller: "shop-01", version: 3 };
+const priceRows = [
+  { id: "0011", sku: "009876", price: 2995, version: 4, pack: 1, seller: "shop-01" },
+  { id: "2B", sku: "P-2", price: 5000, version: 8, pack: 2, seller: "shop-01" },
+];
+const sheetData = priceTemplate(priceShop, priceRows);
+const filledSheet = sheetData.replace("29,95;", "29,95;29,85").replace("50,00;", "50.00;58.00");
+const priceResult = (source: string) => parsePriceFile(source, priceShop, priceRows);
+test("a European price file uses exact cents, stable identifiers and explicit sheet and item revisions", () => {
+  assert.equal(sheetData[0], "\uFEFF");
+  assert.ok(sheetData.includes("shop:shop-01;3;offer:0011;sku:009876;1;4;29,95;"));
+  const expected = [
+    { offerId: "0011", version: 4, before: 2995, after: 2985 },
+    { offerId: "2B", version: 8, before: 5000, after: 5800 },
+  ];
+  assert.deepEqual(priceResult(filledSheet), expected);
+  assert.deepEqual(
+    priceResult(
+      filledSheet.replace("\uFEFF", "").replaceAll("\r\n", "\n").replace("29,85", '"29,85"'),
+    ),
+    expected,
+  );
+  assert.deepEqual(priceResult(filledSheet.replace("58.00", "50")), expected.slice(0, 1));
+  assert.equal(makePriceLine(priceRows[0], " 0,01 ")?.after, 1);
+  assert.equal(makePriceLine(priceRows[0], "1000000.00")?.after, 100000000);
+  assert.equal(makePriceLine(priceRows[1], "50,0"), null);
+  assert.equal(makePriceLine(priceRows[1], ""), null);
+});
+
+test("an invalid later row in a price file rejects the full change set with a row number", () => {
+  for (const value of [
+    "0",
+    "1e2",
+    "-5",
+    "7.123",
+    "1.000,50",
+    "+1",
+    "1/2",
+    "=SUM(10,5)",
+    "€2",
+    "1000000.01",
+  ]) {
+    assert.throws(
+      () => priceResult(filledSheet.replace("58.00", value)),
+      (e) => e instanceof PriceFileError && e.kind === "number" && e.row === 3,
+    );
+  }
+  for (const [k, v] of [
+    ["P-2", "OTHER"],
+    [";2;8;", ";7;8;"],
+    [";2;8;", ";2;9;"],
+    ["50.00", "49,99"],
+    ["2B", "0011"],
+    ["shop-01", "shop-02"],
+    [";3;offer", ";5;offer"],
+  ]) {
+    assert.throws(
+      () => priceResult(filledSheet.replace(k, v)),
+      (e) => e instanceof PriceFileError && e.kind === "outdated",
+    );
+  }
+  assert.throws(
+    () => priceResult(filledSheet + filledSheet.split("\r\n")[1]),
+    (e) => e instanceof PriceFileError && e.row === 4,
+  );
+});
+
+test("a template is a local price-only file with no descriptive fields, unknown columns or ambiguous formatting", () => {
+  for (const file of [
+    filledSheet.replace("new_eur", "new_usd"),
+    filledSheet.replace("58.00", "58.00;check"),
+    filledSheet.replace("58.00", '"3,15'),
+    "",
+    sheetData,
+    sheetData.replace("29,95;", "29,95;29.95"),
+    filledSheet + "\n",
+  ]) {
+    assert.throws(() => priceResult(file), PriceFileError);
+  }
+  assert.throws(() => priceResult("x".repeat(maxPriceFileBytes + 1)), PriceFileError);
+  assert.throws(() => priceTemplate(priceShop, [{ ...priceRows[0], sku: "x;1" }]), PriceFileError);
+  const items = priceRows.map((row) => ({ ...row, shopName: "extra", title: "example" }));
+  assert.equal(priceTemplate(priceShop, items), sheetData);
+});
+
+test("the batch limit counts prices being changed rather than rows in a seller template", () => {
+  const offers = Array.from({ length: 51 }, (_, i) => ({ ...priceRows[0], id: "large-" + i }));
+  const large = priceTemplate(priceShop, offers).replaceAll("29,95;", "29,95;25");
+  assert.throws(
+    () => parsePriceFile(large, priceShop, offers),
+    (e) => e instanceof PriceFileError && e.kind === "limit" && e.row === 52,
+  );
+  assert.equal(parsePriceFile(large.replace("29,95;25", "29,95;"), priceShop, offers).length, 50);
+});

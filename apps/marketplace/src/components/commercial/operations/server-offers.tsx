@@ -9,6 +9,7 @@ import { useShopCopy, useShopMoney, useShopText, useShopLanguage } from "../shop
 export type OperatorOffer = {
   id: string;
   sku: string;
+  seller: string;
   seller_name: string;
   price: number;
   pack: number;
@@ -27,7 +28,14 @@ type Props = {
 };
 const status = { review: "Ter beoordeling", published: "Zichtbaar", draft: "Concept" };
 
-function OfferEditor({ offer: o, admin, busy, run, reload }: Props & { offer: OperatorOffer }) {
+function OfferEditor({
+  offer: o,
+  admin,
+  busy,
+  run,
+  reload,
+  held,
+}: Props & { offer: OperatorOffer; held: boolean }) {
   const copy = useShopCopy(),
     money = useShopMoney(),
     t = useShopText(),
@@ -82,7 +90,11 @@ function OfferEditor({ offer: o, admin, busy, run, reload }: Props & { offer: Op
           )}
         </p>
       )}
-      {admin ? (
+      {held && !admin ? (
+        <p role="status" className="mt-2 font-semibold text-primary">
+          {copy("Prijsvoorstel in behandeling")}
+        </p>
+      ) : admin ? (
         <div className="op-tools">
           <button
             type="button"
@@ -129,7 +141,7 @@ function OfferEditor({ offer: o, admin, busy, run, reload }: Props & { offer: Op
             data-testid={"server-draft-" + o.id}
             disabled={busy || !canEdit || price === initial}
           >
-            {copy("Bewaar concept")}
+            {copy(o.state === "published" ? "Offline als concept" : "Bewaar concept")}
           </button>
           {o.state === "draft" && (
             <button
@@ -148,7 +160,11 @@ function OfferEditor({ offer: o, admin, busy, run, reload }: Props & { offer: Op
   );
 }
 
-export function ServerOffers({ offers, ...props }: Props & { offers: OperatorOffer[] }) {
+export function ServerOffers({
+  offers,
+  pending,
+  ...props
+}: Props & { offers: OperatorOffer[]; pending: string[] }) {
   const copy = useShopCopy(),
     t = useShopText(),
     language = useShopLanguage();
@@ -170,7 +186,7 @@ export function ServerOffers({ offers, ...props }: Props & { offers: OperatorOff
       {!props.admin && (
         <p className="op-panel-info mt-2">
           {copy(
-            "Na een prijswijziging verdwijnt het aanbod tot de volgende goedkeuring uit de winkel.",
+            "Bewaar je een zichtbaar aanbod als concept? Dan gaat het direct offline tot de volgende goedkeuring. Gebruik een prijsvoorstel om zichtbaar te blijven.",
           )}
         </p>
       )}
@@ -192,7 +208,12 @@ export function ServerOffers({ offers, ...props }: Props & { offers: OperatorOff
         </div>
       )}
       {rows.slice(0, size).map((o) => (
-        <OfferEditor key={[o.id, o.version, language].join("/")} offer={o} {...props} />
+        <OfferEditor
+          key={[o.id, o.version, language].join("/")}
+          offer={o}
+          held={pending.includes(o.id)}
+          {...props}
+        />
       ))}
       {!rows.length && (
         <p className="op-empty">

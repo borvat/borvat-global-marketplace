@@ -27,6 +27,8 @@ import { demoMedia } from "./shop/demo-media";
 import { primaryButton, ProductImage } from "./shop/shop-parts";
 
 import { RecallPanel, ProductNotices, type ProductControl } from "./operations/recalls";
+import { PricePanel } from "./operations/price-panel";
+import type { PriceSheet } from "../../lib/commercial/price-files";
 import { ServerOffers, type OperatorOffer } from "./operations/server-offers";
 import { WithdrawalPanel } from "./shop/withdrawal";
 import { ReturnAction, NoticeStatus } from "./shop/order-service";
@@ -490,6 +492,7 @@ export function ServerWorkspace() {
   const [products, setProducts] = useState<ProductControl[]>([]);
   const [applications, setApplications] = useState<Application[]>([]);
   const [rates, setRates] = useState<OperatorDelivery[]>([]);
+  const [sheets, setSheets] = useState<PriceSheet[]>([]);
   const [offers, setOffers] = useState<OperatorOffer[]>([]);
   const [session, setSession] = useState<Session | null>(null),
     [orders, setOrders] = useState<ServerOrder[]>([]);
@@ -527,6 +530,7 @@ export function ServerWorkspace() {
         setSellers([]);
         setAudit([]);
         setOffers([]);
+        setSheets([]);
         setRates([]);
         setApplications([]);
         setProducts([]);
@@ -536,7 +540,11 @@ export function ServerWorkspace() {
       }
       const [list, inventory, deliveryRates, admin] = await Promise.all([
         s.role === "admin" ? null : commerceApi<OrderResponse>("orders?" + orderParams(query)),
-        commerceApi<{ offers: OperatorOffer[]; applications?: Application[] }>("offers"),
+        commerceApi<{
+          offers: OperatorOffer[];
+          priceSheets?: PriceSheet[];
+          applications?: Application[];
+        }>("offers"),
         commerceApi<OperatorDelivery[]>("delivery-rates"),
         s.role === "admin"
           ? commerceApi<
@@ -568,6 +576,7 @@ export function ServerWorkspace() {
       setQueue(admin);
       commandPage.current = admin?.commands?.page ?? 1;
       setOffers(inventory.offers);
+      setSheets(inventory.priceSheets ?? []);
       setRates(deliveryRates);
       setApplications(inventory.applications ?? []);
       setProducts(admin?.products ?? []);
@@ -632,6 +641,7 @@ export function ServerWorkspace() {
                   void run(async () => {
                     await commerceApi("logout", {});
                     setOffers([]);
+                    setSheets([]);
                     setQueue(null);
                     setSession(null);
                     setOrders([]);
@@ -828,7 +838,24 @@ export function ServerWorkspace() {
                   })
                 }
               />
+              <PricePanel
+                sheets={sheets}
+                offers={offers}
+                admin={session.role === "admin"}
+                submit={(input) =>
+                  void run(async () => {
+                    try {
+                      await commerceApi("offers/prices", input);
+                    } finally {
+                      await reload();
+                    }
+                  })
+                }
+              />
               <ServerOffers
+                pending={sheets
+                  .filter((s) => s.action === "propose")
+                  .flatMap((s) => s.lines.map((l) => l.offerId))}
                 offers={offers}
                 admin={session.role === "admin"}
                 busy={busy}

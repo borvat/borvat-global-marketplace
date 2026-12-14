@@ -84,6 +84,32 @@ A new run starts a fresh store. A browser may remember its own basket and favori
 بعد قبول المتجر قدّم عرض السماعة للمراجعة. انشر العرض من حساب الإدارة وقارن الأسعار الثلاثة من نافذة المشتري.
 جميع الحركات محاكاة محلية. أوقف التشغيل باستخدام Ctrl+C لحذف قواعد الاختبار المؤقّتة.
 
+
+Prijsvoorstel · Preisvorschlag · Proposition de prix · Price proposal
+node start.mjs
+
+NL · Open een nieuwe sessie. Doe als demo-b een voorstel in /workbench. Verander de gele
+rugzak (sku-prd_026) van € 32,95 naar € 30,95. Gebruik het formulier of het CSV-sjabloon.
+Vul in het bestand alleen new_eur in. Beoordeel als admin in een ander profiel alle regels.
+Leg vóór goedkeuring de rugzak en de gele kiepwagen (sku-prd_022) in een Belgisch mandje.
+Vernieuw na goedkeuring. De artikelen kosten samen € 48,90 en de bezorging € 4,95.
+
+DE · Starte mit einem neuen Testshop. Ändere als demo-b unter /workbench?country=DE den
+Preis des gelben Rucksacks (sku-prd_026) auf 30,95 €. In der CSV-Vorlage nur new_eur ausfüllen.
+Prüfe die Preise als admin in einem anderen Profil. Der bisherige Preis gilt bis zur Freigabe.
+
+FR · Dans une nouvelle session, avec demo-b, ouvrez /workbench?country=FR. Proposez 30,95 €
+pour le sac à dos jaune (sku-prd_026). Dans le modèle CSV, remplissez seulement new_eur.
+Vérifiez toute la proposition avec admin dans un autre profil avant de la publier.
+
+EN · In a fresh lab use demo-b at /workbench?lang=en. Propose €30.95 for the yellow backpack
+(sku-prd_026). Edit only new_eur in the CSV template. Review all changes as admin in a separate
+profile. The original price remains visible until approval. A saved offline draft hides the offer.
+
+AR · افتح تجربة جديدة بحساب demo-b عبر /workbench?lang=ar. اقترح 30.95 يورو لحقيبة الظهر
+الصفراء (sku-prd_026). عدّل عمود new_eur فقط في قالب CSV. راجع كلّ الأسعار بحساب admin
+في متصفح منفصل. يبقى السعر السابق ظاهرًا حتى الموافقة.
+
 Optional exercise · node start.mjs --recovery
 NL · Meld je bij /workbench aan als admin. Controleer de ontbrekende bevestigingen van een factuur,
 een tweede terugbetaling van € 29,95 en een retourcontrole. Je stuurt geen tweede opdracht.

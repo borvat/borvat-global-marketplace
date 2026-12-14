@@ -1,4 +1,5 @@
 /** Exercise the exported, disposable team shop with separate browser profiles. */
+import { priceExercise } from "./prices-browser.mjs";
 import { crossBrowserList } from "./transfer-cross-browser.mjs";
 import { dayExercise } from "./day-browser.mjs";
 import { withdrawalJourney } from "./withdrawal-browser.mjs";
@@ -61,6 +62,8 @@ async function tab(width, existingContext) {
       reducedMotion: "reduce",
     }));
   const page = await ctx.newPage();
+  if (existingContext) await page.setViewportSize({ width, height: 900 });
+  assert.equal(page.viewportSize()?.width, width);
   page.setDefaultTimeout(7500);
   page.on("pageerror", (err) => evidence.errors.push(err.message));
   page.on("console", (log) => {
@@ -152,7 +155,19 @@ try {
     executablePath: process.env.CHROMIUM_PATH,
     headless: true,
   });
-  if (process.argv.includes("--transfer")) {
+  if (process.argv.includes("--prices")) {
+    evidence.scope =
+      "Exported lab ZIP with controlled offer price changes and an explicit delivery threshold comparison.";
+    evidence.prices = await priceExercise({
+      origin,
+      tab,
+      signIn,
+      shot,
+      pass,
+      watch: (page) => (active = page),
+      out,
+    });
+  } else if (process.argv.includes("--transfer")) {
     evidence.scope =
       "List from an in-memory offline document to the extracted local test shop. Two isolated browser contexts.";
     evidence.transfer = await crossBrowserList({

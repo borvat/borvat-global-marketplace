@@ -449,6 +449,7 @@ test("isolated checkout persists the destination and included test tax, independ
 
 import {
   cartLines,
+  priceImpact,
   sellerGroups,
   remainingCart,
   priceAgreement,
@@ -1847,4 +1848,50 @@ test("a previously issued single simulator refund remains printable without a ro
   assert.equal(orderSummary(order)!.refundedCents, 1992);
   part.refund!.state = "ready";
   assert.equal(orderSummary(order)!.refundedCents, 0);
+});
+
+test("a lower item total can increase the bill, using the same current delivery terms on both sides", () => {
+  const a = createCommercialDemoAdapter(undefined, ids());
+  a.restore(memoryTestStorage());
+  a.setQuantity("demo-offer-22", 1);
+  a.setQuantity("demo-offer-26", 1);
+  const source = a.getSnapshot();
+  assert.equal(priceImpact(cartLines(source, "BE"), "BE", "separate"), null);
+  const repriced = {
+    ...source,
+    offers: source.offers.map((o) => (o.id === "demo-offer-26" ? { ...o, priceCents: 3095 } : o)),
+    cart: source.cart.map((l) =>
+      l.offerId === "demo-offer-26" ? { ...l, previousCents: 3295 } : l,
+    ),
+  };
+  const lines = cartLines(repriced, "BE");
+  assert.deepEqual(priceImpact(lines, "BE", "separate"), {
+    before: { items: 5090, shipping: 0, total: 5090 },
+    after: { items: 4890, shipping: 495, total: 5385 },
+    shippingOutweighsSaving: true,
+  });
+  assert.ok(lines.some((l) => l.issue));
+  const over = lines.map((l) => ({ ...l, quantity: l.max + 1 }));
+  assert.equal(priceImpact(over, "BE", "separate"), null);
+  const unknown = cartLines(
+    { ...repriced, offers: repriced.offers.filter((o) => o.id !== "demo-offer-22") },
+    "BE",
+  );
+  assert.equal(priceImpact(unknown, "BE", "separate"), null);
+  const alt = lines.map((l) => ({
+    ...l,
+    offer: { ...l.offer!, rates: { BE: { id: "included" as const, revision: 5 } } },
+  }));
+  assert.deepEqual(priceImpact(alt, "BE", "separate"), {
+    before: { items: 5090, shipping: 0, total: 5090 },
+    after: { items: 4890, shipping: 0, total: 4890 },
+    shippingOutweighsSaving: false,
+  });
+  const split = lines.map((l, i) => ({ ...l, offer: { ...l.offer!, sellerId: "shop" + i } }));
+  assert.deepEqual(priceImpact(split, "BE", "separate"), {
+    before: { items: 5090, shipping: 990, total: 6080 },
+    after: { items: 4890, shipping: 990, total: 5880 },
+    shippingOutweighsSaving: false,
+  });
+  assert.equal(priceImpact(split, "BE", "combined")?.shippingOutweighsSaving, true);
 });

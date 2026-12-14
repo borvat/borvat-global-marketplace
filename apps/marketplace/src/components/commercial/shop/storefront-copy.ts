@@ -1,3 +1,4 @@
+import { priceCopy } from "./price-copy";
 import { deskCopy } from "./desk-copy";
 import { transferCopy } from "./transfer-copy";
 import { studioCopy } from "./studio-copy";
@@ -12,6 +13,7 @@ import { basketCopy } from "./basket-copy";
 import { deliveryCopy } from "./delivery-copy";
 import type { Translations } from "../../../lib/commercial/catalog-locale";
 export const storefrontCopy: Translations = {
+  ...priceCopy,
   ...deskCopy,
   ...transferCopy,
   ...studioCopy,

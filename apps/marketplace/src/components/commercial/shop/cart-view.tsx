@@ -4,7 +4,8 @@ import { useShopCopy, useShopMoney } from "./i18n";
 import { useShopText } from "./i18n";
 import { useState } from "react";
 import { ShoppingBag, Trash2, ArrowRight } from "lucide-react";
-import { cartLines, sellerGroups } from "../../../lib/commercial/basket";
+import { PriceImpact } from "./price-impact";
+import { cartLines, sellerGroups, priceImpact } from "../../../lib/commercial/basket";
 import { deliveryProfile } from "../../../../../../packages/markets/delivery-rates.mjs";
 import { useDeliveryClock } from "./delivery-date";
 import { Arrival } from "./delivery-info";
@@ -63,6 +64,9 @@ export function CartView() {
     );
 
   const blocked = lines.some((l) => l.issue);
+  const impact = snapshot.connectionError
+    ? null
+    : priceImpact(lines, route.country, snapshot.checkoutPolicy);
   const totals = orderTotals(lines, "standaard", route.country);
   const standard = deliveryProfile(rateForLines(lines, route.country)).standaard;
   const free = standard.freeFromCents;
@@ -88,6 +92,7 @@ export function CartView() {
 
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_350px]">
         <div className="space-y-4">
+          {impact && <PriceImpact comparison={impact} />}
           <BasketCheck />
           {groupList.map((group) => (
             <section
