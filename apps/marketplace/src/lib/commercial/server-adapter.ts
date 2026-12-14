@@ -38,6 +38,7 @@ export type ParcelStage =
   | "out"
   | "attempted"
   | "redelivery"
+  | "pickup"
   | "delivered";
 export type CalculationState =
   | "invoice"

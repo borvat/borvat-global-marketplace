@@ -8,7 +8,8 @@ export const stages: Record<ParcelStage, string> = {
   out: "Onderweg naar jou",
   attempted: "Bezorgpoging mislukt",
   redelivery: "Opnieuw onderweg naar jou",
-  delivered: "Pakket bezorgd",
+  pickup: "Klaar bij het afhaalpunt",
+  delivered: "Pakket bezorgd bij de klant",
 };
 
 export function shipmentStatus(portion: ServerOrder["portions"][number], operator: boolean) {

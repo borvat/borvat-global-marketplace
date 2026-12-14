@@ -114,6 +114,30 @@ test("Accounting receipt, shipping, failed delivery and ETA are not the customer
     /email|postalCode|phone|firstName|checkout|address|@|payment_entry/i,
   );
 });
+test("Sunday arrival at a pickup point earns nothing. Collection by the customer on Monday determines the payout week", async (t) => {
+  const f = await sample(t);
+  await f.ship();
+  await f.book();
+  f.set("2026-12-06T22:40Z");
+  f.move(0, ["collected", "transit", "out", "pickup"]);
+  const waiting = f.read();
+  assert.equal(waiting.deliveries[0].receivedAt, null);
+  assert.equal(waiting.deliveries[0].due, null);
+  assert.equal(waiting.accruedCents, 0);
+  assert.equal(waiting.awaitingCents, 1396);
+  assert.deepEqual(f.s.order(f.buyer, f.id).feedback?.eligible ?? [], []);
+  f.set("2026-12-06T23:01Z");
+  f.move(0, ["delivered"]);
+  const result = f.read();
+  assert.equal(
+    result.deliveries[0].receivedAt,
+    Date.parse("2026-12-06T23:01Z"),
+  );
+  assert.equal(result.weeks[0].from, "2026-12-07");
+  assert.equal(result.weeks[0].due, "2026-12-23");
+  assert.equal(result.laterCents, 1396);
+  assert.equal(result.awaiting, 0);
+});
 test("Out-of-order split arrivals use two delivery weeks. Charge only once, delivery included on the final arrival", async (t) => {
   const f = await sample(t, 3);
   await f.ship({ parcel: 1, parcels: 2 });
@@ -222,4 +246,42 @@ test("Immediate hold for a notice before shipment. An unreadable prior transfer 
     .prepare("UPDATE portions SET company='invalid' WHERE order_id=?")
     .run(f.id);
   assert.throws(() => f.read(), /SETTLEMENT_REVIEW_REQUIRED/);
+});
+
+test("A fully refunded parcel never collected by the customer cannot consume a second order's earnings", async (t) => {
+  const f = await sample(t);
+  await f.ship();
+  await f.book();
+  f.move(0, ["collected", "transit", "out", "pickup"]);
+  f.register(2);
+  assert.equal(f.read().heldCents, 1496);
+  f.s.seeReturn(f.a, f.id, f.sellerId);
+  await f.send("return", { lineId: "pot-pack", quantity: 2 });
+  await f.send("credit");
+  await refundCredit(
+    f.s,
+    f.admin,
+    f.id,
+    { sellerId: f.sellerId, round: 1 },
+    f.provider,
+  );
+  await f.send("refund");
+  const result = f.read();
+  assert.equal(result.claims[0].status, "unreceivedRefund");
+  assert.equal(result.upcomingCents, 0);
+  assert.equal(result.heldCents, 0);
+  assert.equal(result.shortfallCents, 0);
+  assert.equal(result.awaiting, 0);
+  assert.equal(result.weeks.length, 0);
+});
+test("A partial credit before delivery needs parcel attribution. Never guess a deduction", async (t) => {
+  const f = await sample(t);
+  await f.ship();
+  await f.book();
+  f.register();
+  await f.finish();
+  assert.equal(f.read().upcomingCents, null);
+  assert.equal(f.read().claims[0].status, "unlinkedRefund");
+  assert.equal(f.read().review, 1);
+  assert.ok(f.view().tasks.some((t) => t.kind === "check"));
 });

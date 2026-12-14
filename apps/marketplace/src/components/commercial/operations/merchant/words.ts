@@ -136,18 +136,18 @@ export const lexicon = {
     "الأربعاء المقبل",
   ],
   explain: [
-    "De bezorgdatum van elk pakket bepaalt de uitbetaling. Na de zondag van die week volgt de tweede woensdag.",
-    "Für jedes Paket zählt der Zustelltag. Die Auszahlung ist am zweiten Mittwoch nach dem Sonntag dieser Woche vorgesehen.",
-    "La réception de chaque colis détermine le versement, prévu le deuxième mercredi après le dimanche de cette semaine.",
-    "Each parcel counts when the customer receives it. The payout falls on the second Wednesday after that week ends on Sunday.",
-    "يُحتسب كل طرد من تاريخ استلام العميل له. موعد الدفعة هو ثاني أربعاء بعد الأحد الذي ينتهي به أسبوع الاستلام.",
+    "Elk pakket telt vanaf ontvangst door de klant, ook bij afhalen. De uitbetaling is op de tweede woensdag na de zondag van die week.",
+    "Für jedes Paket zählt der Empfang durch den Kunden, auch bei Abholung. Die Auszahlung ist am zweiten Mittwoch nach dem Sonntag dieser Woche vorgesehen.",
+    "La réception de chaque colis par le client, y compris au point relais, détermine le versement, prévu le deuxième mercredi après le dimanche de cette semaine.",
+    "Each parcel counts when the customer receives it, including at a pick-up point. The payout falls on the second Wednesday after that week ends on Sunday.",
+    "يُحتسب كل طرد من تاريخ استلام العميل له، حتى لو استلمه من نقطة استلام. موعد الدفعة هو ثاني أربعاء بعد الأحد الذي ينتهي به أسبوع الاستلام.",
   ],
   claimRule: [
     "Bij een retourmelding zetten we het bedrag direct apart, ook voor een oudere bestelling. Na 20 dagen zonder retour of verzendbewijs valt het vrij. Lopende controles blijven zichtbaar.",
     "Bei einer Rückmeldung zur Retoure reservieren wir den Betrag sofort, auch für ältere Bestellungen. Nach 20 Tagen ohne Rücksendung oder Versandnachweis wird er freigegeben. Offene Prüfungen bleiben sichtbar.",
     "Nous réservons le montant dès la demande de retour, même pour une commande antérieure. Il est libéré après 20 jours sans retour ni preuve d’envoi. Les vérifications en cours restent visibles.",
     "A return request reserves the amount immediately, even for an older order. It is released after 20 days without a return or dispatch evidence. Open reviews remain visible.",
-    "يُحجز المبلغ فور فتح طلب الإرجاع حتى لو كان الطلب قديماً. يتحرر بعد 20 يوماً إن لم تصل البضاعة أو يثبت شحنها، وتبقى الحالات المتنازع عليها قيد المراجعة.",
+    "يُحجز المبلغ فور فتح طلب الإرجاع حتى لو كان الطلب قديماً. يتحرر بعد 20 يوماً إذا لم يصل المرتجع ولم يثبت شحنه، وتبقى الحالات المتنازع عليها قيد المراجعة.",
   ],
   test: [
     "Testomgeving · Geen echte overboekingen",
@@ -427,4 +427,19 @@ export const lexicon = {
     "ابحث برقم الطلب أو الفاتورة",
   ],
   reload: ["Opnieuw laden", "Neu laden", "Actualiser", "Reload", "تحديث"],
+
+  unreceivedRefund: [
+    "Terugbetaald vóór ontvangst, zonder verrekening",
+    "Vor Erhalt erstattet, ohne Verrechnung",
+    "Remboursé avant réception, sans déduction",
+    "Refunded before receipt, no deduction",
+    "استرداد كامل قبل الاستلام، دون اقتطاع",
+  ],
+  unlinkedRefund: [
+    "Pakket van de terugbetaling controleren",
+    "Paket zur Erstattung prüfen",
+    "Colis à vérifier pour ce remboursement",
+    "Check which parcel was refunded",
+    "يجب مطابقة المبلغ المسترد بالطرد",
+  ],
 } as const;

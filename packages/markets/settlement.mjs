@@ -119,11 +119,10 @@ export function settlement({ seller, company, asOf, sales, transfers = [] }) {
   for (const sale of sales) {
     check(belongs(sale) && stamp(sale.createdAt) <= asOf);
     unique(orders, sale.order);
-    const { createdAt, order, state } = sale;
-    check(["matched", "pending", "review"].includes(state));
-    const included = state === "matched";
-    if (state === "pending") pending++;
-    if (state === "review") review++;
+    const { createdAt, order } = sale;
+    check(["matched", "pending", "review"].includes(sale.state));
+    let state = sale.state;
+    const start = claims.length;
     const value = money(sale.grossCents),
       fee = money(sale.feeCents);
     check(value > 0 && fee <= value);
@@ -143,7 +142,7 @@ export function settlement({ seller, company, asOf, sales, transfers = [] }) {
       const deadline = openedAt === null ? null : holdDeadline(openedAt);
       const inactive = status === "open" && asOf >= deadline;
       if (status === "credited") {
-        check(included);
+        check(state === "matched");
         unique(receipts, ticket.credit);
         returned = money(returned + amountCents);
         reversed = money(reversed + money(ticket.feeRestoredCents));
@@ -169,12 +168,33 @@ export function settlement({ seller, company, asOf, sales, transfers = [] }) {
     check(
       returned + reserved <= value && reversed <= fee && reversed <= returned,
     );
+    check(Array.isArray(sale.parts) && sale.parts.length > 0);
+    // A refund cannot reverse earnings that were never accrued. If there are
+    // mixed or partial returns without complete handover evidence, don't guess
+    // which customer's parcel was refunded. Resolve the attribution first.
+    if (returned && sale.parts.some((p) => p.receivedAt === null)) {
+      const cancelledBeforeReceipt =
+        returned === value &&
+        reversed === fee &&
+        sale.parts.every((p) => p.receivedAt === null);
+      state = cancelledBeforeReceipt ? "unreceivedRefund" : "review";
+      for (let i = start; i < claims.length; i++) {
+        const c = claims[i];
+        if (c.status !== "credited") continue;
+        c.status = cancelledBeforeReceipt
+          ? "unreceivedRefund"
+          : "unlinkedRefund";
+        delete c.feeRestoredCents;
+      }
+    }
+    const included = state === "matched";
+    if (state === "pending") pending++;
+    if (state === "review") review++;
     held = money(held + reserved);
     if (included) {
       credited = money(credited + returned);
       restored = money(restored + reversed);
     }
-    check(Array.isArray(sale.parts) && sale.parts.length > 0);
     let allGross = 0,
       allFees = 0;
     for (const part of sale.parts) {
@@ -192,8 +212,10 @@ export function settlement({ seller, company, asOf, sales, transfers = [] }) {
         state,
       };
       if (receivedAt === null) {
-        awaiting++;
-        awaitingCents = money(awaitingCents + (grossCents - feeCents));
+        if (state !== "unreceivedRefund") {
+          awaiting++;
+          awaitingCents = money(awaitingCents + (grossCents - feeCents));
+        }
         rows.push({ ...delivery, due: null });
         continue;
       }

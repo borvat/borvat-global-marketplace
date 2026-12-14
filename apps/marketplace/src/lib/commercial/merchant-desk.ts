@@ -57,7 +57,7 @@ const packet = z
               grossCents: cents,
               feeCents: cents,
               receivedAt: instant.nullable(),
-              state: z.enum(["matched", "review", "pending"]),
+              state: z.enum(["matched", "review", "pending", "unreceivedRefund"]),
               due: day.nullable(),
             })
             .strict(),
@@ -85,7 +85,16 @@ const packet = z
               openedAt: instant.nullable(),
               amountCents: cents,
               deadline: instant.nullable(),
-              status: z.enum(["open", "transit", "received", "credited", "released", "review"]),
+              status: z.enum([
+                "open",
+                "transit",
+                "received",
+                "credited",
+                "released",
+                "review",
+                "unlinkedRefund",
+                "unreceivedRefund",
+              ]),
               feeRestoredCents: cents.optional(),
             })
             .strict(),
@@ -119,6 +128,8 @@ export function readDesk(data: unknown, seller: string): DeskData {
       through: string;
     }
   >();
+  const states = new Map<string, SettlementSummary["deliveries"][number]["state"]>();
+  const voids = new Map<string, number>();
   let gross = 0,
     fee = 0,
     held = 0,
@@ -132,6 +143,13 @@ export function readDesk(data: unknown, seller: string): DeskData {
     guard(!parcels.has(p.parcel) && p.grossCents >= p.feeCents);
     parcels.add(p.parcel);
     orders.add(p.order);
+    guard(!states.has(p.order) || states.get(p.order) === p.state);
+    states.set(p.order, p.state);
+    if (p.state === "unreceivedRefund") {
+      guard(p.due === null && p.receivedAt === null);
+      voids.set(p.order, (voids.get(p.order) ?? 0) + p.grossCents);
+      continue;
+    }
     if (p.receivedAt === null) {
       guard(p.due === null);
       waiting++;
@@ -158,7 +176,9 @@ export function readDesk(data: unknown, seller: string): DeskData {
     weeks.set(due, w);
   }
   guard(
-    waiting === s.awaiting &&
+    s.pending === [...states.values()].filter((v) => v === "pending").length &&
+      s.review === [...states.values()].filter((v) => v === "review").length &&
+      waiting === s.awaiting &&
       awaiting === s.awaitingCents &&
       gross === s.grossCents &&
       fee === s.feeCents,
@@ -170,10 +190,22 @@ export function readDesk(data: unknown, seller: string): DeskData {
     seen.add(c.id);
     guard(
       c.openedAt === null
-        ? c.deadline === null && ["received", "credited"].includes(c.status)
+        ? c.deadline === null &&
+            ["received", "credited", "unlinkedRefund", "unreceivedRefund"].includes(c.status)
         : c.openedAt <= s.asOf && holdDeadline(c.openedAt) === c.deadline,
     );
-    if (c.status === "credited") {
+    guard(c.amountCents > 0 && (c.status === "credited" || c.feeRestoredCents === undefined));
+    if (c.status === "unreceivedRefund") {
+      guard(voids.has(c.order));
+      voids.set(c.order, (voids.get(c.order) ?? 0) - c.amountCents);
+    } else if (c.status === "unlinkedRefund") {
+      guard(states.get(c.order) === "review");
+    } else if (c.status === "credited") {
+      guard(
+        states.get(c.order) === "matched" &&
+          c.feeRestoredCents !== undefined &&
+          c.feeRestoredCents <= c.amountCents,
+      );
       credit += c.amountCents;
       reversed += c.feeRestoredCents ?? 0;
     } else if (c.status === "released") {
@@ -190,7 +222,8 @@ export function readDesk(data: unknown, seller: string): DeskData {
     paid += p.amountCents;
   }
   guard(
-    s.heldCents === held &&
+    [...voids.values()].every((value) => value === 0) &&
+      s.heldCents === held &&
       s.paidCents === paid &&
       s.creditedCents === credit &&
       s.restoredCents === reversed &&
@@ -234,6 +267,10 @@ export function readDesk(data: unknown, seller: string): DeskData {
   return checked;
 }
 
+export function isHeld(status: SettlementSummary["claims"][number]["status"]) {
+  return ["open", "transit", "received", "review"].includes(status);
+}
+
 // Machine-readable audit trail in cents. No customer data or free-form cells.
 export function merchantCSV(s: SettlementSummary) {
   const rows: (string | number | null)[][] = [
@@ -265,7 +302,7 @@ export function merchantCSV(s: SettlementSummary) {
       p.parcel,
       iso(p.receivedAt),
       p.due,
-      p.receivedAt === null ? "awaiting" : p.state,
+      p.receivedAt === null && p.state !== "unreceivedRefund" ? "awaiting" : p.state,
       p.grossCents,
       p.feeCents,
       0,
@@ -286,7 +323,7 @@ export function merchantCSV(s: SettlementSummary) {
       c.status,
       0,
       0,
-      ["released", "credited"].includes(c.status) ? 0 : c.amountCents,
+      isHeld(c.status) ? c.amountCents : 0,
       c.status === "credited" ? c.amountCents : 0,
       c.feeRestoredCents ?? 0,
       0,

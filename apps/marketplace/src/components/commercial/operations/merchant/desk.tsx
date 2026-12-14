@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import {
   merchantCSV,
+  isHeld,
   type DeskData,
   type SettlementSummary,
   type ShopSection,
@@ -205,10 +206,16 @@ function Deliveries({
         <button type="button" key={row.parcel} onClick={() => showOrder(row.order)}>
           <span>
             <bdi>#{shortId(row.order)}</bdi> ·{" "}
-            {row.receivedAt === null ? t("waiting") : date(row.receivedAt)}
+            {row.receivedAt === null
+              ? row.state === "unreceivedRefund"
+                ? t("unreceivedRefund")
+                : t("waiting")
+              : date(row.receivedAt)}
             <small>
               <bdi>{row.parcel}</bdi>
-              {row.state !== "matched" ? " · " + t(row.state) : ""}
+              {row.state !== "matched" && row.state !== "unreceivedRefund"
+                ? " · " + t(row.state)
+                : ""}
             </small>
           </span>
           <strong>
@@ -239,7 +246,7 @@ function download(s: SettlementSummary) {
 }
 function ReceiptWeeks({ s, showOrder }: PanelProps) {
   const { t, money, date } = useMerchant();
-  const later = s.deliveries.filter((r) => r.receivedAt === null);
+  const later = s.deliveries.filter((r) => r.receivedAt === null && r.state !== "unreceivedRefund");
   const pending = s.deliveries.filter((r) => r.receivedAt !== null && r.state !== "matched");
   const grouped = new Map<string, SettlementSummary["deliveries"]>();
   for (const d of s.deliveries) {
@@ -413,8 +420,7 @@ export function MerchantToday({
           <span>{t("reserved")}</span>
           <bdi data-testid="desk-reserved">{money(s.heldCents)}</bdi>
           <small>
-            {t("hold")} ·{" "}
-            {s.claims.filter((c) => !["released", "credited"].includes(c.status)).length}
+            {t("hold")} · {s.claims.filter((c) => isHeld(c.status)).length}
           </small>
         </article>
         <article>

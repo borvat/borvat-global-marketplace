@@ -3256,7 +3256,18 @@ export const storefrontCopy: Translations = {
     "Out for redelivery",
     "خرج الطرد لمحاولة توصيل ثانية",
   ],
-  "Pakket bezorgd": ["Paket zugestellt", "Colis livré", "Parcel delivered", "تم تسليم الطرد"],
+  "Klaar bij het afhaalpunt": [
+    "Abholbereit im Paketshop",
+    "Disponible au point relais",
+    "Ready at the pick-up point",
+    "الطرد جاهز في نقطة الاستلام",
+  ],
+  "Pakket bezorgd bij de klant": [
+    "Vom Kunden entgegengenommen",
+    "Colis livré au client",
+    "Parcel received by the customer",
+    "استلم العميل الطرد",
+  ],
   "Alleen testberichten. Er is geen pakket verzonden.": [
     "Nur Testmeldungen. Es wurde kein Paket versendet.",
     "Messages de test uniquement. Aucun colis n’a été envoyé.",

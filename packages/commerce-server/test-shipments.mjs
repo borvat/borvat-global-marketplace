@@ -15,7 +15,10 @@ const next = {
   delay: ["resumed"],
   resumed: ["out"],
   transit: ["out", "delay"],
-  out: ["delivered", "attempted"],
+  // Reaching a collection point is not customer receipt. The final delivered
+  // event represents physical handover at the door or collection by the customer.
+  out: ["delivered", "attempted", "pickup"],
+  pickup: ["delivered"],
   attempted: ["redelivery"],
   redelivery: ["delivered"],
   delivered: [],

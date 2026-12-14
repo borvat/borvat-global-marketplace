@@ -287,6 +287,20 @@ export function sellerOverview(
     } catch {
       unavailable();
     }
+    const checked = new Set(
+      tasks.filter((t) => t.kind === "check").map((t) => t.order),
+    );
+    const created = new Map(sales.map((s) => [s.order, s.createdAt]));
+    for (const p of projection.deliveries) {
+      if (p.state === "review" && !checked.has(p.order)) {
+        checked.add(p.order);
+        tasks.push({
+          order: p.order,
+          kind: "check",
+          at: new Date(created.get(p.order)).toISOString(),
+        });
+      }
+    }
     return { name: shop.name, summary: projection, tasks: tasks.reverse() };
   });
 }
