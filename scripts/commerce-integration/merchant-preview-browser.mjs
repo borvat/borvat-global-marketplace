@@ -38,6 +38,45 @@ try {
       );
     }
   };
+  // Page width alone misses a final letter wrapping onto its own line.
+  async function checkWords(lang, selector) {
+    const broken = await p.evaluate((selector) => {
+      const bad = [];
+      for (const element of document.querySelectorAll(selector)) {
+        const words = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+        while (words.nextNode()) {
+          const node = words.currentNode;
+          for (const match of node.textContent.matchAll(/[\p{L}\p{M}]{3,}/gu)) {
+            const range = document.createRange();
+            range.setStart(node, match.index);
+            range.setEnd(node, match.index + match[0].length);
+            const lines = [...range.getClientRects()]
+              .filter((r) => r.width > 0 && r.height > 0)
+              .map((r) => r.top);
+            if (lines.length > 1 && Math.max(...lines) - Math.min(...lines) > 3)
+              bad.push(match[0]);
+          }
+        }
+        if (element.scrollWidth > element.clientWidth + 1) bad.push("overflow");
+      }
+      return bad;
+    }, selector);
+    assert.deepEqual(
+      broken,
+      [],
+      lang + " " + selector + " " + broken.join(", "),
+    );
+  }
+  const compact = async (lang, width) => {
+    for (const w of [320, 393, 456, 681, 890]) {
+      await p.setViewportSize({ width: w, height: 900 });
+      await checkWords(
+        lang + " " + w,
+        ".md-nav button, [data-testid='payout-open']",
+      );
+    }
+    await p.setViewportSize({ width, height: 900 });
+  };
   const amount = async (key, cents) => {
     const raw = await el(key).innerText();
     assert.ok(raw.includes("€"), key + " " + raw);
@@ -53,6 +92,8 @@ try {
   await amount("payout-next", 5000);
   await day(16);
   await shot(p, "nl-NL-wednesday", true);
+  await compact("nl-NL", 1440);
+  await p.setViewportSize({ width: 1440, height: 960 });
   const scenario = async (key) => el("scenario").selectOption(key);
   await scenario("noTicket");
   await amount("payout-next", 10000);
@@ -233,6 +274,7 @@ try {
     await p.waitForFunction((v) => document.documentElement.lang === v, lang);
     const info = await shot(p, lang + "-calculator", true);
     assert.equal(info.dir, lang === "ar" ? "rtl" : "ltr");
+    await compact(lang, width);
     await el("split-orders").click();
     await el("split-count").fill("5");
     await checkGroups();
@@ -262,9 +304,15 @@ try {
     await shot(p, lang + "-payouts", true);
     await nav("products");
     await shot(p, lang + "-products", true);
+    await p.setViewportSize({ width: 320, height: 900 });
+    await checkWords(lang + " 320", ".md-stock-row small");
+    await p.setViewportSize({ width, height: 900 });
     await nav("picking");
     await el("pick-more").click();
     await shot(p, lang + "-pick", true);
+    await p.setViewportSize({ width: 320, height: 900 });
+    await checkWords(lang + " 320", ".md-stock-row small");
+    await p.setViewportSize({ width, height: 900 });
     await nav("invoices");
     await shot(p, lang + "-invoices", true);
     await nav("simulator");
@@ -294,6 +342,13 @@ try {
   const info = await shot(a, "ar-first", true);
   assert.equal(info.lang, "ar");
   assert.equal(info.dir, "rtl");
+  for (const invalid of ["١٠١", "0", "1e2", "2.3"]) {
+    await a.getByTestId("count").fill(invalid);
+    assert.equal(await a.getByTestId("payout-next").count(), 0);
+  }
+  await a.getByTestId("count").fill("٢٠");
+  await a.getByTestId("unit-price").fill("١٢٣٤٥٫٦٧٨");
+  assert.equal(await a.getByTestId("payout-next").count(), 0);
   await a.getByTestId("unit-price").fill("٥٫٥٠");
   await a.getByTestId("old-amount").fill("٥٠");
   assert.match(

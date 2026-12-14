@@ -225,12 +225,13 @@ main:focus {
 @media (min-width: 681px) and (max-width: 1040px) {
   .pv .md-nav {
     display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-columns: repeat(7, minmax(min-content, 1fr));
     gap: 4px;
   }
   .pv .md-nav button {
     flex-direction: column;
     justify-content: start;
+    overflow-wrap: normal;
     padding: 9px 3px;
     font-size: 12px;
   }

@@ -163,13 +163,14 @@
   font-weight: 800;
   font-size: clamp(34px, 4.4vw, 60px);
   letter-spacing: -0.045em;
-  line-height: 1.18;
+  line-height: 1.36;
   margin-block: 12px 5px;
 }
 .md-amount:lang(ar) {
   letter-spacing: normal;
 }
 .md-hero p {
+  text-wrap: balance;
   font-size: 15px;
   color: #e5eaff;
   font-weight: 600;
@@ -827,6 +828,17 @@
     flex-wrap: wrap;
     font-size: 13px;
     padding: 8px;
+  }
+}
+@media (max-width: 380px) {
+  .md-stock-row {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+  .md-stock-row > div:not(.md-title) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 12px;
   }
 }
 .md-paste {

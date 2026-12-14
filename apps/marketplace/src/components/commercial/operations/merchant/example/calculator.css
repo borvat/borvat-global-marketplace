@@ -295,7 +295,9 @@
   .pv-lab .pv-result .md-contrast {
     grid-column: 2;
     grid-row: 1/4;
-    max-width: 116px;
+    max-width: 136px;
+    text-align: center;
+    overflow-wrap: normal;
     margin: 0 !important;
     font-size: 13px;
     font-weight: 750;
@@ -332,7 +334,8 @@
 }
 @media (max-width: 390px) {
   .pv-lab .pv-result .md-contrast {
-    max-width: 94px;
+    max-width: 98px;
+    padding-inline: 8px;
     font-size: 12px;
   }
   .pv-result .md-contrast svg {

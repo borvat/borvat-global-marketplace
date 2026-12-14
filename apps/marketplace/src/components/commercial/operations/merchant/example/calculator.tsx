@@ -19,13 +19,13 @@ const statuses: Scenario[] = [
   "dispute",
   "review",
 ];
+const digits = (v: string) => v.trim().replace(/[٠-٩۰-۹]/g, (n) => String(n.charCodeAt(0) & 15));
+function orderCount(input: string) {
+  const v = digits(input);
+  return /^\d{1,3}$/.test(v) ? Number(v) : 0;
+}
 const asCents = (v: string) => {
-  const m = /^(\d{1,5})(?:[,.](\d{1,2}))?$/.exec(
-    v
-      .trim()
-      .replace(/[٠-٩]/g, (n) => String(n.charCodeAt(0) - 1632))
-      .replace("٫", ","),
-  );
+  const m = /^(\d{1,5})(?:[,.](\d{1,2}))?$/.exec(digits(v).replace("٫", ","));
   if (!m) return 0;
   return Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0"));
 };
@@ -61,7 +61,7 @@ export function Calculator({ model, config, change, reset, details }: Props) {
   const [collect, choose] = useState(config.collected);
   const [mode, select] = useState<Scenario>(config.status);
   function parse(fields: typeof raw, collected: boolean, status: Scenario): Exercise | null {
-    const count = Number(fields.count),
+    const count = orderCount(fields.count),
       price = asCents(fields.price),
       claim = asCents(fields.claim) || (status === "noTicket" ? config.claim : 0);
     const day = fields.date;
@@ -88,9 +88,9 @@ export function Calculator({ model, config, change, reset, details }: Props) {
   }
   function update(delta: Partial<typeof raw>, collected = collect, status = mode) {
     const fields = { ...raw, ...delta };
+    const count = orderCount(fields.count);
     if (!collected) fields.deferred = 0;
-    else if (Number(fields.count) > 0 && fields.deferred >= Number(fields.count))
-      fields.deferred = Math.max(0, Math.floor(Number(fields.count)) - 1);
+    else if (count > 0 && count <= 100 && fields.deferred >= count) fields.deferred = count - 1;
     set(fields);
     choose(collected);
     select(status);
@@ -182,12 +182,10 @@ export function Calculator({ model, config, change, reset, details }: Props) {
             <label>
               {w("units")}
               <input
-                type="number"
+                type="text"
                 dir="ltr"
                 data-testid="count"
-                min="1"
-                max="100"
-                step="1"
+                aria-invalid={orderCount(raw.count) < 1 || orderCount(raw.count) > 100}
                 inputMode="numeric"
                 value={raw.count}
                 onChange={(e) => update({ count: e.target.value })}
@@ -201,7 +199,6 @@ export function Calculator({ model, config, change, reset, details }: Props) {
                 dir="ltr"
                 data-testid="unit-price"
                 inputMode="decimal"
-                maxLength={8}
                 value={raw.price}
                 onChange={(e) => update({ price: e.target.value })}
               />
@@ -276,7 +273,6 @@ export function Calculator({ model, config, change, reset, details }: Props) {
                 inputMode="decimal"
                 data-testid="old-amount"
                 value={raw.claim}
-                maxLength={8}
                 onChange={(e) => update({ claim: e.target.value })}
               />
             </label>
