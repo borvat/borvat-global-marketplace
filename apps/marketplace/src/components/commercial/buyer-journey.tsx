@@ -26,6 +26,7 @@ import {
   type LoadState,
   type ShopValue,
 } from "./shop/shop-context";
+import { BuyerRecalls } from "./shop/buyer-recalls";
 import { ShopFooter, ShopHeader } from "./shop/shop-header";
 import { DiscoveryView } from "./shop/discovery-view";
 import { ProductView } from "./shop/product-view";
@@ -313,6 +314,7 @@ function BuyerJourneyView({
           tabIndex={-1}
           className="bv-shell bv-main flex-1 outline-none [&_h1:focus]:outline-none"
         >
+          {CONNECTED_TEST_COMMERCE && <BuyerRecalls />}
           {snapshot.connectionError && (
             <div role="alert" className="mb-4 rounded-lg border border-destructive p-4 text-sm">
               {copy(

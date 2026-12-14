@@ -179,6 +179,37 @@ export function orderNotices(db, orderId, lines, sellerView) {
         : {}),
     }));
 }
+// Count every unread order/product pair, including those outside the current
+// page. Reading the summary never acknowledges a notice. Already read products
+// stay in this buyer's suppression list until the end of this test catalogue.
+export function buyerRecallSummary(store, token) {
+  const { owner } = store.require(token, "guest");
+  const summary = store.db
+    .prepare(
+      `
+   WITH affected AS (
+     SELECT q.order_id,q.product,q.seen_at,r.created AS recalled,o.created AS placed
+     FROM orders o
+     JOIN recall_queue q ON q.order_id=o.id
+     JOIN product_recalls r ON r.product=q.product
+     WHERE o.owner=?
+   )
+   SELECT
+    (SELECT count(*) FROM affected WHERE seen_at IS NULL) AS unread,
+    (SELECT order_id FROM affected WHERE seen_at IS NULL
+       ORDER BY recalled,placed,order_id,product LIMIT 1) AS nextOrderId,
+    (SELECT json_group_array(product) FROM
+       (SELECT DISTINCT product FROM affected ORDER BY product)) AS products
+ `,
+    )
+    .get(owner);
+  return {
+    unread: summary.unread,
+    nextOrderId: summary.nextOrderId,
+    products: JSON.parse(summary.products),
+  };
+}
+
 export function acknowledgeRecall(store, token, orderId, productId) {
   const actor = store.require(token, "guest");
   if (!validId(productId)) fail("INVALID_RECALL");

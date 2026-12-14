@@ -20,6 +20,32 @@ import { deliveryCopy } from "./delivery-copy";
 import type { Translations } from "../../../lib/commercial/catalog-locale";
 export const storefrontCopy: Translations = {
   ...priceModeCopy,
+  "We kunnen het totaal nog niet berekenen. Verwijder eerst de artikelen die niet meer beschikbaar zijn.":
+    [
+      "Der Gesamtbetrag ist noch unbekannt. Entferne zuerst die nicht mehr verfügbaren Artikel.",
+      "Le total ne peut pas encore être calculé. Retirez d’abord les articles qui ne sont plus disponibles.",
+      "We can’t calculate the total yet. Remove the items that are no longer available first.",
+      "لا يمكن حساب المجموع حالياً. احذف المنتجات التي لم تعد متوفرة أولاً.",
+    ],
+  "Ongelezen terugroepmeldingen": [
+    "Ungelesene Rückrufmeldungen",
+    "Avis de rappel non lus",
+    "Unread recall notices",
+    "إشعارات سحب المنتجات غير المقروءة",
+  ],
+  "Bekijk de melding": ["Hinweis lesen", "Consulter l’avis", "View notice", "عرض الإشعار"],
+  "We konden je terugroepmeldingen niet bijwerken.": [
+    "Deine Rückrufmeldungen konnten nicht aktualisiert werden.",
+    "Impossible de mettre à jour vos avis de rappel.",
+    "We could not update your recall notices.",
+    "تعذّر تحديث إشعارات سحب المنتجات.",
+  ],
+  "Teruggeroepen artikel": [
+    "Zurückgerufener Artikel",
+    "Article rappelé",
+    "Recalled item",
+    "منتج مسحوب من السوق",
+  ],
   ...comparisonCopy,
   ...yearCopy,
   ...lateCopy,

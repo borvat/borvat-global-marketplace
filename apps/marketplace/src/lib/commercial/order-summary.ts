@@ -97,6 +97,9 @@ export function orderSummary(order: DemoOrder | ServerOrder) {
   );
   if (refundedCents < 0 || !Number.isSafeInteger(refundedCents) || refundedCents > order.totalCents)
     return null;
+  const recalled = new Map(
+    (server ? (order.productNotices ?? []) : []).map((n) => [n.productId, n.createdAt]),
+  );
   const notices = server
     ? order.portions.flatMap((p) => [
         ...(p.priorReturns ?? []).flatMap(({ notice }) => (notice ? [notice] : [])),
@@ -118,6 +121,9 @@ export function orderSummary(order: DemoOrder | ServerOrder) {
     ...(late && { expiredCharge: { amountCents: late.amountCents, state: late.state } }),
     lines: order.lines.map((line) => ({
       product: line.title,
+      ...("productId" in line &&
+        typeof line.productId === "string" &&
+        recalled.has(line.productId) && { recalledAt: recalled.get(line.productId) }),
       sku: line.skuId,
       variant: line.variant,
       shop: line.sellerName,

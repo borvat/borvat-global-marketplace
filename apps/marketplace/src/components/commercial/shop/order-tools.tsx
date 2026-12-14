@@ -122,6 +122,14 @@ function Paper({ value: s }: { value: PurchaseSummary }) {
                 <small>
                   <bdi>{l.sku}</bdi>
                 </small>
+                {l.recalledAt && (
+                  <small data-testid="summary-recall">
+                    <strong>
+                      {copy("Teruggeroepen artikel")} ·{" "}
+                      <time dateTime={l.recalledAt}>{date.format(new Date(l.recalledAt))}</time>
+                    </strong>
+                  </small>
+                )}
                 {l.returnRequested > 0 && (
                   <small>
                     {copy("Aangemeld voor retour")} · {l.returnRequested}

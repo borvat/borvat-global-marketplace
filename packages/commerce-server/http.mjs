@@ -4,7 +4,11 @@ import { applications, changeApplication } from "./seller-applications.mjs";
 import { sellerReport } from "./seller-report.mjs";
 import { operatorRates, reviewRate } from "./delivery-review.mjs";
 import { publicCatalog } from "./catalog.mjs";
-import { recallProduct, acknowledgeRecall } from "./product-safety.mjs";
+import {
+  recallProduct,
+  acknowledgeRecall,
+  buyerRecallSummary,
+} from "./product-safety.mjs";
 import { CommerceError } from "./commerce-errors.mjs";
 import { orderQuery, orderWindow } from "./order-feed.mjs";
 import { priceSheets, changePrices } from "./price-sheets.mjs";
@@ -208,6 +212,8 @@ export function createCommerceHandler({
         const saved = store.place(token, body);
         return response(await store.reserveOrder(token, saved.id), 201);
       }
+      if (path === "/api/commerce/buyer-recalls" && request.method === "GET")
+        return response(buyerRecallSummary(store, token));
       if (path === "/api/commerce/orders" && request.method === "GET")
         return response(orderWindow(store, token, orderQuery(request.url)));
       // Only a loopback test service can surface or reconcile local test commands.

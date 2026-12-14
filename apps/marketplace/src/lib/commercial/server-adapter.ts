@@ -1,3 +1,4 @@
+import { recallSummary, suppressRecalled, updateRecalls } from "./recall-inbox";
 import { sameRate, type DeliveryRate } from "../../../../../packages/markets/delivery-rates.mjs";
 import {
   validWindow,
@@ -400,19 +401,55 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
     if (!order) return null;
     return acknowledge(attempt.key, order.id, order.lines, true);
   }
+  let recallRequest = 0;
+  const refreshRecalls = async (withdrawn: readonly string[] = []) => {
+    if (snapshot.operator || !snapshot.restored) return;
+    const current = ++recallRequest;
+    // The order itself is authoritative, even while the separate summary is unavailable.
+    const known = suppressRecalled(snapshot, withdrawn);
+    if (known !== snapshot) {
+      snapshot = known;
+      emit();
+    }
+    try {
+      const value = recallSummary.parse(await commerceApi<unknown>("buyer-recalls"));
+      if (current !== recallRequest || snapshot.operator) return;
+      const result = updateRecalls(snapshot, value);
+      if (result !== snapshot) {
+        snapshot = result;
+        emit();
+      }
+    } catch (error) {
+      if (current !== recallRequest || snapshot.operator) return;
+      const clear =
+        error instanceof CommerceApiError && ["AUTH_REQUIRED", "FORBIDDEN"].includes(error.code);
+      if (!snapshot.recallUnavailable || (clear && snapshot.recallSummary)) {
+        snapshot = {
+          ...snapshot,
+          recallUnavailable: true,
+          ...(clear && { recallSummary: undefined }),
+        };
+        emit();
+      }
+    }
+  };
   const refresh = async () => {
     try {
       const session = await commerceApi<{ role: "guest" | "seller" | "admin" }>("session", {});
       const operator = session.role === "guest" ? undefined : session.role;
       if (!checkoutBusy && !operator) await recoverInterrupted();
       const catalog = await commerceApi<GroupedCatalog>("catalog?view=grouped");
-      snapshot = {
+      const updated = {
         ...snapshot,
         ...readGroupedCatalog(catalog),
         restored: true,
         connectionError: undefined,
         operator,
       };
+      if (operator) ++recallRequest;
+      snapshot = operator
+        ? { ...updated, recallSummary: undefined, recallUnavailable: undefined }
+        : suppressRecalled(updated, snapshot.recallSummary?.products ?? []);
     } catch (error) {
       snapshot = {
         ...snapshot,
@@ -457,6 +494,7 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
       void refresh();
     },
     refresh,
+    refreshRecalls,
     ...basketCommands(
       () => snapshot,
       (cart) => {

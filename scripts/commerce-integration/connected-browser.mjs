@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile, readFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
@@ -937,9 +937,17 @@ try {
   check(
     "Separate checkout enforces one seller per order and preserves the second store in the basket across a policy restart",
   );
+  await add(guest, "prd_025", "a-bottle");
+  await tid(guest, "nav-cart").click();
+  await tid(guest, "cart-line-a-bottle").waitFor();
+  await tid(guest, "cart-total").waitFor();
+  await visit(guest, "/bestelling/" + orderId);
+  await tid(guest, "buyer-refresh").waitFor();
   active = admin;
   await refresh(admin);
   await tid(admin, "recall-control").locator("summary").click();
+  await tid(guest, "buy-again-a-bottle").waitFor();
+  await tid(guest, "buy-again-b-bottle").waitFor();
   await tid(admin, "recall-start-prd_025").click();
   await tid(admin, "recall-reason").selectOption("manufacturer");
   await tid(admin, "recall-confirm").click();
@@ -950,13 +958,95 @@ try {
   await tid(guest, "buyer-refresh").click();
   const recall = tid(guest, "recall-notice-prd_025");
   await recall.waitFor();
+  const blockedLines = async () => {
+    for (const offer of ["a-bottle", "b-bottle"]) {
+      assert.equal(await tid(guest, "buy-again-" + offer).count(), 0);
+      await tid(guest, "recalled-line-" + offer).waitFor();
+    }
+    await tid(guest, "buy-again-a-mat").waitFor();
+  };
+  await blockedLines();
   await recall.evaluate((el) => el.scrollIntoView({ block: "center" }));
   await shot(guest, "fr-BE-recall");
   assert.equal(await recall.count(), 1);
+  await tid(guest, "nav-orders").click();
+  const unread = tid(guest, "buyer-recall-count");
+  assert.equal(await unread.innerText(), "1");
+  await tid(guest, "buyer-recalls").evaluate((el) =>
+    el.scrollIntoView({ block: "start" }),
+  );
+  await shot(guest, "fr-BE-safety-inbox");
+  const api = "**/api/commerce/buyer-recalls";
+  await guest.route(api, (route) =>
+    route.fulfill({ status: 503, json: { error: "TEST_UNAVAILABLE" } }),
+  );
+  await tid(guest, "buyer-refresh").click();
+  await tid(guest, "retry-recalls").waitFor();
+  assert.equal(await unread.innerText(), "1");
+  await guest.unroute(api);
+  await tid(guest, "retry-recalls").click();
+  await tid(guest, "retry-recalls").waitFor({ state: "detached" });
+  await tid(guest, "buyer-next-recall").click();
+  await guest.waitForURL((u) => u.pathname === "/bestelling/" + orderId);
+  await recall.waitFor();
+  await blockedLines();
   await tid(guest, "recall-read-prd_025").click();
   await tid(guest, "recall-acknowledged").waitFor();
   await guest.reload();
   await tid(guest, "recall-acknowledged").waitFor();
+  await blockedLines();
+  const dates = await tid(guest, "summary-recall")
+    .locator("time")
+    .evaluateAll((nodes) => nodes.map((n) => n.dateTime));
+  assert.equal(dates.length, 2);
+  assert.equal(dates[0], dates[1]);
+  assert.ok(Number.isFinite(Date.parse(dates[0])));
+  const [download] = await Promise.all([
+    guest.waitForEvent("download"),
+    tid(guest, "download-summary").click(),
+  ]);
+  const summary = JSON.parse(await readFile(await download.path(), "utf8"));
+  assert.deepEqual(
+    summary.lines.flatMap((line) => (line.recalledAt ? [line.recalledAt] : [])),
+    dates,
+  );
+  assert.equal(summary.lines.filter((line) => !line.recalledAt).length, 1);
+  assert.doesNotMatch(
+    JSON.stringify(summary),
+    /seenAt|manufacturer|productNotices|@example\.|postalCode/,
+  );
+  await tid(guest, "nav-orders").click();
+  await tid(guest, "order-filters").waitFor();
+  assert.equal(await tid(guest, "buyer-recalls").count(), 0);
+  await blockedLines();
+  await tid(guest, "nav-cart").click();
+  const blockedCart = async () => {
+    await tid(guest, "cart-line-error-a-bottle").waitFor();
+    assert.equal(await tid(guest, "cart-checkout-button").isDisabled(), true);
+    await tid(guest, "cart-blocked").waitFor();
+    for (const id of [
+      "cart-total",
+      "cart-line-total-a-bottle",
+      "free-shipping-hint",
+    ])
+      assert.equal(await tid(guest, id).count(), 0);
+    assert.doesNotMatch(
+      await tid(guest, "cart-line-a-bottle").innerText(),
+      /€|EUR/,
+    );
+  };
+  await blockedCart();
+  await shot(guest, "fr-BE-recalled-cart");
+  await guest.reload();
+  await blockedCart();
+  await tid(guest, "cart-remove-a-bottle").click();
+  await tid(guest, "empty-cart").waitFor();
+  check(
+    "A recalled item stays removable after reload, with no checkout, zero price or free delivery promise",
+  );
+  check(
+    "A buyer can find an unread recall across orders, retain it during an outage and remove both repurchase links while keeping the unaffected offer",
+  );
   await refresh(admin);
   assert.equal(await tid(admin, "recall-reads-prd_025").innerText(), "1");
   await tid(admin, "recall-control").evaluate((el) =>

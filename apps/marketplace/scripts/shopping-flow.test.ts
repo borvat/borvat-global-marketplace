@@ -1,4 +1,6 @@
 import { test } from "node:test";
+import { recallSummary, suppressRecalled, updateRecalls } from "../src/lib/commercial/recall-inbox";
+import { projectCatalog as recallCatalog } from "../src/lib/commercial/buyer-discovery";
 import {
   comparisonColumn,
   pickOffer,
@@ -2246,4 +2248,63 @@ test("a delivery price hint removes only the cap and leaves every other conditio
   assert.equal(hint({ delivered: undefined }), null);
   assert.equal(hint({ query: "not-in-catalog" }), null);
   assert.deepEqual(listProducts(snapshot, options), []);
+});
+
+test("reading a recall keeps all affected offers out of a stale shop while preserving the cart for explicit removal", () => {
+  const adapter = createCommercialDemoAdapter();
+  adapter.setQuantity("demo-offer-25", 1);
+  adapter.setQuantity("demo-offer-6-medium", 1);
+  const local = adapter.getSnapshot();
+  const connected = { ...local, mode: "connected-test" as const };
+  const products = ["prd_025"];
+  const summary = {
+    products,
+    unread: 1,
+    nextOrderId: "BVT-TEST-10000000-0000-0000-0000-000000000001",
+  };
+  const isRecalled = (o: { productId: string }) => products.includes(o.productId);
+  assert.ok(connected.offers.filter(isRecalled).length >= 2);
+  const unread = updateRecalls(connected, recallSummary.parse(summary));
+  assert.equal(unread.cart, local.cart);
+  assert.equal(
+    unread.products.some((p) => products.includes(p.id)),
+    false,
+  );
+  assert.equal(unread.offers.some(isRecalled), false);
+  assert.equal(recallCatalog(unread).offers.some(isRecalled), false);
+  assert.equal(updateRecalls(unread, summary), unread);
+  const read = updateRecalls(unread, { ...summary, unread: 0, nextOrderId: null });
+  assert.equal(read.offers.some(isRecalled), false);
+  const lines = cartLines(read, "BE");
+  assert.equal(lines.length, 2);
+  assert.ok(lines[0].issue);
+  assert.equal(lines[0].max, 0);
+  assert.equal(lines[1].issue, "");
+  assert.equal(lines[1].unitPriceCents, 2995);
+  assert.equal(suppressRecalled(local, products), local);
+  const staff = { ...connected, operator: "seller" as const };
+  assert.equal(updateRecalls(staff, summary), staff);
+  const failed = updateRecalls({ ...unread, recallUnavailable: true }, summary);
+  assert.deepEqual(failed, unread);
+});
+test("notice links accept just a consistent unread count and a verified test order shape", () => {
+  const empty = { unread: 0, products: [], nextOrderId: null };
+  assert.ok(recallSummary.safeParse(empty).success);
+  const one = {
+    unread: 1,
+    products: ["prd_001"],
+    nextOrderId: "BVT-TEST-12345678-1234-1234-1234-123456789012",
+  };
+  assert.ok(recallSummary.safeParse(one).success);
+  for (const extra of [
+    { products: [] },
+    { products: [""] },
+    { nextOrderId: null },
+    { nextOrderId: "unknown" },
+    { unread: 0 },
+    { unread: 0.1 },
+    { unread: -1 },
+    { message: "extra field" },
+  ])
+    assert.equal(recallSummary.safeParse({ ...one, ...extra }).success, false);
 });

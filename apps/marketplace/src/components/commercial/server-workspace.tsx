@@ -199,7 +199,17 @@ function OrderCard({
               <span className="block text-xs text-muted-foreground">
                 {copy(l.sellerName)} · {l.skuId} · {t.perPack(l.packQuantity)}
               </span>
-              {!operator && <BuyAgain line={l} />}
+              {!operator &&
+                (order.productNotices?.some((n) => n.productId === l.productId) ? (
+                  <span
+                    data-testid={"recalled-line-" + l.offerId}
+                    className="mt-1 block text-xs font-semibold text-amber-900"
+                  >
+                    {copy("Teruggeroepen artikel")}
+                  </span>
+                ) : (
+                  <BuyAgain line={l} />
+                ))}
             </span>
             <span className="shrink-0">{formatEur(l.quantity * l.unitPriceCents)}</span>
           </li>
@@ -420,6 +430,7 @@ function OrderCard({
 }
 
 export function ServerOrders({ orderId }: { orderId?: string | null }) {
+  const { adapter } = useShop();
   const copy = useShopCopy();
   const [orders, setOrders] = useState<ServerOrder[]>([]),
     [error, setError] = useState(""),
@@ -439,8 +450,11 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
       const result = await read(query);
       setOrders(result.orders);
       setWindowPage(result.orderPage);
+      await adapter.refreshRecalls?.(
+        result.orders.flatMap((order) => order.productNotices?.map((n) => n.productId) ?? []),
+      );
     },
-    [read, windowPage],
+    [read, windowPage, adapter],
   );
   useEffect(() => {
     let active = true;
@@ -453,6 +467,10 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
         if (active) {
           setOrders(result.orders);
           setWindowPage(result.orderPage);
+          const withdrawn = result.orders.flatMap(
+            (order) => order.productNotices?.map((n) => n.productId) ?? [],
+          );
+          if (withdrawn.length) void adapter.refreshRecalls?.(withdrawn);
         }
       })
       .catch((e) => {
@@ -464,7 +482,7 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
     return () => {
       active = false;
     };
-  }, [read]);
+  }, [read, adapter]);
   const run = async (fn: () => Promise<unknown>) => {
     if (busy) return;
     setBusy(true);

@@ -103,6 +103,8 @@ export type DemoOrder = {
   sellerScope?: string;
 };
 export type DemoSnapshot = {
+  recallSummary?: import("./recall-inbox").RecallSummary;
+  recallUnavailable?: boolean;
   mode: "synthetic-memory-only" | "connected-test";
   products: DemoProduct[];
   checkoutPolicy?: CheckoutPolicy;
@@ -155,6 +157,7 @@ export interface CommercialDemoAdapter {
     acceptedQuote?: ServerQuote,
   ): Promise<string>;
   refresh?(): Promise<void>;
+  refreshRecalls?(withdrawn?: readonly string[]): Promise<void>;
   restore(storage: ShopStorage | null): void;
   reviewDelivery?(action: LocalDeliveryAction): void;
   setOfferPrice(offerId: string, cents: number): void;

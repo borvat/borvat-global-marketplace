@@ -22,6 +22,10 @@ export function RestoringState() {
   );
 }
 
+function unavailable(line: ReturnType<typeof cartLines>[number]) {
+  return !line.product || line.offer?.state !== "published";
+}
+
 export function CartView() {
   const copy = useShopCopy();
   const formatEur = useShopMoney();
@@ -64,6 +68,7 @@ export function CartView() {
     );
 
   const blocked = lines.some((l) => l.issue);
+  const incomplete = lines.some(unavailable);
   const impact = snapshot.connectionError
     ? null
     : priceImpact(lines, route.country, snapshot.checkoutPolicy);
@@ -73,6 +78,7 @@ export function CartView() {
   const count = lines.reduce((s, l) => s + l.quantity, 0);
 
   const groupList = sellerGroups(lines, route.country);
+  const sellers = groupList.filter((group) => group.sellerId).length;
   const split = snapshot.checkoutPolicy === "separate" && groupList.length > 1;
   const separateShipping = groupList.reduce((sum, g) => sum + g.totals.shippingCents, 0);
   const savedShipping = separateShipping - totals.shippingCents;
@@ -84,8 +90,13 @@ export function CartView() {
         <h1 tabIndex={-1} className="text-[24px] font-black leading-tight">
           {nl.cart}{" "}
           <span className="text-[13px] font-normal text-muted-foreground">
-            {count} {copy(count === 1 ? "artikel" : "artikelen")} ·{" "}
-            <SellerCount n={groupList.length} />
+            {count} {copy(count === 1 ? "artikel" : "artikelen")}
+            {sellers > 0 && (
+              <>
+                {" "}
+                · <SellerCount n={sellers} />
+              </>
+            )}
           </span>
         </h1>
       </header>
@@ -100,120 +111,164 @@ export function CartView() {
               data-testid={`cart-seller-${group.sellerId}`}
               className="overflow-hidden rounded-md border border-border bg-card"
             >
-              <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-3 py-2">
-                <p className="text-[12.5px] text-muted-foreground">
-                  {nl.soldBy} <b className="text-foreground">{copy(group.name)}</b>
-                </p>
-                <p className="text-[12px] text-success">{nl.deliveryShort}</p>
-              </header>
-              <ul aria-label={copy("Artikelen") + " · " + copy(group.name)}>
-                {group.items.map((l) => (
-                  <li
-                    key={l.offerId}
-                    data-testid={`cart-line-${l.offerId}`}
-                    className="bv-cart-line flex gap-3 border-b border-border p-3 last:border-b-0"
-                  >
-                    <div className="w-20 shrink-0">
-                      <ProductMedia
-                        seed={l.product?.id ?? l.offerId}
-                        sku={l.offer?.skuId}
-                        title={copy(l.product?.title ?? "")}
-                        size="sm"
-                      />
-                    </div>
-                    <div className="min-w-0 flex-1 space-y-2">
-                      <div className="flex flex-wrap justify-between gap-2">
-                        <div className="min-w-0">
-                          {l.product ? (
-                            <LocalLink
-                              href={link(`/product/${encodeURIComponent(l.product.id)}`, {
-                                offer: l.offerId,
-                                sku: l.offer?.skuId ?? null,
-                              })}
-                              className="brv-title-link"
-                            >
-                              {copy(l.product.title)}
-                            </LocalLink>
-                          ) : (
-                            <span className="font-semibold">{copy("Onbekend artikel")}</span>
-                          )}
-                          <p className="mt-1 text-[12px] text-muted-foreground">
-                            {l.offer?.variant &&
-                              l.offer.variant !== "Voorbeeldvariant" &&
-                              copy(l.offer.variant) + " · "}
-                            {formatEur(l.unitPriceCents)} {nl.perPack(l.offer?.packQuantity ?? 1)}
+              {group.sellerId && (
+                <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-3 py-2">
+                  <p className="text-[12.5px] text-muted-foreground">
+                    {nl.soldBy} <b className="text-foreground">{copy(group.name)}</b>
+                  </p>
+                  {!group.blocked && <p className="text-[12px] text-success">{nl.deliveryShort}</p>}
+                </header>
+              )}
+              <ul
+                aria-label={
+                  group.sellerId
+                    ? copy("Artikelen") + " · " + copy(group.name)
+                    : copy("Niet meer beschikbaar")
+                }
+              >
+                {group.items.map((l, i) =>
+                  unavailable(l) ? (
+                    <li
+                      key={l.offerId}
+                      data-testid={`cart-line-${l.offerId}`}
+                      className="space-y-2 border-b border-border p-4 text-sm last:border-b-0"
+                    >
+                      <strong>
+                        {copy("Niet meer beschikbaar")} · {nl.quantity} {l.quantity}
+                      </strong>
+                      <p
+                        role="alert"
+                        data-testid={`cart-line-error-${l.offerId}`}
+                        className="text-sm text-destructive"
+                      >
+                        {copy(errors[l.offerId] || l.issue)}
+                      </p>
+                      <button
+                        type="button"
+                        data-testid={`cart-remove-${l.offerId}`}
+                        onClick={() => change(l.offerId, 0)}
+                        className="inline-flex min-h-11 items-center gap-2 font-semibold text-primary underline underline-offset-4"
+                      >
+                        <Trash2 aria-hidden size={16} />
+                        {nl.remove}{" "}
+                        <span className="sr-only">
+                          {copy("artikel")} {i + 1}
+                        </span>
+                      </button>
+                    </li>
+                  ) : (
+                    <li
+                      key={l.offerId}
+                      data-testid={`cart-line-${l.offerId}`}
+                      className="bv-cart-line flex gap-3 border-b border-border p-3 last:border-b-0"
+                    >
+                      <div className="w-20 shrink-0">
+                        <ProductMedia
+                          seed={l.product?.id ?? l.offerId}
+                          sku={l.offer?.skuId}
+                          title={copy(l.product?.title ?? "")}
+                          size="sm"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div className="flex flex-wrap justify-between gap-2">
+                          <div className="min-w-0">
+                            {l.product ? (
+                              <LocalLink
+                                href={link(`/product/${encodeURIComponent(l.product.id)}`, {
+                                  offer: l.offerId,
+                                  sku: l.offer?.skuId ?? null,
+                                })}
+                                className="brv-title-link"
+                              >
+                                {copy(l.product.title)}
+                              </LocalLink>
+                            ) : (
+                              <span className="font-semibold">{copy("Onbekend artikel")}</span>
+                            )}
+                            <p className="mt-1 text-[12px] text-muted-foreground">
+                              {l.offer?.variant &&
+                                l.offer.variant !== "Voorbeeldvariant" &&
+                                copy(l.offer.variant) + " · "}
+                              {formatEur(l.unitPriceCents)} {nl.perPack(l.offer?.packQuantity ?? 1)}
+                            </p>
+                          </div>
+                          <p
+                            className="brv-num text-[15px] font-bold"
+                            data-testid={`cart-line-total-${l.offerId}`}
+                          >
+                            {formatEur(l.lineTotal)}
                           </p>
                         </div>
-                        <p
-                          className="brv-num text-[15px] font-bold"
-                          data-testid={`cart-line-total-${l.offerId}`}
-                        >
-                          {formatEur(l.lineTotal)}
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <QuantityStepper
-                          id={`cart-qty-${l.offerId}`}
-                          label={`${nl.quantity} · ${copy(l.product?.title ?? "")} · ${copy(l.offer?.variant ?? "")} · ${copy(l.offer?.sellerName ?? "")}`}
-                          value={l.quantity}
-                          max={Math.max(l.max, 1)}
-                          disabled={
-                            !l.offer || l.offer.state !== "published" || l.priceChanged || l.max < 1
-                          }
-                          onChange={(v) => change(l.offerId, v)}
-                        />
-                        <button
-                          type="button"
-                          data-testid={`cart-remove-${l.offerId}`}
-                          onClick={() => change(l.offerId, 0)}
-                          className="inline-flex items-center gap-1.5 rounded px-2 py-1.5 text-[12.5px] text-muted-foreground hover:text-destructive"
-                        >
-                          <Trash2 aria-hidden className="h-4 w-4" /> {nl.remove}
-                          <span className="sr-only">
-                            {copy(l.product?.title ?? "")} · {copy(l.offer?.variant ?? "")} ·{" "}
-                            {copy(l.offer?.sellerName ?? "")}
-                          </span>
-                        </button>
-                      </div>
-                      {l.priceChanged && l.previousCents !== undefined && l.max > 0 && (
-                        <div className="flex items-center flex-wrap gap-3 text-sm">
-                          <span>
-                            <s>{formatEur(l.previousCents)}</s> · {formatEur(l.unitPriceCents)}
-                          </span>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <QuantityStepper
+                            id={`cart-qty-${l.offerId}`}
+                            label={`${nl.quantity} · ${copy(l.product?.title ?? "")} · ${copy(l.offer?.variant ?? "")} · ${copy(l.offer?.sellerName ?? "")}`}
+                            value={l.quantity}
+                            max={Math.max(l.max, 1)}
+                            disabled={
+                              !l.offer ||
+                              l.offer.state !== "published" ||
+                              l.priceChanged ||
+                              l.max < 1
+                            }
+                            onChange={(v) => change(l.offerId, v)}
+                          />
                           <button
-                            className="bv-link"
                             type="button"
-                            data-testid={"accept-price-" + l.offerId}
-                            onClick={() => change(l.offerId, l.quantity)}
+                            data-testid={`cart-remove-${l.offerId}`}
+                            onClick={() => change(l.offerId, 0)}
+                            className="inline-flex items-center gap-1.5 rounded px-2 py-1.5 text-[12.5px] text-muted-foreground hover:text-destructive"
                           >
-                            {copy("Nieuwe prijs bevestigen")}
+                            <Trash2 aria-hidden className="h-4 w-4" /> {nl.remove}
+                            <span className="sr-only">
+                              {copy(l.product?.title ?? "")} · {copy(l.offer?.variant ?? "")} ·{" "}
+                              {copy(l.offer?.sellerName ?? "")}
+                            </span>
                           </button>
                         </div>
-                      )}
-                      {(errors[l.offerId] || l.issue) && (
-                        <p
-                          role="alert"
-                          data-testid={`cart-line-error-${l.offerId}`}
-                          className="text-[12.5px] text-destructive"
-                        >
-                          {copy(errors[l.offerId] || l.issue)}
-                        </p>
-                      )}
-                    </div>
-                  </li>
-                ))}
+                        {l.priceChanged && l.previousCents !== undefined && l.max > 0 && (
+                          <div className="flex items-center flex-wrap gap-3 text-sm">
+                            <span>
+                              <s>{formatEur(l.previousCents)}</s> · {formatEur(l.unitPriceCents)}
+                            </span>
+                            <button
+                              className="bv-link"
+                              type="button"
+                              data-testid={"accept-price-" + l.offerId}
+                              onClick={() => change(l.offerId, l.quantity)}
+                            >
+                              {copy("Nieuwe prijs bevestigen")}
+                            </button>
+                          </div>
+                        )}
+                        {(errors[l.offerId] || l.issue) && (
+                          <p
+                            role="alert"
+                            data-testid={`cart-line-error-${l.offerId}`}
+                            className="text-[12.5px] text-destructive"
+                          >
+                            {copy(errors[l.offerId] || l.issue)}
+                          </p>
+                        )}
+                      </div>
+                    </li>
+                  ),
+                )}
               </ul>
-              <footer className="flex items-center justify-between bg-surface px-3 py-2 text-[12.5px]">
-                <span className="text-muted-foreground">
-                  {nl.subtotal} · {copy(group.name)}
-                </span>
-                <span
-                  className="brv-num font-semibold"
-                  data-testid={`cart-seller-subtotal-${group.sellerId}`}
-                >
-                  {formatEur(group.totals.subtotalCents)}
-                </span>
-              </footer>
+              {!group.items.some(unavailable) && (
+                <footer className="flex items-center justify-between bg-surface px-3 py-2 text-[12.5px]">
+                  <span className="text-muted-foreground">
+                    {nl.subtotal} · {copy(group.name)}
+                  </span>
+                  <span
+                    className="brv-num font-semibold"
+                    data-testid={`cart-seller-subtotal-${group.sellerId}`}
+                  >
+                    {formatEur(group.totals.subtotalCents)}
+                  </span>
+                </footer>
+              )}
               {!group.blocked && (
                 <div className="bv-shop-delivery" data-testid={"cart-delivery-" + group.sellerId}>
                   <span>
@@ -230,10 +285,12 @@ export function CartView() {
               )}
               {groupList.length > 1 && group.sellerId && (
                 <div className="bv-group-action">
-                  <small>
-                    {copy("Standaard inclusief verzending")}{" "}
-                    <bdi>{formatEur(group.totals.totalCents)}</bdi>
-                  </small>
+                  {!group.blocked && (
+                    <small>
+                      {copy("Standaard inclusief verzending")}{" "}
+                      <bdi>{formatEur(group.totals.totalCents)}</bdi>
+                    </small>
+                  )}
                   <button
                     type="button"
                     className="brv-cta-quiet"
@@ -287,7 +344,7 @@ export function CartView() {
             </div>
           ) : (
             <>
-              <TotalsBlock lines={lines} method="standaard" prefix="cart" />
+              {!incomplete && <TotalsBlock lines={lines} method="standaard" prefix="cart" />}
               {!blocked && groupList.length > 1 && savedShipping > 0 && (
                 <div
                   data-testid="cart-fee-comparison"
@@ -312,20 +369,22 @@ export function CartView() {
                   {copy("De artikelsom wijkt af van het ordertotaal.")}
                 </p>
               )}
-              <p
-                className="border-t border-border pt-3 text-[12.5px]"
-                data-testid="free-shipping-hint"
-              >
-                {free === null
-                  ? copy(
-                      standard.priceCents === 0
-                        ? "Standaardbezorging is inbegrepen."
-                        : "Geen gratis drempel",
-                    )
-                  : totals.subtotalCents >= free
-                    ? nl.freeShippingReached
-                    : nl.freeShippingLeft(formatEur(free - totals.subtotalCents))}
-              </p>
+              {!incomplete && (
+                <p
+                  className="border-t border-border pt-3 text-[12.5px]"
+                  data-testid="free-shipping-hint"
+                >
+                  {free === null
+                    ? copy(
+                        standard.priceCents === 0
+                          ? "Standaardbezorging is inbegrepen."
+                          : "Geen gratis drempel",
+                      )
+                    : totals.subtotalCents >= free
+                      ? nl.freeShippingReached
+                      : nl.freeShippingLeft(formatEur(free - totals.subtotalCents))}
+                </p>
+              )}
               <button
                 type="button"
                 data-testid="cart-checkout-button"
@@ -341,7 +400,11 @@ export function CartView() {
           )}
           {blocked && (
             <p className="text-[12.5px] text-destructive" data-testid="cart-blocked">
-              {copy("Los eerst de meldingen bij je artikelen op.")}
+              {copy(
+                incomplete
+                  ? "We kunnen het totaal nog niet berekenen. Verwijder eerst de artikelen die niet meer beschikbaar zijn."
+                  : "Los eerst de meldingen bij je artikelen op.",
+              )}
             </p>
           )}
           <LocalLink
