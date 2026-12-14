@@ -1,0 +1,12 @@
+
+> commerce:test:command-review
+> node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/lab-browser.mjs --recovery
+
+PASS Only a local administrator sees missing confirmations. Four units have already left the test shelf.
+PASS An administrator sees the original invoice, the second €29.95 refund and the held inspection across both Belgian languages, NL, DE, FR, English and optional RTL Arabic.
+PASS Both operators loaded the same refund. Only the first check applies. The second gets an up-to-date list and a conflict message in French.
+PASS The invoice appears on the original order. The inspected unit remains held. No extra stock is released.
+PASS The seller records the second refund separately. A fresh administrator view has no unresolved items.
+
+Stopping server gracefully (5s)... Press Ctrl+C again to force close.
+Server closed successfully.

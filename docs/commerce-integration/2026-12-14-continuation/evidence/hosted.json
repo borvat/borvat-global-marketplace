@@ -1,0 +1,43 @@
+{
+  "branch": "feature/borvat-signature",
+  "source": "f6655c2ba1a562e123725fe989a6098dc2b84d9d",
+  "workflow": "BORVAT preparation evidence (no deploy)",
+  "url": "https://github.com/borvat/borvat-global-marketplace/actions/runs/49239746450",
+  "id": 49239746450,
+  "conclusion": "failure",
+  "jobs": [
+    {
+      "id": 151483123003,
+      "name": "foundation",
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": 0,
+      "annotations": 1
+    },
+    {
+      "id": 151483123361,
+      "name": "recovery-completeness",
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": 0,
+      "annotations": 1
+    },
+    {
+      "id": 151483123424,
+      "name": "app-checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": 0,
+      "annotations": 1
+    },
+    {
+      "id": 151483123433,
+      "name": "prototype-regressions",
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": 0,
+      "annotations": 1
+    }
+  ],
+  "reason": "The account-level hold prevented all jobs from starting. No test output was produced."
+}

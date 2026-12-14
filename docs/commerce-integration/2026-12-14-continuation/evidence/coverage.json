@@ -1,0 +1,79 @@
+{
+  "chromium": {
+    "complete": 4,
+    "screens": 108
+  },
+  "firefox": {
+    "complete": 4,
+    "screens": 108
+  },
+  "webkit": {
+    "complete": 4,
+    "screens": 108
+  },
+  "isolated": {
+    "complete": 6,
+    "samples": 6,
+    "maxObservedShift": 0.005969565455354114
+  },
+  "local": {
+    "complete": 6,
+    "samples": 6,
+    "maxObservedShift": 0.005969565455354114
+  },
+  "connected": {
+    "checks": 20,
+    "axe": 24,
+    "violations": 0
+  },
+  "lab": {
+    "checks": 33,
+    "axe": 70,
+    "violations": 0
+  },
+  "day": {
+    "checks": 3,
+    "axe": 13,
+    "violations": 0
+  },
+  "recovery": {
+    "checks": 5,
+    "axe": 9,
+    "violations": 0
+  },
+  "shortfall": {
+    "checks": 4,
+    "axe": 14,
+    "violations": 0
+  },
+  "matching": {
+    "checks": 4,
+    "axe": 13,
+    "violations": 0
+  },
+  "prices": {
+    "checks": 4,
+    "axe": 11,
+    "violations": 0
+  },
+  "annual": {
+    "checks": 4,
+    "axe": 11,
+    "violations": 0
+  },
+  "late": {
+    "checks": 3,
+    "axe": 11,
+    "violations": 0
+  },
+  "transfer": {
+    "checks": 2,
+    "axe": 4,
+    "violations": 0
+  },
+  "markets": {
+    "complete": 7,
+    "axe": 245,
+    "violations": 0
+  }
+}

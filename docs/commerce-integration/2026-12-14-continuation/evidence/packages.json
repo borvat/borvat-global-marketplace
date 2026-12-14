@@ -1,0 +1,14 @@
+{
+  "BORVAT-Demo.html": {
+    "bytes": 5769863,
+    "sha256": "8cdef9ec485f8457fcf565cef37edf171d986471f68b9c674d1268012918f184"
+  },
+  "BORVAT-Local-Shop.zip": {
+    "bytes": 8650816,
+    "sha256": "1af6c1adffff6b83b255c471a02a0985b48b6229fed04dd7d51d3ef29e6fea30"
+  },
+  "BORVAT-Team-Lab.zip": {
+    "bytes": 8953786,
+    "sha256": "bb0504ad62b66bd4c92250fe6eacbc8c43c6121b5bd047b7d95050678acced84"
+  }
+}

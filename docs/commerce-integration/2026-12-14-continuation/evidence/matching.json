@@ -1,0 +1,126 @@
+{
+  "scope": "Extracted lab ZIP with synthetic trade numbers and two independent receipts. No supplier registry or live stock.",
+  "sha256": "bb0504ad62b66bd4c92250fe6eacbc8c43c6121b5bd047b7d95050678acced84",
+  "checks": [
+    "Only the intended shop sees its receipt. A bad check digit stays in the form. A valid GTIN with the wrong size and pack must be returned, with no new public offer.",
+    "A corrected pot and a second shop's two-piece pack are linked to their distinct master SKUs, with separate review across four markets. Both offers remain drafts.",
+    "Separate publication adds two offers, zero additional SKUs. Five medium pots belong to A and twenty to B. Six physical units mean three two-piece packs at shop B.",
+    "Buyers in Belgium and Germany compare the matched offers, reserve two pots or one pair, then cancel. Only the selected warehouse changes and both counts are restored."
+  ],
+  "accessibility": [
+    {
+      "name": "nl-NL-wrong-size",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-catalog-conflict",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-received-pair",
+      "issues": []
+    },
+    {
+      "name": "de-DE-review-pair",
+      "issues": []
+    },
+    {
+      "name": "fr-FR-review-pair",
+      "issues": []
+    },
+    {
+      "name": "en-NL-review-pair",
+      "issues": []
+    },
+    {
+      "name": "ar-NL-review-pair",
+      "issues": []
+    },
+    {
+      "name": "nl-BE-review-pair",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-review-pair",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-shared-offer",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-shared-reserved",
+      "issues": []
+    },
+    {
+      "name": "de-DE-shared-offer",
+      "issues": []
+    },
+    {
+      "name": "de-DE-shared-reserved",
+      "issues": []
+    }
+  ],
+  "errors": [],
+  "outbound": [],
+  "matches": {
+    "sizes": [
+      [
+        "DE",
+        "de",
+        320
+      ],
+      [
+        "FR",
+        "fr",
+        390
+      ],
+      [
+        "NL",
+        "en",
+        390
+      ],
+      [
+        "NL",
+        "ar",
+        320
+      ],
+      [
+        "BE",
+        "nl",
+        768
+      ],
+      [
+        "BE",
+        "fr",
+        390
+      ]
+    ],
+    "publicBefore": 35,
+    "publicAfter": 37,
+    "unchangedSkuCount": 32,
+    "pots": {
+      "product": "prd_006",
+      "seller": "demo-a",
+      "price": 2795,
+      "total": 5590,
+      "qty": 2,
+      "stock": 5,
+      "held": 3,
+      "restored": 5,
+      "other": 20
+    },
+    "pairs": {
+      "product": "prd_001",
+      "seller": "demo-b",
+      "price": 145000,
+      "total": 145000,
+      "qty": 1,
+      "stock": 3,
+      "held": 2,
+      "restored": 3,
+      "other": 6
+    }
+  },
+  "status": "PASS"
+}

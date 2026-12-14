@@ -1,6 +1,8 @@
 # BORVAT CURRENT STATE V1
 
-**Current engineering update — 2026-10-23:** The owner delegated implementation of marketplace completion. The original application now has an explicit isolated commerce runtime and real TanStack routing boundary; its full build, SSR/browser and regression evidence are recorded in [the current integration report](../../../docs/commerce-integration/REPORT.md). This update does not certify native checkout, payments, WMS/Accounting integration, original media, seller verification or release readiness. The historical entries below remain evidence for their original dates.
+**14 December 2026 · BOR-DEC-163.** Start with the [current four-market review](../../../docs/commerce-integration/2026-12-14-continuation/REPORT.md). The executable snapshot is `f6655c2`. The default checkout hold and all production boundaries remain. Earlier entries below describe their own revisions.
+
+**Engineering update — 2026-10-23.** The owner delegated implementation of marketplace completion. The original application now has an explicit isolated commerce runtime and real TanStack routing boundary; its full build, SSR/browser and regression evidence are recorded in [the October integration report](../../../docs/commerce-integration/REPORT.md). This update does not certify native checkout, payments, WMS/Accounting integration, original media, seller verification or release readiness. The historical entries below remain evidence for their original dates.
 
 **آخر تحديث:** 26 يوليو 2026 (بعد M1B-2B — BOR-DEC-046 + BOR-DEC-047)
 **الغرض:** سجل تنفيذي حي. يُحدّث بعد كل مرحلة أو Hotfix أو قرار إطلاق.
@@ -599,6 +601,13 @@ blocking any Bol canary.
 
 The executable snapshot is `1774b0bba5f8899f1e37df2a9ec05d379b214718` on `feature/borvat-signature`. The team continues from `fix/bol-parity-20261103`. Dutch is the root experience. Germany uses German. Belgium starts in Dutch and supports French. France starts in French. English and Arabic remain optional interface choices for the same four countries.
 
-- The [current implementation report](../../../docs/commerce-integration/2026-12-14/REPORT.md) and [reproduction guide](../../../docs/commerce-integration/2026-12-14/RUNBOOK.md) distinguish the local shop, isolated operator exercise and separately pinned ERPNext integration. The default legacy checkout remains disabled.
+- The [first four-market report](../../../docs/commerce-integration/2026-12-14/REPORT.md) and [reproduction guide](../../../docs/commerce-integration/2026-12-14/RUNBOOK.md) distinguish the local shop, isolated operator exercise and separately pinned ERPNext integration. The default legacy checkout remains disabled.
 - The source snapshot passed its four builds and scoped tests. The native run uses disposable test sites, numerical payment simulations, inventory and accounting commands, a single mobile checkout and four destination delivery cases. The team ZIP has separate synthetic profiles, a new shop application, per-seller checkout, return inspection, credits and a test fee calculation.
 - The [35-case evidence map](../../../docs/commerce-integration/2026-12-14/ACCEPTANCE.md) keeps formal acceptance open. Outstanding items include original asset parity, full-app lint, the release and financial foundation decisions, independent verification, production identities, licences, tax, funds flow, provider and shipping contracts, reporting, operation and recovery. No legacy data or seller status changed. No release, paid service, real payment, payout, real communication or deployment was performed.
+
+## 2026-12-14 — Second four-market checkpoint · BOR-DEC-163
+
+- Continue on `feature/borvat-signature` from `fix/bol-parity-20261103`. The [test packages and operator exercises](../../../docs/commerce-integration/2026-12-14-continuation/RUNBOOK.md) use fictional people and prices. Dutch remains the initial experience. A buyer can explicitly use French for Belgium.
+- The [buyer, shop and operations review](../../../docs/commerce-integration/2026-12-14-continuation/REPORT.md) covers priced scenes, one-pack comparison, lists, seller matching, tariff and price approvals, withdrawals, split shipments, delivery-linked reviews, recalls, shortfalls, reconciliation and exception recovery.
+- The [separate ERPNext run](../../../docs/commerce-integration/2026-12-14-continuation/NATIVE.md) posts to fresh test sites. Its stock movements and accounting vouchers are local. Checkout payments, refunds, carrier messages and any outbound communication are simulated.
+- Retain the [open acceptance decisions](../../../docs/commerce-integration/2026-12-14-continuation/ACCEPTANCE.md). No deployment, main merge, provider selection or paid activity is part of this checkpoint.

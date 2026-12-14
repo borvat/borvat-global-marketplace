@@ -1,0 +1,3 @@
+
+> commerce:test:browser
+> node scripts/commerce-integration/browser.mjs

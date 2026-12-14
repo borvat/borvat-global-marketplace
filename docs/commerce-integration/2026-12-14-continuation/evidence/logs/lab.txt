@@ -1,0 +1,40 @@
+
+> commerce:test:lab
+> node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/lab-browser.mjs
+
+PASS The Belgian studio preserves the pot size across both languages. Two toys bought from separate sellers cost 50.80 including two charges. No inventory changes.
+PASS A single eligible gift costs 24.90 with standard delivery through server confirmation. Earlier or cheaper limits return no match. No order is placed.
+PASS A private list reaches its delivery budget exactly after an explicit seller change. The new quote is 89.90. Erasing the list leaves the basket intact.
+PASS The buyer explicitly switches seller on the same bottle. Two delivery fees disappear and the server quotes 50.90 instead of 59.80. No reservation yet.
+PASS Switching both exact products lowers the total from EUR 93.90 to EUR 89.90, supports undo and matches a new server quote.
+PASS The extracted shop exposes all 12 departments. A Belgian order reserves one medium pot at 29.95 plus 4.95 delivery.
+PASS Staff use separate sessions. A different shop has no orders and the selling store sees only its own subtotal.
+PASS Simulated invoice evidence includes the entire delivery charge exactly once.
+PASS A simulated parcel timeline shows a delay and a failed delivery attempt before redelivery. A buyer can only read it, including after reload.
+PASS Returned units enter quarantine. A completed inspection can release them to available stock once.
+PASS Seller period report reconciles the sale and full return. The scoped CSV has no buyer details. Destination filters invalidate prior exports.
+PASS The statement export shows a 3.00 illustrative fee on goods only. A complete return reverses it to zero without a payout.
+PASS After the credit, a different admin session verifies the refund through the separate test provider before the seller can record it.
+PASS The buyer keeps the original order total after simulated credit and refund. A notice and an acknowledgment do not change stock.
+PASS Publishing a lower price while the Studio review is open stops the whole addition. A new confirmation matches the server quote at 33.45.
+PASS A concurrent list edit and an unconfirmed lower price are both stopped. An explicit destination change restores the list, a new quote matches 33.45 and only a deliberate reset clears unreadable preferences.
+PASS A price revision in a saved cart needs new consent, even for a decrease. The replacement server quote holds no stock.
+PASS A seller price revision appears only after independent publication and does not change the historical order.
+PASS A buyer prints and downloads a redacted historical statement. Buy again opens the exact current offer without changing the historical price or refund.
+PASS A seller proposal leaves Belgian delivery unchanged until independent approval. The previous quote holds no stock. A buyer accepts the new EUR 31.45 total and delivery range. The earlier EUR 34.90 refund is preserved.
+PASS Administration separates the two shops and opens an exact order from the report. An unpaid reservation is excluded.
+PASS An invited shop corrects the support language. An independent admin accepts the revised application. The draft remains private and other shops keep their listings.
+PASS Independent offer review adds a third seller, three units at 68.50 on one existing SKU. A buyer in Belgium compares all three and opens the shop in French.
+PASS The same shop sees its own amounts in both Belgian languages, German, French, English and optional RTL Arabic.
+PASS After a second notice only one piece is eligible. A later inspection can release the first piece while the second remains held.
+PASS German order with two returns retains only the EUR 3.50 express upgrade. The buyer's print, redacted download and shop calculation agree on two credit amounts and one delivery reversal.
+PASS Before the first pick an operator reviews 1+1+1 and 2+1. One shipped parcel and one pending cannot create an early invoice.
+PASS A failed second attempt is rebooked and delivered. The other delay stays in the seller's delivery queue and the French buyer still sees one of two delivered.
+PASS A failed delivery cannot open a review. The first matching delivery and buyer declaration are retained for the moderator after the other parcel arrives. Only the rating, text, language and submission time reach the German product page.
+PASS After both deliveries the buyer withdraws all three units. The timestamp and local French mailbox copy predate the merchant acknowledgement. No operational return or refund is created.
+PASS Both parcel histories survive refresh in six market/language combinations. There is one invoice, one EUR 7.95 delivery charge and three units reserved only once.
+PASS The buyer selects two items before dispatch and receives a French confirmation immediately. A conflicting submission from a second tab cannot overwrite it. The saved email keeps the original language.
+PASS The owning shop marks its notice as viewed. The buyer keeps both confirmations. The other merchant has no access. Quantities, the EUR 60.85 charge and inventory do not change.
+
+Stopping server gracefully (5s)... Press Ctrl+C again to force close.
+Server closed successfully.

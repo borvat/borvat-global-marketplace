@@ -1,8 +1,14 @@
-# BORVAT execution state — 2026-10-24
+# BORVAT execution state
+
+## 14 December 2026 · four-market continuation
+
+Use the [review at `f6655c2`](2026-12-14-continuation/REPORT.md) and [open acceptance cases](2026-12-14-continuation/ACCEPTANCE.md). The draft is on `feature/borvat-signature`. Disposable exercises cover independent shops, stock movements, returns, invoice and payment recovery. Test payments and carrier events remain simulated. The release decision is open. Read the managed event below for the recorded source and remaining actions. The dated hosting notes that follow describe earlier work only.
+
+## Historical state on 24 October 2026
 
 **Full project OPEN.** Continue existing code; do not treat native HTTP tests as full rendered acceptance.
 
-## Current continuation — hosted preparation and concurrent source assembly
+### Hosted preparation and concurrent source assembly
 
 Read [HOSTED-CONTINUATION.md](2026-10-24/HOSTED-CONTINUATION.md) before relying on
 the historical checkpoints below. Existing public preview remains isolated at

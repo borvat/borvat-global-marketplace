@@ -1,0 +1,437 @@
+{
+  "scope": "Local team lab ZIP. Simulated store, inventory, documents and payment only.",
+  "sha256": "bb0504ad62b66bd4c92250fe6eacbc8c43c6121b5bd047b7d95050678acced84",
+  "checks": [
+    "The Belgian studio preserves the pot size across both languages. Two toys bought from separate sellers cost 50.80 including two charges. No inventory changes.",
+    "A single eligible gift costs 24.90 with standard delivery through server confirmation. Earlier or cheaper limits return no match. No order is placed.",
+    "A private list reaches its delivery budget exactly after an explicit seller change. The new quote is 89.90. Erasing the list leaves the basket intact.",
+    "The buyer explicitly switches seller on the same bottle. Two delivery fees disappear and the server quotes 50.90 instead of 59.80. No reservation yet.",
+    "Switching both exact products lowers the total from EUR 93.90 to EUR 89.90, supports undo and matches a new server quote.",
+    "The extracted shop exposes all 12 departments. A Belgian order reserves one medium pot at 29.95 plus 4.95 delivery.",
+    "Staff use separate sessions. A different shop has no orders and the selling store sees only its own subtotal.",
+    "Simulated invoice evidence includes the entire delivery charge exactly once.",
+    "A simulated parcel timeline shows a delay and a failed delivery attempt before redelivery. A buyer can only read it, including after reload.",
+    "Returned units enter quarantine. A completed inspection can release them to available stock once.",
+    "Seller period report reconciles the sale and full return. The scoped CSV has no buyer details. Destination filters invalidate prior exports.",
+    "The statement export shows a 3.00 illustrative fee on goods only. A complete return reverses it to zero without a payout.",
+    "After the credit, a different admin session verifies the refund through the separate test provider before the seller can record it.",
+    "The buyer keeps the original order total after simulated credit and refund. A notice and an acknowledgment do not change stock.",
+    "Publishing a lower price while the Studio review is open stops the whole addition. A new confirmation matches the server quote at 33.45.",
+    "A concurrent list edit and an unconfirmed lower price are both stopped. An explicit destination change restores the list, a new quote matches 33.45 and only a deliberate reset clears unreadable preferences.",
+    "A price revision in a saved cart needs new consent, even for a decrease. The replacement server quote holds no stock.",
+    "A seller price revision appears only after independent publication and does not change the historical order.",
+    "A buyer prints and downloads a redacted historical statement. Buy again opens the exact current offer without changing the historical price or refund.",
+    "A seller proposal leaves Belgian delivery unchanged until independent approval. The previous quote holds no stock. A buyer accepts the new EUR 31.45 total and delivery range. The earlier EUR 34.90 refund is preserved.",
+    "Administration separates the two shops and opens an exact order from the report. An unpaid reservation is excluded.",
+    "An invited shop corrects the support language. An independent admin accepts the revised application. The draft remains private and other shops keep their listings.",
+    "Independent offer review adds a third seller, three units at 68.50 on one existing SKU. A buyer in Belgium compares all three and opens the shop in French.",
+    "The same shop sees its own amounts in both Belgian languages, German, French, English and optional RTL Arabic.",
+    "After a second notice only one piece is eligible. A later inspection can release the first piece while the second remains held.",
+    "German order with two returns retains only the EUR 3.50 express upgrade. The buyer's print, redacted download and shop calculation agree on two credit amounts and one delivery reversal.",
+    "Before the first pick an operator reviews 1+1+1 and 2+1. One shipped parcel and one pending cannot create an early invoice.",
+    "A failed second attempt is rebooked and delivered. The other delay stays in the seller's delivery queue and the French buyer still sees one of two delivered.",
+    "A failed delivery cannot open a review. The first matching delivery and buyer declaration are retained for the moderator after the other parcel arrives. Only the rating, text, language and submission time reach the German product page.",
+    "After both deliveries the buyer withdraws all three units. The timestamp and local French mailbox copy predate the merchant acknowledgement. No operational return or refund is created.",
+    "Both parcel histories survive refresh in six market/language combinations. There is one invoice, one EUR 7.95 delivery charge and three units reserved only once.",
+    "The buyer selects two items before dispatch and receives a French confirmation immediately. A conflicting submission from a second tab cannot overwrite it. The saved email keeps the original language.",
+    "The owning shop marks its notice as viewed. The buyer keeps both confirmations. The other merchant has no access. Quantities, the EUR 60.85 charge and inventory do not change."
+  ],
+  "accessibility": [
+    {
+      "name": "fr-BE-lab-studio",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-lab-list-file",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-lab-studio-merge",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-lab-returns-help",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-lab-gifts",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-lab-gifts-budget",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-lab-gifts-choice",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-lab-list-over",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-lab-list-compare",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-lab-list-exact",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-lab-basket-check",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-lab-combination",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-lab-combination-terms",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-lab-home",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-lab-order",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-lab-fee",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-sales",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-lab-documents",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-lab-delay",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-lab-delivered",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-lab-hold",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-lab-refund",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-lab-fee-return",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-sales-adjusted",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-lab-return",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-lab-list-concurrent",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-lab-studio-changed",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-lab-list-reprice",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-lab-price",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-delivery-seller",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-delivery-review",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-delivery-requote",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-sales-admin",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-lab-revise",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-lab-accept",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-lab-history",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-lab-third",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-sales-320",
+      "issues": []
+    },
+    {
+      "name": "de-DE-sales-390",
+      "issues": []
+    },
+    {
+      "name": "fr-FR-sales-1280",
+      "issues": []
+    },
+    {
+      "name": "nl-BE-sales-390",
+      "issues": []
+    },
+    {
+      "name": "ar-NL-sales-390",
+      "issues": []
+    },
+    {
+      "name": "en-DE-sales-800",
+      "issues": []
+    },
+    {
+      "name": "de-DE-return-remainder",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-hold-earlier",
+      "issues": []
+    },
+    {
+      "name": "de-DE-repeat-returns",
+      "issues": []
+    },
+    {
+      "name": "fr-DE-repeat-returns-320",
+      "issues": []
+    },
+    {
+      "name": "nl-DE-repeat-returns-768",
+      "issues": []
+    },
+    {
+      "name": "ar-DE-repeat-returns-390",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-parcels-preview-390",
+      "issues": []
+    },
+    {
+      "name": "fr-FR-parcels-waiting-360",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-parcels-exceptions-1280",
+      "issues": []
+    },
+    {
+      "name": "fr-FR-parcels-delay-360",
+      "issues": []
+    },
+    {
+      "name": "fr-FR-parcel-review-360",
+      "issues": []
+    },
+    {
+      "name": "fr-FR-parcels-delay-1440",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-parcels-filter-390",
+      "issues": []
+    },
+    {
+      "name": "nl-BE-parcels-delivered-390",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-parcels-delivered-320",
+      "issues": []
+    },
+    {
+      "name": "de-DE-parcels-delivered-980",
+      "issues": []
+    },
+    {
+      "name": "en-NL-parcels-delivered-800",
+      "issues": []
+    },
+    {
+      "name": "ar-NL-parcels-delivered-360",
+      "issues": []
+    },
+    {
+      "name": "fr-FR-parcels-delivered-390",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-parcel-moderation-1280",
+      "issues": []
+    },
+    {
+      "name": "de-DE-parcel-rating-390",
+      "issues": []
+    },
+    {
+      "name": "fr-FR-delivered-withdrawal-390",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-withdraw-items-390",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-withdraw-review-390",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-withdraw-received-390",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-withdraw-inbox-1280",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-withdraw-complete-390",
+      "issues": []
+    }
+  ],
+  "errors": [],
+  "outbound": [],
+  "studio": {
+    "transfer": {
+      "items": 4,
+      "bytes": 793,
+      "recalculated": 26785
+    },
+    "scene": "kitchen",
+    "title": "Un café à Bruxelles",
+    "pins": 4,
+    "variant": "demo-offer-6-medium",
+    "full": 26785,
+    "merged": 5080
+  },
+  "gifts": {
+    "totalCents": 2490,
+    "shippingCents": 495,
+    "latest": "2026-12-17",
+    "rejectedBudgetCents": 2489,
+    "rejectedDay": "2026-12-16",
+    "connected": true
+  },
+  "lists": {
+    "country": "BE",
+    "lang": "fr",
+    "connected": true,
+    "original": 9390,
+    "budget": 8990,
+    "checkout": 8990,
+    "withBasket": 17980,
+    "removedLocally": true
+  },
+  "saving": {
+    "beforeCents": 5980,
+    "afterCents": 5090,
+    "savedCents": 890,
+    "separate": true,
+    "stockReserved": false
+  },
+  "combination": {
+    "separate": true,
+    "changes": 2,
+    "undone": true,
+    "beforeCents": 9390,
+    "acceptedCents": 8990,
+    "savedCents": 400
+  },
+  "repricedStudio": {
+    "before": 3490,
+    "after": 3345,
+    "quoted": 3345
+  },
+  "repricedList": {
+    "oldTotalCents": 3490,
+    "newTotalCents": 3345,
+    "conflictingEdit": "stopped",
+    "wrongCountry": "switch required",
+    "invalidStorage": "explicit reset"
+  },
+  "summary": {
+    "amount": 3490,
+    "refund": 3490,
+    "language": "fr-BE"
+  },
+  "repeat": {
+    "country": "DE",
+    "orderCents": 6695,
+    "credits": [
+      2850,
+      3495
+    ],
+    "remainingCents": 350,
+    "initialUnits": 19,
+    "finalUnits": 18
+  },
+  "parcels": {
+    "country": "FR",
+    "packs": [
+      2,
+      1
+    ],
+    "priceCents": 2850,
+    "invoiceCents": 9345,
+    "shippingCents": 795,
+    "historyLengths": [
+      6,
+      7
+    ],
+    "review": {
+      "firstArrival": 2,
+      "retained": true,
+      "publicDeliveryDetails": false
+    },
+    "withdrawal": {
+      "units": 3,
+      "locale": "fr-FR",
+      "reviewedBySeller": true,
+      "sha256": "e856c72b5025a21785ae271760f0d1ae1dbd8335ec25d6110505d813cc115a98"
+    },
+    "warehoused": 3,
+    "remainingDeliveryIssues": 0
+  },
+  "withdrawal": {
+    "locale": "fr-BE",
+    "originalItems": 2,
+    "units": [
+      2,
+      1
+    ],
+    "receiptSha256": "aa1b0237c144c08f5d39563b2f1c474f6edfd59dd45d8fae71cb262f42fde711",
+    "retainedAcrossLanguageChange": true,
+    "staleConfirmation": 409,
+    "localOnly": true
+  },
+  "status": "PASS"
+}
