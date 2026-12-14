@@ -1,0 +1,46 @@
+{
+  "scope": "List from an in-memory offline document to the extracted local test shop. Two isolated browser contexts.",
+  "sha256": "ba9880f229aafe83f2d8f12eaaf3e02c9ca6abff128ba38d7f69ed180dbeb605",
+  "checks": [
+    "The Dutch buyer saved two toys at EUR 45.85. A 47 euro budget, private name, country, prices and identifiers of the local list stayed out of the downloaded file.",
+    "A new French-speaking Belgian profile reviewed both exact variants at EUR 50.80. Neither the preview nor saving added an item to the basket. Two local quotes of EUR 22.90 and 27.90 agreed. No order was placed."
+  ],
+  "accessibility": [
+    {
+      "name": "nl-NL-list-source",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-list-export",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-list-preview",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-list-new-budget",
+      "issues": []
+    }
+  ],
+  "errors": [],
+  "outbound": [],
+  "transfer": {
+    "portableSHA256": "c13c07135b14d4e2554c13fa6328b9e92cf5aabf3934a62f72f2f257b6225478",
+    "transferSHA256": "3e701a5a52b06b893721ebb06e9920795d0c63c3c4fd95e30675b6d91e7ee9b4",
+    "bytes": 420,
+    "before": 4585,
+    "after": 5080,
+    "quotes": [
+      {
+        "id": "demo-b",
+        "quoted": 2290
+      },
+      {
+        "id": "demo-a",
+        "quoted": 2790
+      }
+    ]
+  },
+  "status": "PASS"
+}

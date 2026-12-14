@@ -1,6 +1,8 @@
 # BORVAT CURRENT STATE V1
 
-**14 December 2026 · BOR-DEC-163.** Start with the [current four-market review](../../../docs/commerce-integration/2026-12-14-continuation/REPORT.md). The executable snapshot is `f6655c2`. The default checkout hold and all production boundaries remain. Earlier entries below describe their own revisions.
+**14 December 2026 · BOR-DEC-164.** Use the [six-shop pilot](../../../docs/commerce-integration/2026-12-14-merchants/REPORT.md) at `2c70e61`. Schedule from each customer's actual receipt, including collection. Keep date of sale for order history. See [return holds](../../../docs/commerce-integration/2026-12-14-merchants/SETTLEMENT.md) and the [two-company exercise and findings](../../../docs/commerce-integration/2026-12-14-merchants/NATIVE.md). All transfers are simulated. The default checkout hold and production boundaries remain.
+
+**14 December 2026 · BOR-DEC-163.** See the [earlier four-market review](../../../docs/commerce-integration/2026-12-14-continuation/REPORT.md). The executable snapshot is `f6655c2`. The default checkout hold and all production boundaries remain. Earlier entries below describe their own revisions.
 
 **Engineering update — 2026-10-23.** The owner delegated implementation of marketplace completion. The original application now has an explicit isolated commerce runtime and real TanStack routing boundary; its full build, SSR/browser and regression evidence are recorded in [the October integration report](../../../docs/commerce-integration/REPORT.md). This update does not certify native checkout, payments, WMS/Accounting integration, original media, seller verification or release readiness. The historical entries below remain evidence for their original dates.
 

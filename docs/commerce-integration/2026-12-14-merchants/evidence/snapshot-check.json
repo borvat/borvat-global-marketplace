@@ -1,0 +1,11 @@
+{
+  "source": {
+    "content_sha256": "d177a8c47d9f8a4f710785363ad57b9308e2c933083da72fc9e2d39ec988bdd6",
+    "head": "2c70e6186761d7ae4394c29da5dd2372685c5152"
+  },
+  "cleanBefore": true,
+  "cleanAfter": true,
+  "beforeSha256": "8d4f7297dc1d1f152bd48b457ca3f13386911fc1d95470ffb4371e27e0e40cf4",
+  "earlySha256": "8d4f7297dc1d1f152bd48b457ca3f13386911fc1d95470ffb4371e27e0e40cf4",
+  "afterSha256": "8d4f7297dc1d1f152bd48b457ca3f13386911fc1d95470ffb4371e27e0e40cf4"
+}

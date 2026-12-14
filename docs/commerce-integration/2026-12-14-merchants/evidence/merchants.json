@@ -1,0 +1,262 @@
+{
+  "scope": "Six local shops, a seventh invitation, simulated transfers and return holds. No real seller, carrier or money.",
+  "sha256": "ba9880f229aafe83f2d8f12eaaf3e02c9ca6abff128ba38d7f69ed180dbeb605",
+  "checks": [
+    "Fewer shops is optional. The comparison shows two orders becoming one for an extra EUR 11 including shipping. Undo restores both.",
+    "Earlier standard arrival with an explicit EUR 2.05 premium in five languages. A changed cutoff prevents confirmation and leaves the original basket intact.",
+    "20 orders confirmed delivered, 100 EUR due on the second Wednesday, 50 EUR held against an older paid order, 10 EUR in an undelivered order excluded.",
+    "The calculator models pickup, the following Monday and a two-week split in its own example. Returning to the shop restores the unchanged order, claim, transfer and payout facts.",
+    "Downloaded a scoped itemised CSV and opened the exact order from its parcel without other orders.",
+    "One click on each pending task takes the shop to the relevant order.",
+    "Source choice requires confirmation. A prior delegated invoice retains its source and is downloadable from the exact order.",
+    "Pick list contains only two paid units without buyer data. EAN-13 and GTIN-14 find the same reserved-adjusted stock. A test label fills the draft and keeps price and submission manual.",
+    "The platform sees six separate approved shops. A simulated return hand-in travels from the reviewed ticket to that seller's held funds without a refund.",
+    "Pasted EAN and SKU price changes require unique rows and separate approval. Historical orders and warehouse quantities are unchanged.",
+    "Dutch, French, German, English and Arabic desk and receipt weeks checked, including French and Dutch for Belgium.",
+    "EAN-13, GTIN-14 and SKU count one pack per scan. Invalid and extra scans leave counts intact. A pick in a second tab invalidates the first count and removes that job.",
+    "The paid EUR 10 order still uses its original price. Dispatch, invoice, accounting receipt, carrier collection and pickup-point arrival do not earn it. Customer collection on 14 December alone adds it to 30 December without changing the 16 December amount.",
+    "Another shop sees its own empty statement, without the prior payout, task or return."
+  ],
+  "accessibility": [
+    {
+      "name": "nl-NL-shops",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-speed",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-comparison",
+      "issues": []
+    },
+    {
+      "name": "nl-BE-speed",
+      "issues": []
+    },
+    {
+      "name": "nl-BE-comparison",
+      "issues": []
+    },
+    {
+      "name": "de-BE-speed",
+      "issues": []
+    },
+    {
+      "name": "de-BE-comparison",
+      "issues": []
+    },
+    {
+      "name": "en-BE-speed",
+      "issues": []
+    },
+    {
+      "name": "en-BE-comparison",
+      "issues": []
+    },
+    {
+      "name": "ar-BE-speed",
+      "issues": []
+    },
+    {
+      "name": "ar-BE-comparison",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-desk",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-practice",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-payout",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-late-proof",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-claim-proof",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-invoice-choice",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-picking",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-stock",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-price-paste",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-merchant-review",
+      "issues": []
+    },
+    {
+      "name": "nl-BE-desk",
+      "issues": []
+    },
+    {
+      "name": "nl-BE-practice",
+      "issues": []
+    },
+    {
+      "name": "nl-BE-weeks",
+      "issues": []
+    },
+    {
+      "name": "nl-BE-stock",
+      "issues": []
+    },
+    {
+      "name": "nl-BE-pick",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-desk",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-practice",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-weeks",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-stock",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-pick",
+      "issues": []
+    },
+    {
+      "name": "de-DE-desk",
+      "issues": []
+    },
+    {
+      "name": "de-DE-practice",
+      "issues": []
+    },
+    {
+      "name": "de-DE-weeks",
+      "issues": []
+    },
+    {
+      "name": "de-DE-stock",
+      "issues": []
+    },
+    {
+      "name": "de-DE-pick",
+      "issues": []
+    },
+    {
+      "name": "fr-FR-desk",
+      "issues": []
+    },
+    {
+      "name": "fr-FR-practice",
+      "issues": []
+    },
+    {
+      "name": "fr-FR-weeks",
+      "issues": []
+    },
+    {
+      "name": "fr-FR-stock",
+      "issues": []
+    },
+    {
+      "name": "fr-FR-pick",
+      "issues": []
+    },
+    {
+      "name": "en-NL-desk",
+      "issues": []
+    },
+    {
+      "name": "en-NL-practice",
+      "issues": []
+    },
+    {
+      "name": "en-NL-weeks",
+      "issues": []
+    },
+    {
+      "name": "en-NL-stock",
+      "issues": []
+    },
+    {
+      "name": "en-NL-pick",
+      "issues": []
+    },
+    {
+      "name": "ar-NL-desk",
+      "issues": []
+    },
+    {
+      "name": "ar-NL-practice",
+      "issues": []
+    },
+    {
+      "name": "ar-NL-weeks",
+      "issues": []
+    },
+    {
+      "name": "ar-NL-stock",
+      "issues": []
+    },
+    {
+      "name": "ar-NL-pick",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-awaiting-collection",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-after-collection",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-other",
+      "issues": []
+    }
+  ],
+  "errors": [],
+  "outbound": [],
+  "merchants": {
+    "priorityLocales": [
+      "fr",
+      "nl",
+      "de",
+      "en",
+      "ar"
+    ],
+    "locales": [
+      "nl-BE",
+      "fr-BE",
+      "de-DE",
+      "fr-FR",
+      "en-NL",
+      "ar-NL"
+    ],
+    "orderCount": 20,
+    "upcomingCents": 5000,
+    "heldCents": 5000,
+    "awaitingCents": 1000
+  },
+  "status": "PASS"
+}

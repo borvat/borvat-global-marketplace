@@ -1,0 +1,120 @@
+{
+  "scope": "Extracted lab ZIP with separate test accounts, observed fictional payout and one returned item. No bank or seller transfers.",
+  "sha256": "ba9880f229aafe83f2d8f12eaaf3e02c9ca6abff128ba38d7f69ed180dbeb605",
+  "checks": [
+    "A prior test payout leaves EUR 9.95 for a EUR 69.95 refund. Administration sees a EUR 60.00 deficit. The first seller cannot book it, the other seller sees only their own order.",
+    "A one-cent shortage remains blocked. An old statement cannot apply another entry and a fully restored balance alone does not confirm a refund.",
+    "A second administrator verifies both receipts and checks the original credit on its order. Provider confirmation alone does not finish the accounting step.",
+    "Only after the corresponding shop records its reference does the exercise close. The second seller retains EUR 89.85 throughout, including after reload."
+  ],
+  "accessibility": [
+    {
+      "name": "nl-NL-balance-open",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-balance-wait",
+      "issues": []
+    },
+    {
+      "name": "de-DE-balance-open",
+      "issues": []
+    },
+    {
+      "name": "fr-FR-balance-open",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-balance-open",
+      "issues": []
+    },
+    {
+      "name": "nl-BE-balance-open",
+      "issues": []
+    },
+    {
+      "name": "en-NL-balance-open",
+      "issues": []
+    },
+    {
+      "name": "ar-NL-balance-open",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-balance-cent",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-balance-stale",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-balance-check",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-balance-refunded",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-balance-booked",
+      "issues": []
+    },
+    {
+      "name": "de-DE-balance-done",
+      "issues": []
+    }
+  ],
+  "errors": [],
+  "outbound": [],
+  "shortfall": {
+    "seen": [
+      [
+        "DE",
+        "de",
+        320
+      ],
+      [
+        "FR",
+        "fr",
+        390
+      ],
+      [
+        "BE",
+        "fr",
+        390
+      ],
+      [
+        "BE",
+        "nl",
+        768
+      ],
+      [
+        "NL",
+        "en",
+        390
+      ],
+      [
+        "NL",
+        "ar",
+        320
+      ]
+    ],
+    "amount": 6995,
+    "observedPayout": 6000,
+    "balances": [
+      995,
+      6994,
+      6995,
+      0
+    ],
+    "gaps": [
+      6000,
+      1,
+      0
+    ],
+    "refund": 6995,
+    "other": 8985
+  },
+  "status": "PASS"
+}

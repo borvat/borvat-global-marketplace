@@ -1,0 +1,94 @@
+{
+  "scope": "Optional 25-hour training day in the isolated lab ZIP. Synthetic PSP and bank only.",
+  "sha256": "ba9880f229aafe83f2d8f12eaaf3e02c9ca6abff128ba38d7f69ed180dbeb605",
+  "checks": [
+    "Across four markets a 25-hour exercise contains two different 02:30 payments, six movements and a direct link to the matching order. Two opposite cent errors keep the day open despite a zero total difference.",
+    "Only the revised provider extract can resolve the offsetting entries. The other administrator's stale copy is rejected. The two-cent supplemental bank receipt remains a separate check.",
+    "A different administrator verifies the corrected EUR 128.80 total. The exported review keeps the original entries, correction history and independent bank receipts without a customer address, external identifier or payout."
+  ],
+  "accessibility": [
+    {
+      "name": "de-DE-day-provider-390",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-day-provider-1280",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-day-hours-1280",
+      "issues": []
+    },
+    {
+      "name": "de-DE-day-stale-390",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-day-bank-390",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-day-supplement-390",
+      "issues": []
+    },
+    {
+      "name": "nl-BE-day-close-360",
+      "issues": []
+    },
+    {
+      "name": "fr-FR-day-close-1280",
+      "issues": []
+    },
+    {
+      "name": "fr-FR-day-documents-1280",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-day-complete-1280",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-day-history-1280",
+      "issues": []
+    },
+    {
+      "name": "en-NL-day-complete-390",
+      "issues": []
+    },
+    {
+      "name": "ar-NL-day-complete-320",
+      "issues": []
+    }
+  ],
+  "errors": [],
+  "outbound": [],
+  "daily": {
+    "date": "2026-10-25",
+    "orders": 4,
+    "hours": 25,
+    "movements": 6,
+    "shop": {
+      "captured": 18765,
+      "refunded": 5785,
+      "fees": 100,
+      "net": 12880
+    },
+    "provider": {
+      "captured": 18765,
+      "refunded": 5785,
+      "fees": 100,
+      "net": 12880
+    },
+    "initialBank": 12878,
+    "finalBank": 12880,
+    "netFee": 1249,
+    "originalDifferences": [
+      1,
+      -1
+    ],
+    "unchangedSource": true,
+    "stale": 409,
+    "payout": false
+  },
+  "status": "PASS"
+}

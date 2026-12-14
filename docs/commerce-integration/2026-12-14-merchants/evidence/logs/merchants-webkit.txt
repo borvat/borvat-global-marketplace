@@ -1,0 +1,10 @@
+
+> commerce:test:merchants
+> node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/merchant-preview-browser.mjs
+
+PASS 20 x EUR 5, earlier paid order, immediate EUR 50 hold. Sunday 6 December to Wednesday 16, Monday 7 to 23, no collection to no accrual.
+PASS Fifteen Sunday receipts and five Monday receipts keep separate Wednesdays. One EUR 50 hold, two earlier test payments, one release.
+PASS Refund replaces reserve without a second debit. Day 19 holds, day 20 releases only the remaining EUR 50, transit or an escalated dispute keeps the hold, inconsistent evidence suppresses the forecast.
+PASS New Year, browser outside Europe, exact fractional prices, negative remainder, invalid precision, reset.
+PASS Receipt weeks, detail and customer-document drill-down, filtered order, picking list, six independent item views, future issuer and prior document.
+PASS NL, DE, BE in French and Dutch, FR, optional English and RTL Arabic. Second document starts in Arabic. No horizontal overflow.

@@ -1,0 +1,14 @@
+{
+  "app": {
+    "files": 409,
+    "errors": 0,
+    "warnings": 0,
+    "rawSha256": "5f1be02a1b57fb034e68b63729087f11057ff1deaf4fab106eccab711440f3e7"
+  },
+  "targeted": {
+    "files": 173,
+    "errors": 0,
+    "warnings": 0,
+    "rawSha256": "73103eced31a4bb5fd8a36b603f8db2a525a5734236d02154a70e26dd09f6935"
+  }
+}

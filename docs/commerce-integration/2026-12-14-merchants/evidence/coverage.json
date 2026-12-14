@@ -1,0 +1,117 @@
+{
+  "connected": {
+    "checks": 20,
+    "axe": 24,
+    "screens": 0
+  },
+  "lab": {
+    "checks": 33,
+    "axe": 70,
+    "screens": 0
+  },
+  "merchants": {
+    "checks": 14,
+    "axe": 54,
+    "screens": 0
+  },
+  "recovery": {
+    "checks": 5,
+    "axe": 9,
+    "screens": 0
+  },
+  "day": {
+    "checks": 3,
+    "axe": 13,
+    "screens": 0
+  },
+  "matching": {
+    "checks": 4,
+    "axe": 13,
+    "screens": 0
+  },
+  "prices": {
+    "checks": 4,
+    "axe": 11,
+    "screens": 0
+  },
+  "shortfall": {
+    "checks": 4,
+    "axe": 14,
+    "screens": 0
+  },
+  "transfer": {
+    "checks": 2,
+    "axe": 4,
+    "screens": 0
+  },
+  "annual": {
+    "checks": 4,
+    "axe": 11,
+    "screens": 0
+  },
+  "late": {
+    "checks": 3,
+    "axe": 11,
+    "screens": 0
+  },
+  "local": {
+    "runs": 6,
+    "screens": 0,
+    "axe": 0
+  },
+  "isolated": {
+    "runs": 6,
+    "screens": 0,
+    "axe": 0
+  },
+  "markets": {
+    "runs": 7,
+    "screens": 0,
+    "axe": 245
+  },
+  "merchants-chromium": {
+    "checks": 6,
+    "axe": 50,
+    "screens": 51
+  },
+  "merchants-firefox": {
+    "checks": 6,
+    "axe": 0,
+    "screens": 51
+  },
+  "merchants-webkit": {
+    "checks": 6,
+    "axe": 0,
+    "screens": 51
+  },
+  "basket-chromium": {
+    "checks": 8,
+    "axe": 21,
+    "screens": 21
+  },
+  "basket-firefox": {
+    "checks": 8,
+    "axe": 0,
+    "screens": 21
+  },
+  "basket-webkit": {
+    "checks": 8,
+    "axe": 0,
+    "screens": 21
+  },
+  "portable-chromium": {
+    "runs": 4,
+    "screens": 108,
+    "axe": 0
+  },
+  "portable-firefox": {
+    "runs": 4,
+    "screens": 108,
+    "axe": 0
+  },
+  "portable-webkit": {
+    "runs": 4,
+    "screens": 108,
+    "axe": 0
+  }
+}

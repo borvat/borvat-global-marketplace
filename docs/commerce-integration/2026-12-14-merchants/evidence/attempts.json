@@ -1,0 +1,551 @@
+{
+  "tracking": {
+    "failure": {
+      "source": {
+        "content_sha256": "671cca64367d291ce0b0ba8ae8ca282a30f90c3102f2d8badb5dd8480892b6b5",
+        "head": "961c44d9b3dfe991464ef0285a4724f01707eb01"
+      },
+      "command": "PLAYWRIGHT_MODULE=$TOOLS/node_modules/playwright/index.mjs AXE_MODULE=$TOOLS/node_modules/axe-core/axe.min.js CHROMIUM_PATH=/usr/bin/chromium PLAYWRIGHT_BROWSERS_PATH=$TOOLS/browsers BROWSER_EVIDENCE_DIR={out}/lab npm run commerce:test:lab",
+      "start": "2026-12-14T18:03:43+00:00",
+      "end": "2026-12-14T18:04:48+00:00",
+      "exit": 1,
+      "logSha256": "d4b423005ffdc7cc15a57101c6a547cf5241565ee3eb930cff17f400903f1bc2"
+    },
+    "retest": {
+      "source": {
+        "content_sha256": "a93a2cdf78fec1c661da444849225f6b30517ace1773035ef3530433d38c74c9",
+        "head": "5145ee698adc9afc883dcece403e0fc698830fc1"
+      },
+      "command": "PLAYWRIGHT_MODULE=$TOOLS/node_modules/playwright/index.mjs AXE_MODULE=$TOOLS/node_modules/axe-core/axe.min.js CHROMIUM_PATH=/usr/bin/chromium PLAYWRIGHT_BROWSERS_PATH=$TOOLS/browsers BROWSER_EVIDENCE_DIR={out}/lab npm run commerce:test:lab",
+      "start": "2026-12-14T18:16:48+00:00",
+      "end": "2026-12-14T18:19:24+00:00",
+      "exit": 0,
+      "logSha256": "77e6aa3242484535421b2c9f5bc2655810caf60950dc1dcc40cf868aa563fab1"
+    },
+    "earlierPackageSha256": "4a122ab9e939f9dce1cf7edc42b2fc4cd2bbe2dd3c7d89e4242b7b8fa5263537",
+    "reason": "French tracking page lacked the localized current delivery status. The linked route now shows the translated state for delivery and pickup, even when the old event log has a separate label.",
+    "correction": "80df98f"
+  },
+  "native": [
+    {
+      "attempt": 1,
+      "source": {
+        "content_sha256": "a93a2cdf78fec1c661da444849225f6b30517ace1773035ef3530433d38c74c9",
+        "head": "5145ee698adc9afc883dcece403e0fc698830fc1"
+      },
+      "start": "2026-12-14T18:16:02+00:00",
+      "end": "2026-12-14T18:28:06+00:00",
+      "entrySha256": "dc88dfa666b599843c0ef93709995a2131a656ab29251308a66724e6edd5e0e4",
+      "exit": 2,
+      "status": "BLOCKED",
+      "privateRuntimeRemoved": true,
+      "bootstrapSha256": "a3334bf7a9386e5ce7e8616211bd4da977a591fc8defb3c22dd54b056330aa3e",
+      "shutdownCodes": [
+        0,
+        0
+      ],
+      "warehouse": {
+        "PASS": 55,
+        "FAIL": 1
+      },
+      "wmsSummarySha256": "57d9b4ff7fb45a228d1c0689c36f7e6e69501152dfe10618f272fbbcfbb68c5e",
+      "case": "B01_rendered_existing_React_full_native_cycle",
+      "timeoutMs": 10000,
+      "scenariosCompleted": 14,
+      "reason": "Warehouse browser expected the closed-remainder status after a reload. The status locator timed out. No browser assertion was relaxed.",
+      "nativePageErrors": 0,
+      "runnerLine": "verification/native_integration/browser-cycle.mjs#L460",
+      "cycle": {
+        "sha256": "e643803992b9bbb639c5b20678b8e4cee2305823dfa0c0a7cb9d785cdcf0440c",
+        "status": "PASS",
+        "cases": {
+          "PASS": 12
+        }
+      },
+      "compiled": {
+        "sha256": "4f7f16f0a50b771ae4c387b51e6d1aa9de8fe7706c1e9632876e0ea2d2fa01e7",
+        "status": "PASS",
+        "cases": {
+          "PASS": 13
+        },
+        "mobile": "PASS"
+      },
+      "merchant": {
+        "status": "PASS",
+        "stage": "complete",
+        "companyTotals": {
+          "delegated": {
+            "matchedCents": 12000,
+            "olderPayoutCents": 2000,
+            "creditedCents": 2000,
+            "remainingCents": 8000
+          },
+          "seller": {
+            "matchedCents": 3600,
+            "feeCents": 400,
+            "paidWhileHeldCents": 1600,
+            "releasedCents": 2000
+          }
+        },
+        "balancedVouchers": 12,
+        "days": [
+          "2026-12-16",
+          "2026-12-23"
+        ]
+      },
+      "cpuAffinity": "runtime defaults"
+    },
+    {
+      "attempt": 2,
+      "source": {
+        "content_sha256": "a93a2cdf78fec1c661da444849225f6b30517ace1773035ef3530433d38c74c9",
+        "head": "5145ee698adc9afc883dcece403e0fc698830fc1"
+      },
+      "start": "2026-12-14T18:28:56+00:00",
+      "end": "2026-12-14T18:39:47+00:00",
+      "entrySha256": "f807d8297758a4d3a3fbcaaabbd03bf009e4c0cdb6d798fcd9d83f7393ae4502",
+      "exit": 2,
+      "status": "BLOCKED",
+      "privateRuntimeRemoved": true,
+      "bootstrapSha256": "141c254fe77ac08d802985c915d0f4351c5bf1e20933a27967ff1f208eb44510",
+      "shutdownCodes": [
+        0,
+        0
+      ],
+      "warehouse": {
+        "PASS": 55,
+        "FAIL": 1
+      },
+      "wmsSummarySha256": "afb858d9c7939f67fa9d17e27d8682ff5b76ab61f26000b599b761f8f3bb68b8",
+      "case": "B01_rendered_existing_React_full_native_cycle",
+      "timeoutMs": 10000,
+      "scenariosCompleted": 13,
+      "reason": "Warehouse shipment quantity field resolved but remained disabled at the time limit. Its original 10-second input assertion was unchanged.",
+      "nativePageErrors": 0,
+      "runnerLine": "verification/native_integration/browser-cycle.mjs#L385",
+      "expectedMaxUnits": 2,
+      "cycle": {
+        "sha256": "b1b99ffa409d3771e0aa76d01ce0aab7e0f3601d083ba3328d173e251aabb42e",
+        "status": "PASS",
+        "cases": {
+          "PASS": 12
+        }
+      },
+      "compiled": {
+        "sha256": "634bf7dd73bb82a0f3ff303e2c5b933ae9653a5988e107a525acf3940d5a153d",
+        "status": "PASS",
+        "cases": {
+          "PASS": 13
+        },
+        "mobile": "PASS"
+      },
+      "merchant": {
+        "status": "PASS",
+        "stage": "complete",
+        "companyTotals": {
+          "delegated": {
+            "matchedCents": 12000,
+            "olderPayoutCents": 2000,
+            "creditedCents": 2000,
+            "remainingCents": 8000
+          },
+          "seller": {
+            "matchedCents": 3600,
+            "feeCents": 400,
+            "paidWhileHeldCents": 1600,
+            "releasedCents": 2000
+          }
+        },
+        "balancedVouchers": 12,
+        "days": [
+          "2026-12-16",
+          "2026-12-23"
+        ]
+      },
+      "cpuAffinity": "runtime defaults"
+    },
+    {
+      "attempt": 3,
+      "source": {
+        "content_sha256": "a93a2cdf78fec1c661da444849225f6b30517ace1773035ef3530433d38c74c9",
+        "head": "5145ee698adc9afc883dcece403e0fc698830fc1"
+      },
+      "start": "2026-12-14T18:40:30+00:00",
+      "end": "2026-12-14T18:53:27+00:00",
+      "entrySha256": "f807d8297758a4d3a3fbcaaabbd03bf009e4c0cdb6d798fcd9d83f7393ae4502",
+      "exit": 2,
+      "status": "BLOCKED",
+      "privateRuntimeRemoved": true,
+      "bootstrapSha256": "d646f0865452b6be7a763734dd2f10042f3f44b159f957374a90a0e4dc7d0a34",
+      "shutdownCodes": [
+        0,
+        0
+      ],
+      "warehouse": {
+        "PASS": 55,
+        "FAIL": 1
+      },
+      "wmsSummarySha256": "25be439f64e168e11462d212b1120a6910456149e658dac4a5833f1fd10bb07d",
+      "case": "B01_rendered_existing_React_full_native_cycle",
+      "timeoutMs": 10000,
+      "scenariosCompleted": 14,
+      "reason": "Warehouse browser expected the closed-remainder status after a reload. The status locator timed out. No browser assertion was relaxed.",
+      "nativePageErrors": 0,
+      "runnerLine": "verification/native_integration/browser-cycle.mjs#L460",
+      "cycle": {
+        "sha256": "90987b5b1e41df4047eb1fae66e97bf222b3044c69de38c42d303d63f78b1edb",
+        "status": "PASS",
+        "cases": {
+          "PASS": 12
+        }
+      },
+      "compiled": {
+        "sha256": "ce0ec4f070e0567d69a79cc67aeb8a967618f92abe0834ae1067df7c4e1fe673",
+        "status": "PASS",
+        "cases": {
+          "PASS": 13
+        },
+        "mobile": "PASS"
+      },
+      "merchant": {
+        "status": "PASS",
+        "stage": "complete",
+        "companyTotals": {
+          "delegated": {
+            "matchedCents": 12000,
+            "olderPayoutCents": 2000,
+            "creditedCents": 2000,
+            "remainingCents": 8000
+          },
+          "seller": {
+            "matchedCents": 3600,
+            "feeCents": 400,
+            "paidWhileHeldCents": 1600,
+            "releasedCents": 2000
+          }
+        },
+        "balancedVouchers": 12,
+        "days": [
+          "2026-12-16",
+          "2026-12-23"
+        ]
+      },
+      "cpuAffinity": "runtime defaults"
+    },
+    {
+      "attempt": 4,
+      "source": {
+        "content_sha256": "a93a2cdf78fec1c661da444849225f6b30517ace1773035ef3530433d38c74c9",
+        "head": "5145ee698adc9afc883dcece403e0fc698830fc1"
+      },
+      "start": "2026-12-14T18:54:15+00:00",
+      "end": "2026-12-14T19:05:32+00:00",
+      "entrySha256": "f807d8297758a4d3a3fbcaaabbd03bf009e4c0cdb6d798fcd9d83f7393ae4502",
+      "exit": 2,
+      "status": "BLOCKED",
+      "privateRuntimeRemoved": true,
+      "bootstrapSha256": "2eaa5e2636ee17b5f9ad531f3511e043edfe7ee0b53073a9ba8161610640dd4d",
+      "shutdownCodes": [
+        0,
+        0
+      ],
+      "warehouse": {
+        "PASS": 55,
+        "FAIL": 1
+      },
+      "wmsSummarySha256": "a00d88745d684ebc2f652a9ad87835ae8a927065f74bdde8bf47d1f984e42b2c",
+      "case": "B01_rendered_existing_React_full_native_cycle",
+      "timeoutMs": 10000,
+      "scenariosCompleted": 14,
+      "reason": "Warehouse shipment quantity field resolved but remained disabled at the time limit. Its original 10-second input assertion was unchanged.",
+      "nativePageErrors": 0,
+      "runnerLine": "verification/native_integration/browser-cycle.mjs#L421",
+      "expectedMaxUnits": 3,
+      "cycle": {
+        "sha256": "ff387bfe3cb7bbdd142790de6d6199314fcb28320a58a09957e6a867d24f4f75",
+        "status": "PASS",
+        "cases": {
+          "PASS": 12
+        }
+      },
+      "compiled": {
+        "sha256": "715200361f91059ed9d2dfe47f78ce7042e76369ecfa65e6b9411b62649d4488",
+        "status": "PASS",
+        "cases": {
+          "PASS": 13
+        },
+        "mobile": "PASS"
+      },
+      "merchant": {
+        "status": "PASS",
+        "stage": "complete",
+        "companyTotals": {
+          "delegated": {
+            "matchedCents": 12000,
+            "olderPayoutCents": 2000,
+            "creditedCents": 2000,
+            "remainingCents": 8000
+          },
+          "seller": {
+            "matchedCents": 3600,
+            "feeCents": 400,
+            "paidWhileHeldCents": 1600,
+            "releasedCents": 2000
+          }
+        },
+        "balancedVouchers": 12,
+        "days": [
+          "2026-12-16",
+          "2026-12-23"
+        ]
+      },
+      "cpuAffinity": "1-3"
+    },
+    {
+      "attempt": 5,
+      "source": {
+        "content_sha256": "e321c130fada1ea702a4d16b6d411ca64a1f588fc73a9e93b1d6df717b7d1615",
+        "head": "c752fd71d5efcf4f99cda1ec6e94d8852136cd44"
+      },
+      "start": "2026-12-14T19:06:30+00:00",
+      "end": null,
+      "entrySha256": "6202062917981ada349704aeeda901d1da85dfa2f39e52fa8f129669aa26be4b",
+      "exit": null,
+      "cpuAffinity": "2",
+      "status": "INTERRUPTED",
+      "cause": "Cloud workspace session was interrupted while the fixture was running. No final receipt or exit code.",
+      "recorded": "2026-12-14T19:17:31+00:00",
+      "privateRuntimeRemoved": true,
+      "manuallyRemovedAfterInterruption": true,
+      "initialSnapshotMatchedOnResume": true,
+      "incompleteRecords": {
+        "borvat-compiled-http.json": "92673585d0cd8f78d86f0c2b65b5fc5356ec4f1dc080b9c27f0341bda7eedd83",
+        "borvat-native-cycle.json": "91facbee6669f4b4b7d035ced66bc1374c61415786a7daee6f164067426b0853",
+        "native-tests.json": "cbb0f818a760de9cb23d24319d5334189b7286724c56fac9d47251538c014075"
+      }
+    },
+    {
+      "attempt": 6,
+      "source": {
+        "content_sha256": "d177a8c47d9f8a4f710785363ad57b9308e2c933083da72fc9e2d39ec988bdd6",
+        "head": "2c70e6186761d7ae4394c29da5dd2372685c5152"
+      },
+      "start": "2026-12-14T19:18:13+00:00",
+      "end": "2026-12-14T19:33:39+00:00",
+      "entrySha256": "4d72dd427812443c828b737f23a374fc27027972023e38bb9ae8f9d1112bbfd7",
+      "exit": 2,
+      "status": "BLOCKED",
+      "privateRuntimeRemoved": true,
+      "bootstrapSha256": "f86c8bf19870a32bddc0562fd80168cb63a59a0af84d475fca6bff665509f3e9",
+      "shutdownCodes": [
+        0,
+        0
+      ],
+      "cleanup": "The bootstrap stopped its two local services and removed the disposable runtime. The remaining isolated HTTP worker was terminated separately and confirmed stopped.",
+      "warehouse": {
+        "PASS": 55
+      },
+      "wmsSummarySha256": "d6a43140606d6169b23dc774a558678f83e5c421cdce4bfce58fd324f5121fe9",
+      "case": "site-install",
+      "timeoutMs": 900000,
+      "reason": "The unmodified 900-second installer limit expired before the final warehouse browser receipt. The 55 reported warehouse cases and the separate merchant record are preserved. The browser has no final result.",
+      "cycle": {
+        "sha256": "dfa351bf51be0f40aee6053afaeaf3bfa2b18d056665890cdf6e2806a13f7825",
+        "status": "PASS",
+        "cases": {
+          "PASS": 12
+        }
+      },
+      "compiled": {
+        "sha256": "8d886170c31a51986f2422edaaa1618384f78caf1908b440bacddc77eb354102",
+        "status": "PASS",
+        "cases": {
+          "PASS": 13
+        },
+        "mobile": "PASS"
+      },
+      "merchant": {
+        "status": "PASS",
+        "stage": "complete",
+        "companyTotals": {
+          "delegated": {
+            "matchedCents": 12000,
+            "olderPayoutCents": 2000,
+            "creditedCents": 2000,
+            "remainingCents": 8000
+          },
+          "seller": {
+            "matchedCents": 3600,
+            "feeCents": 400,
+            "paidWhileHeldCents": 1600,
+            "releasedCents": 2000
+          }
+        },
+        "balancedVouchers": 12,
+        "days": [
+          "2026-12-16",
+          "2026-12-23"
+        ]
+      },
+      "cpuAffinity": "1,2"
+    },
+    {
+      "attempt": 7,
+      "source": {
+        "content_sha256": "d177a8c47d9f8a4f710785363ad57b9308e2c933083da72fc9e2d39ec988bdd6",
+        "head": "2c70e6186761d7ae4394c29da5dd2372685c5152"
+      },
+      "start": "2026-12-14T19:33:58+00:00",
+      "end": "2026-12-14T19:34:04+00:00",
+      "entrySha256": "4d72dd427812443c828b737f23a374fc27027972023e38bb9ae8f9d1112bbfd7",
+      "exit": 2,
+      "status": "BLOCKED",
+      "privateRuntimeRemoved": true,
+      "bootstrapSha256": "71517b12ba1273f6bd4235d7001cd00281c76a472b945c59b1899b3b9fca2c7f",
+      "shutdownCodes": [],
+      "stage": "preflight",
+      "reason": "The preceding local ports were still in TIME_WAIT. The bootstrap stopped on bind before starting services or tests. No case is counted.",
+      "cpuAffinity": "0-4"
+    },
+    {
+      "attempt": 8,
+      "source": {
+        "content_sha256": "d177a8c47d9f8a4f710785363ad57b9308e2c933083da72fc9e2d39ec988bdd6",
+        "head": "2c70e6186761d7ae4394c29da5dd2372685c5152"
+      },
+      "start": "2026-12-14T19:34:53+00:00",
+      "end": "2026-12-14T19:47:40+00:00",
+      "entrySha256": "4d72dd427812443c828b737f23a374fc27027972023e38bb9ae8f9d1112bbfd7",
+      "exit": 2,
+      "status": "BLOCKED",
+      "privateRuntimeRemoved": true,
+      "bootstrapSha256": "fc3e85fa43020cdcccc7c09af9d3b28463da4dbe19759ca42dcffb60f5976b3f",
+      "shutdownCodes": [
+        0,
+        0
+      ],
+      "warehouse": {
+        "PASS": 55,
+        "FAIL": 1
+      },
+      "wmsSummarySha256": "4f85dd436f77993f0b1f3a444c14c3d11ee738cc2b698294cd881331ec852250",
+      "case": "B01_rendered_existing_React_full_native_cycle",
+      "timeoutMs": 10000,
+      "scenariosCompleted": 10,
+      "reason": "A warehouse UI response wait reached its 10-second limit. The receipt does not identify the individual request or operation.",
+      "nativePageErrors": 0,
+      "cycle": {
+        "sha256": "a187724916831259417c400bd0cedf8e274fa6c523bb01239419c893ab6a9ebd",
+        "status": "PASS",
+        "cases": {
+          "PASS": 12
+        }
+      },
+      "compiled": {
+        "sha256": "7156ecef29623bd161079ccc570560e126405f48439e018cdc4b010a6622c0ef",
+        "status": "PASS",
+        "cases": {
+          "PASS": 13
+        },
+        "mobile": "PASS"
+      },
+      "merchant": {
+        "status": "PASS",
+        "stage": "complete",
+        "companyTotals": {
+          "delegated": {
+            "matchedCents": 12000,
+            "olderPayoutCents": 2000,
+            "creditedCents": 2000,
+            "remainingCents": 8000
+          },
+          "seller": {
+            "matchedCents": 3600,
+            "feeCents": 400,
+            "paidWhileHeldCents": 1600,
+            "releasedCents": 2000
+          }
+        },
+        "balancedVouchers": 12,
+        "days": [
+          "2026-12-16",
+          "2026-12-23"
+        ]
+      },
+      "cpuAffinity": "0-4"
+    },
+    {
+      "attempt": 9,
+      "source": {
+        "content_sha256": "d177a8c47d9f8a4f710785363ad57b9308e2c933083da72fc9e2d39ec988bdd6",
+        "head": "2c70e6186761d7ae4394c29da5dd2372685c5152"
+      },
+      "start": "2026-12-14T19:48:34+00:00",
+      "end": "2026-12-14T20:01:23+00:00",
+      "entrySha256": "4d72dd427812443c828b737f23a374fc27027972023e38bb9ae8f9d1112bbfd7",
+      "exit": 2,
+      "status": "BLOCKED",
+      "privateRuntimeRemoved": true,
+      "bootstrapSha256": "2991541a886326c8999d35dca29c1325dec336196f3d7e6ce27885e22e7544d5",
+      "shutdownCodes": [
+        0,
+        0
+      ],
+      "storage": {
+        "files": 18,
+        "hashAndTimeChecked": true,
+        "mode": "tmpfs"
+      },
+      "warehouse": {
+        "PASS": 55,
+        "FAIL": 1
+      },
+      "wmsSummarySha256": "b590a8a57bca4e47a7a027906b0c81d04b102e59f75983d003c8c8755068b73f",
+      "case": "B01_rendered_existing_React_full_native_cycle",
+      "timeoutMs": 10000,
+      "scenariosCompleted": 6,
+      "reason": "The upstream check waited 10 seconds for the return-received status to become visible. No page error was reported.",
+      "nativePageErrors": 0,
+      "runnerLine": "verification/native_integration/browser-cycle.mjs#L276",
+      "cycle": {
+        "sha256": "1222c06e43459a3eefe1c37e6db2100e6d44d9ddb2a6a7c0a6d129f25fc51db1",
+        "status": "PASS",
+        "cases": {
+          "PASS": 12
+        }
+      },
+      "compiled": {
+        "sha256": "2f70704ef56374837d6ebe00928ad747dcc12c1b33cad4ec74f8d6cf5aab53d0",
+        "status": "PASS",
+        "cases": {
+          "PASS": 13
+        },
+        "mobile": "PASS"
+      },
+      "merchant": {
+        "status": "PASS",
+        "stage": "complete",
+        "companyTotals": {
+          "delegated": {
+            "matchedCents": 12000,
+            "olderPayoutCents": 2000,
+            "creditedCents": 2000,
+            "remainingCents": 8000
+          },
+          "seller": {
+            "matchedCents": 3600,
+            "feeCents": 400,
+            "paidWhileHeldCents": 1600,
+            "releasedCents": 2000
+          }
+        },
+        "balancedVouchers": 12,
+        "days": [
+          "2026-12-16",
+          "2026-12-23"
+        ]
+      },
+      "cpuAffinity": "0-4"
+    }
+  ]
+}

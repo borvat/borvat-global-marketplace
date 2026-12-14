@@ -1,0 +1,17 @@
+{
+  "scope": "Historical normalized TypeScript and JSX emission only. No external scenarios executed.",
+  "typescript": "5.9.3",
+  "esbuild": "0.25.12",
+  "formatting": {
+    "base": "9b4547777e19378431653521881d097913f4173f",
+    "head": "c683f6f536a632d685dd1927f00b0e1fb35b0449",
+    "identical": 135,
+    "batchSha256": "577429056d5f8ee432350a7ad0a0d2cab11b9b3b7f2ac78c2ce89c468acee1a5"
+  },
+  "types": {
+    "base": "c683f6f536a632d685dd1927f00b0e1fb35b0449",
+    "head": "e989f5db1aa8bf325367446a7e28aef67bcddd6a",
+    "identical": 13,
+    "batchSha256": "56d18945ee6a93acdf12272073343f470946865c1a29b7cb315dc4d3024fff95"
+  }
+}

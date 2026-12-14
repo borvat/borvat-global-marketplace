@@ -1,0 +1,352 @@
+{
+  "status": "BLOCKED",
+  "started_at_utc": "2026-12-14T19:48:34.439975+00:00",
+  "finished_at_utc": "2026-12-14T20:01:23.367494+00:00",
+  "fresh_two_sites_installed": null,
+  "fresh_database": true,
+  "fresh_install_succeeded": true,
+  "seed_restore_used": false,
+  "upstream_patched": false,
+  "native_summary": null,
+  "os_identity_isolation": "BLOCKED",
+  "phase_complete": false,
+  "service_shutdown": [
+    {
+      "name": "redis",
+      "exit_code": 0
+    },
+    {
+      "name": "mariadb",
+      "exit_code": 0
+    }
+  ],
+  "private_runtime_removed": true,
+  "source_after": {
+    "wms_sha": "582469d37d4ff3f920e009bdd9cfe9ce5a5fe2f0",
+    "accounting_sha": "a2ba7f813561147ef6ea61c4cf3dc93e70ce0714",
+    "wms_dirty": false,
+    "accounting_dirty": false
+  },
+  "source_archives": {
+    "frappe.tar.gz": "34087f9c8ea018ac79011ee95863c6b57bce6bc19e923b1545723b3ab994268e",
+    "frappe-16.52.0_files_verified": 4141,
+    "erpnext.tar.gz": "cfd1e3d4495a4e70e333a42aec1689552143dc6fc57faac5329cadef08dbc810",
+    "erpnext-16.52.0_files_verified": 5518
+  },
+  "bootstrapExit": 2,
+  "reportedUpstreamCaseCounts": {
+    "PASS": 55,
+    "FAIL": 1
+  },
+  "reportedUpstreamIssue": "browser-timeout",
+  "source": {
+    "content_sha256": "d177a8c47d9f8a4f710785363ad57b9308e2c933083da72fc9e2d39ec988bdd6",
+    "head": "2c70e6186761d7ae4394c29da5dd2372685c5152"
+  },
+  "runtime": {
+    "python": "3.14.8 (main, Oct 14 2026, 01:04:34) [Clang 23.1.3 ]",
+    "frappe": "16.52.0",
+    "erpnext": "16.52.0",
+    "packages": {
+      "rq": "2.6.1",
+      "redis": "7.1.1",
+      "PyMySQL": "1.1.2",
+      "Werkzeug": "3.1.6"
+    },
+    "pyjwt": "2.13.0"
+  },
+  "wmsCheckList": [
+    {
+      "id": "N01_native_company_items_bundle_and_app_setup",
+      "status": "PASS"
+    },
+    {
+      "id": "N01b_second_native_site_company_and_credentials",
+      "status": "PASS"
+    },
+    {
+      "id": "N02_HTTP_native_receipt_quantity_and_valuation",
+      "status": "PASS"
+    },
+    {
+      "id": "N03_existing_WMS_order_service_bundle_reservations_and_replay",
+      "status": "PASS"
+    },
+    {
+      "id": "N04_native_durable_payload_conflict",
+      "status": "PASS"
+    },
+    {
+      "id": "N05_full_pick_pack_handoff",
+      "status": "PASS"
+    },
+    {
+      "id": "N05a_native_pick_handoff_guard",
+      "status": "PASS"
+    },
+    {
+      "id": "N06_WMS_ship_native_DeliveryNote_COGS_GL",
+      "status": "PASS"
+    },
+    {
+      "id": "N07_native_return_replay_value_and_GL_reversal",
+      "status": "PASS"
+    },
+    {
+      "id": "N08_WMS_cancel_and_duplicate_event",
+      "status": "PASS"
+    },
+    {
+      "id": "N09_native_HTTP_verified_identity_company_and_role",
+      "status": "PASS"
+    },
+    {
+      "id": "N10_durable_token_revocation_before_replay",
+      "status": "PASS"
+    },
+    {
+      "id": "N11_raw_RPC_API_and_legacy_writer_denial",
+      "status": "PASS"
+    },
+    {
+      "id": "N12_fresh_DB_role_revocation_and_claim_escalation",
+      "status": "PASS"
+    },
+    {
+      "id": "N13_native_HTTP_concurrent_command_replay",
+      "status": "PASS"
+    },
+    {
+      "id": "N14_real_RQ_job_and_execution_time_revocation",
+      "status": "PASS"
+    },
+    {
+      "id": "N15_inflight_HTTP_permission_revocation_current_locking_reads",
+      "status": "PASS"
+    },
+    {
+      "id": "N16_HTTP_private_file_boundary",
+      "status": "PASS"
+    },
+    {
+      "id": "N17_native_lost_response_process_kill_restart_and_replay",
+      "status": "PASS"
+    },
+    {
+      "id": "N18_two_fresh_sites_DB_credentials_and_HTTP_identity",
+      "status": "PASS"
+    },
+    {
+      "id": "A01_atomic_handoff_replay_and_native_links",
+      "status": "PASS"
+    },
+    {
+      "id": "A02_concurrent_pick_same_command",
+      "status": "PASS"
+    },
+    {
+      "id": "A03_pick_cancel_race",
+      "status": "PASS"
+    },
+    {
+      "id": "A04_packed_ship_cancel_retry_race",
+      "status": "PASS"
+    },
+    {
+      "id": "A05_process_death_rolls_back_handoff",
+      "status": "PASS"
+    },
+    {
+      "id": "A06_handoff_vs_competing_shared_bundle",
+      "status": "PASS"
+    },
+    {
+      "id": "A07_actual_WMS_projection_service_over_HTTP",
+      "status": "PASS"
+    },
+    {
+      "id": "A08_packed_cancel_and_pack_replay",
+      "status": "PASS"
+    },
+    {
+      "id": "A09_actual_screen_mutation_services_native_full_cycle",
+      "status": "PASS"
+    },
+    {
+      "id": "O01_native_locations_and_WMS_projection",
+      "status": "PASS"
+    },
+    {
+      "id": "O02_native_transfer_replay_quantity_and_value_conservation",
+      "status": "PASS"
+    },
+    {
+      "id": "O03_warehouse_boundaries_and_quantity_validation",
+      "status": "PASS"
+    },
+    {
+      "id": "O04_reserved_stock_protected_from_transfer_and_count",
+      "status": "PASS"
+    },
+    {
+      "id": "O05_native_count_value_GL_replay_and_stale_count",
+      "status": "PASS"
+    },
+    {
+      "id": "O06_concurrent_last_unit_transfer_and_quarantine",
+      "status": "PASS"
+    },
+    {
+      "id": "O07_native_quarantine_return_replay_GL_and_inspection_release",
+      "status": "PASS"
+    },
+    {
+      "id": "O08_return_and_count_boundary_validation",
+      "status": "PASS"
+    },
+    {
+      "id": "O09_equal_quantity_does_not_hide_movements_during_count",
+      "status": "PASS"
+    },
+    {
+      "id": "S01_invalid_scans_do_not_create_pick_or_change_reservations",
+      "status": "PASS"
+    },
+    {
+      "id": "S02_actual_WMS_scanner_service_native_pick_audit_and_replay",
+      "status": "PASS"
+    },
+    {
+      "id": "S03_manual_pick_evidence_and_cancelled_order_are_not_rewritten",
+      "status": "PASS"
+    },
+    {
+      "id": "P01_three_WMS_batches_preserve_remainder_and_native_SLE_GL",
+      "status": "PASS"
+    },
+    {
+      "id": "P02_concurrent_batch_replay_conflict_and_stale_history",
+      "status": "PASS"
+    },
+    {
+      "id": "P03_batch_scope_guards_and_per_delivery_quarantine_return",
+      "status": "PASS"
+    },
+    {
+      "id": "P04_competing_new_batches_and_concurrent_ship_have_one_effect",
+      "status": "PASS"
+    },
+    {
+      "id": "P05_SIGKILL_after_first_batch_reservation_rolls_back_and_recovers",
+      "status": "PASS"
+    },
+    {
+      "id": "P06_packed_batch_cancel_restores_reservation_and_keeps_history",
+      "status": "PASS"
+    },
+    {
+      "id": "P07_old_DB_snapshot_cannot_hide_committed_batch_history",
+      "status": "PASS"
+    },
+    {
+      "id": "P08_old_DB_snapshot_pack_ship_cancel_keep_one_native_effect",
+      "status": "PASS"
+    },
+    {
+      "id": "P09_close_remainder_releases_only_unused_native_reservations",
+      "status": "PASS"
+    },
+    {
+      "id": "P10_close_refuses_active_batch_and_stale_intent",
+      "status": "PASS"
+    },
+    {
+      "id": "P11_old_snapshot_and_concurrent_close_keep_one_native_effect",
+      "status": "PASS"
+    },
+    {
+      "id": "P12_SIGKILL_between_reservation_release_and_close_rolls_back",
+      "status": "PASS"
+    },
+    {
+      "id": "C01_distinct_orders_compete_for_one_last_native_unit",
+      "status": "PASS"
+    },
+    {
+      "id": "C02_bundle_and_single_compete_for_the_same_last_component",
+      "status": "PASS"
+    },
+    {
+      "id": "B01_rendered_existing_React_full_native_cycle",
+      "status": "FAIL"
+    }
+  ],
+  "accountingMode": "Fresh local ERPNext, simulated payment. No external provider, bank or carrier.",
+  "bootInputs": {
+    "wmsBootstrapSha256": "24e525b40d609cf7c5359e1f9dd0c2c29ce1cca74e50af2f7436b6d15219dfe5",
+    "mariaArchiveSha256": "32f8871a2aa38b36aa418b7f4abc6fc0c6ef1ba5a45798cacb2afa52c8a6113b"
+  },
+  "diagnostics": {
+    "mariaErrors": 6,
+    "code123": 6,
+    "otherErrors": 0,
+    "tables": {
+      "tabBin": 3,
+      "tabSales Order": 3
+    },
+    "name": "HA_ERR_RECORD_CHANGED",
+    "header": "include/mysql/server/private/my_base.h",
+    "headerSha256": "71c000bb82afe7590aa65259e26140de07cd8e0ec3b84b79160b89fe10594b7e",
+    "transactionCorrelations": "open"
+  },
+  "artifactHashes": {
+    "bootstrap-results.json": "2991541a886326c8999d35dca29c1325dec336196f3d7e6ce27885e22e7544d5",
+    "borvat-compiled-http.json": "2f70704ef56374837d6ebe00928ad747dcc12c1b33cad4ec74f8d6cf5aab53d0",
+    "borvat-native-cycle.json": "1222c06e43459a3eefe1c37e6db2100e6d44d9ddb2a6a7c0a6d129f25fc51db1",
+    "borvat-native-documents.jpg": "fe5b8d4dbfe9b8ee13caf08a26d89d7f6969274cea5eb609cf6dc6935b642cfa",
+    "borvat-native-partial-return.jpg": "f347370c320236b70cbefa29c5d78655c34bf481a9912436ad5c9ca9b24a1083",
+    "borvat-native-quote.jpg": "8e6e5a1ae8f2561aca9c17c5f98028297c9cf747f7339b3bc2749b2e265400c2",
+    "borvat-native-reserved.jpg": "fbde8dcc9915a158da3746068a5c8a709702e6dcb0861f5c5a01659078b151dd",
+    "borvat-native-shipment.jpg": "9582a127492edf38d27d586e3fde5761e91eeeaa8166badc3e4f67b99319e77e",
+    "browser-cycle.log": "5d3f840ccb1ae874eb56088a80a01f9c9169e410274853c46844f0c39beb4cef",
+    "browser-failure.png": "b2aced80a1e3de87616ac520a38c3b77742dea18ee9d14cc5182c38f7c9b9cfc",
+    "database-init.log": "13fdc131b67b5cf27660b9518312d5621d7d4656a6b20db0a5538944d2ec5e10",
+    "frappe-http.log": "6cff12d895e8da21ff732565b25ffb28d4b501cba6ce65b9d54399127df662d8",
+    "mariadb.log": "c1f372cbd284967caa7cf0a6b8390e32817c5dece687f80b1c475e14f8bb18e0",
+    "native-runtime.log": "4acb3be7f07fcaafc436feb9e000d9976bd8475551dfa5ce72e0d636cf6a4a18",
+    "native-tests.json": "b590a8a57bca4e47a7a027906b0c81d04b102e59f75983d003c8c8755068b73f",
+    "native-worker.log": "82887cf45649f0a45426475547cde0b91353858a1f13c0f29ea90ec1506b977d",
+    "redis.log": "9a66830eb881d806c7191f51bfe4b081a89f691dcb004c6353330a3e5858c30d",
+    "site-install.log": "6094daa4139c8a3f8b207691ec99f6f361914dd42e17b6a59655e26fb8ca25ca"
+  },
+  "execution": [
+    {
+      "localLog": "database-init.log",
+      "exit": 0,
+      "process": false
+    },
+    {
+      "localLog": "mariadb.log",
+      "exit": null,
+      "process": true
+    },
+    {
+      "localLog": "redis.log",
+      "exit": null,
+      "process": true
+    },
+    {
+      "localLog": "native-runtime.log",
+      "exit": 0,
+      "process": false
+    },
+    {
+      "localLog": "site-install.log",
+      "exit": 1,
+      "process": false
+    }
+  ],
+  "entrySha256": "4d72dd427812443c828b737f23a374fc27027972023e38bb9ae8f9d1112bbfd7",
+  "executionStartedAtUtc": "2026-12-14T19:48:34+00:00",
+  "executionEndedAtUtc": "2026-12-14T20:01:23+00:00"
+}

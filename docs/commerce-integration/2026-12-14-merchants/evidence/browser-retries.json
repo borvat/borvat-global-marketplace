@@ -1,0 +1,713 @@
+{
+  "source": {
+    "content_sha256": "d177a8c47d9f8a4f710785363ad57b9308e2c933083da72fc9e2d39ec988bdd6",
+    "head": "2c70e6186761d7ae4394c29da5dd2372685c5152"
+  },
+  "scope": "Full commands ran again on the same clean source and exact existing builds. Each retry used an empty output directory with the same name. The limits and assertions were unchanged. Some Chromium replays selected the Playwright distribution of Chromium via the existing CHROMIUM_PATH option. These results do not certify the other Chromium binary. The first schedule had two independent command workers. Each later set of retries used one worker. Timing alone does not identify the cause.",
+  "attempts": [
+    {
+      "name": "lab",
+      "group": 4,
+      "initialExecution": "two workers",
+      "observedTimeouts": [
+        {
+          "action": "locator.click",
+          "limitMs": 7500
+        }
+      ],
+      "browserResultSha256": {
+        "lab-result.json": "45400bacca20f2af8c7b96b50df107ab9ca528ceaeced55eec88299350be9c63"
+      },
+      "prior": {
+        "start": "2026-12-14T20:20:39+00:00",
+        "end": "2026-12-14T20:21:58+00:00",
+        "exit": 1,
+        "duration": 78.747,
+        "output_sha256": "7b37e491da3ce073a1084fa86e9bf39fac45996e1df5ee8d91fda3d9933ffb34"
+      },
+      "repeat": {
+        "start": "2026-12-14T21:09:48+00:00",
+        "end": "2026-12-14T21:18:04+00:00",
+        "exit": 0,
+        "duration": 496.089,
+        "output_sha256": "77e6aa3242484535421b2c9f5bc2655810caf60950dc1dcc40cf868aa563fab1"
+      },
+      "replayBinary": "Playwright Chromium headless shell 1194",
+      "location": "scripts/commerce-integration/lists-browser.mjs#L62"
+    },
+    {
+      "name": "regular",
+      "group": 4,
+      "initialExecution": "two workers",
+      "observedTimeouts": [
+        {
+          "action": "page.reload",
+          "limitMs": 30000
+        }
+      ],
+      "browserResultSha256": {
+        "results.json": "dc23b7d83204bb9f26a4c28ed2a7904433de9d4fd342c67eba085dfcef61c66b"
+      },
+      "prior": {
+        "start": "2026-12-14T20:21:01+00:00",
+        "end": "2026-12-14T20:21:59+00:00",
+        "exit": 1,
+        "duration": 57.589,
+        "output_sha256": "0dbd14604c8f7fa374e1a49bec0e339f2c606e253bb5ee990cc9afe5babee50f"
+      },
+      "repeat": {
+        "start": "2026-12-14T21:00:01+00:00",
+        "end": "2026-12-14T21:01:58+00:00",
+        "exit": 0,
+        "duration": 117.383,
+        "output_sha256": "0dbd14604c8f7fa374e1a49bec0e339f2c606e253bb5ee990cc9afe5babee50f"
+      },
+      "replayBinary": "Playwright Chromium headless shell 1194"
+    },
+    {
+      "name": "recovery-ui",
+      "group": 4,
+      "initialExecution": "two workers",
+      "observedTimeouts": [
+        {
+          "action": "page.waitForResponse",
+          "limitMs": 7500
+        }
+      ],
+      "browserResultSha256": {
+        "lab-result.json": "9c3dda35e524dfa5c181962143ffb425b4a890d93431ee95f789090830930ffd"
+      },
+      "prior": {
+        "start": "2026-12-14T20:21:58+00:00",
+        "end": "2026-12-14T20:24:27+00:00",
+        "exit": 1,
+        "duration": 149.464,
+        "output_sha256": "7b75a0dd27761149061426acd694a83dbd6e8b5dad5a272c03ebee4e6703de28"
+      },
+      "repeat": {
+        "start": "2026-12-14T21:18:09+00:00",
+        "end": "2026-12-14T21:19:21+00:00",
+        "exit": 0,
+        "duration": 71.798,
+        "output_sha256": "84ca796e5449010d264b28c5ee1012b862898c61297779bc6aeafeb01ed4e068"
+      },
+      "replayBinary": "Playwright Chromium headless shell 1194",
+      "location": "scripts/commerce-integration/verification-browser.mjs#L107"
+    },
+    {
+      "name": "daily-ui",
+      "group": 4,
+      "initialExecution": "two workers",
+      "observedTimeouts": [
+        {
+          "action": "locator.waitFor",
+          "limitMs": 7500
+        }
+      ],
+      "browserResultSha256": {
+        "lab-result.json": "f4f840edab5ad346de50270ad86596814b1d9ff2d9b5216130e3ed650969491f"
+      },
+      "prior": {
+        "start": "2026-12-14T20:24:28+00:00",
+        "end": "2026-12-14T20:28:12+00:00",
+        "exit": 1,
+        "duration": 224.455,
+        "output_sha256": "dc84e5bd3732cd0fd1a7a42746c85de4a5b6ebecc11c7818e07ae0cadbc48608"
+      },
+      "repeat": {
+        "start": "2026-12-14T21:26:24+00:00",
+        "end": "2026-12-14T21:27:47+00:00",
+        "exit": 0,
+        "duration": 82.531,
+        "output_sha256": "c5cb692035277a8d95250eeea92b10cfb18af907e254c98fd3c19d0cae9c4cfc"
+      },
+      "replayBinary": "Playwright Chromium headless shell 1194",
+      "location": "scripts/commerce-integration/day-browser.mjs#L11"
+    },
+    {
+      "name": "markets",
+      "group": 4,
+      "initialExecution": "two workers",
+      "observedTimeouts": [
+        {
+          "action": "page.goto",
+          "limitMs": 7500
+        },
+        {
+          "action": "page.screenshot",
+          "limitMs": 7500
+        }
+      ],
+      "browserResultSha256": {
+        "markets.json": "0cc7d7c218893458958d82a82076f67c01440058f82067caf46c26c9151b7e65"
+      },
+      "prior": {
+        "start": "2026-12-14T20:25:06+00:00",
+        "end": "2026-12-14T20:25:43+00:00",
+        "exit": 1,
+        "duration": 37.671,
+        "output_sha256": "357bd7cdc46e8cda70d011f4064ea5279c8a7cc946c27bb6472c05812338a3b4"
+      },
+      "repeat": {
+        "start": "2026-12-14T21:43:31+00:00",
+        "end": "2026-12-14T21:58:53+00:00",
+        "exit": 0,
+        "duration": 921.9,
+        "output_sha256": "68649ad913d8da186d1db624bf7e4d9977c3fbbaa510dc578890a75e714d0fcd"
+      },
+      "replayBinary": "Playwright Chromium headless shell 1194",
+      "location": "scripts/commerce-integration/basket-browser.mjs#L25"
+    },
+    {
+      "name": "merchants-chromium",
+      "group": 1,
+      "initialExecution": "two workers",
+      "observedTimeouts": [
+        {
+          "action": "locator.press",
+          "limitMs": 7500
+        }
+      ],
+      "browserResultSha256": {
+        "result.json": "4bd1df493d2512845f0969de164f538dba03b2942bc09efb2a6d11c19f608a8b"
+      },
+      "prior": {
+        "start": "2026-12-14T20:25:43+00:00",
+        "end": "2026-12-14T20:28:03+00:00",
+        "exit": 1,
+        "duration": 139.926,
+        "output_sha256": "a351e9d7a050a231208f6d0922188e122a7f9b17bae5d75f29ef9b7faca415d2"
+      },
+      "repeat": {
+        "start": "2026-12-14T20:46:30+00:00",
+        "end": "2026-12-14T20:46:59+00:00",
+        "exit": 1,
+        "duration": 28.858,
+        "output_sha256": "884123fa0bd621b04291020b7f4639237301e37d026c4c2079128f75b412f94b"
+      },
+      "location": "scripts/commerce-integration/pack-check-browser.mjs#L6"
+    },
+    {
+      "name": "merchants-firefox",
+      "group": 4,
+      "initialExecution": "two workers",
+      "observedTimeouts": [
+        {
+          "action": "locator.click",
+          "limitMs": 7500
+        }
+      ],
+      "browserResultSha256": {
+        "result.json": "36b110d16449e3ad59954bcbc161446691d30fc0aa5777326211e1c25ea09100"
+      },
+      "prior": {
+        "start": "2026-12-14T20:28:03+00:00",
+        "end": "2026-12-14T20:29:48+00:00",
+        "exit": 1,
+        "duration": 104.391,
+        "output_sha256": "144a29da330f64825dd20daec2f8fc13786cf5664dd47759ec6cc69a2bf6f098"
+      },
+      "repeat": {
+        "start": "2026-12-14T21:02:00+00:00",
+        "end": "2026-12-14T21:04:27+00:00",
+        "exit": 0,
+        "duration": 147.004,
+        "output_sha256": "d0e2dc6af801ca7b93ba8699a4219a0c2046fe76576097807a40b403b68336a5"
+      },
+      "location": "scripts/commerce-integration/merchant-preview-browser.mjs#L188"
+    },
+    {
+      "name": "prices",
+      "group": 4,
+      "initialExecution": "two workers",
+      "observedTimeouts": [
+        {
+          "action": "page.goto",
+          "limitMs": 7500
+        }
+      ],
+      "browserResultSha256": {
+        "lab-result.json": "d59823c10d601c1acf3773a3feda3b94390cf8103bd3dee69995a22161ace001"
+      },
+      "prior": {
+        "start": "2026-12-14T20:28:12+00:00",
+        "end": "2026-12-14T20:29:04+00:00",
+        "exit": 1,
+        "duration": 51.81,
+        "output_sha256": "0a73946efcca0f40d052e0da1cd04bb8145946faba80ce1e811bd75ddabc1865"
+      },
+      "repeat": {
+        "start": "2026-12-14T21:19:24+00:00",
+        "end": "2026-12-14T21:20:21+00:00",
+        "exit": 0,
+        "duration": 57.063,
+        "output_sha256": "5697e115325d114af7931e6c980e1e68dfd8436cbc9b60446a59acd65c428509"
+      },
+      "replayBinary": "Playwright Chromium headless shell 1194",
+      "location": "scripts/commerce-integration/prices-browser.mjs#L73"
+    },
+    {
+      "name": "matching",
+      "group": 4,
+      "initialExecution": "two workers",
+      "observedTimeouts": [
+        {
+          "action": "locator.fill",
+          "limitMs": 7500
+        }
+      ],
+      "browserResultSha256": {
+        "lab-result.json": "6d906ff119f49219f7120c6fcbfe14f78724ef729deb969f8147e7b8c53e52ca"
+      },
+      "prior": {
+        "start": "2026-12-14T20:29:04+00:00",
+        "end": "2026-12-14T20:29:48+00:00",
+        "exit": 1,
+        "duration": 43.67,
+        "output_sha256": "e1bab40d94180a9b1e13c8fbbfcf253e412693858023a83ae28fc085ddf75044"
+      },
+      "repeat": {
+        "start": "2026-12-14T21:20:24+00:00",
+        "end": "2026-12-14T21:21:43+00:00",
+        "exit": 0,
+        "duration": 79.743,
+        "output_sha256": "de0ac1bafbdd164d0bd610510c2278f86d61e3848701be2b53a9d85954974b1e"
+      },
+      "replayBinary": "Playwright Chromium headless shell 1194",
+      "location": "scripts/commerce-integration/lab-browser.mjs#L126"
+    },
+    {
+      "name": "merchants-webkit",
+      "group": 4,
+      "initialExecution": "two workers",
+      "observedTimeouts": [
+        {
+          "action": "locator.click",
+          "limitMs": 7500
+        }
+      ],
+      "browserResultSha256": {
+        "result.json": "51220753295154a79d06807dd5f5fe022a30d32158762bcda5cc9844fd9cd5a8"
+      },
+      "prior": {
+        "start": "2026-12-14T20:29:48+00:00",
+        "end": "2026-12-14T20:31:04+00:00",
+        "exit": 1,
+        "duration": 76.209,
+        "output_sha256": "e68e892f14d5923790855f241a79695ff2b933ebef8bc19503a843c562dde972"
+      },
+      "repeat": {
+        "start": "2026-12-14T21:04:28+00:00",
+        "end": "2026-12-14T21:07:01+00:00",
+        "exit": 0,
+        "duration": 152.923,
+        "output_sha256": "d0e2dc6af801ca7b93ba8699a4219a0c2046fe76576097807a40b403b68336a5"
+      },
+      "location": "scripts/commerce-integration/merchant-preview-browser.mjs#L243"
+    },
+    {
+      "name": "shortfall",
+      "group": 4,
+      "initialExecution": "two workers",
+      "observedTimeouts": [
+        {
+          "action": "locator.waitFor",
+          "limitMs": 7500
+        }
+      ],
+      "browserResultSha256": {
+        "lab-result.json": "ac530ba53449a9e1452dd7e62e2ec4d5672c44f53eaf42090b7d43ecb59f83e1"
+      },
+      "prior": {
+        "start": "2026-12-14T20:29:48+00:00",
+        "end": "2026-12-14T20:32:46+00:00",
+        "exit": 1,
+        "duration": 177.991,
+        "output_sha256": "d361ab11834d08fed3f307342a2290c3231708c200e20d6bdea5e99cf02cf82a"
+      },
+      "repeat": {
+        "start": "2026-12-14T21:21:46+00:00",
+        "end": "2026-12-14T21:23:02+00:00",
+        "exit": 0,
+        "duration": 76.192,
+        "output_sha256": "03c7e6dfa0ae2032670c512d22efe6410447afc2792f3a6562f4e7a38cbf6964"
+      },
+      "replayBinary": "Playwright Chromium headless shell 1194",
+      "location": "scripts/commerce-integration/shortfall-browser.mjs#L4"
+    },
+    {
+      "name": "basket-chromium",
+      "group": 4,
+      "initialExecution": "two workers",
+      "observedTimeouts": [
+        {
+          "action": "page.screenshot",
+          "limitMs": 7500
+        }
+      ],
+      "browserResultSha256": {
+        "result.json": "2ff51d656b6f55261181269d42bbc9a2dad9a0d6f41b9006f1aa0b3586a7abae"
+      },
+      "prior": {
+        "start": "2026-12-14T20:31:04+00:00",
+        "end": "2026-12-14T20:32:23+00:00",
+        "exit": 1,
+        "duration": 79.253,
+        "output_sha256": "53a4034991b266eeadd5f9bb2353eb73a87b39cac116cc984286dd83f402eeb8"
+      },
+      "repeat": {
+        "start": "2026-12-14T21:07:03+00:00",
+        "end": "2026-12-14T21:07:55+00:00",
+        "exit": 0,
+        "duration": 51.652,
+        "output_sha256": "05d03a52589603689ced7b77b4a4cb14c4a807d15bda805950a0b604613167d7"
+      },
+      "replayBinary": "Playwright Chromium headless shell 1194",
+      "location": "scripts/commerce-integration/offline-preview.mjs#L132"
+    },
+    {
+      "name": "basket-firefox",
+      "group": 4,
+      "initialExecution": "two workers",
+      "observedTimeouts": [
+        {
+          "action": "locator.click",
+          "limitMs": 7500
+        }
+      ],
+      "browserResultSha256": {
+        "result.json": "763817354f5889d0781d005fc31913aa4d878fb54839d5cdd49b1dcca7a1e0b0"
+      },
+      "prior": {
+        "start": "2026-12-14T20:32:23+00:00",
+        "end": "2026-12-14T20:33:28+00:00",
+        "exit": 1,
+        "duration": 64.914,
+        "output_sha256": "5ad451de0b1cc71b6f171d930b28ea838f727c19ffd21e77e7f5de967c9b7dc3"
+      },
+      "repeat": {
+        "start": "2026-12-14T21:07:56+00:00",
+        "end": "2026-12-14T21:08:29+00:00",
+        "exit": 1,
+        "duration": 33.232,
+        "output_sha256": "88c7d5edd9d2c44ae8d2326905a0b848d3b80a77bbfe6844565ff4735673bd86"
+      },
+      "location": "scripts/commerce-integration/basket-preview-browser.mjs#L90"
+    },
+    {
+      "name": "expired",
+      "group": 4,
+      "initialExecution": "two workers",
+      "observedTimeouts": [
+        {
+          "action": "page.goto",
+          "limitMs": 7500
+        }
+      ],
+      "browserResultSha256": {
+        "lab-result.json": "00a31c5922f527e65c2ff3b2f9d4965e3eadf6f4843aa0937c4a3732e8a45b2f"
+      },
+      "prior": {
+        "start": "2026-12-14T20:32:46+00:00",
+        "end": "2026-12-14T20:33:57+00:00",
+        "exit": 1,
+        "duration": 71.524,
+        "output_sha256": "844120cfafafa17e6423f07fc8b8d3c96a4bf98371bb44df2a41615b9b9eee37"
+      },
+      "repeat": {
+        "start": "2026-12-14T21:23:05+00:00",
+        "end": "2026-12-14T21:23:59+00:00",
+        "exit": 0,
+        "duration": 54.037,
+        "output_sha256": "52ad2caa99261bb295fe8c1f15a2f386256bc7dd29943b1fc29b31e2f7b944d9"
+      },
+      "replayBinary": "Playwright Chromium headless shell 1194",
+      "location": "scripts/commerce-integration/lab-browser.mjs#L123"
+    },
+    {
+      "name": "basket-webkit",
+      "group": 4,
+      "initialExecution": "two workers",
+      "observedTimeouts": [
+        {
+          "action": "locator.click",
+          "limitMs": 7500
+        }
+      ],
+      "browserResultSha256": {
+        "result.json": "2de865df37ee3addac68cc6b172e978000a833158c374d99be994161cc5d4d83"
+      },
+      "prior": {
+        "start": "2026-12-14T20:33:28+00:00",
+        "end": "2026-12-14T20:35:38+00:00",
+        "exit": 1,
+        "duration": 130.014,
+        "output_sha256": "1a2148fcbb3b91f2a9a89f959c72bff16bd3d1b8ff67ef6ab3a29fe2c4c20ece"
+      },
+      "repeat": {
+        "start": "2026-12-14T21:08:33+00:00",
+        "end": "2026-12-14T21:09:41+00:00",
+        "exit": 0,
+        "duration": 68.053,
+        "output_sha256": "05d03a52589603689ced7b77b4a4cb14c4a807d15bda805950a0b604613167d7"
+      },
+      "location": "scripts/commerce-integration/basket-preview-browser.mjs#L76"
+    },
+    {
+      "name": "annual",
+      "group": 4,
+      "initialExecution": "two workers",
+      "observedTimeouts": [
+        {
+          "action": "locator.click",
+          "limitMs": 7500
+        }
+      ],
+      "browserResultSha256": {
+        "lab-result.json": "277befe4c4b385d81ac3028c3b107526d82a43ab226a131429eaab33927a3aba"
+      },
+      "prior": {
+        "start": "2026-12-14T20:33:57+00:00",
+        "end": "2026-12-14T20:36:04+00:00",
+        "exit": 1,
+        "duration": 127.352,
+        "output_sha256": "30e348fea54d08f1912f7cc1b0a598b9d57ac072541b7720e5419f0a0b005d99"
+      },
+      "repeat": {
+        "start": "2026-12-14T21:24:01+00:00",
+        "end": "2026-12-14T21:24:51+00:00",
+        "exit": 0,
+        "duration": 50.515,
+        "output_sha256": "7b871f4d8e5f59edde1bb55eddd47a6ba3a1c476aff0bb35362f4179cc6f8a5a"
+      },
+      "replayBinary": "Playwright Chromium headless shell 1194",
+      "location": "scripts/commerce-integration/lab-browser.mjs#L128"
+    },
+    {
+      "name": "portable-chromium",
+      "group": 4,
+      "initialExecution": "two workers",
+      "observedTimeouts": [
+        {
+          "action": "locator.focus",
+          "limitMs": 6500
+        },
+        {
+          "action": "locator.click",
+          "limitMs": 6500
+        },
+        {
+          "action": "page.goto",
+          "limitMs": 6500
+        },
+        {
+          "action": "locator.waitFor",
+          "limitMs": 6500
+        }
+      ],
+      "browserResultSha256": {
+        "portable.json": "31c64a1c99c1fc9b9af24a8b38fca5001a9f970fb03433481024f9108b58b1e2"
+      },
+      "prior": {
+        "start": "2026-12-14T20:35:49+00:00",
+        "end": "2026-12-14T20:38:22+00:00",
+        "exit": 1,
+        "duration": 152.853,
+        "output_sha256": "9713e4b91b37981fe4c20aa934cbf230401fabcb122a2090ef91e8aa3de0c7f2"
+      },
+      "repeat": {
+        "start": "2026-12-14T21:27:49+00:00",
+        "end": "2026-12-14T21:31:30+00:00",
+        "exit": 0,
+        "duration": 220.726,
+        "output_sha256": "6f875eefad3a0f35b48e01cb09291ec7eb84524bd41f20127aae2f9f4e1f5fc0"
+      },
+      "replayBinary": "Playwright Chromium headless shell 1194"
+    },
+    {
+      "name": "portable-firefox",
+      "group": 4,
+      "initialExecution": "two workers",
+      "observedTimeouts": [
+        {
+          "action": "page.goto",
+          "limitMs": 6500
+        },
+        {
+          "action": "locator.click",
+          "limitMs": 6500
+        }
+      ],
+      "browserResultSha256": {
+        "portable.json": "d812a2bb33ce123548f84c9f52aaac3d9399d0ac3efc821fcf2c438d38b1334a"
+      },
+      "prior": {
+        "start": "2026-12-14T20:38:22+00:00",
+        "end": "2026-12-14T20:42:13+00:00",
+        "exit": 1,
+        "duration": 231.315,
+        "output_sha256": "1ddd8957813933aa286b65aead5d01d3078a2503a80fbd71abe1d460aa6c7a24"
+      },
+      "repeat": {
+        "start": "2026-12-14T21:31:31+00:00",
+        "end": "2026-12-14T21:37:14+00:00",
+        "exit": 0,
+        "duration": 342.697,
+        "output_sha256": "6f875eefad3a0f35b48e01cb09291ec7eb84524bd41f20127aae2f9f4e1f5fc0"
+      }
+    },
+    {
+      "name": "portable-webkit",
+      "group": 4,
+      "initialExecution": "two workers",
+      "observedTimeouts": [
+        {
+          "action": "locator.click",
+          "limitMs": 6500
+        },
+        {
+          "action": "locator.waitFor",
+          "limitMs": 6500
+        }
+      ],
+      "browserResultSha256": {
+        "portable.json": "7f719164a65d1f6aa146df462e0ad235b3b76278c91fa91d72271bbe721e7f91"
+      },
+      "prior": {
+        "start": "2026-12-14T20:42:13+00:00",
+        "end": "2026-12-14T20:46:21+00:00",
+        "exit": 1,
+        "duration": 247.789,
+        "output_sha256": "e84df21daf0670fd6d9b619f280da0c32f05cc9c87ee5b185e8a06686c0fb9e8"
+      },
+      "repeat": {
+        "start": "2026-12-14T21:37:15+00:00",
+        "end": "2026-12-14T21:43:29+00:00",
+        "exit": 0,
+        "duration": 373.077,
+        "output_sha256": "6f875eefad3a0f35b48e01cb09291ec7eb84524bd41f20127aae2f9f4e1f5fc0"
+      }
+    },
+    {
+      "name": "merchants-chromium",
+      "group": 2,
+      "initialExecution": "serial",
+      "observedTimeouts": [
+        {
+          "action": "page.goto",
+          "limitMs": 7500
+        }
+      ],
+      "browserResultSha256": {
+        "result.json": "7d089ca5e463859830244f93ab688d8ddab5280ae45bcec3aaef2e2dc2b9644a"
+      },
+      "prior": {
+        "start": "2026-12-14T20:46:30+00:00",
+        "end": "2026-12-14T20:46:59+00:00",
+        "exit": 1,
+        "duration": 28.858,
+        "output_sha256": "884123fa0bd621b04291020b7f4639237301e37d026c4c2079128f75b412f94b"
+      },
+      "repeat": {
+        "start": "2026-12-14T20:48:50+00:00",
+        "end": "2026-12-14T20:50:31+00:00",
+        "exit": 1,
+        "duration": 100.509,
+        "output_sha256": "4b5e9210af83347be619533413405c7bcfec311dec439dfbf8917c3d205883a7"
+      },
+      "location": "scripts/commerce-integration/offline-preview.mjs#L85"
+    },
+    {
+      "name": "merchants-chromium",
+      "group": 3,
+      "initialExecution": "serial",
+      "observedTimeouts": [
+        {
+          "action": "locator.click",
+          "limitMs": 7500
+        }
+      ],
+      "browserResultSha256": {
+        "result.json": "4bd1df493d2512845f0969de164f538dba03b2942bc09efb2a6d11c19f608a8b"
+      },
+      "prior": {
+        "start": "2026-12-14T20:48:50+00:00",
+        "end": "2026-12-14T20:50:31+00:00",
+        "exit": 1,
+        "duration": 100.509,
+        "output_sha256": "4b5e9210af83347be619533413405c7bcfec311dec439dfbf8917c3d205883a7"
+      },
+      "repeat": {
+        "start": "2026-12-14T20:56:25+00:00",
+        "end": "2026-12-14T20:59:30+00:00",
+        "exit": 1,
+        "duration": 184.488,
+        "output_sha256": "68836f9a98a1e3fb31fc1c3c9e446835d47c67dce703a960e3d9f653665990ae"
+      },
+      "replayBinary": "Playwright Chromium headless shell 1194",
+      "location": "scripts/commerce-integration/merchant-preview-browser.mjs#L14"
+    },
+    {
+      "name": "merchants-chromium",
+      "group": 4,
+      "initialExecution": "serial",
+      "observedTimeouts": [
+        {
+          "action": "page.goto",
+          "limitMs": 7500
+        }
+      ],
+      "browserResultSha256": {
+        "result.json": "b1ab7c227e745117137b6c1553bc4bae42da9d899aeae02dd1e6095cec33629d"
+      },
+      "prior": {
+        "start": "2026-12-14T20:56:25+00:00",
+        "end": "2026-12-14T20:59:30+00:00",
+        "exit": 1,
+        "duration": 184.488,
+        "output_sha256": "68836f9a98a1e3fb31fc1c3c9e446835d47c67dce703a960e3d9f653665990ae"
+      },
+      "repeat": {
+        "start": "2026-12-14T21:24:53+00:00",
+        "end": "2026-12-14T21:26:22+00:00",
+        "exit": 0,
+        "duration": 88.335,
+        "output_sha256": "d0e2dc6af801ca7b93ba8699a4219a0c2046fe76576097807a40b403b68336a5"
+      },
+      "replayBinary": "Playwright Chromium headless shell 1194",
+      "priorBinary": "Playwright Chromium headless shell 1194",
+      "location": "scripts/commerce-integration/offline-preview.mjs#L85"
+    },
+    {
+      "name": "basket-firefox",
+      "group": 5,
+      "initialExecution": "serial",
+      "observedTimeouts": [
+        {
+          "action": "page.goto",
+          "limitMs": 7500
+        }
+      ],
+      "browserResultSha256": {
+        "result.json": "8e1af2441e1805682c05ee56574370b1f661ad9f67f7637308f1dc4726edb967"
+      },
+      "prior": {
+        "start": "2026-12-14T21:07:56+00:00",
+        "end": "2026-12-14T21:08:29+00:00",
+        "exit": 1,
+        "duration": 33.232,
+        "output_sha256": "88c7d5edd9d2c44ae8d2326905a0b848d3b80a77bbfe6844565ff4735673bd86"
+      },
+      "repeat": {
+        "start": "2026-12-14T21:58:59+00:00",
+        "end": "2026-12-14T21:59:38+00:00",
+        "exit": 0,
+        "duration": 38.871,
+        "output_sha256": "05d03a52589603689ced7b77b4a4cb14c4a807d15bda805950a0b604613167d7"
+      },
+      "location": "scripts/commerce-integration/offline-preview.mjs#L85"
+    }
+  ],
+  "repeatedChecks": 19,
+  "remaining": []
+}

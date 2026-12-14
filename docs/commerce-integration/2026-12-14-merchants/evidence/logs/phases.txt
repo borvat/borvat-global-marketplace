@@ -1,0 +1,3 @@
+
+> commerce:check-phases
+> node --import ./scripts/foundation/no-external-network.mjs apps/marketplace/node_modules/typescript/bin/tsc --noEmit -p apps/marketplace/tsconfig.phases.json

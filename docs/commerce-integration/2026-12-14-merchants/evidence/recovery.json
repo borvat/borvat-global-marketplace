@@ -1,0 +1,79 @@
+{
+  "scope": "Exported lab ZIP with three interrupted acknowledgements. Synthetic data only.",
+  "sha256": "ba9880f229aafe83f2d8f12eaaf3e02c9ca6abff128ba38d7f69ed180dbeb605",
+  "checks": [
+    "Only a local administrator sees missing confirmations. Four units have already left the test shelf.",
+    "An administrator sees the original invoice, the second €29.95 refund and the held inspection across both Belgian languages, NL, DE, FR, English and optional RTL Arabic.",
+    "Both operators loaded the same refund. Only the first check applies. The second gets an up-to-date list and a conflict message in French.",
+    "The invoice appears on the original order. The inspected unit remains held. No extra stock is released.",
+    "The seller records the second refund separately. A fresh administrator view has no unresolved items."
+  ],
+  "accessibility": [
+    {
+      "name": "nl-NL-1440-confirm",
+      "issues": []
+    },
+    {
+      "name": "nl-BE-390-confirm",
+      "issues": []
+    },
+    {
+      "name": "fr-FR-320-confirm",
+      "issues": []
+    },
+    {
+      "name": "en-NL-390-confirm",
+      "issues": []
+    },
+    {
+      "name": "ar-NL-320-confirm",
+      "issues": []
+    },
+    {
+      "name": "de-DE-390-confirm",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-390-confirm",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-390-already-checked",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-390-cleared",
+      "issues": []
+    }
+  ],
+  "errors": [],
+  "outbound": [],
+  "review": {
+    "history": [
+      {
+        "operation": "provider-refund",
+        "status": 200,
+        "remaining": 2
+      },
+      {
+        "operation": "provider-refund",
+        "status": 409,
+        "remaining": 2
+      },
+      {
+        "operation": "invoice",
+        "status": 200,
+        "remaining": 1
+      },
+      {
+        "operation": "inspect",
+        "status": 200,
+        "remaining": 0
+      }
+    ],
+    "stockUnits": 16,
+    "refundCents": 2995,
+    "refundRound": 2
+  },
+  "status": "PASS"
+}

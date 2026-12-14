@@ -1,0 +1,983 @@
+{
+  "sourceCommit": "2c70e6186761d7ae4394c29da5dd2372685c5152",
+  "compiledEntrySHA256": "4d72dd427812443c828b737f23a374fc27027972023e38bb9ae8f9d1112bbfd7",
+  "scope": "Compiled shop with native ERPNext documents. Synthetic data, test payment simulator, no PSP or carrier.",
+  "cases": [
+    {
+      "name": "compiled-server-guest-checkout-native-reservation-and-privacy",
+      "status": "PASS",
+      "order": "BVT-TEST-ae3c9cb9-3c59-44ae-ad58-6a942395abf1",
+      "native": {
+        "reservation": "MAT-SRE-2026-00180",
+        "sales_order": "SAL-ORD-2026-00039"
+      },
+      "totalCents": 6000
+    },
+    {
+      "name": "compiled-server-process-restart-keeps-order-cookie-and-native-reference",
+      "status": "PASS"
+    },
+    {
+      "name": "compiled-six-locales-SSR-and-operational-route-denial",
+      "status": "PASS"
+    },
+    {
+      "name": "native-delivery-BE-standaard",
+      "status": "PASS",
+      "stage": "complete",
+      "order": "BVT-TEST-6672fc2f-9989-45d7-adad-701b34b80d57",
+      "country": "BE",
+      "shippingMethod": "standaard",
+      "quantity": 1,
+      "totalCents": 2495,
+      "creditCents": 2495,
+      "salesOrder": "SAL-ORD-2026-00041",
+      "invoice": "ACC-SINV-2026-00005",
+      "creditNote": "ACC-SINV-2026-00006",
+      "payments": [
+        "ACC-PAY-2026-00005",
+        "ACC-PAY-2026-00006"
+      ],
+      "serviceLines": [
+        {
+          "parent": "ACC-SINV-2026-00006",
+          "item_code": "BORVAT-TEST-STANDARD",
+          "qty": -1,
+          "amount": -4.95,
+          "delivery_note": null
+        },
+        {
+          "parent": "ACC-SINV-2026-00005",
+          "item_code": "BORVAT-TEST-STANDARD",
+          "qty": 1,
+          "amount": 4.95,
+          "delivery_note": null
+        }
+      ],
+      "netStock": 0,
+      "balancedVouchers": 6,
+      "provider": "simulator-no-provider"
+    },
+    {
+      "name": "native-delivery-DE-express",
+      "status": "PASS",
+      "stage": "complete",
+      "order": "BVT-TEST-123e4eb9-9083-4183-aa23-44fc005e20e7",
+      "country": "DE",
+      "shippingMethod": "express",
+      "quantity": 1,
+      "totalCents": 2795,
+      "creditCents": 2495,
+      "salesOrder": "SAL-ORD-2026-00042",
+      "invoice": "ACC-SINV-2026-00007",
+      "creditNote": "ACC-SINV-2026-00008",
+      "payments": [
+        "ACC-PAY-2026-00007",
+        "ACC-PAY-2026-00008"
+      ],
+      "serviceLines": [
+        {
+          "parent": "ACC-SINV-2026-00008",
+          "item_code": "BORVAT-TEST-STANDARD",
+          "qty": -1,
+          "amount": -4.95,
+          "delivery_note": null
+        },
+        {
+          "parent": "ACC-SINV-2026-00007",
+          "item_code": "BORVAT-TEST-STANDARD",
+          "qty": 1,
+          "amount": 4.95,
+          "delivery_note": null
+        },
+        {
+          "parent": "ACC-SINV-2026-00007",
+          "item_code": "BORVAT-TEST-EXPRESS",
+          "qty": 1,
+          "amount": 3,
+          "delivery_note": null
+        }
+      ],
+      "netStock": 0,
+      "balancedVouchers": 6,
+      "provider": "simulator-no-provider"
+    },
+    {
+      "name": "native-delivery-FR-standaard",
+      "status": "PASS",
+      "stage": "complete",
+      "order": "BVT-TEST-2746c879-1231-4a2a-8f48-803341d7de21",
+      "country": "FR",
+      "shippingMethod": "standaard",
+      "quantity": 2,
+      "totalCents": 4495,
+      "creditCents": 2000,
+      "salesOrder": "SAL-ORD-2026-00043",
+      "invoice": "ACC-SINV-2026-00009",
+      "creditNote": "ACC-SINV-2026-00010",
+      "payments": [
+        "ACC-PAY-2026-00009",
+        "ACC-PAY-2026-00010"
+      ],
+      "serviceLines": [
+        {
+          "parent": "ACC-SINV-2026-00009",
+          "item_code": "BORVAT-TEST-STANDARD",
+          "qty": 1,
+          "amount": 4.95,
+          "delivery_note": null
+        }
+      ],
+      "netStock": -1,
+      "balancedVouchers": 6,
+      "provider": "simulator-no-provider"
+    },
+    {
+      "name": "native-delivery-NL-express",
+      "status": "PASS",
+      "stage": "complete",
+      "order": "BVT-TEST-c13c066d-69b3-446d-8e15-9a4616524809",
+      "country": "NL",
+      "shippingMethod": "express",
+      "quantity": 3,
+      "totalCents": 6795,
+      "creditCents": 2000,
+      "salesOrder": "SAL-ORD-2026-00044",
+      "invoice": "ACC-SINV-2026-00011",
+      "creditNote": "ACC-SINV-2026-00012",
+      "payments": [
+        "ACC-PAY-2026-00011",
+        "ACC-PAY-2026-00012"
+      ],
+      "serviceLines": [
+        {
+          "parent": "ACC-SINV-2026-00011",
+          "item_code": "BORVAT-TEST-EXPRESS",
+          "qty": 1,
+          "amount": 7.95,
+          "delivery_note": null
+        }
+      ],
+      "netStock": -2,
+      "balancedVouchers": 6,
+      "provider": "simulator-no-provider"
+    },
+    {
+      "name": "native-delivery-BE-light-standaard",
+      "status": "PASS",
+      "stage": "complete",
+      "order": "BVT-TEST-f3852880-4c36-4914-85eb-d62aecc318e0",
+      "rate": {
+        "id": "light",
+        "revision": 2
+      },
+      "replacement": {
+        "id": "base",
+        "revision": 4
+      },
+      "country": "BE",
+      "shippingMethod": "standaard",
+      "quantity": 1,
+      "totalCents": 2295,
+      "creditCents": 2295,
+      "salesOrder": "SAL-ORD-2026-00045",
+      "invoice": "ACC-SINV-2026-00013",
+      "creditNote": "ACC-SINV-2026-00014",
+      "payments": [
+        "ACC-PAY-2026-00013",
+        "ACC-PAY-2026-00014"
+      ],
+      "serviceLines": [
+        {
+          "parent": "ACC-SINV-2026-00014",
+          "item_code": "BORVAT-TEST-STANDARD",
+          "qty": -1,
+          "amount": -2.95,
+          "delivery_note": null
+        },
+        {
+          "parent": "ACC-SINV-2026-00013",
+          "item_code": "BORVAT-TEST-STANDARD",
+          "qty": 1,
+          "amount": 2.95,
+          "delivery_note": null
+        }
+      ],
+      "netStock": 0,
+      "balancedVouchers": 6,
+      "provider": "simulator-no-provider"
+    },
+    {
+      "name": "native-delivery-DE-regional-express",
+      "status": "PASS",
+      "stage": "complete",
+      "order": "BVT-TEST-f2855ea2-758b-4b42-b269-ce29224c7c4f",
+      "rate": {
+        "id": "regional",
+        "revision": 2
+      },
+      "replacement": {
+        "id": "base",
+        "revision": 4
+      },
+      "country": "DE",
+      "shippingMethod": "express",
+      "quantity": 1,
+      "totalCents": 2995,
+      "creditCents": 2645,
+      "salesOrder": "SAL-ORD-2026-00046",
+      "invoice": "ACC-SINV-2026-00015",
+      "creditNote": "ACC-SINV-2026-00016",
+      "payments": [
+        "ACC-PAY-2026-00015",
+        "ACC-PAY-2026-00016"
+      ],
+      "serviceLines": [
+        {
+          "parent": "ACC-SINV-2026-00016",
+          "item_code": "BORVAT-TEST-STANDARD",
+          "qty": -1,
+          "amount": -6.45,
+          "delivery_note": null
+        },
+        {
+          "parent": "ACC-SINV-2026-00015",
+          "item_code": "BORVAT-TEST-STANDARD",
+          "qty": 1,
+          "amount": 6.45,
+          "delivery_note": null
+        },
+        {
+          "parent": "ACC-SINV-2026-00015",
+          "item_code": "BORVAT-TEST-EXPRESS",
+          "qty": 1,
+          "amount": 3.5,
+          "delivery_note": null
+        }
+      ],
+      "netStock": 0,
+      "balancedVouchers": 6,
+      "provider": "simulator-no-provider"
+    },
+    {
+      "name": "native-delivery-FR-included-express",
+      "status": "PASS",
+      "stage": "complete",
+      "order": "BVT-TEST-c3f08b92-6016-460b-836c-cfe099b6a819",
+      "rate": {
+        "id": "included",
+        "revision": 2
+      },
+      "replacement": {
+        "id": "base",
+        "revision": 4
+      },
+      "country": "FR",
+      "shippingMethod": "express",
+      "quantity": 1,
+      "totalCents": 2495,
+      "creditCents": 2000,
+      "salesOrder": "SAL-ORD-2026-00047",
+      "invoice": "ACC-SINV-2026-00017",
+      "creditNote": "ACC-SINV-2026-00018",
+      "payments": [
+        "ACC-PAY-2026-00017",
+        "ACC-PAY-2026-00018"
+      ],
+      "serviceLines": [
+        {
+          "parent": "ACC-SINV-2026-00017",
+          "item_code": "BORVAT-TEST-EXPRESS",
+          "qty": 1,
+          "amount": 4.95,
+          "delivery_note": null
+        }
+      ],
+      "netStock": 0,
+      "balancedVouchers": 6,
+      "provider": "simulator-no-provider"
+    },
+    {
+      "name": "native-mixed-SKU-DE-express-quarantine-credit",
+      "status": "PASS",
+      "stage": "complete",
+      "order": "BVT-TEST-0e1ae4df-8eb7-469c-9da5-ad8fe20fc6a6",
+      "country": "DE",
+      "company": "TEST-B",
+      "salesOrder": "SAL-ORD-2026-00003",
+      "totalCents": 6995,
+      "creditCents": 2000,
+      "creditShippingCents": 0,
+      "retainedCents": 4995,
+      "invoice": "ACC-SINV-2026-00004",
+      "creditNote": "ACC-SINV-2026-00005",
+      "payments": [
+        "ACC-PAY-2026-00004",
+        "ACC-PAY-2026-00005"
+      ],
+      "reservations": [
+        {
+          "name": "MAT-SRE-2026-00005",
+          "company": "TEST-B",
+          "voucher_type": "Sales Order",
+          "voucher_no": "SAL-ORD-2026-00003",
+          "voucher_detail_no": "q5th39gncd",
+          "warehouse": "Goods In Transit - TB",
+          "item_code": "TEST-C1",
+          "reserved_qty": 1,
+          "delivered_qty": 0,
+          "docstatus": 1
+        },
+        {
+          "name": "MAT-SRE-2026-00006",
+          "company": "TEST-B",
+          "voucher_type": "Sales Order",
+          "voucher_no": "SAL-ORD-2026-00003",
+          "voucher_detail_no": "q5t0ul32b7",
+          "warehouse": "Goods In Transit - TB",
+          "item_code": "TEST-C2",
+          "reserved_qty": 2,
+          "delivered_qty": 0,
+          "docstatus": 1
+        }
+      ],
+      "serviceLines": [
+        {
+          "parent": "ACC-SINV-2026-00004",
+          "item_code": "BORVAT-TEST-EXPRESS",
+          "qty": 1,
+          "amount": 3.5,
+          "delivery_note": null
+        },
+        {
+          "parent": "ACC-SINV-2026-00004",
+          "item_code": "BORVAT-TEST-STANDARD",
+          "qty": 1,
+          "amount": 6.45,
+          "delivery_note": null
+        }
+      ],
+      "goodsLines": [
+        {
+          "parent": "ACC-SINV-2026-00005",
+          "item_code": "TEST-C2",
+          "qty": -1,
+          "amount": -20,
+          "delivery_note": "MAT-DN-2026-00005",
+          "dn_detail": "q6j0k0o7gr"
+        },
+        {
+          "parent": "ACC-SINV-2026-00004",
+          "item_code": "TEST-C2",
+          "qty": 2,
+          "amount": 40,
+          "delivery_note": "MAT-DN-2026-00004",
+          "dn_detail": "q65ntubob7"
+        },
+        {
+          "parent": "ACC-SINV-2026-00004",
+          "item_code": "TEST-C1",
+          "qty": 1,
+          "amount": 20,
+          "delivery_note": "MAT-DN-2026-00004",
+          "dn_detail": "q65766gr15"
+        }
+      ],
+      "movements": [
+        {
+          "voucher_no": "MAT-DN-2026-00005",
+          "item_code": "TEST-C2",
+          "warehouse": "BORVAT Return Quarantine - TB",
+          "actual_qty": 1
+        },
+        {
+          "voucher_no": "MAT-DN-2026-00004",
+          "item_code": "TEST-C2",
+          "warehouse": "Goods In Transit - TB",
+          "actual_qty": -2
+        },
+        {
+          "voucher_no": "MAT-DN-2026-00004",
+          "item_code": "TEST-C1",
+          "warehouse": "Goods In Transit - TB",
+          "actual_qty": -1
+        }
+      ],
+      "balancedVouchers": 6,
+      "wrongLine": "RETURN_NOTICE_MISMATCH",
+      "restarts": [
+        "return",
+        "credit"
+      ],
+      "provider": "simulator-no-provider"
+    },
+    {
+      "name": "native-three-rounds-mixed-SKU-DE-express",
+      "status": "PASS",
+      "order": "BVT-TEST-0e1ae4df-8eb7-469c-9da5-ad8fe20fc6a6",
+      "salesOrder": "SAL-ORD-2026-00003",
+      "stage": "complete",
+      "country": "DE",
+      "company": "TEST-B",
+      "invoice": "ACC-SINV-2026-00004",
+      "totalCents": 6995,
+      "retainedCents": 350,
+      "balancedVouchers": 12,
+      "rounds": [
+        {
+          "round": 1,
+          "lineId": "TEST-C2",
+          "returnNote": "MAT-DN-2026-00005",
+          "quantity": 1,
+          "creditNote": "ACC-SINV-2026-00005",
+          "creditCents": 2000,
+          "creditShippingCents": 0,
+          "paymentEntry": "ACC-PAY-2026-00005"
+        },
+        {
+          "round": 2,
+          "lineId": "TEST-C1",
+          "returnNote": "MAT-DN-2026-00006",
+          "quantity": 1,
+          "creditNote": "ACC-SINV-2026-00006",
+          "creditCents": 2000,
+          "creditShippingCents": 0,
+          "paymentEntry": "ACC-PAY-2026-00006"
+        },
+        {
+          "round": 3,
+          "lineId": "TEST-C2",
+          "returnNote": "MAT-DN-2026-00007",
+          "quantity": 1,
+          "creditNote": "ACC-SINV-2026-00007",
+          "creditCents": 2645,
+          "creditShippingCents": 645,
+          "paymentEntry": "ACC-PAY-2026-00007"
+        }
+      ],
+      "movements": [
+        {
+          "voucher_no": "MAT-DN-2026-00007",
+          "item_code": "TEST-C2",
+          "warehouse": "BORVAT Return Quarantine - TB",
+          "actual_qty": 1
+        },
+        {
+          "voucher_no": "MAT-DN-2026-00006",
+          "item_code": "TEST-C1",
+          "warehouse": "BORVAT Return Quarantine - TB",
+          "actual_qty": 1
+        },
+        {
+          "voucher_no": "MAT-DN-2026-00005",
+          "item_code": "TEST-C2",
+          "warehouse": "BORVAT Return Quarantine - TB",
+          "actual_qty": 1
+        },
+        {
+          "voucher_no": "MAT-DN-2026-00004",
+          "item_code": "TEST-C2",
+          "warehouse": "Goods In Transit - TB",
+          "actual_qty": -2
+        },
+        {
+          "voucher_no": "MAT-DN-2026-00004",
+          "item_code": "TEST-C1",
+          "warehouse": "Goods In Transit - TB",
+          "actual_qty": -1
+        }
+      ],
+      "serviceLines": [
+        {
+          "parent": "ACC-SINV-2026-00007",
+          "item_code": "BORVAT-TEST-STANDARD",
+          "qty": -1,
+          "amount": -6.45,
+          "delivery_note": null
+        },
+        {
+          "parent": "ACC-SINV-2026-00004",
+          "item_code": "BORVAT-TEST-EXPRESS",
+          "qty": 1,
+          "amount": 3.5,
+          "delivery_note": null
+        },
+        {
+          "parent": "ACC-SINV-2026-00004",
+          "item_code": "BORVAT-TEST-STANDARD",
+          "qty": 1,
+          "amount": 6.45,
+          "delivery_note": null
+        }
+      ],
+      "goodsLines": [
+        {
+          "parent": "ACC-SINV-2026-00007",
+          "item_code": "TEST-C2",
+          "qty": -1,
+          "amount": -20,
+          "delivery_note": "MAT-DN-2026-00007",
+          "dn_detail": "qarh80nbgf"
+        },
+        {
+          "parent": "ACC-SINV-2026-00006",
+          "item_code": "TEST-C1",
+          "qty": -1,
+          "amount": -20,
+          "delivery_note": "MAT-DN-2026-00006",
+          "dn_detail": "q8kbqo6i68"
+        },
+        {
+          "parent": "ACC-SINV-2026-00005",
+          "item_code": "TEST-C2",
+          "qty": -1,
+          "amount": -20,
+          "delivery_note": "MAT-DN-2026-00005",
+          "dn_detail": "q6j0k0o7gr"
+        },
+        {
+          "parent": "ACC-SINV-2026-00004",
+          "item_code": "TEST-C2",
+          "qty": 2,
+          "amount": 40,
+          "delivery_note": "MAT-DN-2026-00004",
+          "dn_detail": "q65ntubob7"
+        },
+        {
+          "parent": "ACC-SINV-2026-00004",
+          "item_code": "TEST-C1",
+          "qty": 1,
+          "amount": 20,
+          "delivery_note": "MAT-DN-2026-00004",
+          "dn_detail": "q65766gr15"
+        }
+      ],
+      "payments": [
+        {
+          "name": "ACC-PAY-2026-00004",
+          "payment_type": "Receive",
+          "paid_amount": 69.95
+        },
+        {
+          "name": "ACC-PAY-2026-00005",
+          "payment_type": "Pay",
+          "paid_amount": 20
+        },
+        {
+          "name": "ACC-PAY-2026-00006",
+          "payment_type": "Pay",
+          "paid_amount": 20
+        },
+        {
+          "name": "ACC-PAY-2026-00007",
+          "payment_type": "Pay",
+          "paid_amount": 26.45
+        }
+      ],
+      "restoredAfterFinal": true,
+      "provider": "simulator-no-provider"
+    },
+    {
+      "name": "native-two-parcels-BE-consolidated-invoice-cross-delivery-returns",
+      "status": "PASS",
+      "stage": "balanced native stock, invoices and payments after restart",
+      "order": "BVT-TEST-49724b5c-760d-4017-b6fd-9e2af31b9196",
+      "salesOrder": "SAL-ORD-2026-00004",
+      "shipments": [
+        "MAT-DN-2026-00008",
+        "MAT-DN-2026-00009"
+      ],
+      "simulatedCarrier": [
+        [
+          "announced",
+          "delay",
+          "resumed",
+          "out",
+          "delivered"
+        ],
+        [
+          "announced",
+          "collected",
+          "transit",
+          "out",
+          "attempted",
+          "redelivery",
+          "delivered"
+        ]
+      ],
+      "invoice": "ACC-SINV-2026-00008",
+      "chargeCents": 13295,
+      "rounds": [
+        {
+          "round": 1,
+          "sku": "TEST-C1",
+          "units": 3,
+          "receipts": [
+            "MAT-DN-2026-00010",
+            "MAT-DN-2026-00011"
+          ],
+          "credit": "ACC-SINV-2026-00009",
+          "amountCents": 6000,
+          "shippingCents": 0,
+          "payment": "ACC-PAY-2026-00009"
+        },
+        {
+          "round": 2,
+          "sku": "TEST-C2",
+          "units": 2,
+          "receipts": [
+            "MAT-DN-2026-00012",
+            "MAT-DN-2026-00013"
+          ],
+          "credit": "ACC-SINV-2026-00010",
+          "amountCents": 4000,
+          "shippingCents": 0,
+          "payment": "ACC-PAY-2026-00010"
+        },
+        {
+          "round": 3,
+          "sku": "TEST-C1",
+          "units": 1,
+          "receipts": [
+            "MAT-DN-2026-00014"
+          ],
+          "credit": "ACC-SINV-2026-00011",
+          "amountCents": 3295,
+          "shippingCents": 1295,
+          "payment": "ACC-PAY-2026-00011"
+        }
+      ],
+      "balanced": 15,
+      "serviceLines": [
+        {
+          "parent": "ACC-SINV-2026-00011",
+          "item_code": "BORVAT-TEST-STANDARD",
+          "qty": -1,
+          "amount": -12.95,
+          "delivery_note": null
+        },
+        {
+          "parent": "ACC-SINV-2026-00008",
+          "item_code": "BORVAT-TEST-STANDARD",
+          "qty": 1,
+          "amount": 12.95,
+          "delivery_note": null
+        }
+      ],
+      "goodsLines": [
+        {
+          "parent": "ACC-SINV-2026-00011",
+          "item_code": "TEST-C1",
+          "qty": -1,
+          "amount": -20,
+          "delivery_note": "MAT-DN-2026-00014",
+          "dn_detail": "qkj9rbq7l5"
+        },
+        {
+          "parent": "ACC-SINV-2026-00010",
+          "item_code": "TEST-C2",
+          "qty": -1,
+          "amount": -20,
+          "delivery_note": "MAT-DN-2026-00012",
+          "dn_detail": "qim2v0sce1"
+        },
+        {
+          "parent": "ACC-SINV-2026-00010",
+          "item_code": "TEST-C2",
+          "qty": -1,
+          "amount": -20,
+          "delivery_note": "MAT-DN-2026-00013",
+          "dn_detail": "qit86q2kgc"
+        },
+        {
+          "parent": "ACC-SINV-2026-00009",
+          "item_code": "TEST-C1",
+          "qty": -1,
+          "amount": -20,
+          "delivery_note": "MAT-DN-2026-00011",
+          "dn_detail": "qh02ebk224"
+        },
+        {
+          "parent": "ACC-SINV-2026-00009",
+          "item_code": "TEST-C1",
+          "qty": -2,
+          "amount": -40,
+          "delivery_note": "MAT-DN-2026-00010",
+          "dn_detail": "qgssoa0g19"
+        },
+        {
+          "parent": "ACC-SINV-2026-00008",
+          "item_code": "TEST-C1",
+          "qty": 2,
+          "amount": 40,
+          "delivery_note": "MAT-DN-2026-00008",
+          "dn_detail": "qditonutbq"
+        },
+        {
+          "parent": "ACC-SINV-2026-00008",
+          "item_code": "TEST-C2",
+          "qty": 1,
+          "amount": 20,
+          "delivery_note": "MAT-DN-2026-00009",
+          "dn_detail": "qenvnv1uv5"
+        },
+        {
+          "parent": "ACC-SINV-2026-00008",
+          "item_code": "TEST-C2",
+          "qty": 1,
+          "amount": 20,
+          "delivery_note": "MAT-DN-2026-00008",
+          "dn_detail": "qdirnaarkf"
+        },
+        {
+          "parent": "ACC-SINV-2026-00008",
+          "item_code": "TEST-C1",
+          "qty": 2,
+          "amount": 40,
+          "delivery_note": "MAT-DN-2026-00009",
+          "dn_detail": "qen9no874t"
+        }
+      ],
+      "movements": [
+        {
+          "voucher_no": "MAT-DN-2026-00014",
+          "item_code": "TEST-C1",
+          "warehouse": "BORVAT Return Quarantine - TB",
+          "actual_qty": 1
+        },
+        {
+          "voucher_no": "MAT-DN-2026-00013",
+          "item_code": "TEST-C2",
+          "warehouse": "BORVAT Return Quarantine - TB",
+          "actual_qty": 1
+        },
+        {
+          "voucher_no": "MAT-DN-2026-00012",
+          "item_code": "TEST-C2",
+          "warehouse": "BORVAT Return Quarantine - TB",
+          "actual_qty": 1
+        },
+        {
+          "voucher_no": "MAT-DN-2026-00011",
+          "item_code": "TEST-C1",
+          "warehouse": "BORVAT Return Quarantine - TB",
+          "actual_qty": 1
+        },
+        {
+          "voucher_no": "MAT-DN-2026-00010",
+          "item_code": "TEST-C1",
+          "warehouse": "BORVAT Return Quarantine - TB",
+          "actual_qty": 2
+        },
+        {
+          "voucher_no": "MAT-DN-2026-00009",
+          "item_code": "TEST-C2",
+          "warehouse": "Goods In Transit - TB",
+          "actual_qty": -1
+        },
+        {
+          "voucher_no": "MAT-DN-2026-00009",
+          "item_code": "TEST-C1",
+          "warehouse": "Goods In Transit - TB",
+          "actual_qty": -2
+        },
+        {
+          "voucher_no": "MAT-DN-2026-00008",
+          "item_code": "TEST-C2",
+          "warehouse": "Goods In Transit - TB",
+          "actual_qty": -1
+        },
+        {
+          "voucher_no": "MAT-DN-2026-00008",
+          "item_code": "TEST-C1",
+          "warehouse": "Goods In Transit - TB",
+          "actual_qty": -2
+        }
+      ],
+      "payments": [
+        {
+          "name": "ACC-PAY-2026-00008",
+          "payment_type": "Receive",
+          "paid_amount": 132.95
+        },
+        {
+          "name": "ACC-PAY-2026-00009",
+          "payment_type": "Pay",
+          "paid_amount": 60
+        },
+        {
+          "name": "ACC-PAY-2026-00010",
+          "payment_type": "Pay",
+          "paid_amount": 40
+        },
+        {
+          "name": "ACC-PAY-2026-00011",
+          "payment_type": "Pay",
+          "paid_amount": 32.95
+        }
+      ],
+      "provider": "simulator-no-provider"
+    }
+  ],
+  "browser": {
+    "status": "PASS",
+    "scope": "Explicit local Chromium with guest, seller and administrator. Native warehouse and accounting, simulated payment.",
+    "engine": "156.0.8078.79",
+    "captures": [
+      "borvat-native-quote.jpg",
+      "borvat-native-reserved.jpg",
+      "borvat-native-shipment.jpg",
+      "borvat-native-partial-return.jpg",
+      "borvat-native-documents.jpg"
+    ],
+    "checks": [
+      "Three TEST-C1 units, EUR60. Exact reservation on the native site, no invoice before simulated payment.",
+      "Same browser, order and warehouse reference after restarting Nitro.",
+      "Seller picks, packs and books the delivery after test payment.",
+      "One native invoice and one reconciled test receipt.",
+      "Buyer and seller exchange a return notice without issuing a credit or moving stock.",
+      "One of three units returned to quarantine. EUR20 linked credit, accounting refund and individually balanced vouchers. No PSP.",
+      "The workbench displays the native reservation, invoice, credit and refund entry exactly."
+    ],
+    "stage": "complete",
+    "order": "BVT-TEST-1d3d26b6-a55a-4a27-8310-68e712883b31",
+    "salesOrder": "SAL-ORD-2026-00040",
+    "reservation": "MAT-SRE-2026-00181",
+    "reconciliation": {
+      "invoice": "ACC-SINV-2026-00003",
+      "credit": "ACC-SINV-2026-00004",
+      "receipt": "ACC-PAY-2026-00003",
+      "refund": "ACC-PAY-2026-00004",
+      "delivery": "MAT-DN-2026-00030",
+      "physicalReturn": "MAT-DN-2026-00031",
+      "quarantine": "BORVAT Return Quarantine - TA",
+      "invoiceCents": 6000,
+      "creditCents": 2000,
+      "netUnits": -2,
+      "quarantineUnits": 1,
+      "balancedVouchers": [
+        "ACC-PAY-2026-00003",
+        "ACC-PAY-2026-00004",
+        "ACC-SINV-2026-00003",
+        "ACC-SINV-2026-00004",
+        "MAT-DN-2026-00030",
+        "MAT-DN-2026-00031"
+      ]
+    }
+  },
+  "merchantReceipts": {
+    "status": "PASS",
+    "scope": "Direct local marketplace service and two new ERPNext test sites. Simulated carrier, fees, provider and transfers. No tax certification or bank payment.",
+    "stage": "complete",
+    "handover": {
+      "zone": "Europe/Amsterdam",
+      "reportedAt": "2026-12-06T23:01:00.000Z",
+      "sunday": {
+        "order": "BVT-TEST-66a3ebed-64c6-41d1-a4d8-7a8282549c13",
+        "at": "2026-12-06T22:59:30.000Z",
+        "due": "2026-12-16"
+      },
+      "monday": {
+        "order": "BVT-TEST-923e3652-a11e-4af1-8297-3a65be92b1ca",
+        "at": "2026-12-06T23:01:00.000Z",
+        "due": "2026-12-23"
+      }
+    },
+    "documents": [
+      {
+        "order": "BVT-TEST-3f40d713-424f-4f5e-bfba-0866ead9ac78",
+        "company": "TEST-A",
+        "issuer": "delegated",
+        "salesOrder": "SAL-ORD-2026-00048",
+        "invoice": "ACC-SINV-2026-00019",
+        "amountCents": 2000,
+        "quantity": 1,
+        "creditCents": 2000,
+        "credit": "ACC-SINV-2026-00021",
+        "quarantineUnits": 1,
+        "payments": [
+          "ACC-PAY-2026-00019",
+          "ACC-PAY-2026-00021"
+        ],
+        "balancedVouchers": 6
+      },
+      {
+        "order": "BVT-TEST-66a3ebed-64c6-41d1-a4d8-7a8282549c13",
+        "company": "TEST-A",
+        "issuer": "delegated",
+        "salesOrder": "SAL-ORD-2026-00049",
+        "invoice": "ACC-SINV-2026-00020",
+        "amountCents": 10000,
+        "quantity": 5,
+        "creditCents": 0,
+        "payments": [
+          "ACC-PAY-2026-00020"
+        ],
+        "balancedVouchers": 3
+      },
+      {
+        "order": "BVT-TEST-923e3652-a11e-4af1-8297-3a65be92b1ca",
+        "company": "TEST-B",
+        "issuer": "seller",
+        "salesOrder": "SAL-ORD-2026-00005",
+        "invoice": "ACC-SINV-2026-00012",
+        "amountCents": 4000,
+        "quantity": 2,
+        "creditCents": 0,
+        "payments": [
+          "ACC-PAY-2026-00012"
+        ],
+        "balancedVouchers": 3
+      }
+    ],
+    "transfers": [
+      {
+        "seller": "merchant-a",
+        "company": "TEST-A",
+        "currency": "EUR",
+        "amountCents": 2000,
+        "at": 1796209200000,
+        "reference": "TEST-OBSERVED-merchant-a-2026-12-02"
+      },
+      {
+        "seller": "merchant-a",
+        "company": "TEST-A",
+        "currency": "EUR",
+        "amountCents": 8000,
+        "at": 1797418800000,
+        "reference": "TEST-OBSERVED-merchant-a-2026-12-16"
+      },
+      {
+        "seller": "merchant-b",
+        "company": "TEST-B",
+        "currency": "EUR",
+        "amountCents": 1600,
+        "at": 1798023600000,
+        "reference": "TEST-OBSERVED-merchant-b-2026-12-23"
+      },
+      {
+        "seller": "merchant-b",
+        "company": "TEST-B",
+        "currency": "EUR",
+        "amountCents": 2000,
+        "at": 1798628400000,
+        "reference": "TEST-OBSERVED-merchant-b-2026-12-30"
+      }
+    ],
+    "settledIllustration": {
+      "delegated": {
+        "matchedCents": 12000,
+        "olderPayoutCents": 2000,
+        "creditedCents": 2000,
+        "remainingCents": 8000
+      },
+      "seller": {
+        "matchedCents": 3600,
+        "feeCents": 400,
+        "paidWhileHeldCents": 1600,
+        "releasedCents": 2000
+      }
+    }
+  },
+  "status": "PASS"
+}

@@ -1,0 +1,37 @@
+
+> commerce:test:delivery
+> python3 -B -m unittest discover -s tests/commerce-native -v
+
+test_bad_fee_rejected (test_delivery.Delivery.test_bad_fee_rejected) ... ok
+test_credit_selects_only_returned_goods_and_full_standard_delivery (test_delivery.Delivery.test_credit_selects_only_returned_goods_and_full_standard_delivery) ... ok
+test_exact_fee_split_at_boundary (test_delivery.Delivery.test_exact_fee_split_at_boundary) ... ok
+test_profile_credit_verifies_posted_service_rows_independently (test_delivery.Delivery.test_profile_credit_verifies_posted_service_rows_independently) ... ok
+test_profile_matrix_matches_approved_service_and_splits (test_delivery.Delivery.test_profile_matrix_matches_approved_service_and_splits) ... ok
+test_reject_document_if_native_total_changed (test_delivery.Delivery.test_reject_document_if_native_total_changed) ... ok
+test_reject_duplicate_and_stock_service_lines (test_delivery.Delivery.test_reject_duplicate_and_stock_service_lines) ... ok
+test_unknown_profile_and_unavailable_service_fail_closed (test_delivery.Delivery.test_unknown_profile_and_unavailable_service_fail_closed) ... ok
+test_an_alternate_invoice_identity_and_unbound_seller_cannot_select_a_source (test_issuer.TestIssuer.test_an_alternate_invoice_identity_and_unbound_seller_cannot_select_a_source) ... ok
+test_correction_reads_the_original_company_and_native_invoice_command (test_issuer.TestIssuer.test_correction_reads_the_original_company_and_native_invoice_command) ... ok
+test_only_the_two_bound_orders_can_use_the_assigned_native_paths (test_issuer.TestIssuer.test_only_the_two_bound_orders_can_use_the_assigned_native_paths) ... ok
+test_c2_credit_does_not_restore_c1_or_delivery_charges (test_merchandise.NativeMerchandise.test_c2_credit_does_not_restore_c1_or_delivery_charges) ... ok
+test_charge_requires_its_own_submitted_delivery (test_merchandise.NativeMerchandise.test_charge_requires_its_own_submitted_delivery) ... ok
+test_delivery_matches_the_source_detail (test_merchandise.NativeMerchandise.test_delivery_matches_the_source_detail) ... ok
+test_equal_totals_do_not_make_skus_interchangeable (test_merchandise.NativeMerchandise.test_equal_totals_do_not_make_skus_interchangeable) ... ok
+test_reservations_cannot_trade_quantity_between_rows (test_merchandise.NativeMerchandise.test_reservations_cannot_trade_quantity_between_rows) ... ok
+test_cumulative_stock_is_bounded_by_the_original_delivery_row (test_parcels.ParcelRules.test_cumulative_stock_is_bounded_by_the_original_delivery_row) ... ok
+test_invoice_resolves_distinct_deliveries_even_when_the_same_sku_repeats (test_parcels.ParcelRules.test_invoice_resolves_distinct_deliveries_even_when_the_same_sku_repeats) ... ok
+test_line_descriptions_identify_each_delivery_but_repeated_links_are_rejected (test_parcels.ParcelRules.test_line_descriptions_identify_each_delivery_but_repeated_links_are_rejected) ... ok
+test_one_credit_requires_both_quarantine_receipts_and_both_original_invoice_rows (test_parcels.ParcelRules.test_one_credit_requires_both_quarantine_receipts_and_both_original_invoice_rows) ... ok
+test_pick_and_sales_order_links (test_parcels.ParcelRules.test_pick_and_sales_order_links) ... ok
+test_plan_integers_and_boundaries (test_parcels.ParcelRules.test_plan_integers_and_boundaries) ... ok
+test_service_fee_only_selected_when_all_quantities_have_arrived (test_parcels.ParcelRules.test_service_fee_only_selected_when_all_quantities_have_arrived) ... ok
+test_aggregate_is_capped_for_each_individual_product (test_return_series.NativeReturnSeries.test_aggregate_is_capped_for_each_individual_product) ... ok
+test_mismatch_in_stock_or_quarantine_blocks_credit (test_return_series.NativeReturnSeries.test_mismatch_in_stock_or_quarantine_blocks_credit) ... ok
+test_missing_payment_and_write_off_do_not_start_a_new_return (test_return_series.NativeReturnSeries.test_missing_payment_and_write_off_do_not_start_a_new_return) ... ok
+test_only_final_physical_piece_returns_original_standard_cost (test_return_series.NativeReturnSeries.test_only_final_physical_piece_returns_original_standard_cost) ... ok
+test_predecessor_cannot_be_chosen_by_caller (test_return_series.NativeReturnSeries.test_predecessor_cannot_be_chosen_by_caller) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 0.006s
+
+OK

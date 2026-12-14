@@ -1,0 +1,484 @@
+{
+  "scope": "Offline during interactions. Navigation fulfilled in memory with all other URLs blocked. Single HTML document fulfilled in memory at a loopback URL. file: permissions are browser specific.",
+  "engine": "firefox",
+  "version": "142.0.1",
+  "sha256": "c13c07135b14d4e2554c13fa6328b9e92cf5aabf3934a62f72f2f257b6225478",
+  "results": [
+    {
+      "label": "nl-NL-1440",
+      "status": "PASS",
+      "errors": [],
+      "externalRequests": [],
+      "screens": [
+        "home",
+        "delivered-budget",
+        "delivered-items",
+        "delivered-method",
+        "delivered-search",
+        "compare-packs",
+        "compare-size",
+        "compare-difference",
+        "compare-offers",
+        "studio",
+        "list-file",
+        "studio-merge",
+        "gifts",
+        "gifts-budget",
+        "gifts-choice",
+        "list-over",
+        "list-compare",
+        "list-exact",
+        "cart",
+        "order",
+        "admin",
+        "delivery-review",
+        "delivery-scope",
+        "delivery-product",
+        "delivery-checkout",
+        "combination",
+        "combination-terms"
+      ],
+      "fullPrice": {
+        "eligible": [
+          3490,
+          24900,
+          189900
+        ],
+        "shipping": 495,
+        "budgetCents": 3000,
+        "aboveLimitCents": 490,
+        "variantTotal": 5900
+      },
+      "comparison": {
+        "slots": 3,
+        "mobile": false,
+        "diameters": [
+          30,
+          45
+        ],
+        "onePack": [
+          3490,
+          5900
+        ],
+        "giftCents": [
+          6995,
+          7295
+        ],
+        "until": "2026-12-18"
+      },
+      "studio": {
+        "transfer": {
+          "items": 4,
+          "bytes": 780,
+          "recalculated": 27090
+        },
+        "scene": "weekend",
+        "title": "Een weekend in Delft",
+        "pins": 4,
+        "variant": "demo-offer-27",
+        "full": 27090,
+        "merged": 4585
+      },
+      "gifts": {
+        "totalCents": 2490,
+        "shippingCents": 495,
+        "latest": "2026-12-18",
+        "rejectedBudgetCents": 2489,
+        "rejectedDay": "2026-12-17",
+        "connected": false
+      },
+      "lists": {
+        "country": "NL",
+        "lang": "nl",
+        "connected": false,
+        "original": 9390,
+        "budget": 8990,
+        "checkout": 8990,
+        "withBasket": 17980,
+        "removedLocally": true
+      },
+      "delivery": {
+        "country": "NL",
+        "other": "BE",
+        "previousCents": 3490,
+        "unchangedCountry": "FR",
+        "totalsByDestination": {
+          "NL": 4290,
+          "BE": 3290,
+          "FR": 3490
+        },
+        "otherExpressCents": 3690,
+        "standardOnlyCents": 4290,
+        "estimate": [
+          "2026-12-21",
+          "2026-12-24"
+        ]
+      },
+      "combination": {
+        "separate": true,
+        "changes": 2,
+        "undone": true,
+        "beforeCents": 10685,
+        "acceptedCents": 8990,
+        "savedCents": 1695
+      }
+    },
+    {
+      "label": "de-DE-390",
+      "status": "PASS",
+      "errors": [],
+      "externalRequests": [],
+      "screens": [
+        "home",
+        "delivered-budget",
+        "delivered-items",
+        "delivered-method",
+        "delivered-search",
+        "compare-packs",
+        "compare-size",
+        "compare-difference",
+        "compare-offers",
+        "studio",
+        "list-file",
+        "studio-merge",
+        "gifts",
+        "gifts-budget",
+        "gifts-choice",
+        "list-over",
+        "list-compare",
+        "list-exact",
+        "cart",
+        "order",
+        "admin",
+        "delivery-review",
+        "delivery-scope",
+        "delivery-product",
+        "delivery-checkout",
+        "combination",
+        "combination-terms"
+      ],
+      "fullPrice": {
+        "eligible": [
+          3490,
+          24900,
+          189900
+        ],
+        "shipping": 495,
+        "budgetCents": 3000,
+        "aboveLimitCents": 490,
+        "variantTotal": 5900
+      },
+      "comparison": {
+        "slots": 3,
+        "mobile": true,
+        "diameters": [
+          30,
+          45
+        ],
+        "onePack": [
+          3490,
+          5900
+        ],
+        "giftCents": [
+          6995,
+          7295
+        ],
+        "until": "2026-12-18"
+      },
+      "studio": {
+        "transfer": {
+          "items": 4,
+          "bytes": 780,
+          "recalculated": 52885
+        },
+        "scene": "sports",
+        "title": "Laufen in Berlin",
+        "pins": 4,
+        "variant": "demo-offer-25",
+        "full": 52885,
+        "merged": 4585
+      },
+      "gifts": {
+        "totalCents": 2490,
+        "shippingCents": 495,
+        "latest": "2026-12-18",
+        "rejectedBudgetCents": 2489,
+        "rejectedDay": "2026-12-17",
+        "connected": false
+      },
+      "lists": {
+        "country": "DE",
+        "lang": "de",
+        "connected": false,
+        "original": 9390,
+        "budget": 8990,
+        "checkout": 8990,
+        "withBasket": 17980,
+        "removedLocally": true
+      },
+      "delivery": {
+        "country": "DE",
+        "other": "NL",
+        "previousCents": 3490,
+        "unchangedCountry": "FR",
+        "totalsByDestination": {
+          "DE": 4290,
+          "NL": 3290,
+          "FR": 3490
+        },
+        "otherExpressCents": 3690,
+        "standardOnlyCents": 4290,
+        "estimate": [
+          "2026-12-21",
+          "2026-12-24"
+        ]
+      },
+      "combination": {
+        "separate": true,
+        "changes": 2,
+        "undone": true,
+        "beforeCents": 10685,
+        "acceptedCents": 8990,
+        "savedCents": 1695
+      }
+    },
+    {
+      "label": "fr-BE-320",
+      "status": "PASS",
+      "errors": [],
+      "externalRequests": [],
+      "screens": [
+        "home",
+        "delivered-budget",
+        "delivered-items",
+        "delivered-method",
+        "delivered-search",
+        "compare-packs",
+        "compare-size",
+        "compare-difference",
+        "compare-offers",
+        "studio",
+        "list-file",
+        "studio-merge",
+        "gifts",
+        "gifts-budget",
+        "gifts-choice",
+        "list-over",
+        "list-compare",
+        "list-exact",
+        "cart",
+        "order",
+        "admin",
+        "delivery-review",
+        "delivery-scope",
+        "delivery-product",
+        "delivery-checkout",
+        "combination",
+        "combination-terms"
+      ],
+      "fullPrice": {
+        "eligible": [
+          3490,
+          24900,
+          189900
+        ],
+        "shipping": 495,
+        "budgetCents": 3000,
+        "aboveLimitCents": 490,
+        "variantTotal": 5900
+      },
+      "comparison": {
+        "slots": 3,
+        "mobile": true,
+        "diameters": [
+          30,
+          45
+        ],
+        "onePack": [
+          3490,
+          5900
+        ],
+        "giftCents": [
+          6995,
+          7295
+        ],
+        "until": "2026-12-18"
+      },
+      "studio": {
+        "transfer": {
+          "items": 4,
+          "bytes": 793,
+          "recalculated": 26290
+        },
+        "scene": "kitchen",
+        "title": "Un café à Bruxelles",
+        "pins": 4,
+        "variant": "demo-offer-6-medium",
+        "full": 26290,
+        "merged": 4585
+      },
+      "gifts": {
+        "totalCents": 2490,
+        "shippingCents": 495,
+        "latest": "2026-12-18",
+        "rejectedBudgetCents": 2489,
+        "rejectedDay": "2026-12-17",
+        "connected": false
+      },
+      "lists": {
+        "country": "BE",
+        "lang": "fr",
+        "connected": false,
+        "original": 9390,
+        "budget": 8990,
+        "checkout": 8990,
+        "withBasket": 17980,
+        "removedLocally": true
+      },
+      "delivery": {
+        "country": "BE",
+        "other": "NL",
+        "previousCents": 3490,
+        "unchangedCountry": "FR",
+        "totalsByDestination": {
+          "BE": 4290,
+          "NL": 3290,
+          "FR": 3490
+        },
+        "otherExpressCents": 3690,
+        "standardOnlyCents": 4290,
+        "estimate": [
+          "2026-12-21",
+          "2026-12-24"
+        ]
+      },
+      "combination": {
+        "separate": true,
+        "changes": 2,
+        "undone": true,
+        "beforeCents": 10685,
+        "acceptedCents": 8990,
+        "savedCents": 1695
+      }
+    },
+    {
+      "label": "fr-FR-390",
+      "status": "PASS",
+      "errors": [],
+      "externalRequests": [],
+      "screens": [
+        "home",
+        "delivered-budget",
+        "delivered-items",
+        "delivered-method",
+        "delivered-search",
+        "compare-packs",
+        "compare-size",
+        "compare-difference",
+        "compare-offers",
+        "studio",
+        "list-file",
+        "studio-merge",
+        "gifts",
+        "gifts-budget",
+        "gifts-choice",
+        "list-over",
+        "list-compare",
+        "list-exact",
+        "cart",
+        "order",
+        "admin",
+        "delivery-review",
+        "delivery-scope",
+        "delivery-product",
+        "delivery-checkout",
+        "combination",
+        "combination-terms"
+      ],
+      "fullPrice": {
+        "eligible": [
+          3490,
+          24900,
+          189900
+        ],
+        "shipping": 495,
+        "budgetCents": 3000,
+        "aboveLimitCents": 490,
+        "variantTotal": 5900
+      },
+      "comparison": {
+        "slots": 3,
+        "mobile": true,
+        "diameters": [
+          30,
+          45
+        ],
+        "onePack": [
+          3490,
+          5900
+        ],
+        "giftCents": [
+          6995,
+          7295
+        ],
+        "until": "2026-12-18"
+      },
+      "studio": {
+        "transfer": {
+          "items": 3,
+          "bytes": 619,
+          "recalculated": 138990
+        },
+        "scene": "play",
+        "title": "Jeux à Paris",
+        "pins": 3,
+        "variant": "demo-offer-2-zandbeige",
+        "full": 138990,
+        "merged": 4585
+      },
+      "gifts": {
+        "totalCents": 2490,
+        "shippingCents": 495,
+        "latest": "2026-12-18",
+        "rejectedBudgetCents": 2489,
+        "rejectedDay": "2026-12-17",
+        "connected": false
+      },
+      "lists": {
+        "country": "FR",
+        "lang": "fr",
+        "connected": false,
+        "original": 9390,
+        "budget": 8990,
+        "checkout": 8990,
+        "withBasket": 17980,
+        "removedLocally": true
+      },
+      "delivery": {
+        "country": "FR",
+        "other": "NL",
+        "previousCents": 3490,
+        "unchangedCountry": "DE",
+        "totalsByDestination": {
+          "FR": 4290,
+          "NL": 3290,
+          "DE": 3490
+        },
+        "otherExpressCents": 3690,
+        "standardOnlyCents": 4290,
+        "estimate": [
+          "2026-12-21",
+          "2026-12-24"
+        ]
+      },
+      "combination": {
+        "separate": true,
+        "changes": 2,
+        "undone": true,
+        "beforeCents": 10685,
+        "acceptedCents": 8990,
+        "savedCents": 1695
+      }
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "BORVAT-Demo.html": {
+    "bytes": 5806487,
+    "sha256": "c13c07135b14d4e2554c13fa6328b9e92cf5aabf3934a62f72f2f257b6225478"
+  },
+  "BORVAT-Merchants.html": {
+    "bytes": 964733,
+    "sha256": "ccb2f9e45ccdb227504c07e65e307fb3531ebb02cf04b923b60d74ba37e845a2"
+  },
+  "BORVAT-Merchants-AR.html": {
+    "bytes": 964761,
+    "sha256": "8cb94f1b32e4663da462e8b0f5ba00034ddf0a5d150c42e552d1e97cfe114e99"
+  },
+  "BORVAT-Basket.html": {
+    "bytes": 5808058,
+    "sha256": "e6028659f75dc45b2899d669e96e9c2703951d5c5e4a0dbfedb0496f2700a3cb"
+  },
+  "BORVAT-Local-Shop.zip": {
+    "bytes": 8720321,
+    "sha256": "a9deeef98fe013221ba1d74cd23d694c9b116108267cb31cbade1cc9ce443718"
+  },
+  "BORVAT-Team-Lab.zip": {
+    "bytes": 9067245,
+    "sha256": "ba9880f229aafe83f2d8f12eaaf3e02c9ca6abff128ba38d7f69ed180dbeb605",
+    "serverEntrySha256": "4d72dd427812443c828b737f23a374fc27027972023e38bb9ae8f9d1112bbfd7"
+  }
+}

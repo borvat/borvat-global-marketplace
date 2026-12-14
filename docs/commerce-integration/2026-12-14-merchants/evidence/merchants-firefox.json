@@ -1,0 +1,593 @@
+{
+  "scope": "Synthetic statements only. No real money, seller, ERP, bank, carrier or issuance.",
+  "engine": "firefox",
+  "version": "142.0.1",
+  "load": "direct file",
+  "checks": [
+    "20 x EUR 5, earlier paid order, immediate EUR 50 hold. Sunday 6 December to Wednesday 16, Monday 7 to 23, no collection to no accrual.",
+    "Fifteen Sunday receipts and five Monday receipts keep separate Wednesdays. One EUR 50 hold, two earlier test payments, one release.",
+    "Refund replaces reserve without a second debit. Day 19 holds, day 20 releases only the remaining EUR 50, transit or an escalated dispute keeps the hold, inconsistent evidence suppresses the forecast.",
+    "New Year, browser outside Europe, exact fractional prices, negative remainder, invalid precision, reset.",
+    "Receipt weeks, detail and customer-document drill-down, filtered order, picking list, six independent item views, future issuer and prior document.",
+    "NL, DE, BE in French and Dutch, FR, optional English and RTL Arabic. Second document starts in Arabic. No horizontal overflow."
+  ],
+  "files": [
+    {
+      "language": "nl",
+      "bytes": 964733,
+      "sha256": "ccb2f9e45ccdb227504c07e65e307fb3531ebb02cf04b923b60d74ba37e845a2"
+    },
+    {
+      "language": "ar",
+      "bytes": 964761,
+      "sha256": "8cb94f1b32e4663da462e8b0f5ba00034ddf0a5d150c42e552d1e97cfe114e99"
+    }
+  ],
+  "accessibility": [],
+  "outbound": [],
+  "errors": [],
+  "screens": [
+    {
+      "label": "nl-NL-wednesday",
+      "dir": "ltr",
+      "lang": "nl-NL",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 1440
+    },
+    {
+      "label": "nl-NL-monday",
+      "dir": "ltr",
+      "lang": "nl-NL",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 1440
+    },
+    {
+      "label": "nl-NL-split",
+      "dir": "ltr",
+      "lang": "nl-NL",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 1440
+    },
+    {
+      "label": "nl-NL-release",
+      "dir": "ltr",
+      "lang": "nl-NL",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 1440
+    },
+    {
+      "label": "nl-NL-calculation",
+      "dir": "ltr",
+      "lang": "nl-NL",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 1440
+    },
+    {
+      "label": "nl-NL-amount-proof",
+      "dir": "ltr",
+      "lang": "nl-NL",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 1440
+    },
+    {
+      "label": "nl-NL-pick",
+      "dir": "ltr",
+      "lang": "nl-NL",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 1440
+    },
+    {
+      "label": "nl-NL-invoice",
+      "dir": "ltr",
+      "lang": "nl-NL",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 1440
+    },
+    {
+      "label": "nl-BE-calculator",
+      "dir": "ltr",
+      "lang": "nl-BE",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    },
+    {
+      "label": "nl-BE-split",
+      "dir": "ltr",
+      "lang": "nl-BE",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    },
+    {
+      "label": "nl-BE-dashboard",
+      "dir": "ltr",
+      "lang": "nl-BE",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    },
+    {
+      "label": "nl-BE-payouts",
+      "dir": "ltr",
+      "lang": "nl-BE",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    },
+    {
+      "label": "nl-BE-products",
+      "dir": "ltr",
+      "lang": "nl-BE",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    },
+    {
+      "label": "nl-BE-pick",
+      "dir": "ltr",
+      "lang": "nl-BE",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    },
+    {
+      "label": "nl-BE-invoices",
+      "dir": "ltr",
+      "lang": "nl-BE",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    },
+    {
+      "label": "fr-BE-calculator",
+      "dir": "ltr",
+      "lang": "fr-BE",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 820
+    },
+    {
+      "label": "fr-BE-split",
+      "dir": "ltr",
+      "lang": "fr-BE",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 820
+    },
+    {
+      "label": "fr-BE-dashboard",
+      "dir": "ltr",
+      "lang": "fr-BE",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 820
+    },
+    {
+      "label": "fr-BE-payouts",
+      "dir": "ltr",
+      "lang": "fr-BE",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 820
+    },
+    {
+      "label": "fr-BE-products",
+      "dir": "ltr",
+      "lang": "fr-BE",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 820
+    },
+    {
+      "label": "fr-BE-pick",
+      "dir": "ltr",
+      "lang": "fr-BE",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 820
+    },
+    {
+      "label": "fr-BE-invoices",
+      "dir": "ltr",
+      "lang": "fr-BE",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 820
+    },
+    {
+      "label": "de-DE-calculator",
+      "dir": "ltr",
+      "lang": "de-DE",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    },
+    {
+      "label": "de-DE-split",
+      "dir": "ltr",
+      "lang": "de-DE",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    },
+    {
+      "label": "de-DE-dashboard",
+      "dir": "ltr",
+      "lang": "de-DE",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    },
+    {
+      "label": "de-DE-payouts",
+      "dir": "ltr",
+      "lang": "de-DE",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    },
+    {
+      "label": "de-DE-products",
+      "dir": "ltr",
+      "lang": "de-DE",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    },
+    {
+      "label": "de-DE-pick",
+      "dir": "ltr",
+      "lang": "de-DE",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    },
+    {
+      "label": "de-DE-invoices",
+      "dir": "ltr",
+      "lang": "de-DE",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    },
+    {
+      "label": "fr-FR-calculator",
+      "dir": "ltr",
+      "lang": "fr-FR",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 320
+    },
+    {
+      "label": "fr-FR-split",
+      "dir": "ltr",
+      "lang": "fr-FR",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 320
+    },
+    {
+      "label": "fr-FR-dashboard",
+      "dir": "ltr",
+      "lang": "fr-FR",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 320
+    },
+    {
+      "label": "fr-FR-payouts",
+      "dir": "ltr",
+      "lang": "fr-FR",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 320
+    },
+    {
+      "label": "fr-FR-products",
+      "dir": "ltr",
+      "lang": "fr-FR",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 320
+    },
+    {
+      "label": "fr-FR-pick",
+      "dir": "ltr",
+      "lang": "fr-FR",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 320
+    },
+    {
+      "label": "fr-FR-invoices",
+      "dir": "ltr",
+      "lang": "fr-FR",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 320
+    },
+    {
+      "label": "en-NL-calculator",
+      "dir": "ltr",
+      "lang": "en-NL",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 1120
+    },
+    {
+      "label": "en-NL-split",
+      "dir": "ltr",
+      "lang": "en-NL",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 1120
+    },
+    {
+      "label": "en-NL-dashboard",
+      "dir": "ltr",
+      "lang": "en-NL",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 1120
+    },
+    {
+      "label": "en-NL-payouts",
+      "dir": "ltr",
+      "lang": "en-NL",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 1120
+    },
+    {
+      "label": "en-NL-products",
+      "dir": "ltr",
+      "lang": "en-NL",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 1120
+    },
+    {
+      "label": "en-NL-pick",
+      "dir": "ltr",
+      "lang": "en-NL",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 1120
+    },
+    {
+      "label": "en-NL-invoices",
+      "dir": "ltr",
+      "lang": "en-NL",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 1120
+    },
+    {
+      "label": "ar-calculator",
+      "dir": "rtl",
+      "lang": "ar",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    },
+    {
+      "label": "ar-split",
+      "dir": "rtl",
+      "lang": "ar",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    },
+    {
+      "label": "ar-dashboard",
+      "dir": "rtl",
+      "lang": "ar",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    },
+    {
+      "label": "ar-payouts",
+      "dir": "rtl",
+      "lang": "ar",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    },
+    {
+      "label": "ar-products",
+      "dir": "rtl",
+      "lang": "ar",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    },
+    {
+      "label": "ar-pick",
+      "dir": "rtl",
+      "lang": "ar",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    },
+    {
+      "label": "ar-invoices",
+      "dir": "rtl",
+      "lang": "ar",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    },
+    {
+      "label": "ar-first",
+      "dir": "rtl",
+      "lang": "ar",
+      "loaded": [
+        "BV",
+        "BV-Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    }
+  ],
+  "status": "PASS"
+}

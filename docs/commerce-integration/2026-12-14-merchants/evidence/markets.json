@@ -1,0 +1,1643 @@
+{
+  "scope": "Isolated synthetic storefront. Automated WCAG checks only.",
+  "results": [
+    {
+      "label": "nl-NL-1440",
+      "checks": [
+        {
+          "name": "basket-check",
+          "axe": []
+        },
+        {
+          "name": "combination",
+          "axe": []
+        },
+        {
+          "name": "delivered-budget",
+          "axe": []
+        },
+        {
+          "name": "delivered-items",
+          "axe": []
+        },
+        {
+          "name": "delivered-method",
+          "axe": []
+        },
+        {
+          "name": "delivered-search",
+          "axe": []
+        },
+        {
+          "name": "compare-packs",
+          "axe": []
+        },
+        {
+          "name": "compare-size",
+          "axe": []
+        },
+        {
+          "name": "compare-difference",
+          "axe": []
+        },
+        {
+          "name": "compare-offers",
+          "axe": []
+        },
+        {
+          "name": "gifts",
+          "axe": []
+        },
+        {
+          "name": "gifts-budget",
+          "axe": []
+        },
+        {
+          "name": "gifts-choice",
+          "axe": []
+        },
+        {
+          "name": "home",
+          "axe": []
+        },
+        {
+          "name": "menu",
+          "axe": []
+        },
+        {
+          "name": "spelling",
+          "axe": []
+        },
+        {
+          "name": "search",
+          "axe": []
+        },
+        {
+          "name": "variant",
+          "axe": []
+        },
+        {
+          "name": "merchant",
+          "axe": []
+        },
+        {
+          "name": "basket",
+          "axe": []
+        },
+        {
+          "name": "checkout",
+          "axe": []
+        },
+        {
+          "name": "order",
+          "axe": []
+        },
+        {
+          "name": "preferences",
+          "axe": []
+        },
+        {
+          "name": "department",
+          "axe": []
+        },
+        {
+          "name": "comparison",
+          "axe": []
+        },
+        {
+          "name": "seller",
+          "axe": []
+        },
+        {
+          "name": "admin",
+          "axe": []
+        },
+        {
+          "name": "price-review",
+          "axe": []
+        },
+        {
+          "name": "return-form",
+          "axe": []
+        },
+        {
+          "name": "return-status",
+          "axe": []
+        },
+        {
+          "name": "support",
+          "axe": []
+        },
+        {
+          "name": "review-form",
+          "axe": []
+        },
+        {
+          "name": "published-review",
+          "axe": []
+        },
+        {
+          "name": "cancel-dialog",
+          "axe": []
+        },
+        {
+          "name": "history",
+          "axe": []
+        }
+      ],
+      "status": "PASS",
+      "saving": {
+        "beforeCents": 5485,
+        "afterCents": 5090,
+        "savedCents": 395,
+        "separate": false,
+        "stockReserved": false
+      },
+      "combination": {
+        "separate": false,
+        "changes": 2,
+        "undone": true,
+        "beforeCents": 9390,
+        "acceptedCents": 8990,
+        "savedCents": 400
+      },
+      "fullPrice": {
+        "eligible": [
+          3490,
+          24900,
+          189900
+        ],
+        "shipping": 495,
+        "budgetCents": 3000,
+        "aboveLimitCents": 490,
+        "variantTotal": 5900
+      },
+      "comparison": {
+        "slots": 3,
+        "mobile": false,
+        "diameters": [
+          30,
+          45
+        ],
+        "onePack": [
+          3490,
+          5900
+        ],
+        "giftCents": [
+          6995,
+          7295
+        ],
+        "until": "2026-12-18"
+      },
+      "gifts": {
+        "totalCents": 2490,
+        "shippingCents": 495,
+        "latest": "2026-12-18",
+        "rejectedBudgetCents": 2489,
+        "rejectedDay": "2026-12-17",
+        "connected": false
+      },
+      "geometry": {
+        "header": [
+          0,
+          0,
+          1440,
+          161
+        ],
+        "search": [
+          359,
+          44,
+          640,
+          48
+        ],
+        "hero": [
+          144,
+          185,
+          1152,
+          324
+        ],
+        "promotion": [
+          144,
+          549,
+          172,
+          229
+        ]
+      },
+      "preferences": "opt-in per tab, clear history and favorites independently, keep orders and basket",
+      "summary": {
+        "amount": 3490,
+        "refund": 0,
+        "language": "nl-NL"
+      },
+      "navigation": {
+        "departments": 12,
+        "pricesAndSelections": 29,
+        "paginated": 29
+      }
+    },
+    {
+      "label": "de-DE-390",
+      "checks": [
+        {
+          "name": "basket-check",
+          "axe": []
+        },
+        {
+          "name": "combination",
+          "axe": []
+        },
+        {
+          "name": "delivered-budget",
+          "axe": []
+        },
+        {
+          "name": "delivered-items",
+          "axe": []
+        },
+        {
+          "name": "delivered-method",
+          "axe": []
+        },
+        {
+          "name": "delivered-search",
+          "axe": []
+        },
+        {
+          "name": "compare-packs",
+          "axe": []
+        },
+        {
+          "name": "compare-size",
+          "axe": []
+        },
+        {
+          "name": "compare-difference",
+          "axe": []
+        },
+        {
+          "name": "compare-offers",
+          "axe": []
+        },
+        {
+          "name": "gifts",
+          "axe": []
+        },
+        {
+          "name": "gifts-budget",
+          "axe": []
+        },
+        {
+          "name": "gifts-choice",
+          "axe": []
+        },
+        {
+          "name": "home",
+          "axe": []
+        },
+        {
+          "name": "menu",
+          "axe": []
+        },
+        {
+          "name": "spelling",
+          "axe": []
+        },
+        {
+          "name": "search",
+          "axe": []
+        },
+        {
+          "name": "variant",
+          "axe": []
+        },
+        {
+          "name": "merchant",
+          "axe": []
+        },
+        {
+          "name": "basket",
+          "axe": []
+        },
+        {
+          "name": "checkout",
+          "axe": []
+        },
+        {
+          "name": "order",
+          "axe": []
+        },
+        {
+          "name": "preferences",
+          "axe": []
+        },
+        {
+          "name": "department",
+          "axe": []
+        },
+        {
+          "name": "comparison",
+          "axe": []
+        },
+        {
+          "name": "seller",
+          "axe": []
+        },
+        {
+          "name": "admin",
+          "axe": []
+        },
+        {
+          "name": "price-review",
+          "axe": []
+        },
+        {
+          "name": "return-form",
+          "axe": []
+        },
+        {
+          "name": "return-status",
+          "axe": []
+        },
+        {
+          "name": "support",
+          "axe": []
+        },
+        {
+          "name": "review-form",
+          "axe": []
+        },
+        {
+          "name": "published-review",
+          "axe": []
+        },
+        {
+          "name": "cancel-dialog",
+          "axe": []
+        },
+        {
+          "name": "history",
+          "axe": []
+        }
+      ],
+      "status": "PASS",
+      "saving": {
+        "beforeCents": 5485,
+        "afterCents": 5090,
+        "savedCents": 395,
+        "separate": false,
+        "stockReserved": false
+      },
+      "combination": {
+        "separate": false,
+        "changes": 2,
+        "undone": true,
+        "beforeCents": 9390,
+        "acceptedCents": 8990,
+        "savedCents": 400
+      },
+      "fullPrice": {
+        "eligible": [
+          3490,
+          24900,
+          189900
+        ],
+        "shipping": 495,
+        "budgetCents": 3000,
+        "aboveLimitCents": 490,
+        "variantTotal": 5900
+      },
+      "comparison": {
+        "slots": 3,
+        "mobile": true,
+        "diameters": [
+          30,
+          45
+        ],
+        "onePack": [
+          3490,
+          5900
+        ],
+        "giftCents": [
+          6995,
+          7295
+        ],
+        "until": "2026-12-18"
+      },
+      "gifts": {
+        "totalCents": 2490,
+        "shippingCents": 495,
+        "latest": "2026-12-18",
+        "rejectedBudgetCents": 2489,
+        "rejectedDay": "2026-12-17",
+        "connected": false
+      },
+      "geometry": {
+        "header": [
+          0,
+          0,
+          390,
+          144
+        ],
+        "search": [
+          16,
+          80,
+          358,
+          48
+        ],
+        "hero": [
+          16,
+          168,
+          358,
+          277
+        ],
+        "promotion": [
+          16,
+          485,
+          151,
+          201
+        ]
+      },
+      "preferences": "opt-in per tab, clear history and favorites independently, keep orders and basket",
+      "summary": {
+        "amount": 3490,
+        "refund": 0,
+        "language": "de-DE"
+      },
+      "navigation": {
+        "departments": 12,
+        "pricesAndSelections": 29,
+        "paginated": 29
+      }
+    },
+    {
+      "label": "fr-FR-390",
+      "checks": [
+        {
+          "name": "basket-check",
+          "axe": []
+        },
+        {
+          "name": "combination",
+          "axe": []
+        },
+        {
+          "name": "delivered-budget",
+          "axe": []
+        },
+        {
+          "name": "delivered-items",
+          "axe": []
+        },
+        {
+          "name": "delivered-method",
+          "axe": []
+        },
+        {
+          "name": "delivered-search",
+          "axe": []
+        },
+        {
+          "name": "compare-packs",
+          "axe": []
+        },
+        {
+          "name": "compare-size",
+          "axe": []
+        },
+        {
+          "name": "compare-difference",
+          "axe": []
+        },
+        {
+          "name": "compare-offers",
+          "axe": []
+        },
+        {
+          "name": "gifts",
+          "axe": []
+        },
+        {
+          "name": "gifts-budget",
+          "axe": []
+        },
+        {
+          "name": "gifts-choice",
+          "axe": []
+        },
+        {
+          "name": "home",
+          "axe": []
+        },
+        {
+          "name": "menu",
+          "axe": []
+        },
+        {
+          "name": "spelling",
+          "axe": []
+        },
+        {
+          "name": "search",
+          "axe": []
+        },
+        {
+          "name": "variant",
+          "axe": []
+        },
+        {
+          "name": "merchant",
+          "axe": []
+        },
+        {
+          "name": "basket",
+          "axe": []
+        },
+        {
+          "name": "checkout",
+          "axe": []
+        },
+        {
+          "name": "order",
+          "axe": []
+        },
+        {
+          "name": "preferences",
+          "axe": []
+        },
+        {
+          "name": "department",
+          "axe": []
+        },
+        {
+          "name": "comparison",
+          "axe": []
+        },
+        {
+          "name": "seller",
+          "axe": []
+        },
+        {
+          "name": "admin",
+          "axe": []
+        },
+        {
+          "name": "price-review",
+          "axe": []
+        },
+        {
+          "name": "return-form",
+          "axe": []
+        },
+        {
+          "name": "return-status",
+          "axe": []
+        },
+        {
+          "name": "support",
+          "axe": []
+        },
+        {
+          "name": "review-form",
+          "axe": []
+        },
+        {
+          "name": "published-review",
+          "axe": []
+        },
+        {
+          "name": "cancel-dialog",
+          "axe": []
+        },
+        {
+          "name": "history",
+          "axe": []
+        }
+      ],
+      "status": "PASS",
+      "saving": {
+        "beforeCents": 5485,
+        "afterCents": 5090,
+        "savedCents": 395,
+        "separate": false,
+        "stockReserved": false
+      },
+      "combination": {
+        "separate": false,
+        "changes": 2,
+        "undone": true,
+        "beforeCents": 9390,
+        "acceptedCents": 8990,
+        "savedCents": 400
+      },
+      "fullPrice": {
+        "eligible": [
+          3490,
+          24900,
+          189900
+        ],
+        "shipping": 495,
+        "budgetCents": 3000,
+        "aboveLimitCents": 490,
+        "variantTotal": 5900
+      },
+      "comparison": {
+        "slots": 3,
+        "mobile": true,
+        "diameters": [
+          30,
+          45
+        ],
+        "onePack": [
+          3490,
+          5900
+        ],
+        "giftCents": [
+          6995,
+          7295
+        ],
+        "until": "2026-12-18"
+      },
+      "gifts": {
+        "totalCents": 2490,
+        "shippingCents": 495,
+        "latest": "2026-12-18",
+        "rejectedBudgetCents": 2489,
+        "rejectedDay": "2026-12-17",
+        "connected": false
+      },
+      "geometry": {
+        "header": [
+          0,
+          0,
+          390,
+          144
+        ],
+        "search": [
+          16,
+          80,
+          358,
+          48
+        ],
+        "hero": [
+          16,
+          168,
+          358,
+          277
+        ],
+        "promotion": [
+          16,
+          485,
+          151,
+          201
+        ]
+      },
+      "preferences": "opt-in per tab, clear history and favorites independently, keep orders and basket",
+      "summary": {
+        "amount": 3490,
+        "refund": 0,
+        "language": "fr-FR"
+      },
+      "navigation": {
+        "departments": 12,
+        "pricesAndSelections": 29,
+        "paginated": 29
+      }
+    },
+    {
+      "label": "fr-BE-320",
+      "checks": [
+        {
+          "name": "basket-check",
+          "axe": []
+        },
+        {
+          "name": "combination",
+          "axe": []
+        },
+        {
+          "name": "delivered-budget",
+          "axe": []
+        },
+        {
+          "name": "delivered-items",
+          "axe": []
+        },
+        {
+          "name": "delivered-method",
+          "axe": []
+        },
+        {
+          "name": "delivered-search",
+          "axe": []
+        },
+        {
+          "name": "compare-packs",
+          "axe": []
+        },
+        {
+          "name": "compare-size",
+          "axe": []
+        },
+        {
+          "name": "compare-difference",
+          "axe": []
+        },
+        {
+          "name": "compare-offers",
+          "axe": []
+        },
+        {
+          "name": "gifts",
+          "axe": []
+        },
+        {
+          "name": "gifts-budget",
+          "axe": []
+        },
+        {
+          "name": "gifts-choice",
+          "axe": []
+        },
+        {
+          "name": "home",
+          "axe": []
+        },
+        {
+          "name": "menu",
+          "axe": []
+        },
+        {
+          "name": "spelling",
+          "axe": []
+        },
+        {
+          "name": "search",
+          "axe": []
+        },
+        {
+          "name": "variant",
+          "axe": []
+        },
+        {
+          "name": "merchant",
+          "axe": []
+        },
+        {
+          "name": "basket",
+          "axe": []
+        },
+        {
+          "name": "checkout",
+          "axe": []
+        },
+        {
+          "name": "order",
+          "axe": []
+        },
+        {
+          "name": "preferences",
+          "axe": []
+        },
+        {
+          "name": "department",
+          "axe": []
+        },
+        {
+          "name": "comparison",
+          "axe": []
+        },
+        {
+          "name": "seller",
+          "axe": []
+        },
+        {
+          "name": "admin",
+          "axe": []
+        },
+        {
+          "name": "price-review",
+          "axe": []
+        },
+        {
+          "name": "return-form",
+          "axe": []
+        },
+        {
+          "name": "return-status",
+          "axe": []
+        },
+        {
+          "name": "support",
+          "axe": []
+        },
+        {
+          "name": "review-form",
+          "axe": []
+        },
+        {
+          "name": "published-review",
+          "axe": []
+        },
+        {
+          "name": "cancel-dialog",
+          "axe": []
+        },
+        {
+          "name": "history",
+          "axe": []
+        }
+      ],
+      "status": "PASS",
+      "saving": {
+        "beforeCents": 5485,
+        "afterCents": 5090,
+        "savedCents": 395,
+        "separate": false,
+        "stockReserved": false
+      },
+      "combination": {
+        "separate": false,
+        "changes": 2,
+        "undone": true,
+        "beforeCents": 9390,
+        "acceptedCents": 8990,
+        "savedCents": 400
+      },
+      "fullPrice": {
+        "eligible": [
+          3490,
+          24900,
+          189900
+        ],
+        "shipping": 495,
+        "budgetCents": 3000,
+        "aboveLimitCents": 490,
+        "variantTotal": 5900
+      },
+      "comparison": {
+        "slots": 3,
+        "mobile": true,
+        "diameters": [
+          30,
+          45
+        ],
+        "onePack": [
+          3490,
+          5900
+        ],
+        "giftCents": [
+          6995,
+          7295
+        ],
+        "until": "2026-12-18"
+      },
+      "gifts": {
+        "totalCents": 2490,
+        "shippingCents": 495,
+        "latest": "2026-12-18",
+        "rejectedBudgetCents": 2489,
+        "rejectedDay": "2026-12-17",
+        "connected": false
+      },
+      "geometry": {
+        "header": [
+          0,
+          0,
+          320,
+          144
+        ],
+        "search": [
+          12,
+          80,
+          296,
+          48
+        ],
+        "hero": [
+          12,
+          168,
+          296,
+          243
+        ],
+        "promotion": [
+          12,
+          451,
+          135,
+          180
+        ]
+      },
+      "preferences": "opt-in per tab, clear history and favorites independently, keep orders and basket",
+      "summary": {
+        "amount": 3490,
+        "refund": 0,
+        "language": "fr-BE"
+      },
+      "navigation": {
+        "departments": 12,
+        "pricesAndSelections": 29,
+        "paginated": 29
+      }
+    },
+    {
+      "label": "en-DE-800",
+      "checks": [
+        {
+          "name": "basket-check",
+          "axe": []
+        },
+        {
+          "name": "combination",
+          "axe": []
+        },
+        {
+          "name": "delivered-budget",
+          "axe": []
+        },
+        {
+          "name": "delivered-items",
+          "axe": []
+        },
+        {
+          "name": "delivered-method",
+          "axe": []
+        },
+        {
+          "name": "delivered-search",
+          "axe": []
+        },
+        {
+          "name": "compare-packs",
+          "axe": []
+        },
+        {
+          "name": "compare-size",
+          "axe": []
+        },
+        {
+          "name": "compare-difference",
+          "axe": []
+        },
+        {
+          "name": "compare-offers",
+          "axe": []
+        },
+        {
+          "name": "gifts",
+          "axe": []
+        },
+        {
+          "name": "gifts-budget",
+          "axe": []
+        },
+        {
+          "name": "gifts-choice",
+          "axe": []
+        },
+        {
+          "name": "home",
+          "axe": []
+        },
+        {
+          "name": "menu",
+          "axe": []
+        },
+        {
+          "name": "spelling",
+          "axe": []
+        },
+        {
+          "name": "search",
+          "axe": []
+        },
+        {
+          "name": "variant",
+          "axe": []
+        },
+        {
+          "name": "merchant",
+          "axe": []
+        },
+        {
+          "name": "basket",
+          "axe": []
+        },
+        {
+          "name": "checkout",
+          "axe": []
+        },
+        {
+          "name": "order",
+          "axe": []
+        },
+        {
+          "name": "preferences",
+          "axe": []
+        },
+        {
+          "name": "department",
+          "axe": []
+        },
+        {
+          "name": "comparison",
+          "axe": []
+        },
+        {
+          "name": "seller",
+          "axe": []
+        },
+        {
+          "name": "admin",
+          "axe": []
+        },
+        {
+          "name": "price-review",
+          "axe": []
+        },
+        {
+          "name": "return-form",
+          "axe": []
+        },
+        {
+          "name": "return-status",
+          "axe": []
+        },
+        {
+          "name": "support",
+          "axe": []
+        },
+        {
+          "name": "review-form",
+          "axe": []
+        },
+        {
+          "name": "published-review",
+          "axe": []
+        },
+        {
+          "name": "cancel-dialog",
+          "axe": []
+        },
+        {
+          "name": "history",
+          "axe": []
+        }
+      ],
+      "status": "PASS",
+      "saving": {
+        "beforeCents": 5485,
+        "afterCents": 5090,
+        "savedCents": 395,
+        "separate": false,
+        "stockReserved": false
+      },
+      "combination": {
+        "separate": false,
+        "changes": 2,
+        "undone": true,
+        "beforeCents": 9390,
+        "acceptedCents": 8990,
+        "savedCents": 400
+      },
+      "fullPrice": {
+        "eligible": [
+          3490,
+          24900,
+          189900
+        ],
+        "shipping": 495,
+        "budgetCents": 3000,
+        "aboveLimitCents": 490,
+        "variantTotal": 5900
+      },
+      "comparison": {
+        "slots": 3,
+        "mobile": false,
+        "diameters": [
+          30,
+          45
+        ],
+        "onePack": [
+          3490,
+          5900
+        ],
+        "giftCents": [
+          6995,
+          7295
+        ],
+        "until": "2026-12-18"
+      },
+      "gifts": {
+        "totalCents": 2490,
+        "shippingCents": 495,
+        "latest": "2026-12-18",
+        "rejectedBudgetCents": 2489,
+        "rejectedDay": "2026-12-17",
+        "connected": false
+      },
+      "geometry": {
+        "header": [
+          0,
+          0,
+          800,
+          144
+        ],
+        "search": [
+          16,
+          80,
+          768,
+          48
+        ],
+        "hero": [
+          16,
+          168,
+          768,
+          220
+        ],
+        "promotion": [
+          16,
+          428,
+          205,
+          273
+        ]
+      },
+      "preferences": "opt-in per tab, clear history and favorites independently, keep orders and basket",
+      "summary": {
+        "amount": 3490,
+        "refund": 0,
+        "language": "en-DE"
+      },
+      "navigation": {
+        "departments": 12,
+        "pricesAndSelections": 29,
+        "paginated": 29
+      }
+    },
+    {
+      "label": "nl-BE-1440",
+      "checks": [
+        {
+          "name": "basket-check",
+          "axe": []
+        },
+        {
+          "name": "combination",
+          "axe": []
+        },
+        {
+          "name": "delivered-budget",
+          "axe": []
+        },
+        {
+          "name": "delivered-items",
+          "axe": []
+        },
+        {
+          "name": "delivered-method",
+          "axe": []
+        },
+        {
+          "name": "delivered-search",
+          "axe": []
+        },
+        {
+          "name": "compare-packs",
+          "axe": []
+        },
+        {
+          "name": "compare-size",
+          "axe": []
+        },
+        {
+          "name": "compare-difference",
+          "axe": []
+        },
+        {
+          "name": "compare-offers",
+          "axe": []
+        },
+        {
+          "name": "gifts",
+          "axe": []
+        },
+        {
+          "name": "gifts-budget",
+          "axe": []
+        },
+        {
+          "name": "gifts-choice",
+          "axe": []
+        },
+        {
+          "name": "home",
+          "axe": []
+        },
+        {
+          "name": "menu",
+          "axe": []
+        },
+        {
+          "name": "spelling",
+          "axe": []
+        },
+        {
+          "name": "search",
+          "axe": []
+        },
+        {
+          "name": "variant",
+          "axe": []
+        },
+        {
+          "name": "merchant",
+          "axe": []
+        },
+        {
+          "name": "basket",
+          "axe": []
+        },
+        {
+          "name": "checkout",
+          "axe": []
+        },
+        {
+          "name": "order",
+          "axe": []
+        },
+        {
+          "name": "preferences",
+          "axe": []
+        },
+        {
+          "name": "department",
+          "axe": []
+        },
+        {
+          "name": "comparison",
+          "axe": []
+        },
+        {
+          "name": "seller",
+          "axe": []
+        },
+        {
+          "name": "admin",
+          "axe": []
+        },
+        {
+          "name": "price-review",
+          "axe": []
+        },
+        {
+          "name": "return-form",
+          "axe": []
+        },
+        {
+          "name": "return-status",
+          "axe": []
+        },
+        {
+          "name": "support",
+          "axe": []
+        },
+        {
+          "name": "review-form",
+          "axe": []
+        },
+        {
+          "name": "published-review",
+          "axe": []
+        },
+        {
+          "name": "cancel-dialog",
+          "axe": []
+        },
+        {
+          "name": "history",
+          "axe": []
+        }
+      ],
+      "status": "PASS",
+      "saving": {
+        "beforeCents": 5485,
+        "afterCents": 5090,
+        "savedCents": 395,
+        "separate": false,
+        "stockReserved": false
+      },
+      "combination": {
+        "separate": false,
+        "changes": 2,
+        "undone": true,
+        "beforeCents": 9390,
+        "acceptedCents": 8990,
+        "savedCents": 400
+      },
+      "fullPrice": {
+        "eligible": [
+          3490,
+          24900,
+          189900
+        ],
+        "shipping": 495,
+        "budgetCents": 3000,
+        "aboveLimitCents": 490,
+        "variantTotal": 5900
+      },
+      "comparison": {
+        "slots": 3,
+        "mobile": false,
+        "diameters": [
+          30,
+          45
+        ],
+        "onePack": [
+          3490,
+          5900
+        ],
+        "giftCents": [
+          6995,
+          7295
+        ],
+        "until": "2026-12-18"
+      },
+      "gifts": {
+        "totalCents": 2490,
+        "shippingCents": 495,
+        "latest": "2026-12-18",
+        "rejectedBudgetCents": 2489,
+        "rejectedDay": "2026-12-17",
+        "connected": false
+      },
+      "geometry": {
+        "header": [
+          0,
+          0,
+          1440,
+          161
+        ],
+        "search": [
+          359,
+          44,
+          640,
+          48
+        ],
+        "hero": [
+          144,
+          185,
+          1152,
+          324
+        ],
+        "promotion": [
+          144,
+          549,
+          172,
+          229
+        ]
+      },
+      "preferences": "opt-in per tab, clear history and favorites independently, keep orders and basket",
+      "summary": {
+        "amount": 3490,
+        "refund": 0,
+        "language": "nl-BE"
+      },
+      "navigation": {
+        "departments": 12,
+        "pricesAndSelections": 29,
+        "paginated": 29
+      }
+    },
+    {
+      "label": "ar-NL-390",
+      "checks": [
+        {
+          "name": "basket-check",
+          "axe": []
+        },
+        {
+          "name": "combination",
+          "axe": []
+        },
+        {
+          "name": "delivered-budget",
+          "axe": []
+        },
+        {
+          "name": "delivered-items",
+          "axe": []
+        },
+        {
+          "name": "delivered-method",
+          "axe": []
+        },
+        {
+          "name": "delivered-search",
+          "axe": []
+        },
+        {
+          "name": "compare-packs",
+          "axe": []
+        },
+        {
+          "name": "compare-size",
+          "axe": []
+        },
+        {
+          "name": "compare-difference",
+          "axe": []
+        },
+        {
+          "name": "compare-offers",
+          "axe": []
+        },
+        {
+          "name": "gifts",
+          "axe": []
+        },
+        {
+          "name": "gifts-budget",
+          "axe": []
+        },
+        {
+          "name": "gifts-choice",
+          "axe": []
+        },
+        {
+          "name": "home",
+          "axe": []
+        },
+        {
+          "name": "menu",
+          "axe": []
+        },
+        {
+          "name": "spelling",
+          "axe": []
+        },
+        {
+          "name": "search",
+          "axe": []
+        },
+        {
+          "name": "variant",
+          "axe": []
+        },
+        {
+          "name": "merchant",
+          "axe": []
+        },
+        {
+          "name": "basket",
+          "axe": []
+        },
+        {
+          "name": "checkout",
+          "axe": []
+        },
+        {
+          "name": "order",
+          "axe": []
+        },
+        {
+          "name": "preferences",
+          "axe": []
+        },
+        {
+          "name": "department",
+          "axe": []
+        },
+        {
+          "name": "comparison",
+          "axe": []
+        },
+        {
+          "name": "seller",
+          "axe": []
+        },
+        {
+          "name": "admin",
+          "axe": []
+        },
+        {
+          "name": "price-review",
+          "axe": []
+        },
+        {
+          "name": "return-form",
+          "axe": []
+        },
+        {
+          "name": "return-status",
+          "axe": []
+        },
+        {
+          "name": "support",
+          "axe": []
+        },
+        {
+          "name": "review-form",
+          "axe": []
+        },
+        {
+          "name": "published-review",
+          "axe": []
+        },
+        {
+          "name": "cancel-dialog",
+          "axe": []
+        },
+        {
+          "name": "history",
+          "axe": []
+        }
+      ],
+      "status": "PASS",
+      "saving": {
+        "beforeCents": 5485,
+        "afterCents": 5090,
+        "savedCents": 395,
+        "separate": false,
+        "stockReserved": false
+      },
+      "combination": {
+        "separate": false,
+        "changes": 2,
+        "undone": true,
+        "beforeCents": 9390,
+        "acceptedCents": 8990,
+        "savedCents": 400
+      },
+      "fullPrice": {
+        "eligible": [
+          3490,
+          24900,
+          189900
+        ],
+        "shipping": 495,
+        "budgetCents": 3000,
+        "aboveLimitCents": 490,
+        "variantTotal": 5900
+      },
+      "comparison": {
+        "slots": 3,
+        "mobile": true,
+        "diameters": [
+          30,
+          45
+        ],
+        "onePack": [
+          3490,
+          5900
+        ],
+        "giftCents": [
+          6995,
+          7295
+        ],
+        "until": "2026-12-18"
+      },
+      "gifts": {
+        "totalCents": 2490,
+        "shippingCents": 495,
+        "latest": "2026-12-18",
+        "rejectedBudgetCents": 2489,
+        "rejectedDay": "2026-12-17",
+        "connected": false
+      },
+      "geometry": {
+        "header": [
+          0,
+          0,
+          390,
+          144
+        ],
+        "search": [
+          16,
+          80,
+          358,
+          48
+        ],
+        "hero": [
+          16,
+          168,
+          358,
+          289
+        ],
+        "promotion": [
+          223,
+          497,
+          151,
+          201
+        ]
+      },
+      "preferences": "opt-in per tab, clear history and favorites independently, keep orders and basket",
+      "summary": {
+        "amount": 3490,
+        "refund": 0,
+        "language": "ar-NL"
+      },
+      "navigation": {
+        "departments": 12,
+        "pricesAndSelections": 29,
+        "paginated": 29
+      }
+    }
+  ]
+}

@@ -1,0 +1,138 @@
+{
+  "scope": "Synthetic team package only. Six simultaneous seller browser profiles and one reviewer. The first two proposal lines are read from the private workbook and formatted as decimal-comma TSV. No external inventory, participants or live money.",
+  "archive": "ba9880f229aafe83f2d8f12eaaf3e02c9ca6abff128ba38d7f69ed180dbeb605",
+  "workbook": "e62b68e7d72ff91a8f6cad9391c25be70eff35263bc932ed5a20cbf05bb706f0",
+  "engine": "chromium",
+  "version": "141.0.7390.37",
+  "code": "02098406000050",
+  "markets": [
+    {
+      "market": "nl-NL",
+      "seller": "demo-a",
+      "units": 28,
+      "before": 500,
+      "proposal": 535,
+      "decision": "approve",
+      "expected": 535,
+      "company": "company-demo-a",
+      "final": 535
+    },
+    {
+      "market": "fr-BE",
+      "seller": "demo-b",
+      "units": 12,
+      "before": 2095,
+      "proposal": 1995,
+      "decision": "approve",
+      "expected": 1995,
+      "company": "company-demo-b",
+      "final": 1995
+    },
+    {
+      "market": "nl-BE",
+      "seller": "demo-c",
+      "units": 6,
+      "before": 505,
+      "proposal": 510,
+      "decision": "approve",
+      "expected": 510,
+      "company": "company-demo-c",
+      "final": 510
+    },
+    {
+      "market": "de-DE",
+      "seller": "demo-d",
+      "units": 7,
+      "before": 525,
+      "proposal": 530,
+      "decision": "approve",
+      "expected": 530,
+      "company": "company-demo-d",
+      "final": 530
+    },
+    {
+      "market": "fr-FR",
+      "seller": "demo-e",
+      "units": 8,
+      "before": 545,
+      "proposal": 550,
+      "decision": "decline",
+      "expected": 545,
+      "company": "company-demo-e",
+      "final": 545
+    },
+    {
+      "market": "en-NL",
+      "seller": "demo-f",
+      "units": 9,
+      "before": 565,
+      "proposal": 570,
+      "decision": "withdraw",
+      "expected": 565,
+      "company": "company-demo-f",
+      "final": 565
+    }
+  ],
+  "workbookRows": {
+    "range": "Prijzen!A8:B9",
+    "secondItem": {
+      "before": 6995,
+      "after": 7199
+    }
+  },
+  "catalogueReads": 9,
+  "beforePrices": [
+    500,
+    2095,
+    505,
+    525,
+    545,
+    565
+  ],
+  "buyers": {
+    "nl-NL": [
+      535,
+      1995,
+      510,
+      530,
+      545,
+      565
+    ],
+    "nl-BE": [
+      535,
+      1995,
+      510,
+      530,
+      545,
+      565
+    ],
+    "fr-BE": [
+      535,
+      1995,
+      510,
+      530,
+      545,
+      565
+    ],
+    "de-DE": [
+      535,
+      1995,
+      510,
+      530,
+      545,
+      565
+    ],
+    "fr-FR": [
+      535,
+      1995,
+      510,
+      530,
+      545,
+      565
+    ]
+  },
+  "unchangedPicksAndStock": true,
+  "unchangedReceiptsAndProceeds": true,
+  "failures": [],
+  "status": "PASS"
+}

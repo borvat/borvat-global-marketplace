@@ -1,0 +1,278 @@
+{
+  "scope": "An isolated three-item basket. Prices include illustrative standard shipping. No order, payment or reservation.",
+  "engine": "webkit",
+  "version": "27.2",
+  "load": "direct file",
+  "checks": [
+    "nl-NL · EUR 120.85 across two shops, EUR 116.35 after saving, or EUR 123.85 for an earlier window at one shop. Both changes undo.",
+    "de-DE · EUR 120.85 across two shops, EUR 116.35 after saving, or EUR 123.85 for an earlier window at one shop. Both changes undo.",
+    "fr-BE · EUR 120.85 across two shops, EUR 116.35 after saving, or EUR 123.85 for an earlier window at one shop. Both changes undo.",
+    "nl-BE · EUR 120.85 across two shops, EUR 116.35 after saving, or EUR 123.85 for an earlier window at one shop. Both changes undo.",
+    "fr-FR · EUR 120.85 across two shops, EUR 116.35 after saving, or EUR 123.85 for an earlier window at one shop. Both changes undo.",
+    "en-NL · EUR 120.85 across two shops, EUR 116.35 after saving, or EUR 123.85 for an earlier window at one shop. Both changes undo.",
+    "ar-NL · EUR 120.85 across two shops, EUR 116.35 after saving, or EUR 123.85 for an earlier window at one shop. Both changes undo.",
+    "Reload retained only the accepted basket. The normal store's test cart remained empty."
+  ],
+  "files": [
+    {
+      "language": "nl",
+      "bytes": 5808058,
+      "sha256": "e6028659f75dc45b2899d669e96e9c2703951d5c5e4a0dbfedb0496f2700a3cb"
+    }
+  ],
+  "accessibility": [],
+  "outbound": [],
+  "errors": [],
+  "screens": [
+    {
+      "label": "nl-NL-basket",
+      "dir": "ltr",
+      "lang": "nl-NL",
+      "loaded": [
+        "BV Sans",
+        "BV Slab",
+        "BV Arabic"
+      ],
+      "overflow": false,
+      "width": 1440
+    },
+    {
+      "label": "nl-NL-price",
+      "dir": "ltr",
+      "lang": "nl-NL",
+      "loaded": [
+        "BV Sans",
+        "BV Slab",
+        "BV Arabic"
+      ],
+      "overflow": false,
+      "width": 1440
+    },
+    {
+      "label": "nl-NL-faster",
+      "dir": "ltr",
+      "lang": "nl-NL",
+      "loaded": [
+        "BV Sans",
+        "BV Slab",
+        "BV Arabic"
+      ],
+      "overflow": false,
+      "width": 1440
+    },
+    {
+      "label": "de-DE-basket",
+      "dir": "ltr",
+      "lang": "de-DE",
+      "loaded": [
+        "BV Sans",
+        "BV Slab",
+        "BV Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    },
+    {
+      "label": "de-DE-price",
+      "dir": "ltr",
+      "lang": "de-DE",
+      "loaded": [
+        "BV Sans",
+        "BV Slab",
+        "BV Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    },
+    {
+      "label": "de-DE-faster",
+      "dir": "ltr",
+      "lang": "de-DE",
+      "loaded": [
+        "BV Sans",
+        "BV Slab",
+        "BV Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    },
+    {
+      "label": "fr-BE-basket",
+      "dir": "ltr",
+      "lang": "fr-BE",
+      "loaded": [
+        "BV Sans",
+        "BV Slab",
+        "BV Arabic"
+      ],
+      "overflow": false,
+      "width": 320
+    },
+    {
+      "label": "fr-BE-price",
+      "dir": "ltr",
+      "lang": "fr-BE",
+      "loaded": [
+        "BV Sans",
+        "BV Slab",
+        "BV Arabic"
+      ],
+      "overflow": false,
+      "width": 320
+    },
+    {
+      "label": "fr-BE-faster",
+      "dir": "ltr",
+      "lang": "fr-BE",
+      "loaded": [
+        "BV Sans",
+        "BV Slab",
+        "BV Arabic"
+      ],
+      "overflow": false,
+      "width": 320
+    },
+    {
+      "label": "nl-BE-basket",
+      "dir": "ltr",
+      "lang": "nl-BE",
+      "loaded": [
+        "BV Sans",
+        "BV Slab",
+        "BV Arabic"
+      ],
+      "overflow": false,
+      "width": 820
+    },
+    {
+      "label": "nl-BE-price",
+      "dir": "ltr",
+      "lang": "nl-BE",
+      "loaded": [
+        "BV Sans",
+        "BV Slab",
+        "BV Arabic"
+      ],
+      "overflow": false,
+      "width": 820
+    },
+    {
+      "label": "nl-BE-faster",
+      "dir": "ltr",
+      "lang": "nl-BE",
+      "loaded": [
+        "BV Sans",
+        "BV Slab",
+        "BV Arabic"
+      ],
+      "overflow": false,
+      "width": 820
+    },
+    {
+      "label": "fr-FR-basket",
+      "dir": "ltr",
+      "lang": "fr-FR",
+      "loaded": [
+        "BV Sans",
+        "BV Slab",
+        "BV Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    },
+    {
+      "label": "fr-FR-price",
+      "dir": "ltr",
+      "lang": "fr-FR",
+      "loaded": [
+        "BV Sans",
+        "BV Slab",
+        "BV Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    },
+    {
+      "label": "fr-FR-faster",
+      "dir": "ltr",
+      "lang": "fr-FR",
+      "loaded": [
+        "BV Sans",
+        "BV Slab",
+        "BV Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    },
+    {
+      "label": "en-NL-basket",
+      "dir": "ltr",
+      "lang": "en-NL",
+      "loaded": [
+        "BV Sans",
+        "BV Slab",
+        "BV Arabic"
+      ],
+      "overflow": false,
+      "width": 1120
+    },
+    {
+      "label": "en-NL-price",
+      "dir": "ltr",
+      "lang": "en-NL",
+      "loaded": [
+        "BV Sans",
+        "BV Slab",
+        "BV Arabic"
+      ],
+      "overflow": false,
+      "width": 1120
+    },
+    {
+      "label": "en-NL-faster",
+      "dir": "ltr",
+      "lang": "en-NL",
+      "loaded": [
+        "BV Sans",
+        "BV Slab",
+        "BV Arabic"
+      ],
+      "overflow": false,
+      "width": 1120
+    },
+    {
+      "label": "ar-NL-basket",
+      "dir": "rtl",
+      "lang": "ar-NL",
+      "loaded": [
+        "BV Sans",
+        "BV Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    },
+    {
+      "label": "ar-NL-price",
+      "dir": "rtl",
+      "lang": "ar-NL",
+      "loaded": [
+        "BV Sans",
+        "BV Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    },
+    {
+      "label": "ar-NL-faster",
+      "dir": "rtl",
+      "lang": "ar-NL",
+      "loaded": [
+        "BV Sans",
+        "BV Arabic"
+      ],
+      "overflow": false,
+      "width": 390
+    }
+  ],
+  "status": "PASS"
+}
