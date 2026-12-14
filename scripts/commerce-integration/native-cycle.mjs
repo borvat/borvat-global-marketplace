@@ -1,4 +1,5 @@
 /** Actual fresh ERPNext HTTP acceptance. Contains no fake stock/financial receiver. */
+import { nativeExports } from "./native-exports.mjs";
 import { fileURLToPath } from "node:url";
 import { demoProduct } from "../../packages/markets/demo-product.mjs";
 import { createServer } from "node:http";
@@ -162,6 +163,12 @@ const sourceFiles = [
   "scripts/commerce-integration/native-delivery.mjs",
   "scripts/commerce-integration/native-basket.mjs",
   "scripts/commerce-integration/native-cycle.mjs",
+  "scripts/commerce-integration/native-exports.mjs",
+  "scripts/commerce-integration/lab/bank.mjs",
+  "packages/commerce-server/payment-provider.mjs",
+  "packages/commerce-server/refunds.mjs",
+  "packages/commerce-server/seller-report.mjs",
+  "packages/commerce-server/command-review.mjs",
   "scripts/commerce-integration/native-installer.py",
   "scripts/commerce-integration/compiled-native-http.mjs",
   "scripts/commerce-integration/native-browser.mjs",
@@ -656,6 +663,10 @@ try {
         realLeaseWaitMilliseconds: 31000,
       };
     },
+  );
+  await step(
+    "accounting-link-interruption-invoice-and-receipt-reconciliation",
+    () => nativeExports(receivers["TEST-B"], checkout),
   );
   summary.status = "PASS";
   save();
