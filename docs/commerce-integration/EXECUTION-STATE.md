@@ -65,48 +65,184 @@ Final Render query: **LIVE**, source `b771e309191b9616007b6d83969202ff77629feb`,
 {
   "event": {
     "blockers": [
-      "Full cross-app acceptance remains BLOCKED/unperformed; shared app admission and native invoice/payment hook routing conflict.",
-      "Original parity completeness remains FAIL for69 missing binaries and bounded evolutions; hosted CI failure is not a source pass.",
-      "Full native/browser/mobile/connected shipping/payment/loyalty acceptance remains open; costed hosted proposal was not provisioned."
+      "The original source parity check records deliberate changes. 69 originals remain unavailable. Legacy full-app ESLint and the historical stage gate remain open.",
+      "Formal acceptance, OS identity isolation, independent commercial and legal review, fulfilment and provider sign-offs are outstanding."
     ],
     "deployment": {
       "status": "unverified"
     },
     "evidence": [
-      "docs/engineering-memory/evidence/normal-adoption-acceptance-20261028.json",
-      "docs/engineering-memory/evidence/ordinary-acceptance.json"
+      "docs/commerce-integration/2026-12-14/REPORT.md",
+      "docs/commerce-integration/2026-12-14/ACCEPTANCE.md",
+      "docs/commerce-integration/2026-12-14/RUNBOOK.md",
+      "docs/commerce-integration/2026-12-14/NATIVE.md",
+      "docs/commerce-integration/2026-12-14/SHA256SUMS",
+      "docs/commerce-integration/2026-12-14/evidence/commands.json",
+      "docs/commerce-integration/2026-12-14/evidence/source.json",
+      "docs/commerce-integration/2026-12-14/evidence/packages.json"
     ],
-    "id": "borvat-global-marketplace-normal-adoption-accepted-20261028",
+    "id": "borvat-eu-storefront-rehearsal-20261214",
     "next_steps": [
-      "Use original BMAD ordinary tasks on integration/hosted-cycle-2026-10-24; current Git outranks stored prose, candidates remain inactive, and source-bound historical suites are not a new runtime PASS.",
-      "Use original bmad setup/build in this reviewed branch; memory activation and material-result archiving need no per-task memory prompt.",
-      "For application continuation consult the existing source-bound product state and blockers; prior application tests keep their exact historical identity.",
-      "Preserve current project/application blockers and historical test identities; no operational delivery is implied."
+      "Use the dated report, runbook and 35-case map for review. Rehearse with owners of the four markets. Audit the missing source assets and language, content and accessibility claims.",
+      "Resolve financial foundation, operator responsibility, PSP, tax and delivery contracts before integrating any real funds, inventory, communications or production identity.",
+      "Reproduce the pinned native tests under independently isolated sites. Correlate the MariaDB 123 diagnostics by transaction. Qualify restoration across services before a controlled release review."
     ],
-    "recorded_at": "2026-10-28T00:52:40Z",
+    "recorded_at": "2026-12-14T00:16:06Z",
     "schema_version": 1,
     "source": {
-      "content_sha256": "286eb1ff54d2b4f60c557f53f0ae8cfdde3d20f8f45a5641ac8c3ff4dd18941e",
-      "head": "3208c407f71536fb168136c86d8e8b799229b04c"
+      "content_sha256": "e8bab464c966aa4abcfec5658550350fef7d06b04accda8c744e994d84d37716",
+      "head": "81f2703f28ba8613041087bf73692d600f4b40ab"
     },
-    "status": "complete",
-    "summary": "Development memory adoption is integrated and authenticated on integration/hosted-cycle-2026-10-24. Original BMAD clean setup/activation/retrieval and independent ordinary acceptance passed. Helper unchanged; tests keep historical identities; project/operational gates remain separate. BORVAT multi-vendor marketplace with retained original application, commerce server and native peer integration candidates. Architecture: Original app under apps/marketplace; bounded server-side checkout/order persistence under packages/commerce-server. Modules: apps/marketplace/, packages/commerce-server/runtime.mjs, packages/commerce-server/store.mjs. Selected PR35 integration/hosted-cycle-2026-10-24 atfde0717fd898d60a53b354a0d4d60f9148a3a0f8 (tree912e880d4c860e7e6765221fec619ffd2ea3d9f7). EXECUTION-STATE.md says full project OPEN; its public isolated b771e309 deployment observation and all test counts are historical, not current selected-head acceptance.",
+    "status": "partial",
+    "summary": "Built the four-country BORVAT review branch from ed2c31f. The storefront starts in Dutch with German and French market defaults, separate Belgian language selection, optional English and Arabic, multi-seller offers, comparison, explicit basket alternatives and delivery quotes. Order recovery, support, returns, refunds, moderated reviews, third-shop admission, safety and accounting were exercised under synthetic identities. Three local formats were built and tested. A separate pinned ERPNext run exercised both native components including a mobile purchase and a partial credit. All provider effects remained simulated. No live sale, remote migration, main merge or deployment. Receipts describe 1774b0b, followed only by documentation and continuity changes.",
     "tests": [
       {
         "evidence": [
-          "docs/engineering-memory/evidence/normal-adoption-acceptance-20261028.json"
+          "docs/commerce-integration/2026-12-14/evidence/logs/types-unit.txt",
+          "docs/commerce-integration/2026-12-14/evidence/logs/service.txt",
+          "docs/commerce-integration/2026-12-14/evidence/logs/native-fee.txt"
         ],
-        "name": "Clean original BMAD setup activation audit brief and source-bound retrieval",
+        "name": "npm run commerce:test:unit, commerce:test:service and commerce:test:delivery",
         "scope": "historical",
         "source": {
-          "content_sha256": "ce8bd16050bf2a58d132a41946b10e63867ae2fa1b57bcb3d34ac5425afaf9df",
-          "head": "3208c407f71536fb168136c86d8e8b799229b04c"
+          "content_sha256": "dc32d7ff3324f61d20a0236e3abd63b51c9b37af6bffa0aa41ec1b22feb2db16",
+          "head": "1774b0bba5f8899f1e37df2a9ec05d379b214718"
         },
         "status": "pass"
+      },
+      {
+        "evidence": [
+          "docs/commerce-integration/2026-12-14/evidence/logs/evolution.txt",
+          "docs/commerce-integration/2026-12-14/evidence/logs/sources.txt",
+          "docs/commerce-integration/2026-12-14/evidence/logs/guard.txt",
+          "docs/commerce-integration/2026-12-14/evidence/logs/foundation.txt",
+          "docs/commerce-integration/2026-12-14/evidence/logs/journal.txt",
+          "docs/commerce-integration/2026-12-14/evidence/logs/prototype.txt",
+          "docs/commerce-integration/2026-12-14/evidence/logs/money.txt",
+          "docs/commerce-integration/2026-12-14/evidence/logs/buyer.txt",
+          "docs/commerce-integration/2026-12-14/evidence/logs/memory.txt"
+        ],
+        "name": "npm run commerce:source-review, commerce:test:source, foundation:check, test:foundation, test:integration-journal, test:prototype, test:core-money, buyer and memory tests",
+        "scope": "historical",
+        "source": {
+          "content_sha256": "dc32d7ff3324f61d20a0236e3abd63b51c9b37af6bffa0aa41ec1b22feb2db16",
+          "head": "1774b0bba5f8899f1e37df2a9ec05d379b214718"
+        },
+        "status": "pass"
+      },
+      {
+        "evidence": [
+          "docs/commerce-integration/2026-12-14/evidence/commands.json",
+          "docs/commerce-integration/2026-12-14/evidence/logs/http-default.txt",
+          "docs/commerce-integration/2026-12-14/evidence/logs/http-iso.txt",
+          "docs/commerce-integration/2026-12-14/evidence/isolated.json",
+          "docs/commerce-integration/2026-12-14/evidence/local.json",
+          "docs/commerce-integration/2026-12-14/evidence/markets.json",
+          "docs/commerce-integration/2026-12-14/evidence/portable-chromium.json",
+          "docs/commerce-integration/2026-12-14/evidence/portable-firefox.json",
+          "docs/commerce-integration/2026-12-14/evidence/portable-webkit.json"
+        ],
+        "name": "npm run commerce:build profiles, HTTP, package and isolated, local, portable and market browser checks",
+        "scope": "historical",
+        "source": {
+          "content_sha256": "dc32d7ff3324f61d20a0236e3abd63b51c9b37af6bffa0aa41ec1b22feb2db16",
+          "head": "1774b0bba5f8899f1e37df2a9ec05d379b214718"
+        },
+        "status": "pass"
+      },
+      {
+        "evidence": [
+          "docs/commerce-integration/2026-12-14/evidence/connected.json",
+          "docs/commerce-integration/2026-12-14/evidence/lab.json"
+        ],
+        "name": "npm run commerce:test:connected and commerce:test:lab with local simulators",
+        "scope": "historical",
+        "source": {
+          "content_sha256": "dc32d7ff3324f61d20a0236e3abd63b51c9b37af6bffa0aa41ec1b22feb2db16",
+          "head": "1774b0bba5f8899f1e37df2a9ec05d379b214718"
+        },
+        "status": "pass"
+      },
+      {
+        "evidence": [
+          "docs/commerce-integration/2026-12-14/evidence/capacity.json"
+        ],
+        "name": "npm run commerce:test:capacity, flat and grouped local fixtures with restore",
+        "scope": "historical",
+        "source": {
+          "content_sha256": "dc32d7ff3324f61d20a0236e3abd63b51c9b37af6bffa0aa41ec1b22feb2db16",
+          "head": "1774b0bba5f8899f1e37df2a9ec05d379b214718"
+        },
+        "status": "pass"
+      },
+      {
+        "evidence": [
+          "docs/commerce-integration/2026-12-14/evidence/native.json",
+          "docs/commerce-integration/2026-12-14/evidence/native-compiled.json",
+          "docs/commerce-integration/2026-12-14/evidence/native-cycle.json"
+        ],
+        "name": "Native test bootstrap, compiled HTTP and mobile ERPNext test sites with simulated payment",
+        "scope": "historical",
+        "source": {
+          "content_sha256": "dc32d7ff3324f61d20a0236e3abd63b51c9b37af6bffa0aa41ec1b22feb2db16",
+          "head": "1774b0bba5f8899f1e37df2a9ec05d379b214718"
+        },
+        "status": "pass"
+      },
+      {
+        "evidence": [
+          "docs/commerce-integration/2026-12-14/evidence/lint.json",
+          "docs/commerce-integration/2026-12-14/evidence/commands.json"
+        ],
+        "name": "ESLint targeted 83 files",
+        "scope": "historical",
+        "source": {
+          "content_sha256": "dc32d7ff3324f61d20a0236e3abd63b51c9b37af6bffa0aa41ec1b22feb2db16",
+          "head": "1774b0bba5f8899f1e37df2a9ec05d379b214718"
+        },
+        "status": "pass"
+      },
+      {
+        "evidence": [
+          "docs/commerce-integration/2026-12-14/evidence/lint.json",
+          "docs/commerce-integration/2026-12-14/evidence/logs/full-eslint.txt"
+        ],
+        "name": "App-wide ESLint on retained legacy tree",
+        "scope": "historical",
+        "source": {
+          "content_sha256": "dc32d7ff3324f61d20a0236e3abd63b51c9b37af6bffa0aa41ec1b22feb2db16",
+          "head": "1774b0bba5f8899f1e37df2a9ec05d379b214718"
+        },
+        "status": "fail"
+      },
+      {
+        "evidence": [
+          "docs/commerce-integration/2026-12-14/evidence/logs/historic.txt",
+          "docs/commerce-integration/2026-12-14/evidence/logs/completeness.txt"
+        ],
+        "name": "npm run source:check and source:require-complete",
+        "scope": "historical",
+        "source": {
+          "content_sha256": "dc32d7ff3324f61d20a0236e3abd63b51c9b37af6bffa0aa41ec1b22feb2db16",
+          "head": "1774b0bba5f8899f1e37df2a9ec05d379b214718"
+        },
+        "status": "fail"
+      },
+      {
+        "evidence": [
+          "docs/commerce-integration/2026-12-14/evidence/logs/release-hold.txt"
+        ],
+        "name": "npm run stage:status",
+        "scope": "historical",
+        "source": {
+          "content_sha256": "dc32d7ff3324f61d20a0236e3abd63b51c9b37af6bffa0aa41ec1b22feb2db16",
+          "head": "1774b0bba5f8899f1e37df2a9ec05d379b214718"
+        },
+        "status": "blocked"
       }
     ]
   },
-  "event_digest": "054d9cd36485bf9ef89790acd04994b49cf3eb69be5473b3db6bd74906725895",
+  "event_digest": "e6b81def00dfd7e48b51896a0e4bc42a969b06f4ec04061241e17e6668d30d76",
   "schema_version": 1
 }
 ```
