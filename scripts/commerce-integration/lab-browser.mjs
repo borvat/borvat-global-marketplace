@@ -1,4 +1,5 @@
 /** Exercise the exported, disposable team shop with separate browser profiles. */
+import { listJourney, watchList } from "./lists-browser.mjs";
 import { reviewExercise } from "./verification-browser.mjs";
 import { repeatReturns } from "./returns-browser.mjs";
 import { giftJourney } from "./gift-browser.mjs";
@@ -46,11 +47,13 @@ const pass = (text) => {
   evidence.checks.push(text);
   console.log("PASS", text);
 };
-async function tab(width) {
-  const ctx = await browser.newContext({
-    viewport: { width, height: 900 },
-    reducedMotion: "reduce",
-  });
+async function tab(width, existingContext) {
+  const ctx =
+    existingContext ??
+    (await browser.newContext({
+      viewport: { width, height: 900 },
+      reducedMotion: "reduce",
+    }));
   const page = await ctx.newPage();
   page.setDefaultTimeout(7500);
   page.on("pageerror", (err) => evidence.errors.push(err.message));
@@ -198,6 +201,18 @@ async function ordinaryLab() {
   assert.equal(await stock(), 20);
   pass(
     "A single eligible gift costs 24.90 with standard delivery through server confirmation. Earlier or cheaper limits return no match. No order is placed.",
+  );
+  evidence.lists = await listJourney({
+    page: buyer,
+    origin,
+    lang: "fr",
+    country: "BE",
+    shot: (name) => shot(buyer, "fr-BE-lab-" + name),
+    connected: true,
+  });
+  assert.equal(await stock(), 20);
+  pass(
+    "A private list reaches its delivery budget exactly after an explicit seller change. The new quote is 89.90. Erasing the list leaves the basket intact.",
   );
   evidence.saving = await compareBasket({
     page: buyer,
@@ -501,6 +516,12 @@ async function ordinaryLab() {
   pass(
     "The buyer keeps the original order total after simulated credit and refund. A notice and an acknowledgment do not change stock.",
   );
+  const recheckList = await watchList({
+    origin,
+    tab,
+    shot,
+    watch: (page) => (active = page),
+  });
   const watching = await tab(390);
   active = watching;
   await watching.goto(
@@ -523,6 +544,11 @@ async function ordinaryLab() {
   await tid(admin, "operator-refresh").click();
   await tid(admin, "server-publish-" + pot).click();
   await tid(admin, "server-publish-" + pot).waitFor({ state: "detached" });
+  evidence.repricedList = await recheckList();
+  assert.equal(await stock(), 20);
+  pass(
+    "A concurrent list edit and an unconfirmed lower price are both stopped. An explicit destination change restores the list, a new quote matches 33.45 and only a deliberate reset clears unreadable preferences.",
+  );
   active = watching;
   await watching.reload();
   await tid(watching, "accept-price-" + pot).waitFor();

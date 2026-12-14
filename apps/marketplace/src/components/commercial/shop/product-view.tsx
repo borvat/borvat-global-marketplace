@@ -1,3 +1,4 @@
+import { SaveToList } from "./list-editor";
 import { LocalLink } from "./local-link";
 import { CONNECTED_TEST_COMMERCE } from "../../../lib/commercial/runtime-mode";
 import { useState } from "react";
@@ -174,6 +175,7 @@ function OrderAction({ offer }: { offer: ProductListing["offer"] }) {
         </p>
       )}
       <DeliveryInfo offer={offer} quantity={qty} />
+      <SaveToList key={offer.id} offer={offer} quantity={qty} />
     </>
   );
 }

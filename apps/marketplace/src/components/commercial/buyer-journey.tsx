@@ -1,3 +1,5 @@
+import { useShoppingLists } from "./shop/use-shopping-lists";
+import { ListView } from "./shop/list-view";
 import { publicFeedback } from "../../../../../packages/markets/reviews.mjs";
 import { giftIds } from "./shop/demo-media";
 import { LocalLink } from "./shop/local-link";
@@ -66,10 +68,13 @@ const lastPage = new WeakMap<CommercialDemoAdapter, string>();
 function ShopRoute({ path }: { path: string }) {
   const nl = useShopText(),
     copy = useShopCopy();
-  const { snapshot, link } = useShop();
+  const { snapshot, link, route } = useShop();
   if (
     CONNECTED_TEST_COMMERCE &&
-    (path === "/requests" || path === "/afrekenen" || path.startsWith("/bestelling/"))
+    (route.lists ||
+      path === "/requests" ||
+      path === "/afrekenen" ||
+      path.startsWith("/bestelling/"))
   ) {
     if (!snapshot.restored) return <p role="status">{nl.loading}</p>;
     if (snapshot.operator)
@@ -79,7 +84,7 @@ function ShopRoute({ path }: { path: string }) {
           data-testid="staff-shopping-info"
         >
           <h1 tabIndex={-1} className="text-xl font-bold">
-            {nl.orders}
+            {route.lists ? copy("Mijn lijstjes") : nl.orders}
           </h1>
           <p>
             {copy(
@@ -92,6 +97,7 @@ function ShopRoute({ path }: { path: string }) {
         </section>
       );
   }
+  if (route.lists) return <ListView />;
   if (path === "/" || path === "/discover") return <DiscoveryView />;
   if (path.startsWith("/product/")) return <ProductView />;
   if (path === "/cart") return <CartView />;
@@ -174,6 +180,9 @@ function BuyerJourneyView({
       ),
   );
   const preferences = useShopPreferences(adapter, pageProduct?.id ?? null);
+  const shoppingLists = useShoppingLists(
+    !!snapshot.restored && !snapshot.operator && route.path !== "/workbench",
+  );
   const title = pageProduct
     ? copy(pageProduct.title)
     : route.path === "/cart"
@@ -186,12 +195,14 @@ function BuyerJourneyView({
             ? copy("Bestelling")
             : route.path === "/workbench"
               ? nl.workbench
-              : route.gifts
-                ? copy("Cadeauvinder")
-                : route.saved
-                  ? copy("Favorieten")
-                  : route.query ||
-                    copy(route.category === "Alles" ? "Alle producten" : route.category);
+              : route.lists
+                ? copy("Mijn lijstjes")
+                : route.gifts
+                  ? copy("Cadeauvinder")
+                  : route.saved
+                    ? copy("Favorieten")
+                    : route.query ||
+                      copy(route.category === "Alles" ? "Alle producten" : route.category);
   // Commit document language and direction before either focus or the first painted frame.
   useLayoutEffect(() => {
     if (manageDocument)
@@ -231,6 +242,7 @@ function BuyerJourneyView({
     reviews,
     adapter,
     preferences,
+    shoppingLists,
     snapshot,
     catalog,
     load,

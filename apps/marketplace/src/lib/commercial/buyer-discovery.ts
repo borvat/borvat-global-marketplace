@@ -45,6 +45,7 @@ export function buyerLocation(href: string) {
     productId,
     ...marketFromParams(url.searchParams),
     query: (url.searchParams.get("q") ?? "").trim().slice(0, 200),
+    lists: url.pathname === "/discover" && url.searchParams.get("view") === "lists",
     saved: url.searchParams.get("view") === "saved",
     gifts: url.searchParams.get("view") === "gifts",
     gift: url.searchParams.get("view") === "gifts" ? giftFilters(url.searchParams) : null,

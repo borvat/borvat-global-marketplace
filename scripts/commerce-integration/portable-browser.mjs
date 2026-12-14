@@ -1,4 +1,5 @@
 /** Verify the self-contained review file. No HTTP server or web session is involved. */
+import { listJourney } from "./lists-browser.mjs";
 import assert from "node:assert/strict";
 import { giftJourney } from "./gift-browser.mjs";
 import { compareCombination } from "./basket-browser.mjs";
@@ -142,6 +143,14 @@ try {
       await page.goBack();
       await test("gift-campaign").waitFor();
       report.gifts = await giftJourney({ page, shot });
+      report.lists = await listJourney({
+        page,
+        origin: url + "#",
+        lang,
+        country,
+        shot,
+        documentLoad,
+      });
       await test("search-input").fill(term);
       await test("search-suggestion-prd_006").waitFor();
       await page.keyboard.press("ArrowDown");

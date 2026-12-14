@@ -1,3 +1,4 @@
+import { ListNavigation } from "./list-editor";
 import { LocalLink } from "./local-link";
 import { useState, type FormEvent } from "react";
 import {
@@ -427,6 +428,7 @@ export function DiscoveryView() {
       {route.gift && (
         <GiftFinder key={JSON.stringify([route.gift, route.language])} filters={route.gift} />
       )}
+      {route.saved && <ListNavigation />}
       <div className="bv-listing-layout">
         {!savedEmpty && (
           <aside aria-label={t.filters}>

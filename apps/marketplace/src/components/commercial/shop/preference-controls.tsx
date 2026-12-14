@@ -1,3 +1,4 @@
+import { ClearLists } from "./list-clear";
 import { useState } from "react";
 import { useShop } from "./shop-context";
 import { useShopCopy } from "./i18n";
@@ -31,6 +32,7 @@ export function PreferenceControls() {
   return (
     <div className="bv-preferences">
       <HistoryChoice />
+      <ClearLists />
       <p role="status">
         {copy("Favorieten")} · {preferences.saved.length}
       </p>

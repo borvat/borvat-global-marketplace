@@ -628,6 +628,12 @@ export function ShopFooter() {
             <LocalLink href={link("/discover", { ...cleanSearch, view: "saved" })}>
               {copy("Favorieten")}
             </LocalLink>
+            <LocalLink
+              href={link("/discover", { ...cleanSearch, view: "lists" })}
+              data-testid="footer-lists"
+            >
+              {copy("Mijn lijstjes")}
+            </LocalLink>
             <LocalLink href={link("/cart")}>{t.cart}</LocalLink>
           </section>
           {Object.entries(menu).map(([title, items]) => (
