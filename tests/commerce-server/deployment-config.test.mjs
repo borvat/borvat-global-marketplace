@@ -189,3 +189,26 @@ test("delivery service items are opt-in only on a provisioned disposable native 
   assert.equal(hosted.shippingContract, undefined);
   assert.equal(hosted.creditContract, undefined);
 });
+
+test("repeat returns need an explicit version on an isolated local native receiver", () => {
+  const descriptor = {
+    ...binding,
+    deliveryContract: "borvat-local-invoice-v1",
+  };
+  const enabled = {
+    ...descriptor,
+    returnContract: "borvat-demo-returns-eur-v2",
+  };
+  assert.equal(nativeReceiver(enabled).returnSeries, enabled.returnContract);
+  for (const disabled of [
+    descriptor,
+    { ...descriptor, returnContract: "unsupported" },
+    { ...binding, returnContract: enabled.returnContract },
+    {
+      ...enabled,
+      hosted: true,
+      url: "https://surooh-native-test-a.onrender.com/",
+    },
+  ])
+    assert.equal(nativeReceiver(disabled).returnSeries, undefined);
+});

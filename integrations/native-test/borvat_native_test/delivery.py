@@ -9,6 +9,7 @@ STANDARD = "BORVAT-TEST-STANDARD"
 UPGRADE = "BORVAT-TEST-EXPRESS"
 SERVICES = (STANDARD, UPGRADE)
 CREDIT_RULE = "borvat-demo-credit-eur-v1"
+RETURN_SERIES = "borvat-demo-returns-eur-v2"
 
 # Independent native check. The order service cannot send arbitrary service prices.
 # Published test profiles are immutable. Changes require new identifiers.
@@ -154,7 +155,76 @@ def append_delivery(doc, lines, charge):
     return subtotal, services
 
 
-def credit_rows(doc, invoice, returned, original_basis=None):
+def received_totals(invoice, earlier, sku, quantity):
+    """Match physical pieces to their original SKU across submitted returns."""
+    purchased = {item.item_code: item.qty for item in invoice.items if item.item_code not in SERVICES}
+    if (len(purchased) != sum(item.item_code not in SERVICES for item in invoice.items)
+            or any(q <= 0 or int(q) != q for q in purchased.values())):
+        raise DeliveryMismatch("One unambiguous original quantity per SKU required")
+    total = {}
+    seen = set()
+    for note in earlier:
+        if note.name in seen or len(note.items) != 1:
+            raise DeliveryMismatch("Duplicate or multi-line return")
+        seen.add(note.name)
+        row = note.items[0]
+        if row.qty >= 0 or row.qty != int(row.qty):
+            raise DeliveryMismatch("Whole physical return units required")
+        total[row.item_code] = total.get(row.item_code, 0) - row.qty
+    if quantity <= 0 or int(quantity) != quantity:
+        raise DeliveryMismatch("A positive quantity is required")
+    total[sku] = total.get(sku, 0) + quantity
+    if any(n > purchased.get(code, 0) for code, n in total.items()):
+        raise DeliveryMismatch("Aggregate return exceeds invoiced pieces for this SKU")
+    return total == purchased
+
+
+def check_paid(document, payments):
+    """A zero balance alone could also follow a write-off."""
+    debit = bool(document.is_return)
+    if (document.docstatus != 1 or document.currency != "EUR" or cents(document.outstanding_amount)
+            or len(payments) != 1):
+        raise DeliveryMismatch("One reconciled payment for the original document is required")
+    payment = payments[0]
+    value = cents(document.grand_total) * (-1 if debit else 1)
+    if (value <= 0 or payment.reference_name != document.name
+            or payment.payment_type != ("Pay" if debit else "Receive")
+            or cents(payment.paid_amount) != value or abs(cents(payment.allocated_amount)) != value):
+        raise DeliveryMismatch("Payment allocation does not match the document")
+
+
+def check_quarantine(note, delivery, warehouse):
+    if (note.docstatus != 1 or not note.is_return or note.return_against != delivery.name
+            or note.company != delivery.company or len(note.items) != 1):
+        raise DeliveryMismatch("Return must reference the original submitted delivery")
+    row = note.items[0]
+    if (row.qty >= 0 or row.qty != int(row.qty) or row.qty != row.stock_qty or row.warehouse != warehouse
+            or not any(x.item_code == row.item_code and x.so_detail == row.so_detail for x in delivery.items)):
+        raise DeliveryMismatch("Return must be in the bound quarantine and linked to its own SKU")
+
+
+def check_history(payload, delivery, invoice, warehouse, received, credits, payments):
+    """Reconstruct order from submitted notes (in creation order), never a client balance."""
+    count = len(received)
+    number = payload.get("returnRound", 1)
+    if (type(number) is not int or number != count + 1 or len(credits) != count
+            or len({d.name for d in credits}) != count or len({d.name for d in received}) != count
+            or (count == 0 and "previousCreditReference" in payload)
+            or (count > 0 and payload.get("previousCreditReference") != credits[-1].name)):
+        raise DeliveryMismatch("Return is not the next one after the credited notes")
+    check_paid(invoice, payments.get(invoice.name, ()))
+    for note, credit in zip(received, credits):
+        check_quarantine(note, delivery, warehouse)
+        check_invoice(note, credit)
+        if (credit.return_against != invoice.name or service_rows(credit)
+                or cents(credit.grand_total) != 2000 * note.items[0].qty):
+            raise DeliveryMismatch("Earlier credits may only cover the original returned goods")
+        check_paid(credit, payments.get(credit.name, ()))
+    return ({"rule": RETURN_SERIES, "round": number, "previousCreditReference": credits[-1].name}
+            if count else {"rule": CREDIT_RULE})
+
+
+def credit_rows(doc, invoice, returned, original_basis=None, earlier=()):
     """Select the returned SKU. Only a full return carries standard delivery."""
     returned_items = returned.items
     if len(returned_items) != 1 or returned_items[0].qty >= 0:
@@ -165,6 +235,9 @@ def credit_rows(doc, invoice, returned, original_basis=None):
     matches = [x for x in goods if x.item_code == sku]
     if len(matches) != 1 or -row.qty > matches[0].qty or cents(matches[0].rate) != 2000:
         raise DeliveryMismatch("Credit quantity or price does not match the invoice")
+    if any(note.name == returned.name for note in earlier):
+        raise DeliveryMismatch("Current return was already credited")
+    complete = received_totals(invoice, earlier, sku, -row.qty)
     selected = [x for x in doc.items if x.item_code == sku]
     if len(selected) != 1:
         raise DeliveryMismatch("Credit must identify exactly one merchandise line")
@@ -183,7 +256,7 @@ def credit_rows(doc, invoice, returned, original_basis=None):
         if services != expected_services:
             raise DeliveryMismatch("Original delivery services differ from the frozen tariff")
     expected = {}
-    if len(goods) == 1 and -row.qty == matches[0].qty and STANDARD in services:
+    if complete and STANDARD in services:
         basic = [x for x in doc.items if x.item_code == STANDARD]
         if len(basic) != 1 or (original_basis is None and services[STANDARD] != 495):
             raise DeliveryMismatch("Original standard delivery missing")

@@ -31,7 +31,7 @@ export async function nativeBasketChecks({
   save,
   restart,
 }) {
-  const check = {
+  let check = {
     name: "native-mixed-SKU-DE-express-quarantine-credit",
     status: "RUNNING",
   };
@@ -161,10 +161,10 @@ export async function nativeBasketChecks({
       admin,
     );
     let refs;
-    const command = async (action, payload = {}) => {
-      stage(action);
+    const command = async (action, payload = {}, round) => {
+      stage(round ? action + " " + round : action);
       const issue = () =>
-        visit(path + "/action", { sellerId, action, payload }, admin);
+        visit(path + "/action", { sellerId, action, payload, round }, admin);
       const result = await issue();
       assert.equal(result.command.state, "completed");
       refs = result.order.portions[0].references;
@@ -315,6 +315,184 @@ export async function nativeBasketChecks({
       balancedVouchers,
       wrongLine: wrong.value.error,
       restarts: ["return", "credit"],
+      provider: "simulator-no-provider",
+    });
+    save();
+
+    check = {
+      name: "native-three-rounds-mixed-SKU-DE-express",
+      status: "RUNNING",
+      order: order.id,
+      salesOrder: reserve.sales_order,
+    };
+    cases.push(check);
+    const notes = [refs];
+    let last = saved;
+    for (const [round, lineId, offerId, total, shown] of [
+      [2, first, "native-b", 2000, ["native-b", "native-b-second"]],
+      [3, second, "native-b-second", 2645, ["native-b-second"]],
+    ]) {
+      stage("remaining units " + round);
+      const part = last.portions[0];
+      assert.equal(part.nextReturnRound, round);
+      assert.equal(part.canRequestReturn, true);
+      assert.deepEqual(
+        ordered(part.remaining.map((x) => [x.offerId, x.units])),
+        shown.map((id) => [id, 1]),
+      );
+      if (round === 3) {
+        const excess = await call(
+          prefix + path + "/return-notice",
+          { offerId: "native-b", units: 1, round },
+          guest,
+        );
+        assert.equal(excess.value.error, "INVALID_RETURN_QUANTITY");
+      }
+      const payload = { offerId, units: 1, round };
+      const next = await visit(path + "/return-notice", payload, guest);
+      assert.equal(next.portions[0].state, "return_requested");
+      assert.equal(next.portions[0].returnRound, round);
+      const seen = await visit(
+        path + "/return-seen",
+        { sellerId, round },
+        seller,
+      );
+      assert.equal(seen.portions[0].returnNotice.offerId, offerId);
+      assert.equal(
+        (
+          await call(
+            prefix + path + "/action",
+            { sellerId, action: "return", payload: { lineId, quantity: 1 } },
+            admin,
+          )
+        ).value.error,
+        "RETURN_ROUND_CHANGED",
+      );
+      await command("return", { lineId, quantity: 1 }, round);
+      await command("credit", {}, round);
+      await command("refund", {}, round);
+      assert.equal(
+        refs.credit.previousCreditReference,
+        notes.at(-1).credit.credit_note,
+      );
+      assert.equal(refs.credit.round, round);
+      assert.equal(refs.credit.rule, "borvat-demo-returns-eur-v2");
+      assert.equal(refs.credit.lineId, lineId);
+      assert.equal(refs.credit.totalCents, total);
+      assert.equal(refs.credit.shippingCents, total - 2000);
+      assert.equal(refs.refund.amount_minor, total);
+      assert.equal(refs.refund.invoice, refs.credit.credit_note);
+      notes.push(refs);
+      await stock();
+      last = await visit(path + "/return-notice", payload, guest);
+      const recorded = last.portions[0];
+      assert.equal(recorded.state, "refund_recorded");
+      assert.equal(recorded.priorReturns.length, round - 1);
+      for (const [index, entry] of recorded.priorReturns.entries())
+        for (const k of ["return", "credit", "refund"])
+          assert.deepEqual(entry[k], notes[index][k]);
+    }
+    stage("native ledger after final credit");
+    await restart();
+    const final = await inspect();
+    const complete = (await visit(path, undefined, guest)).portions[0];
+    assert.equal(complete.returnRound, 3);
+    assert.ok(!complete.canRequestReturn);
+    assert.equal(complete.nextReturnRound, undefined);
+    assert.equal(complete.state, "refund_recorded");
+    assert.equal(final.deliveries.length, 4);
+    assert.equal(final.invoices.length, 4);
+    assert.equal(final.payments.length, 4);
+    assert.equal(final.stock_ledger.length, 5);
+    assert.equal(final.goods_lines.length, 5);
+    assert.equal(final.service_lines.length, 3);
+    assert.deepEqual(
+      byDoc(final.goods_lines, invoice),
+      byDoc(erp.goods_lines, invoice),
+    );
+    assert.deepEqual(
+      byDoc(final.service_lines, invoice),
+      byDoc(erp.service_lines, invoice),
+    );
+    assert.ok(final.invoices.every((x) => cents(x.outstanding_amount) === 0));
+    const vouchers = [out, invoice, refs.receipt.payment_entry];
+    for (const [i, n] of notes.entries()) {
+      const id = n.return.return_note,
+        doc = n.credit.credit_note,
+        pay = n.refund.payment_entry;
+      const item = [second, first, second][i],
+        cost = [2000, 2000, 2645][i];
+      vouchers.push(id, doc, pay);
+      assert.ok(
+        final.deliveries.some(
+          (d) => d.name === id && d.is_return && d.return_against === out,
+        ),
+      );
+      assert.ok(
+        final.invoices.some(
+          (d) =>
+            d.name === doc &&
+            d.is_return &&
+            d.return_against === invoice &&
+            cents(d.grand_total) === -cost,
+        ),
+      );
+      assert.deepEqual(byDoc(final.goods_lines, doc), [[item, -1, -2000, id]]);
+      assert.deepEqual(
+        byDoc(final.service_lines, doc),
+        i === 2 ? [["BORVAT-TEST-STANDARD", -1, -645, null]] : [],
+      );
+      assert.ok(
+        final.payments.some(
+          (p) =>
+            p.name === pay &&
+            p.payment_type === "Pay" &&
+            cents(p.paid_amount) === cost,
+        ),
+      );
+      assert.deepEqual(
+        final.stock_ledger
+          .filter((x) => x.voucher_no === id)
+          .map((x) => [x.item_code, x.actual_qty, x.warehouse]),
+        [[item, 1, warehouse]],
+      );
+    }
+    assert.equal(new Set(vouchers).size, 12);
+    const retainedCents = final.payments.reduce(
+      (n, p) =>
+        n + (p.payment_type === "Receive" ? 1 : -1) * cents(p.paid_amount),
+      0,
+    );
+    assert.equal(retainedCents, 350);
+    assert.equal(
+      final.invoices.reduce((n, x) => n + cents(x.grand_total), 0),
+      retainedCents,
+    );
+    await stock();
+    Object.assign(check, {
+      status: "PASS",
+      stage: "complete",
+      country,
+      company: final.company,
+      invoice,
+      totalCents: 6995,
+      retainedCents,
+      balancedVouchers: submittedTotals(final.general_ledger, vouchers),
+      rounds: notes.map((n, i) => ({
+        round: i + 1,
+        lineId: n.return.lineId,
+        returnNote: n.return.return_note,
+        quantity: n.return.quantity,
+        creditNote: n.credit.credit_note,
+        creditCents: n.credit.totalCents,
+        creditShippingCents: n.credit.shippingCents,
+        paymentEntry: n.refund.payment_entry,
+      })),
+      movements: final.stock_ledger,
+      serviceLines: final.service_lines,
+      goodsLines: final.goods_lines,
+      payments: final.payments,
+      restoredAfterFinal: true,
       provider: "simulator-no-provider",
     });
     save();

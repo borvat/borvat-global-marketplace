@@ -99,6 +99,47 @@ def reservations(order):
     )
 
 
+def prior_returns(payload, delivery, invoice, current=None):
+    """The original order, delivery and invoice are already locked by _document."""
+    company = delivery.company
+    quarantine = frappe.db.get_value(
+        "Warehouse",
+        {"company": company, "warehouse_name": "BORVAT Return Quarantine",
+         "is_rejected_warehouse": 1, "is_group": 0}, "name",
+    )
+    if not quarantine:
+        frappe.throw("Native quarantine binding required")
+    deliveries = frappe.db.sql(
+        """SELECT name FROM `tabDelivery Note`
+           WHERE return_against=%s AND company=%s AND docstatus=1
+           ORDER BY creation, name FOR UPDATE""", (delivery.name, company),
+    )
+    credit_notes = frappe.db.sql(
+        """SELECT name FROM `tabSales Invoice`
+           WHERE return_against=%s AND company=%s AND docstatus=1
+           ORDER BY creation, name FOR UPDATE""", (invoice.name, company),
+    )
+    if current:
+        if not deliveries or deliveries[-1][0] != current.name:
+            frappe.throw("Credit must settle the current return")
+        charges.check_quarantine(current, delivery, quarantine)
+        deliveries = deliveries[:-1]
+    received = [wms._document("Delivery Note", name, company) for name, in deliveries]
+    credits = [wms._document("Sales Invoice", name, company) for name, in credit_notes]
+    rows = frappe.db.sql(
+        """SELECT r.reference_name, r.allocated_amount, p.payment_type, p.paid_amount
+           FROM `tabPayment Entry` p JOIN `tabPayment Entry Reference` r ON r.parent=p.name
+           WHERE r.reference_doctype='Sales Invoice' AND r.reference_name IN %(names)s
+             AND p.company=%(company)s AND p.docstatus=1 FOR UPDATE""",
+        {"names": [invoice.name] + [d.name for d in credits], "company": company}, as_dict=True,
+    )
+    payments = {}
+    for row in rows:
+        payments.setdefault(row.reference_name, []).append(row)
+    link = charges.check_history(payload, delivery, invoice, quarantine, received, credits, payments)
+    return received, quarantine, link
+
+
 def dispatch(operation, payload, company):
     lines = payload.get("lines")
     if not isinstance(lines, list) or not lines:
@@ -173,16 +214,15 @@ def dispatch(operation, payload, company):
         qty, sku = payload.get("quantity"), payload.get("lineId")
         if type(qty) is not int or qty <= 0 or sku not in {x["skuId"] for x in lines}:
             frappe.throw("Explicit partial return line/quantity required")
-        # Locks the original delivery; native validation owns cumulative over-return prevention.
+        earlier, quarantine, _ = prior_returns(payload, delivery, invoice)
+        charges.received_totals(invoice, earlier, sku, qty)
+        # Native validation also enforces cumulative delivery limits.
         doc = make_sales_return(delivery.name)
         selected = [x for x in doc.items if x.item_code == sku]
         if len(selected) != 1 or qty > abs(selected[0].qty):
             frappe.throw("Return exceeds native remaining delivered quantity")
         doc.set("items", [selected[0]])
         doc.items[0].qty = -qty
-        quarantine = frappe.db.get_value("Warehouse", {"company": company, "warehouse_name": "BORVAT Return Quarantine", "is_rejected_warehouse": 1, "is_group": 0}, "name")
-        if not quarantine:
-            frappe.throw("Native quarantine binding required")
         wms._stock_locks([sku], quarantine)
         doc.items[0].warehouse = quarantine
         doc.remarks = "BORVAT synthetic partial return; quarantine pending inspection; actor: " + frappe.local.surooh_actor
@@ -195,9 +235,10 @@ def dispatch(operation, payload, company):
         returned = wms._document("Delivery Note", refs.get("return", {}).get("return_note"), company)
         if returned.return_against != delivery.name or returned.docstatus != 1 or not returned.is_return:
             frappe.throw("Native return evidence mismatch")
+        earlier, _, link = prior_returns(payload, delivery, invoice, returned)
         doc = make_sales_return(invoice.name)
         merchandise, services = charges.credit_rows(
-            doc, invoice, returned, refs["invoice"].get("shippingBasis")
+            doc, invoice, returned, refs["invoice"].get("shippingBasis"), earlier
         )
         doc.insert()
         doc.submit()
@@ -206,7 +247,7 @@ def dispatch(operation, payload, company):
         return {
             "credit_note": doc.name, "invoice": invoice.name, "return_note": returned.name,
             "invoiceReference": invoice.name, "returnReference": returned.name,
-            "rule": charges.CREDIT_RULE, "lineId": returned.items[0].item_code,
+            **link, "lineId": returned.items[0].item_code,
             "quantity": int(-returned.items[0].qty), **amounts,
         }
     frappe.throw("Unsupported native action")

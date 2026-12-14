@@ -1,6 +1,6 @@
 /** Real synthetic-only native HTTP receiver. Not the proposed production WMS v1 contract. */
 import { RATE_CONTRACT } from "../markets/delivery-rates.mjs";
-import { CREDIT_RULE } from "../markets/test-credit.mjs";
+import { CREDIT_RULE, RETURN_SERIES } from "../markets/test-credit.mjs";
 import { createHmac, randomUUID } from "node:crypto";
 
 export function nativeReceiver({
@@ -12,6 +12,7 @@ export function nativeReceiver({
   hosted = false,
   deliveryContract,
   rateContract,
+  returnContract,
   timeoutMs = 20000,
 }) {
   const endpoint = new URL(url);
@@ -115,6 +116,9 @@ export function nativeReceiver({
           shippingContract: "single-seller-test-v1",
           creditContract: CREDIT_RULE,
           ...(rateContract === RATE_CONTRACT && { rateContract }),
+          ...(returnContract === RETURN_SERIES && {
+            returnSeries: RETURN_SERIES,
+          }),
         }
       : {}),
     // Synthetic receiver contract in integrations/native-test/borvat_native_test/api.py.
