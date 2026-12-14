@@ -1,0 +1,21 @@
+
+> commerce:test:lab
+> node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/lab-browser.mjs
+
+PASS The buyer explicitly switches seller on the same bottle. Two delivery fees disappear and the server quotes 50.90 instead of 59.80. No reservation yet.
+PASS The extracted shop exposes all 12 departments. A Belgian order reserves one medium pot at 29.95 plus 4.95 delivery.
+PASS Staff use separate sessions. A different shop has no orders and the selling store sees only its own subtotal.
+PASS Simulated invoice evidence includes the entire delivery charge exactly once.
+PASS A simulated parcel timeline shows a delay and a failed delivery attempt before redelivery. A buyer can only read it, including after reload.
+PASS Returned units enter quarantine. A completed inspection can release them to available stock once.
+PASS The statement export shows a 3.00 illustrative fee on goods only. A complete return reverses it to zero without a payout.
+PASS After the credit, a different admin session verifies the refund through the separate test provider before the seller can record it.
+PASS The buyer keeps the original order total after simulated credit and refund. A notice and an acknowledgment do not change stock.
+PASS A price revision in a saved cart needs new consent, even for a decrease. The replacement server quote holds no stock.
+PASS A seller price revision appears only after independent publication and does not change the historical order.
+PASS A buyer prints and downloads a redacted historical statement. Buy again opens the exact current offer without changing the historical price or refund.
+PASS An invited shop corrects the support language. An independent admin accepts the revised application. The draft remains private and other shops keep their listings.
+PASS Independent offer review adds a third seller, three units at 68.50 on one existing SKU. A buyer in Belgium compares all three and opens the shop in French.
+
+Stopping server gracefully (5s)... Press Ctrl+C again to force close.
+Server closed successfully.

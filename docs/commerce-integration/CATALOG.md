@@ -1,5 +1,7 @@
 # Canonical catalog continuation — 2026-10-23/24
 
+> The following inventory describes the October snapshot. Read the [four-market report](2026-12-14/REPORT.md), [package runbook](2026-12-14/RUNBOOK.md) and [remaining acceptance evidence](2026-12-14/ACCEPTANCE.md) for the 14 December 2026 continuation. The review catalogue now has 30 synthetic products, 33 SKUs and 36 offers, of which 35 are initially public.
+
 This advances M1 in the original application; it does not close M1 or the marketplace goal.
 
 ## Implemented behavior

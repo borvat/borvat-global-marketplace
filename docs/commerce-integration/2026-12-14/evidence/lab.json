@@ -1,0 +1,101 @@
+{
+  "scope": "Local team lab ZIP. Simulated store, inventory, documents and payment only.",
+  "sha256": "6657ba96547b78c3910c1f836ccbe8013cf9b1209264fbd9bebb879fb9305e5d",
+  "checks": [
+    "The buyer explicitly switches seller on the same bottle. Two delivery fees disappear and the server quotes 50.90 instead of 59.80. No reservation yet.",
+    "The extracted shop exposes all 12 departments. A Belgian order reserves one medium pot at 29.95 plus 4.95 delivery.",
+    "Staff use separate sessions. A different shop has no orders and the selling store sees only its own subtotal.",
+    "Simulated invoice evidence includes the entire delivery charge exactly once.",
+    "A simulated parcel timeline shows a delay and a failed delivery attempt before redelivery. A buyer can only read it, including after reload.",
+    "Returned units enter quarantine. A completed inspection can release them to available stock once.",
+    "The statement export shows a 3.00 illustrative fee on goods only. A complete return reverses it to zero without a payout.",
+    "After the credit, a different admin session verifies the refund through the separate test provider before the seller can record it.",
+    "The buyer keeps the original order total after simulated credit and refund. A notice and an acknowledgment do not change stock.",
+    "A price revision in a saved cart needs new consent, even for a decrease. The replacement server quote holds no stock.",
+    "A seller price revision appears only after independent publication and does not change the historical order.",
+    "A buyer prints and downloads a redacted historical statement. Buy again opens the exact current offer without changing the historical price or refund.",
+    "An invited shop corrects the support language. An independent admin accepts the revised application. The draft remains private and other shops keep their listings.",
+    "Independent offer review adds a third seller, three units at 68.50 on one existing SKU. A buyer in Belgium compares all three and opens the shop in French."
+  ],
+  "accessibility": [
+    {
+      "name": "fr-BE-lab-basket-check",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-lab-home",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-lab-order",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-lab-fee",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-lab-documents",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-lab-delay",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-lab-delivered",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-lab-hold",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-lab-refund",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-lab-fee-return",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-lab-return",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-lab-price",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-lab-revise",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-lab-accept",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-lab-history",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-lab-third",
+      "issues": []
+    }
+  ],
+  "errors": [],
+  "outbound": [],
+  "saving": {
+    "beforeCents": 5980,
+    "afterCents": 5090,
+    "savedCents": 890,
+    "separate": true,
+    "stockReserved": false
+  },
+  "summary": {
+    "amount": 3490,
+    "refund": 3490,
+    "language": "fr-BE"
+  },
+  "status": "PASS"
+}

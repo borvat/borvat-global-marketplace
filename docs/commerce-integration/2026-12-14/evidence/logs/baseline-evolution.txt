@@ -1,0 +1,27 @@
+
+> commerce:source-review
+> node scripts/commerce-integration/source-review.mjs
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Unexpected original-source change: apps/marketplace/scripts/phase5-acl-gate/approved-routines.json
++ actual - expected
+
++ 'ab117ea9a964644acbbd2d977da03b1e887db3401c9fb36c146b0d7759822d1f'
+- '050b28370c04b3f899a15925438a667d0c75f4cb69c94a386b69bed9a2741c69'
+
+    at file://$BASE/scripts/commerce-integration/source-review.mjs:33:12
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 'ab117ea9a964644acbbd2d977da03b1e887db3401c9fb36c146b0d7759822d1f',
+  expected: '050b28370c04b3f899a15925438a667d0c75f4cb69c94a386b69bed9a2741c69',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

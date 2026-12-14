@@ -6,14 +6,24 @@
     {
       "path": "apps/marketplace/docs/BORVAT_CURRENT_STATE_V1.md",
       "before": "b8c87fffedc85d6880b6131f1196dafddfdb0965ccd436c6cd9a2943a22743fd",
-      "after": "16cfecda1c3a3073f43b634f5c694fe03ed2ef8f77458ae22b8042a43333d72e",
-      "reason": "Current engineering mandate and integration evidence reference"
+      "after": "39bb0c1839104d2f81fdcf1ad9b75e2bd2a3e85765a837e21c694c188b613968",
+      "reason": "Append the four-country implementation checkpoint, exact verification references and remaining product and release gates.",
+      "previousReviewedAfterHashes": [
+        "16cfecda1c3a3073f43b634f5c694fe03ed2ef8f77458ae22b8042a43333d72e"
+      ],
+      "previousReviewedAfter": "16cfecda1c3a3073f43b634f5c694fe03ed2ef8f77458ae22b8042a43333d72e",
+      "integrationBaseAfter": "16cfecda1c3a3073f43b634f5c694fe03ed2ef8f77458ae22b8042a43333d72e"
     },
     {
       "path": "apps/marketplace/docs/BORVAT_DECISION_LOG_V1.md",
       "before": "e6d9680e2a5bfe166342a2f49f09e30eaf81658c4a723ebdba9fb433310ee621",
-      "after": "95e9216c64e27ae70ed9998e272f831a73bc4289efcd123b40963774dbeb5017",
-      "reason": "Append-only owner implementation decision BOR-DEC-161"
+      "after": "d53c2bdae03a91e1f12f90c8d836303e5943263eb48fc90ee18a4385b28471d5",
+      "reason": "Record the delegated four-country test rollout, launch languages, brand direction and boundaries of the supplier and accounting exercises.",
+      "previousReviewedAfterHashes": [
+        "95e9216c64e27ae70ed9998e272f831a73bc4289efcd123b40963774dbeb5017"
+      ],
+      "previousReviewedAfter": "95e9216c64e27ae70ed9998e272f831a73bc4289efcd123b40963774dbeb5017",
+      "integrationBaseAfter": "95e9216c64e27ae70ed9998e272f831a73bc4289efcd123b40963774dbeb5017"
     },
     {
       "path": "apps/marketplace/package.json",

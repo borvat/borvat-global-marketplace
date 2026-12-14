@@ -1,8 +1,18 @@
 # BORVAT Global Marketplace
 
-Development is authorized under the owner's 2026-10-23 mandate. The application is **not ready for production sales**. Work continues from PR #26, preserving the existing product, source history and authoritative WMS/Accounting boundaries.
+**Start with the [four-market implementation](docs/commerce-integration/2026-12-14/REPORT.md).** The review branch continues the existing TanStack Start marketplace and keeps production checkout closed. The Netherlands and Belgium use Dutch as the initial language, Germany uses German and France uses French. Belgium also has explicit French selection. English and Arabic are optional languages. All shopping examples are in EUR.
 
-Current implementation and evidence: [integration report](docs/commerce-integration/REPORT.md), [delivery plan](docs/commerce-integration/DELIVERY-PLAN.md) and [reviewed original-source changes](docs/commerce-integration/source-changes.json). Earlier foundation reports remain historical evidence for their exact snapshots, not the current implementation mandate.
+| Review path | Build and use |
+| --- | --- |
+| Portable shop | `npm run commerce:build:portable` produces a self-contained `BORVAT-Demo.html` |
+| Isolated storefront | `npm run commerce:build:isolated` followed by `npm run commerce:package:local` produces `BORVAT-Local-Shop.zip` |
+| Separate buyer, staff and shop profiles | `npm run commerce:build:connected-test` followed by `npm run commerce:package:lab` produces `BORVAT-Team-Lab.zip` |
+
+See the [runbook](docs/commerce-integration/2026-12-14/RUNBOOK.md) before starting. Outputs go to `apps/marketplace/dist`. Use only fictional details. The packages are for local review. The team lab uses test doubles. A separate [native test](docs/commerce-integration/2026-12-14/evidence/native.json) uses pinned warehouse and accounting checkouts with fresh ERPNext sites. Payment remains simulated throughout.
+
+Review the [acceptance mapping](docs/commerce-integration/2026-12-14/ACCEPTANCE.md), [development plan](docs/commerce-integration/DELIVERY-PLAN.md) and [source change register](docs/commerce-integration/source-changes.json). The [October integration report](docs/commerce-integration/REPORT.md) and foundation reports retain their original test identities.
+
+Work continues from the owner's 2026-10-23 implementation mandate and the earlier PR #26. The project retains the application, source history and WMS/Accounting boundaries.
 
 ## Application and verification
 
@@ -15,9 +25,9 @@ Use Node 24 and Bun 1.3.13. Install `apps/marketplace` using `bun install --froz
 - `npm run commerce:source-review`: verifies every recovered original text against either its immutable recovery hash or an explicitly recorded changed hash.
 - `npm run foundation:check` and `npm run test:foundation`: historical reference/policy checks. They do not approve a release.
 
-The original `source:check` remains an exact recovery-parity check and fails on intentional source evolution; it has not been weakened or rewritten. `source:require-complete` additionally fails on the 69 missing original binaries. A successful full app build does not satisfy asset parity. No replacement image is represented as an original.
+The current [bounded source review](docs/commerce-integration/2026-12-14/evidence/logs/evolution.txt) and [full-tree lint comparison](docs/commerce-integration/2026-12-14/evidence/lint.json) retain the original failures separately. The original `source:check` remains an exact recovery-parity check and fails on intentional source evolution; it has not been weakened or rewritten. `source:require-complete` additionally fails on the 69 missing originals. A successful full app build does not satisfy asset parity. No replacement image is represented as an original.
 
-The default application retains its original backend/authentication flows and disabled checkout. The isolated build uses synthetic products and disposable memory only; it creates no real orders, stock movements, payments, invoices or financial entries. Do not point legacy migration/test scripts at a hosted database.
+The default application retains its original backend/authentication flows and disabled checkout. The isolated build uses synthetic products and browser-local test storage. It creates no real orders, stock movements, payments, invoices or financial entries. Do not point legacy migration/test scripts at a hosted database.
 
 ## Repository map
 

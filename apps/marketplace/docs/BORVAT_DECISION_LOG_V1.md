@@ -884,3 +884,10 @@ backed by an approved `seller_applications` row. No grandfathering exception was
 - Other changes: request-scoped lazy email SDK construction to avoid import-time provider-secret failure; SDK verification/dispatch remains delegated to the same SDK when configured and invoked outside isolated mode. An isolated request is rejected before dispatching write/API handlers.
 - Validation and scope: see `docs/commerce-integration/REPORT.md` for exact commands/results and open limitations. No migration, production DB, real seller decision, main merge, deployment, live payment, payout, email or paid service is authorized by this bounded milestone.
 - Rollback: abandon the unmerged branch or revert the bounded implementation commit. No data migration exists.
+
+## BOR-DEC-162 — Four-country BORVAT review experience (2026-12-14)
+
+- The owner delegated implementation and specified the Netherlands, Germany, Belgium and France. The store draws on bol.com shopping structure with original BORVAT branding, campaign art, copy and behaviour. The root experience is Dutch. German and French have first-class market defaults. Belgium supports Dutch and French. English and Arabic are optional.
+- Keep the imported app and the commerce server. Reuse central product records, distinct seller offers, stock commands and accounting evidence. The connected runtime defaults to one seller per confirmed order. The combined order remains a controlled test profile. No production tariff, tax, fee, legal seller or engine decision follows from fixture values.
+- Accept these changes for isolated review only. [Evidence and limits](../../../docs/commerce-integration/2026-12-14/REPORT.md) belong to the named executable snapshot. Preserve the recovery manifest, release gates, existing main and published branch history. No cloud migrations, verified company decisions, real money or active channel integrations.
+- Rollback uses the recorded Git parent and disposal of test data, with no production data operation.

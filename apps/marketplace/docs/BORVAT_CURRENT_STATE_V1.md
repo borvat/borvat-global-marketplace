@@ -594,3 +594,11 @@ Risks: R-T21 open and unchanged. F-10 (95 unwrapped `auth.uid()` policies, 31 un
 `is_company_member()`) untouched — scheduled W2-1 sweep, not Phase 0. 14 tenant-scoped tables
 still lack a leading `company_id` index. Bol adapter v11/v10 split defect (handover §11) open and
 blocking any Bol canary.
+
+## 2026-12-14 — Four-market review checkpoint • BOR-DEC-162
+
+The executable snapshot is `1774b0bba5f8899f1e37df2a9ec05d379b214718` on `feature/borvat-signature`. The team continues from `fix/bol-parity-20261103`. Dutch is the root experience. Germany uses German. Belgium starts in Dutch and supports French. France starts in French. English and Arabic remain optional interface choices for the same four countries.
+
+- The [current implementation report](../../../docs/commerce-integration/2026-12-14/REPORT.md) and [reproduction guide](../../../docs/commerce-integration/2026-12-14/RUNBOOK.md) distinguish the local shop, isolated operator exercise and separately pinned ERPNext integration. The default legacy checkout remains disabled.
+- The source snapshot passed its four builds and scoped tests. The native run uses disposable test sites, numerical payment simulations, inventory and accounting commands, a single mobile checkout and four destination delivery cases. The team ZIP has separate synthetic profiles, a new shop application, per-seller checkout, return inspection, credits and a test fee calculation.
+- The [35-case evidence map](../../../docs/commerce-integration/2026-12-14/ACCEPTANCE.md) keeps formal acceptance open. Outstanding items include original asset parity, full-app lint, the release and financial foundation decisions, independent verification, production identities, licences, tax, funds flow, provider and shipping contracts, reporting, operation and recovery. No legacy data or seller status changed. No release, paid service, real payment, payout, real communication or deployment was performed.

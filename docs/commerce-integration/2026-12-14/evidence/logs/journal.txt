@@ -1,0 +1,19 @@
+
+> test:integration-journal
+> node --test tests/integration-contracts/*.test.mjs
+
+✔ real SQLite journal survives close/reopen; canonical same-key dedup and conflict (19.526323ms)
+✔ two actual SQLite connections serialize claims; one external dispatch (31.159994ms)
+✔ committed-but-lost remote response is recovered after restart without second effect (36.66677ms)
+✔ ambiguous lookup, invalid evidence and production receivers never confirm success (9.632761ms)
+✔ current authorization and company lookup prevent foreign reads/dispatch (7.817159ms)
+✔ bounded unchanged-key retries remain unknown and visible rather than disappearing (17.94416ms)
+✔ actual SIGKILL after remote commit leaves a recoverable durable lease (253.479949ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 585.781397

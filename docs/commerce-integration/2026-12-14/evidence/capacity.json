@@ -1,0 +1,120 @@
+{
+  "grouped": {
+    "scope": "Disposable in-process test, separate inventory and payment simulations. Elapsed milliseconds under this machine's load, no network.",
+    "sellers": 100,
+    "products": 1000,
+    "offers": 10000,
+    "buyers": 50,
+    "minimumInventoryDelayMs": 1,
+    "profile": "grouped",
+    "setupMs": 898.85,
+    "firstCatalogMs": 271.05,
+    "bytes": 2261849,
+    "firstCatalogReads": 100,
+    "gzipBytes": 76172,
+    "catalog": {
+      "calls": 50,
+      "p50Ms": 208.33,
+      "p95Ms": 209.43,
+      "maxMs": 216.32,
+      "groupMs": 216.8
+    },
+    "burstReads": 100,
+    "burstParallelism": 8,
+    "quote": {
+      "calls": 50,
+      "p50Ms": 51.22,
+      "p95Ms": 69.91,
+      "maxMs": 71.18,
+      "groupMs": 89.47
+    },
+    "placeAndReserve": {
+      "calls": 50,
+      "p50Ms": 359.72,
+      "p95Ms": 451.89,
+      "maxMs": 462.74,
+      "groupMs": 462.82
+    },
+    "testCapture": {
+      "calls": 50,
+      "p50Ms": 304.21,
+      "p95Ms": 368.54,
+      "maxMs": 377.04,
+      "groupMs": 377.32
+    },
+    "backupMs": 72.46,
+    "reopenWithChecksMs": 18.31,
+    "replay": {
+      "calls": 50,
+      "p50Ms": 28.73,
+      "p95Ms": 49.47,
+      "maxMs": 51.98,
+      "groupMs": 52.08
+    },
+    "ordersAfterReplay": 50,
+    "reservations": 50,
+    "intents": 50,
+    "testReceiptCents": 125975,
+    "maxRssMiB": 319.23,
+    "status": "PASS"
+  },
+  "flat": {
+    "scope": "Disposable in-process test, separate inventory and payment simulations. Elapsed milliseconds under this machine's load, no network.",
+    "sellers": 100,
+    "products": 1000,
+    "offers": 10000,
+    "buyers": 50,
+    "minimumInventoryDelayMs": 1,
+    "profile": "flat",
+    "setupMs": 717.8,
+    "firstCatalogMs": 380.68,
+    "bytes": 11989573,
+    "firstCatalogReads": 100,
+    "gzipBytes": 264614,
+    "catalog": {
+      "calls": 3,
+      "p50Ms": 185.32,
+      "p95Ms": 192.43,
+      "maxMs": 192.43,
+      "groupMs": 192.83
+    },
+    "burstReads": 100,
+    "burstParallelism": 8,
+    "quote": {
+      "calls": 50,
+      "p50Ms": 98.7,
+      "p95Ms": 121.24,
+      "maxMs": 124,
+      "groupMs": 155.51
+    },
+    "placeAndReserve": {
+      "calls": 50,
+      "p50Ms": 560.34,
+      "p95Ms": 656.57,
+      "maxMs": 665.66,
+      "groupMs": 665.76
+    },
+    "testCapture": {
+      "calls": 50,
+      "p50Ms": 264.34,
+      "p95Ms": 296.62,
+      "maxMs": 300.34,
+      "groupMs": 300.57
+    },
+    "backupMs": 58.14,
+    "reopenWithChecksMs": 28.63,
+    "replay": {
+      "calls": 50,
+      "p50Ms": 43.02,
+      "p95Ms": 68.79,
+      "maxMs": 71.97,
+      "groupMs": 72.8
+    },
+    "ordersAfterReplay": 50,
+    "reservations": 50,
+    "intents": 50,
+    "testReceiptCents": 125975,
+    "maxRssMiB": 297.57,
+    "status": "PASS"
+  }
+}

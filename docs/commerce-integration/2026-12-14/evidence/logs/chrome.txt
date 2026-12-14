@@ -1,0 +1,10 @@
+
+> commerce:test:portable
+> node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/portable-browser.mjs
+
+[
+  [ 'nl-NL-1440', 'PASS' ],
+  [ 'de-DE-390', 'PASS' ],
+  [ 'fr-BE-320', 'PASS' ],
+  [ 'fr-FR-390', 'PASS' ]
+]

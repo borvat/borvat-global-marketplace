@@ -1,5 +1,7 @@
 # BORVAT marketplace completion
 
+> Read the [four-market report](2026-12-14/REPORT.md), [package runbook](2026-12-14/RUNBOOK.md) and [remaining acceptance evidence](2026-12-14/ACCEPTANCE.md) for the 14 December 2026 continuation. The milestones below retain the October baseline for comparison. M0–M5 now have additional local evidence, including a rendered native mobile purchase, return and credit, plus a separate rehearsal for a third shop. The remaining release decisions are described in the new acceptance table.
+
 Owner mandate: 2026-10-23, implementation with routine technical decisions delegated. Preserve the existing BORVAT product and commercial design. The first benchmark is an operational multi-seller marketplace comparable in core customer/seller workflows to bol, not a claim to bol's scale, traffic or logistics network. The broader SaaS/auction/loyalty blueprint remains a later roadmap, not silently removed.
 
 ## Ordered milestones and acceptance
