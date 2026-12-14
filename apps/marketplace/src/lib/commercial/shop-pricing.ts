@@ -1,6 +1,11 @@
 /** Test-only shipping and money rules. All amounts are integer euro cents (VAT included). */
 import { MARKETS, type BuyerCountry } from "../../../../../packages/markets/index.mjs";
 import { CONNECTED_TEST_COMMERCE } from "./runtime-mode";
+import {
+  deliveryPrice,
+  type DeliveryRate,
+  type RateMap,
+} from "../../../../../packages/markets/delivery-rates.mjs";
 import { SHIPPING_METHODS, shippingCents } from "../../../../../packages/markets/delivery.mjs";
 export { SHIPPING_METHODS, shippingCents };
 export type ShippingMethodId = keyof typeof SHIPPING_METHODS;
@@ -31,16 +36,29 @@ export function lineTotalCents(unitPriceCents: number, quantity: number) {
   return total;
 }
 
+export type RatedLine = {
+  unitPriceCents: number;
+  quantity: number;
+  offer?: { sellerId: string; rates?: RateMap };
+};
+export function rateForLines(lines: readonly RatedLine[], country: BuyerCountry) {
+  const first = lines[0]?.offer;
+  return first && lines.every((l) => l.offer?.sellerId === first.sellerId)
+    ? first.rates?.[country]
+    : undefined;
+}
+
 export function orderTotals(
-  lines: { unitPriceCents: number; quantity: number }[],
+  lines: RatedLine[],
   method: ShippingMethodId,
   country: BuyerCountry = "NL",
+  rate: DeliveryRate | undefined = rateForLines(lines, country),
 ) {
   const subtotalCents = lines.reduce(
     (sum, line) => sum + lineTotalCents(line.unitPriceCents, line.quantity),
     0,
   );
-  const shipping = shippingCents(method, subtotalCents);
+  const shipping = deliveryPrice(method, subtotalCents, rate);
   const totalCents = subtotalCents + shipping;
   return {
     subtotalCents,

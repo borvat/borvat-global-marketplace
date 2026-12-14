@@ -1,5 +1,6 @@
 /** Verify the self-contained review file. No HTTP server or web session is involved. */
 import assert from "node:assert/strict";
+import { localDeliveryExercise } from "./delivery-browser.mjs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -173,6 +174,13 @@ try {
       await test("notice-demo-b").waitFor();
       await documentLoad(() => page.reload());
       await test("notice-demo-b").waitFor();
+      report.delivery = await localDeliveryExercise({
+        page,
+        shot,
+        country,
+        term,
+        documentLoad,
+      });
       assert.deepEqual(report.externalRequests, []);
       assert.deepEqual(report.errors, []);
       report.status = "PASS";

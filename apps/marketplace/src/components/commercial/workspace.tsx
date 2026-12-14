@@ -1,3 +1,5 @@
+import { localDelivery } from "../../lib/commercial/local-delivery";
+import { DeliveryReview } from "./operations/delivery-review";
 import { ReviewPanel } from "./operations/review-panel";
 import { LocalLink } from "./shop/local-link";
 import { useContext, useState, useSyncExternalStore } from "react";
@@ -163,6 +165,30 @@ export function CommercialWorkspace({
         ) : (
           <>
             <Overview activity={activity} admin={admin} />
+            {adapter.reviewDelivery && (
+              <DeliveryReview
+                key={"rate-" + (sellerId ?? "admin")}
+                rows={localDelivery(data.offers, data.deliveryActions ?? []).rows.filter(
+                  (row) => admin || row.sellerId === sellerId,
+                )}
+                admin={admin}
+                local
+                submit={(command) =>
+                  act("", () => {
+                    try {
+                      adapter.reviewDelivery!({ role: admin ? "admin" : "seller", command });
+                    } catch (error) {
+                      if (error instanceof Error && error.message.includes("DELIVERY_"))
+                        throw Error(
+                          "De wijziging is niet opgeslagen. Open de verzendtarieven opnieuw.",
+                        );
+                      throw error;
+                    }
+                  })
+                }
+              />
+            )}
+
             {admin && adapter.moderateFeedback && data.feedback?.length ? (
               <ReviewPanel
                 queue={{

@@ -1,3 +1,4 @@
+import { formattedRange } from "./delivery-date";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { Download, Printer, RotateCw } from "lucide-react";
@@ -138,6 +139,14 @@ function Paper({ value: s }: { value: PurchaseSummary }) {
             </dt>
             <dd>{money(s.shippingCents)}</dd>
           </div>
+          {s.estimate && (
+            <div>
+              <dt>{copy("Schatting bij bestelling")}</dt>
+              <dd>
+                <bdi>{formattedRange(s.estimate, language, s.country, true)}</bdi>
+              </dd>
+            </div>
+          )}
           <div className="bv-paper-strong">
             <dt>{copy("Oorspronkelijk totaal")}</dt>
             <dd>{money(s.totalCents)}</dd>
@@ -172,6 +181,7 @@ function Paper({ value: s }: { value: PurchaseSummary }) {
 export function OrderTools({ order }: { order: Parameters<typeof orderSummary>[0] }) {
   const copy = useShopCopy(),
     [error, setError] = useState(false);
+  const language = useShopLanguage();
   const summary = orderSummary(order);
   if (!summary || typeof document === "undefined") return null;
   const save = () => {
@@ -198,6 +208,19 @@ export function OrderTools({ order }: { order: Parameters<typeof orderSummary>[0
   return (
     <div data-testid="order-tools" className="rounded-xl border border-border bg-card p-4 text-sm">
       <h2 className="text-base font-bold">{copy("Besteloverzicht")}</h2>
+      {summary.estimate && !summary.cancelled && (
+        <p
+          className="mt-1 text-sm"
+          data-testid="order-delivery-window"
+          data-from={summary.estimate.from}
+          data-to={summary.estimate.to}
+        >
+          {copy("Schatting bij bestelling")} ·{" "}
+          <strong>
+            <bdi>{formattedRange(summary.estimate, language, summary.country, true)}</bdi>
+          </strong>
+        </p>
+      )}
       <p className="mt-1 text-xs text-muted-foreground">
         {copy("Zonder naam, adres of contactgegevens.")}
       </p>

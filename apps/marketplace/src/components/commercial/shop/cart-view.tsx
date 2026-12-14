@@ -5,7 +5,10 @@ import { useShopText } from "./i18n";
 import { useState } from "react";
 import { ShoppingBag, Trash2, ArrowRight } from "lucide-react";
 import { cartLines, sellerGroups } from "../../../lib/commercial/basket";
-import { orderTotals, SHIPPING_METHODS } from "../../../lib/commercial/shop-pricing";
+import { deliveryProfile } from "../../../../../../packages/markets/delivery-rates.mjs";
+import { useDeliveryClock } from "./delivery-date";
+import { Arrival } from "./delivery-info";
+import { orderTotals, rateForLines } from "../../../lib/commercial/shop-pricing";
 
 import { useShop } from "./shop-context";
 import { ProductMedia, QuantityStepper, TotalsBlock, SellerCount } from "./shop-parts";
@@ -24,6 +27,7 @@ export function CartView() {
   const nl = useShopText();
   const { adapter, snapshot, link, navigate, route } = useShop();
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const clock = useDeliveryClock();
   if (!snapshot.restored) return <RestoringState />;
   const lines = cartLines(snapshot, route.country);
   const change = (offerId: string, quantity: number) => {
@@ -60,7 +64,8 @@ export function CartView() {
 
   const blocked = lines.some((l) => l.issue);
   const totals = orderTotals(lines, "standaard", route.country);
-  const free = SHIPPING_METHODS.standaard.freeFromCents;
+  const standard = deliveryProfile(rateForLines(lines, route.country)).standaard;
+  const free = standard.freeFromCents;
   const count = lines.reduce((s, l) => s + l.quantity, 0);
 
   const groupList = sellerGroups(lines, route.country);
@@ -204,6 +209,20 @@ export function CartView() {
                   {formatEur(group.totals.subtotalCents)}
                 </span>
               </footer>
+              {!group.blocked && (
+                <div className="bv-shop-delivery" data-testid={"cart-delivery-" + group.sellerId}>
+                  <span>
+                    {copy("Verwachte bezorging")} ·{" "}
+                    <Arrival rate={rateForLines(group.items, route.country)} at={clock} />
+                  </span>
+                  <span>
+                    {nl.standard} ·{" "}
+                    <strong>
+                      {group.totals.shippingCents ? formatEur(group.totals.shippingCents) : nl.free}
+                    </strong>
+                  </span>
+                </div>
+              )}
               {groupList.length > 1 && group.sellerId && (
                 <div className="bv-group-action">
                   <small>
@@ -292,9 +311,15 @@ export function CartView() {
                 className="border-t border-border pt-3 text-[12.5px]"
                 data-testid="free-shipping-hint"
               >
-                {totals.subtotalCents >= free
-                  ? nl.freeShippingReached
-                  : nl.freeShippingLeft(formatEur(free - totals.subtotalCents))}
+                {free === null
+                  ? copy(
+                      standard.priceCents === 0
+                        ? "Standaardbezorging is inbegrepen."
+                        : "Geen gratis drempel",
+                    )
+                  : totals.subtotalCents >= free
+                    ? nl.freeShippingReached
+                    : nl.freeShippingLeft(formatEur(free - totals.subtotalCents))}
               </p>
               <button
                 type="button"

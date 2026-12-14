@@ -9,7 +9,6 @@ import {
   Maximize2,
   ShoppingCart,
   Store,
-  Truck,
 } from "lucide-react";
 import { productDetails } from "../../../lib/commercial/demo-product-details";
 import {
@@ -18,7 +17,9 @@ import {
   listProducts,
   type ProductListing,
 } from "../../../lib/commercial/product-listing";
-import { maxOrderable, SHIPPING_METHODS } from "../../../lib/commercial/shop-pricing";
+import { deliveryPrice } from "../../../../../../packages/markets/delivery-rates.mjs";
+import { DeliveryInfo } from "./delivery-info";
+import { maxOrderable } from "../../../lib/commercial/shop-pricing";
 import { useShopCopy, useShopMoney, useShopText } from "./i18n";
 import { cleanSearch, productLink, useShop } from "./shop-context";
 import {
@@ -171,6 +172,7 @@ function OrderAction({ offer }: { offer: ProductListing["offer"] }) {
           {error}
         </p>
       )}
+      <DeliveryInfo offer={offer} quantity={qty} />
     </>
   );
 }
@@ -200,7 +202,10 @@ function Product({ row, related }: { row: ProductListing; related: ProductListin
     setPending({ from: routeKey, to: next.id });
     navigate(productLink(link, next), true);
   }
-  const standard = SHIPPING_METHODS.standaard;
+  const delivered = (o: typeof active) =>
+    o.priceCents + deliveryPrice("standaard", o.priceCents, o.rates?.[route.country]);
+  const prices = options.filter((o) => o.availabilityExample > 0).map(delivered);
+  const lowest = prices.length && new Set(prices).size > 1 ? Math.min(...prices) : null;
   const variantName = (o: typeof active) =>
     (o.variant === "Voorbeeldvariant" ? "" : copy(o.variant) + " · ") + t.perPack(o.packQuantity);
   return (
@@ -261,7 +266,10 @@ function Product({ row, related }: { row: ProductListing; related: ProductListin
                 {copy("Kies een verkoper")} ·{" "}
                 <SellerCount n={new Set(options.map((o) => o.sellerId)).size} />
               </legend>
-              {options.map((o, i) => (
+              <p className="bv-offer-hint">
+                {copy("Bij aankoop van één verpakking")} · {copy("Incl. standaardbezorging")}
+              </p>
+              {options.map((o) => (
                 <label key={o.id} className={o.id === active.id ? "is-selected" : ""}>
                   <input
                     type="radio"
@@ -277,16 +285,21 @@ function Product({ row, related }: { row: ProductListing; related: ProductListin
                       {o.availabilityExample > 0
                         ? copy("Voorraad") + " " + o.availabilityExample
                         : t.outOfStock}
-                      {i === 0 &&
-                      o.availabilityExample > 0 &&
-                      options.some(
-                        (other) => other.priceCents > o.priceCents && other.availabilityExample > 0,
-                      )
-                        ? " · " + copy("Laagste beschikbare prijs")
-                        : ""}
+                      {o.availabilityExample > 0 && delivered(o) === lowest && (
+                        <strong className="bv-delivery-best">
+                          {copy("Laagste totaal incl. bezorging")}
+                        </strong>
+                      )}
                     </small>
                   </span>
-                  <bdi>{money(o.priceCents)}</bdi>
+                  <span className="bv-delivery-price">
+                    <bdi>{money(o.priceCents)}</bdi>
+                    {o.availabilityExample > 0 && (
+                      <small data-testid={"delivered-price-" + o.id} data-cents={delivered(o)}>
+                        {t.total} <bdi>{money(delivered(o))}</bdi>
+                      </small>
+                    )}
+                  </span>
                 </label>
               ))}
             </fieldset>
@@ -314,23 +327,6 @@ function Product({ row, related }: { row: ProductListing; related: ProductListin
           ) : (
             <OrderAction key={active.id} offer={active} />
           )}
-          <div className="bv-shipping-info" data-testid="product-shipping-info">
-            <Truck size={20} />
-            <div>
-              <b>{t.shippingTitle}</b>
-              <p>
-                {t.standard} · {copy(standard.deliveryDays)} · {money(standard.priceCents)} ·{" "}
-                {t.freeFrom} {money(standard.freeFromCents)}
-              </p>
-              <p>
-                {t.express} · {copy(SHIPPING_METHODS.express.deliveryDays)} ·{" "}
-                {money(SHIPPING_METHODS.express.priceCents)}
-              </p>
-              <small>
-                {copy("Indicatieve testlevertijden; er wordt geen zending aangemaakt.")}
-              </small>
-            </div>
-          </div>
         </div>
         <section className="bv-specs">
           {details.description && (

@@ -1,3 +1,15 @@
+import {
+  deliveryWindow,
+  validWindow,
+  type DeliveryWindow,
+} from "../../../../../packages/markets/delivery-calendar.mjs";
+import {
+  isRate,
+  sameRate,
+  type RateMap,
+  type DeliveryRate,
+} from "../../../../../packages/markets/delivery-rates.mjs";
+import { localDelivery, readDeliveryActions, type LocalDeliveryAction } from "./local-delivery";
 import type {
   Participant,
   SupportCase,
@@ -49,6 +61,7 @@ export type DemoOffer = {
   sellerId: string;
   sellerName: string;
   countries?: BuyerCountry[];
+  rates?: RateMap;
   priceCents: number;
   skuId: string;
   variant: string;
@@ -83,6 +96,8 @@ export type DemoOrder = {
   returnNotices?: ReturnNotice[];
   /** Present only on TEST- checkout orders: no payment, shipment or stock movement occurred. */
   checkout?: TestCheckoutDetails;
+  deliveryWindow?: DeliveryWindow;
+  deliveryRate?: DeliveryRate;
   idempotencyKey?: string;
   sellerScope?: string;
 };
@@ -97,6 +112,8 @@ export type DemoSnapshot = {
   cart: DemoCartLine[];
   orders: DemoOrder[];
   history?: OfferChange[];
+  deliveryActions?: LocalDeliveryAction[];
+  deliveryReset?: boolean;
   feedback?: Review[];
   cases?: SupportCase[];
   publicFeedback?: PublicFeedback;
@@ -121,7 +138,12 @@ export interface CommercialDemoAdapter {
   setQuantity(offerId: string, quantity: number): void;
   acceptBasketOption(country: BuyerCountry, key: string): void;
   submitDemoRequest(): string;
-  placeTestOrder(input: CheckoutInput, idempotencyKey: string, sellerId?: string | null): string;
+  placeTestOrder(
+    input: CheckoutInput,
+    idempotencyKey: string,
+    sellerId?: string | null,
+    displayed?: { rate?: DeliveryRate; estimate: DeliveryWindow | null },
+  ): string;
   previewQuote?(agreement: PriceAgreement): Promise<ServerQuote>;
   placeServerOrder?(
     input: CheckoutInput,
@@ -131,6 +153,7 @@ export interface CommercialDemoAdapter {
   ): Promise<string>;
   refresh?(): Promise<void>;
   restore(storage: ShopStorage | null): void;
+  reviewDelivery?(action: LocalDeliveryAction): void;
   setOfferPrice(offerId: string, cents: number): void;
   requestReview(offerId: string): void;
   moderate(offerId: string, decision: "publish" | "draft"): void;
@@ -315,6 +338,7 @@ type Persisted = {
   cart: DemoCartLine[];
   orders: DemoOrder[];
   history?: OfferChange[];
+  deliveryActions?: LocalDeliveryAction[];
 };
 const SIZE_LIMIT = 2_000_000;
 const textValue = z.string().trim().min(1).max(200);
@@ -364,6 +388,16 @@ const orderSchema = z
     cancelledAt: z.iso.datetime().optional(),
     returnNotices: z.array(noticeSchema).max(100).optional(),
     checkout: checkoutSchema.optional(),
+    deliveryWindow: z
+      .strictObject({
+        calendar: z.literal("destination-test-v1"),
+        quotedAt: z.number().int().nonnegative(),
+        dispatch: z.string(),
+        from: z.string(),
+        to: z.string(),
+      })
+      .optional(),
+    deliveryRate: z.custom<DeliveryRate>(isRate).optional(),
     idempotencyKey: textValue.optional(),
     sellerScope: textValue.optional(),
   })
@@ -375,6 +409,7 @@ const orderSchema = z
     if (!validServiceState(order)) fail();
     const prepared = order.lines.every((l) => order.preparedSellerIds.includes(l.sellerId));
     if ((order.status === "voorbereid") !== prepared) fail();
+    if (!order.checkout && (order.deliveryRate || order.deliveryWindow)) fail();
     if (order.checkout) {
       if (order.sellerScope && order.lines.some((line) => line.sellerId !== order.sellerScope))
         fail();
@@ -400,7 +435,18 @@ const orderSchema = z
         fail();
       let totals;
       try {
-        totals = orderTotals(order.lines, c.shippingMethod, c.country);
+        if (
+          order.deliveryRate &&
+          (!order.deliveryWindow || new Set(order.lines.map((l) => l.sellerId)).size !== 1)
+        )
+          fail();
+        if (
+          order.deliveryWindow &&
+          (order.deliveryWindow.quotedAt !== Date.parse(order.createdAt) ||
+            !validWindow(order.deliveryWindow, c.country, c.shippingMethod, order.deliveryRate))
+        )
+          fail();
+        totals = orderTotals(order.lines, c.shippingMethod, c.country, order.deliveryRate);
       } catch {
         fail();
         return;
@@ -422,7 +468,9 @@ const orderSchema = z
 function readPersisted(
   raw: string | null,
   offers: DemoOffer[],
-): (Persisted & { offers: DemoOffer[] }) | null {
+):
+  | (Persisted & { offers: DemoOffer[]; checkoutPolicy?: CheckoutPolicy; deliveryReset?: boolean })
+  | null {
   if (!raw || raw.length > SIZE_LIMIT) return null;
   try {
     const data = JSON.parse(raw);
@@ -450,13 +498,15 @@ function readPersisted(
       if (order.idempotencyKey) seenKeys.add(order.idempotencyKey);
       return [order];
     });
+    const replay = replayOffers(offers, data.history);
     return {
       version: 1,
       cart,
       orders,
       feedback: readFeedback(data.feedback, orders, offers),
       cases: readCases(data.cases, orders),
-      ...replayOffers(offers, data.history),
+      ...replay,
+      ...readDeliveryActions(data.deliveryActions, replay.offers),
     };
   } catch {
     return null;
@@ -482,6 +532,7 @@ export function createCommercialDemoAdapter(
           cart: next.cart,
           orders: next.orders,
           history: next.history,
+          deliveryActions: next.deliveryActions,
           feedback: next.feedback,
           cases: next.cases,
         } satisfies Persisted);
@@ -619,7 +670,7 @@ export function createCommercialDemoAdapter(
       commit({ ...snapshot, cart: [], orders: [...snapshot.orders, order] });
       return id;
     },
-    placeTestOrder(input, idempotencyKey, sellerId = null) {
+    placeTestOrder(input, idempotencyKey, sellerId = null, displayed) {
       if (!idempotencyKey || idempotencyKey.length > 200)
         throw new Error("Ontbrekende bestelsleutel.");
       if (snapshot.restored && !storage)
@@ -645,7 +696,29 @@ export function createCommercialDemoAdapter(
       )
         throw new Error("Niet leverbaar in dit land.");
       const lines = orderLines(value);
-      const totals = orderTotals(lines, input.shippingMethod, input.country);
+      if (snapshot.checkoutPolicy === "separate" && new Set(lines.map((l) => l.sellerId)).size > 1)
+        throw Error("Reken in deze testwinkel per verkoper af.");
+      const rate = value.lines[0].offer.rates?.[input.country];
+      const totals = orderTotals(lines, input.shippingMethod, input.country, rate);
+      const createdAt = now();
+      const estimate = deliveryWindow(
+        Date.parse(createdAt),
+        input.country,
+        input.shippingMethod,
+        rate,
+      );
+      // Browsers can suspend timers across a cutoff. Refuse a stale display even if
+      // the minute tick has not fired since the tab was brought back.
+      if (
+        displayed &&
+        (!sameRate(displayed.rate, rate) ||
+          !displayed.estimate ||
+          estimate.dispatch !== displayed.estimate.dispatch ||
+          estimate.from !== displayed.estimate.from ||
+          estimate.to !== displayed.estimate.to)
+      ) {
+        throw Error("De bezorging is gewijzigd. Controleer het bedrag en de datum opnieuw.");
+      }
       const { acceptTest: _accepted, ...customer } = normalizeCheckout(input);
       let id = newTestId();
       for (let retry = 0; snapshot.orders.some((order) => order.id === id) && retry < 8; retry++)
@@ -655,7 +728,9 @@ export function createCommercialDemoAdapter(
       const order: DemoOrder = {
         id,
         status: "aanvraag",
-        createdAt: now(),
+        createdAt,
+        deliveryWindow: estimate,
+        ...(rate && { deliveryRate: rate }),
         payment: input.paymentMethod,
         preparedSellerIds: [],
         totalCents: totals.totalCents,
@@ -701,6 +776,9 @@ export function createCommercialDemoAdapter(
             orders: persisted.orders,
             offers: persisted.offers,
             history: persisted.history,
+            deliveryActions: persisted.deliveryActions,
+            deliveryReset: persisted.deliveryReset,
+            checkoutPolicy: persisted.checkoutPolicy,
             feedback: persisted.feedback,
             cases: persisted.cases,
           }
@@ -712,6 +790,11 @@ export function createCommercialDemoAdapter(
         storageStatus: available ? "saved" : "unavailable",
       };
       listeners.forEach((listener) => listener());
+    },
+    reviewDelivery(step) {
+      const deliveryActions = [...(snapshot.deliveryActions ?? []), step];
+      const { offers, checkoutPolicy } = localDelivery(snapshot.offers, deliveryActions);
+      commit({ ...snapshot, offers, checkoutPolicy, deliveryActions, deliveryReset: false });
     },
     setOfferPrice(id, cents) {
       money(cents);

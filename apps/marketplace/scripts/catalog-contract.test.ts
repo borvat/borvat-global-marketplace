@@ -13,7 +13,12 @@ import {
 import { buyerCatalog, rehearsalCatalog } from "../src/lib/commercial/catalog-rehearsal";
 import { createCommercialDemoAdapter } from "../src/lib/commercial/demo-adapter";
 import { projectWmsAvailability } from "../src/lib/commercial/wms-availability-adapter";
-import { buyerHref, buyerLocation, readDemoCatalog } from "../src/lib/commercial/buyer-discovery";
+import {
+  buyerHref,
+  buyerLocation,
+  readDemoCatalog,
+  projectCatalog,
+} from "../src/lib/commercial/buyer-discovery";
 function fixture() {
   return rehearsalCatalog(createCommercialDemoAdapter().getSnapshot());
 }
@@ -445,6 +450,29 @@ test("grouped data keeps variant, destination, seller, price and inventory toget
   assert.equal(data.offers[1].availabilityExample, 0);
   assert.deepEqual(data.offers[0].countries, ["BE", "FR"]);
   assert.equal(data.productSheets?.p1.model, "TEST-P1");
+  const rate = { id: "light" as const, revision: 2 };
+  const item = { sellerId: "shop", country: "BE" as const, rate };
+  const rated = readGroupedCatalog({ ...catalog, deliveryRates: [item] });
+  assert.deepEqual(rated.offers[0].rates, { BE: rate });
+  const snapshot = { ...createCommercialDemoAdapter().getSnapshot(), ...rated };
+  const source = rehearsalCatalog(snapshot);
+  assert.ok(!JSON.stringify(source).includes('"rates"'));
+  const detail = projectCatalog(snapshot);
+  assert.deepEqual(detail.offers[0].rates, { BE: rate });
+  assert.equal(detail.offers[1].rates, undefined);
+  assert.equal(rated.offers[1].rates, undefined);
+  for (const deliveryRates of [
+    [item, item],
+    [{ ...item, sellerId: "stranger" }],
+    [{ ...item, rate: { ...rate, revision: 0 } }],
+    [{ ...item, pending: "regional" }],
+  ]) {
+    assert.throws(() => readGroupedCatalog({ ...catalog, deliveryRates }), /SERVICE_UNAVAILABLE/);
+  }
+  assert.throws(
+    () => readGroupedCatalog({ ...catalog, checkoutPolicy: "combined", deliveryRates: [item] }),
+    /SERVICE_UNAVAILABLE/,
+  );
   const breaks = [
     (x) => {
       x.skus.length = 0;

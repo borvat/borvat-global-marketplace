@@ -1,5 +1,6 @@
 /** Exercise the exported, disposable team shop with separate browser profiles. */
 import assert from "node:assert/strict";
+import { propose, decide, windowOf, cents } from "./delivery-browser.mjs";
 import { compareBasket } from "./basket-browser.mjs";
 import { assertSummary } from "./summary-browser.mjs";
 import { join, resolve } from "node:path";
@@ -484,6 +485,60 @@ try {
   assert.equal(new URL(buyer.url()).searchParams.get("offer"), pot);
   pass(
     "A buyer prints and downloads a redacted historical statement. Buy again opens the exact current offer without changing the historical price or refund.",
+  );
+  // Watching is an independent buyer tab with an unexpired quote at EUR 33.45.
+  // A proposal cannot change it; approval requires review before any reservation.
+  active = watching;
+  await tid(watching, "fill-example").click();
+  await tid(watching, "checkout-acceptTest").check();
+  active = seller;
+  await propose(seller, "BE", "light");
+  await tid(seller, "delivery-open").evaluate((el) =>
+    el.scrollIntoView({ block: "start" }),
+  );
+  await shot(seller, "nl-NL-delivery-seller");
+  active = buyer;
+  await buyer.reload();
+  assert.equal(
+    await tid(buyer, "product-delivery-standaard").getAttribute("data-cents"),
+    "495",
+  );
+  active = admin;
+  await tid(admin, "operator-refresh").click();
+  await decide(admin, "BE", "light", async () => {
+    await tid(admin, "delivery-open").evaluate((el) =>
+      el.scrollIntoView({ block: "start" }),
+    );
+    await shot(admin, "nl-NL-delivery-review");
+  });
+  active = watching;
+  assert.equal(await cents(watching, "checkout-total"), 3345);
+  await tid(watching, "place-order-button").click();
+  await tid(watching, "checkout-submit-error").waitFor();
+  await tid(watching, "quote-ready").waitFor();
+  assert.equal(await cents(watching, "checkout-total"), 3145);
+  assert.equal(await tid(watching, "checkout-acceptTest").isChecked(), false);
+  assert.equal(await stock(), 20);
+  await shot(watching, "fr-BE-delivery-requote");
+  const estimate = await windowOf(watching, "arrival-standaard");
+  await tid(watching, "checkout-acceptTest").check();
+  await tid(watching, "place-order-button").click();
+  await part(watching, "reserved");
+  assert.equal(await cents(watching, "server-total"), 3145);
+  assert.deepEqual(await windowOf(watching, "order-delivery-window"), estimate);
+  assert.equal(await stock(), 19);
+  active = buyer;
+  await buyer.reload();
+  assert.equal(
+    await tid(buyer, "product-delivery-standaard").getAttribute("data-cents"),
+    "295",
+  );
+  await buyer.goto(origin + "/bestelling/" + id + "?country=BE&lang=fr");
+  await part(buyer, "refund_recorded");
+  assert.equal(await cents(buyer, "server-total"), 3490);
+  assert.equal(await cents(buyer, "remaining-paid"), 0);
+  pass(
+    "A seller proposal leaves Belgian delivery unchanged until independent approval. The previous quote holds no stock. A buyer accepts the new EUR 31.45 total and delivery range. The earlier EUR 34.90 refund is preserved.",
   );
   await inviteCycle(admin, other);
   assert.deepEqual(evidence.outbound, []);

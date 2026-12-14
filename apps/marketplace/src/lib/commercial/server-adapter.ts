@@ -1,3 +1,8 @@
+import { sameRate, type DeliveryRate } from "../../../../../packages/markets/delivery-rates.mjs";
+import {
+  validWindow,
+  type DeliveryWindow,
+} from "../../../../../packages/markets/delivery-calendar.mjs";
 import type { SupportCase } from "../../../../../packages/markets/support.mjs";
 import { readGroupedCatalog, type GroupedCatalog } from "./grouped-catalog";
 import type { FeedbackOptions } from "../../../../../packages/markets/reviews.mjs";
@@ -78,6 +83,8 @@ export type ServerOrder = {
   country: BuyerCountry;
   checkoutPolicy: CheckoutPolicy | null;
   shippingPolicy: string | null;
+  deliveryRate?: DeliveryRate;
+  deliveryWindow?: DeliveryWindow;
   shippingMethod: ShippingMethodId;
   tax: string;
   currency: string;
@@ -169,6 +176,12 @@ export async function commerceApi<T>(path: string, body?: unknown): Promise<T> {
       FEEDBACK_NOT_AVAILABLE: "Dit artikel kan nu niet worden beoordeeld.",
       FEEDBACK_ALREADY_SUBMITTED: "Dit artikel kan nu niet worden beoordeeld.",
       STALE_FEEDBACK: "Controleer de actuele status van deze review.",
+      DELIVERY_REVIEW_CHANGED: "Er is een nieuwere aanvraag. Vernieuw het overzicht.",
+      INVALID_DELIVERY_REVIEW: "Controleer de gegevens van de testwinkel.",
+      DELIVERY_REVIEW_UNAVAILABLE:
+        "De prijs of het aanbod is gewijzigd. Controleer je mandje opnieuw.",
+      DELIVERY_METHOD_UNAVAILABLE:
+        "De prijs of het aanbod is gewijzigd. Controleer je mandje opnieuw.",
       SEPARATE_CHECKOUT_REQUIRED: "Reken in deze testwinkel per verkoper af.",
       INDEPENDENT_REVIEW_REQUIRED: "Een andere beheerder moet dit beoordelen.",
       PRODUCT_RECALLED: "Verkoop gestopt voor dit product.",
@@ -385,7 +398,7 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
         shippingMethod: agreement.shippingMethod,
         country: agreement.country,
       });
-      if (!matchesQuote(quote, agreement))
+      if (!quote?.deliveryWindow || !matchesQuote(quote, agreement))
         throw new CommerceApiError(
           "QUOTE_CHANGED",
           "De prijs of het aanbod is gewijzigd. Controleer je mandje opnieuw.",
@@ -416,7 +429,7 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
           input.country,
           selection.checkoutPolicy,
         );
-        if (!acceptedQuote || !matchesQuote(acceptedQuote, accepted))
+        if (!acceptedQuote?.deliveryWindow || !matchesQuote(acceptedQuote, accepted))
           throw new CommerceApiError(
             "QUOTE_CHANGED",
             "De prijs of het aanbod is gewijzigd. Controleer je mandje opnieuw.",
@@ -431,7 +444,18 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
           new Uint8Array(
             await crypto.subtle.digest(
               "SHA-256",
-              new TextEncoder().encode(JSON.stringify({ accepted, input, sellerId })),
+              new TextEncoder().encode(
+                JSON.stringify({
+                  accepted,
+                  input,
+                  sellerId,
+                  delivery: [
+                    acceptedQuote.deliveryWindow.dispatch,
+                    acceptedQuote.deliveryWindow.from,
+                    acceptedQuote.deliveryWindow.to,
+                  ],
+                }),
+              ),
             ),
           ),
         )
@@ -491,6 +515,16 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
           order.country !== accepted.country ||
           order.shippingMethod !== accepted.shippingMethod ||
           order.shippingPolicy !== accepted.shippingPolicy ||
+          !sameRate(order.deliveryRate, accepted.deliveryRate) ||
+          !validWindow(
+            order.deliveryWindow,
+            order.country,
+            order.shippingMethod,
+            order.deliveryRate,
+          ) ||
+          order.deliveryWindow.dispatch !== acceptedQuote.deliveryWindow.dispatch ||
+          order.deliveryWindow.from !== acceptedQuote.deliveryWindow.from ||
+          order.deliveryWindow.to !== acceptedQuote.deliveryWindow.to ||
           order.checkoutPolicy !== accepted.checkoutPolicy ||
           order.currency !== "EUR" ||
           order.tax !== "synthetic-native-zero-v1" ||

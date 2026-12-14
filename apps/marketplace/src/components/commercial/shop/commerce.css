@@ -637,6 +637,11 @@ a.bv-option[aria-current="page"]:before {
 .bv-offers {
   min-width: 0;
 }
+.bv-offer-hint {
+  font-size: 12px;
+  color: var(--muted-foreground);
+  margin: 4px 0;
+}
 .bv-offers label {
   display: flex;
   gap: 12px;
@@ -646,6 +651,22 @@ a.bv-option[aria-current="page"]:before {
   margin-top: 8px;
   border-radius: 10px;
   cursor: pointer;
+}
+.bv .bv-offers .bv-delivery-price {
+  margin-inline-start: auto;
+  text-align: end;
+  flex: none;
+}
+.bv .bv-delivery-price small bdi {
+  font-size: 12px;
+  font-weight: 700;
+}
+.bv-delivery-best {
+  display: block;
+  margin-top: 3px;
+  color: var(--success);
+  font-size: 12px;
+  line-height: 1.35;
 }
 .bv-offers label:hover,
 .bv-offers .is-selected {
@@ -714,6 +735,69 @@ a.bv-option[aria-current="page"]:before {
   padding: 15px;
   background: #f5f7fb;
   border-radius: 12px;
+}
+.bv-delivery-terms {
+  width: 100%;
+  min-width: 0;
+}
+.bv-delivery-terms > p {
+  margin-top: 8px;
+  font-size: 12px;
+}
+.bv-delivery-option {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 0 10px;
+  margin-top: 8px;
+  line-height: 1.4;
+}
+.bv-delivery-option > span:last-child {
+  grid-column: 1/-1;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+}
+.bv-delivery-option strong {
+  font-variant-numeric: tabular-nums;
+}
+.bv-shop-delivery {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12.5px;
+  line-height: 1.55;
+  padding: 8px 12px;
+  gap: 4px 12px;
+  border-top: 1px solid var(--border);
+}
+.bv-shop-delivery bdi {
+  font-weight: 700;
+  color: var(--success);
+}
+@media (max-width: 420px) {
+  .bv .bv-offers label {
+    padding: 10px;
+    gap: 8px;
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr);
+  }
+  .bv .bv-offers label > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .bv .bv-offers .bv-delivery-price {
+    grid-column: 2;
+    display: flex;
+    gap: 8px 14px;
+    align-items: baseline;
+    flex-wrap: wrap;
+    margin-inline-start: 0;
+    text-align: start;
+  }
+  .bv .bv-offers .bv-delivery-price bdi {
+    margin-inline-start: 0;
+  }
 }
 .bv-shipping-info small {
   display: block;

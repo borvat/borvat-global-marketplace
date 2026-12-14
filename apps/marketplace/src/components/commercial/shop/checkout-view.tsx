@@ -5,6 +5,13 @@ import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Loader2, Lock } from "lucide-react";
 import { COUNTRIES, MARKETS } from "../../../../../../packages/markets/index.mjs";
 import { useCheckoutQuote } from "./use-checkout-quote";
+import {
+  deliveryProfile,
+  deliveryPrice,
+} from "../../../../../../packages/markets/delivery-rates.mjs";
+import { deliveryWindow } from "../../../../../../packages/markets/delivery-calendar.mjs";
+import { useDeliveryClock } from "./delivery-date";
+import { Arrival } from "./delivery-info";
 import { QuoteNotice } from "./checkout-quote";
 import {
   validateCheckout,
@@ -14,7 +21,6 @@ import {
 } from "../../../lib/commercial/checkout-validation";
 import {
   SHIPPING_METHODS,
-  shippingCents,
   orderTotals,
   type ShippingMethodId,
   marketPayments,
@@ -103,11 +109,20 @@ export function CheckoutView() {
   const [sampleUsed, setSampleUsed] = useState(false);
   const [consent, setConsent] = useState("");
   const offer = useCheckoutQuote(values.shippingMethod);
+  const clock = useDeliveryClock();
+  const card = deliveryProfile(offer.rate);
+  const anchor = offer.quote?.deliveryWindow?.quotedAt ?? clock;
+  const estimate =
+    anchor === null ? null : deliveryWindow(anchor, route.country, offer.service, offer.rate);
   const priceKey = JSON.stringify([
+    estimate?.dispatch,
+    estimate?.from,
+    estimate?.to,
+    offer.rate,
     offer.quote?.id,
     route.country,
     route.checkoutSeller,
-    values.shippingMethod,
+    offer.service,
     values.paymentMethod,
     snapshot.cart,
     snapshot.offers.map((o) => [o.id, o.priceCents]),
@@ -115,6 +130,7 @@ export function CheckoutView() {
   const form: CheckoutInput = {
     ...values,
     country: route.country,
+    shippingMethod: offer.service,
     paymentMethod: methods.includes(values.paymentMethod) ? values.paymentMethod : methods[0],
     acceptTest: values.acceptTest && consent === priceKey,
   };
@@ -124,18 +140,24 @@ export function CheckoutView() {
   const [placedId, setPlacedId] = useState("");
   const busy = useRef(false);
   const key = useRef<string | null>(null);
-  if (values.country !== route.country) {
-    // The address selector, global header and browser history all change the destination.
+  const newCountry = values.country !== route.country;
+  const methodUnavailable = values.shippingMethod !== offer.service;
+  if (newCountry || methodUnavailable) {
+    // Switching destination can also remove express. Commit a single form transition so
+    // the service fallback never overwrites the new sample address or payment method.
     setForm({
-      ...values,
-      ...(sampleUsed ? sampleAddresses[route.country] : {}),
-      country: route.country,
-      paymentMethod: methods[0],
+      ...form,
+      ...(newCountry && sampleUsed ? sampleAddresses[route.country] : {}),
+      paymentMethod: newCountry ? methods[0] : form.paymentMethod,
       acceptTest: false,
     });
     setConsent("");
     setErrors({});
-    setSubmitError("");
+    setSubmitError(
+      methodUnavailable
+        ? "De snelle bezorging is voor dit aanbod niet beschikbaar. Controleer je keuze."
+        : "",
+    );
   }
   if (!snapshot.restored) return <RestoringState />;
   if (placedId)
@@ -167,7 +189,7 @@ export function CheckoutView() {
         <LocalLink href={link("/cart")}>{copy("Retour naar mandje")}</LocalLink>
       </div>
     );
-  const unavailable = blocked || offer.waiting;
+  const unavailable = blocked || offer.waiting || !estimate;
   const set = <K extends CheckoutField>(field: K, value: CheckoutInput[K]) => {
     if (field === "acceptTest") setConsent(value ? priceKey : "");
     if (field === "paymentMethod" || field === "shippingMethod") setConsent("");
@@ -220,7 +242,10 @@ export function CheckoutView() {
     try {
       const id = adapter.placeServerOrder
         ? await adapter.placeServerOrder(form, key.current!, route.checkoutSeller, offer.quote)
-        : adapter.placeTestOrder(form, key.current!, route.checkoutSeller);
+        : adapter.placeTestOrder(form, key.current!, route.checkoutSeller, {
+            rate: offer.rate,
+            estimate,
+          });
       setPlacedId(id);
       navigate(link(`/bestelling/${encodeURIComponent(id)}`));
     } catch (cause) {
@@ -352,7 +377,9 @@ export function CheckoutView() {
           >
             <legend className="px-1 text-lg font-bold">{nl.shippingMethod}</legend>
             {(Object.keys(SHIPPING_METHODS) as ShippingMethodId[]).map((m) => {
-              const cost = shippingCents(m, subtotal);
+              const service = card[m];
+              if (!service) return null;
+              const cost = deliveryPrice(m, subtotal, offer.rate);
               return (
                 <label key={m} className={radio}>
                   <input
@@ -371,15 +398,22 @@ export function CheckoutView() {
                       <span>{cost === 0 ? nl.free : formatEur(cost)}</span>
                     </span>
                     <span className="block text-sm text-muted-foreground">
-                      {copy("Levering binnen")} {copy(SHIPPING_METHODS[m].deliveryDays)}
-                      {m === "standaard"
-                        ? ` · ${nl.freeFrom} ${formatEur(SHIPPING_METHODS.standaard.freeFromCents)}`
+                      {copy("Verwachte bezorging")} ·{" "}
+                      <Arrival rate={offer.rate} service={m} at={anchor} />
+                      {m === "standaard" && service.freeFromCents !== null
+                        ? ` · ${nl.freeFrom} ${formatEur(service.freeFromCents)}`
                         : ""}
                     </span>
                   </span>
                 </label>
               );
             })}
+            <p className="text-sm text-muted-foreground">
+              {!card.express && <strong>{copy("Alleen standaardbezorging")} · </strong>}
+              {copy(
+                "Testindicatie voor de bezorgdatum. Weekenden en enkele feestdagen tellen niet mee.",
+              )}
+            </p>
           </fieldset>
           <fieldset className="space-y-3 rounded-xl border border-border bg-card p-5">
             <legend className="px-1 text-lg font-bold">{nl.paymentMethod}</legend>

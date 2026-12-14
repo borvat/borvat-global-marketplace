@@ -1,6 +1,17 @@
+import { sameRate } from "../../../../../packages/markets/delivery-rates.mjs";
+import {
+  validWindow,
+  type DeliveryWindow,
+} from "../../../../../packages/markets/delivery-calendar.mjs";
 import { SHIPPING_POLICY, type CheckoutPolicy } from "../../../../../packages/markets/delivery.mjs";
 import type { DemoCartLine, DemoSnapshot } from "./demo-adapter";
-import { lineTotalCents, maxOrderable, orderTotals, type ShippingMethodId } from "./shop-pricing";
+import {
+  rateForLines,
+  lineTotalCents,
+  maxOrderable,
+  orderTotals,
+  type ShippingMethodId,
+} from "./shop-pricing";
 import { soldIn } from "./product-listing";
 import type { BuyerCountry } from "./buyer-discovery";
 
@@ -88,11 +99,18 @@ export function priceAgreement(
 ) {
   if (!lines.length || lines.some((l) => l.issue))
     throw new Error("Een artikel in je mandje is niet meer beschikbaar.");
+  const rate = rateForLines(lines, country);
+  if (
+    (checkoutPolicy === "separate" && new Set(lines.map((l) => l.offer?.sellerId)).size !== 1) ||
+    (rate && checkoutPolicy !== "separate")
+  )
+    throw Error("Reken in deze testwinkel per verkoper af.");
   const totals = orderTotals(lines, shippingMethod, country);
   return {
     country,
     shippingMethod,
     shippingPolicy: SHIPPING_POLICY,
+    ...(rate && { deliveryRate: rate }),
     checkoutPolicy,
     subtotalCents: totals.subtotalCents,
     shippingCents: totals.shippingCents,
@@ -112,6 +130,7 @@ export type PriceAgreement = ReturnType<typeof priceAgreement>;
 export type ServerQuote = PriceAgreement & {
   id: string;
   expiresAt: number;
+  deliveryWindow?: DeliveryWindow;
   currency: string;
   tax: string;
 };
@@ -127,6 +146,16 @@ export function matchesQuote(quote: ServerQuote, agreement: PriceAgreement) {
     quote.lines.some((line) => !line || typeof line.offerId !== "string") ||
     quote.country !== agreement.country ||
     quote.shippingPolicy !== agreement.shippingPolicy ||
+    !sameRate(quote.deliveryRate, agreement.deliveryRate) ||
+    (!!quote.deliveryRate && !quote.deliveryWindow) ||
+    (quote.deliveryWindow !== undefined &&
+      (!validWindow(
+        quote.deliveryWindow,
+        agreement.country,
+        agreement.shippingMethod,
+        agreement.deliveryRate,
+      ) ||
+        quote.deliveryWindow.quotedAt + 300_000 !== quote.expiresAt)) ||
     quote.checkoutPolicy !== agreement.checkoutPolicy ||
     quote.shippingMethod !== agreement.shippingMethod ||
     quote.subtotalCents !== agreement.subtotalCents ||

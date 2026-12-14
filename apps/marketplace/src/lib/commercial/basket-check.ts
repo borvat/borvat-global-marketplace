@@ -2,9 +2,13 @@ import type { DemoOffer, DemoSnapshot } from "./demo-adapter";
 import type { BuyerCountry } from "./buyer-discovery";
 import { cartLines } from "./basket";
 import { soldIn } from "./product-listing";
-import { maxOrderable, shippingCents } from "./shop-pricing";
+import {
+  deliveryPrice,
+  type DeliveryRate,
+} from "../../../../../packages/markets/delivery-rates.mjs";
+import { maxOrderable } from "./shop-pricing";
 
-const fee = (subtotal: number) => shippingCents("standaard", subtotal);
+const fee = (subtotal: number, rate?: DeliveryRate) => deliveryPrice("standaard", subtotal, rate);
 const summary = (items: number, shipping: number) => ({ items, shipping, total: items + shipping });
 type Cost = ReturnType<typeof summary>;
 export type BasketOption = {
@@ -25,6 +29,7 @@ export function basketOption(snapshot: DemoSnapshot, country: BuyerCountry): Bas
   if (lines.some((l) => l.issue)) return null;
   const grouped = new Map<string, number>(),
     quantities = new Map<string, number>();
+  const rates = new Map<string, DeliveryRate | undefined>();
   const bySku = new Map<string, DemoOffer[]>();
   for (const o of snapshot.offers) {
     if (!soldIn(o, country) || o.availabilityExample < 1) continue;
@@ -35,13 +40,14 @@ export function basketOption(snapshot: DemoSnapshot, country: BuyerCountry): Bas
   let items = 0;
   for (const line of lines) {
     const seller = line.offer!.sellerId;
+    rates.set(seller, line.offer!.rates?.[country]);
     grouped.set(seller, (grouped.get(seller) ?? 0) + line.lineTotal);
     quantities.set(line.offerId, line.quantity);
     items += line.lineTotal;
   }
   const separate = snapshot.checkoutPolicy === "separate";
   const shipping = separate
-    ? [...grouped.values()].reduce((sum, n) => sum + fee(n), 0)
+    ? [...grouped].reduce((sum, [seller, n]) => sum + fee(n, rates.get(seller)), 0)
     : fee(items);
   const before = summary(items, shipping);
   let best: Omit<BasketOption, "key"> | null = null;
@@ -60,8 +66,14 @@ export function basketOption(snapshot: DemoSnapshot, country: BuyerCountry): Bas
       const to = grouped.get(target.sellerId) ?? 0;
       const amount = target.priceCents * quantity;
       const sum = items - lineTotal + amount;
+      const fromRate = source.rates?.[country],
+        toRate = target.rates?.[country];
       const nextShipping = separate
-        ? shipping - fee(from) - fee(to) + fee(from - lineTotal) + fee(to + amount)
+        ? shipping -
+          fee(from, fromRate) -
+          fee(to, toRate) +
+          fee(from - lineTotal, fromRate) +
+          fee(to + amount, toRate)
         : fee(sum);
       const after = summary(sum, nextShipping);
       if (after.total >= before.total) continue;

@@ -654,3 +654,162 @@
   color: var(--bv-blue);
   margin-block: 10px;
 }
+
+.op-rates {
+  padding-block: 15px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.op-rates summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 800;
+  min-height: 40px;
+}
+.op-rates summary::-webkit-details-marker {
+  display: none;
+}
+.op-rates summary svg {
+  flex: none;
+  color: var(--bv-blue);
+}
+.op-rates summary svg:last-child {
+  margin-inline-start: auto;
+}
+.op-rates[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.op-rates p {
+  color: var(--muted-foreground);
+  font-size: 13px;
+  max-width: 85ch;
+}
+.op-rates summary strong,
+.op-rate-state {
+  border-radius: 8px;
+  color: #764200;
+  background: #fff2ce;
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 5px 9px;
+}
+.op-rates label {
+  display: grid;
+  max-width: 410px;
+  gap: 6px;
+  margin-block: 14px;
+  font-size: 14px;
+  font-weight: 750;
+}
+.op-rates select {
+  font-size: 14px;
+  font-weight: 600;
+  max-width: 100%;
+  width: 100%;
+  min-width: 0;
+  background: #fff;
+  border: 1px solid #878b9d;
+  min-height: 44px;
+  border-radius: 9px;
+  padding: 8px;
+}
+.op-rate-countries,
+.op-rate-pair {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-block: 16px;
+}
+.op-rate-countries button {
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.5;
+  padding: 12px;
+  border: 1px solid #cacbd2;
+  border-radius: 10px;
+  text-align: start;
+}
+.op-rate-countries button:hover,
+.op-rate-countries button[aria-pressed="true"] {
+  color: var(--bv-blue);
+  border-color: var(--bv-blue);
+  background: #eff4ff;
+}
+.op-rate-countries button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--bv-blue);
+}
+.op-rate-countries small {
+  font-weight: 550;
+  line-height: 1.45;
+}
+.op-rate-pair {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+}
+.op-terms {
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 16px;
+  font-size: 14px;
+  min-width: 0;
+}
+.op-terms + .op-terms {
+  background: #edf8f3;
+}
+.op-terms h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+.op-terms dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 8px 0;
+  border-top: 1px solid #dfe2e6;
+}
+.op-terms dd {
+  margin-inline-start: auto;
+  text-align: end;
+}
+.op-rates .op-tools {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 0;
+}
+.op-rates .op-tools:empty {
+  display: none;
+}
+@media (max-width: 700px) {
+  .op-rate-countries {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .op-rates summary {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 6px 9px;
+    font-size: 15px;
+  }
+  .op-rates summary strong {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .op-rates summary svg:last-child {
+    grid-row: 1;
+    grid-column: 3;
+  }
+  .op-rate-countries button {
+    font-size: 13px;
+    padding: 9px;
+  }
+  .op-rates .op-tools button {
+    width: 100%;
+  }
+}

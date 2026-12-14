@@ -5,7 +5,8 @@ import {
   type PriceAgreement,
   type ServerQuote,
 } from "../../../lib/commercial/basket";
-import type { ShippingMethodId } from "../../../lib/commercial/shop-pricing";
+import { rateForLines, type ShippingMethodId } from "../../../lib/commercial/shop-pricing";
+import { deliveryProfile } from "../../../../../../packages/markets/delivery-rates.mjs";
 import { useShop } from "./shop-context";
 
 type Result = { agreement: PriceAgreement; quote?: ServerQuote; error?: string };
@@ -25,11 +26,13 @@ export function useCheckoutQuote(method: ShippingMethodId) {
       snapshot.checkoutPolicy === "separate" &&
       new Set(lines.map((l) => l.offer?.sellerId)).size > 1;
     const blocked = lines.some((l) => l.issue) || !!snapshot.connectionError;
+    const rate = rateForLines(lines, country);
+    const service = method === "express" && !deliveryProfile(rate).express ? "standaard" : method;
     const agreement =
       adapter.previewQuote && snapshot.restored && lines.length && !split && !blocked
-        ? priceAgreement(lines, method, country, snapshot.checkoutPolicy)
+        ? priceAgreement(lines, service, country, snapshot.checkoutPolicy)
         : null;
-    return { lines, split, blocked, agreement };
+    return { lines, split, blocked, agreement, service, rate };
   }, [snapshot, country, checkoutSeller, method, adapter]);
   const { agreement } = selection;
   useEffect(() => {

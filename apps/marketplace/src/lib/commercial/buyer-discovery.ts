@@ -8,7 +8,12 @@ export type Catalog = ReturnType<typeof buyerCatalog>;
 // Read-only projection seam. The demo adapter remains the sole local command store.
 export type CatalogReader = (snapshot: DemoSnapshot, signal: AbortSignal) => Promise<Catalog>;
 export function projectCatalog(snapshot: DemoSnapshot): Catalog {
-  return buyerCatalog(rehearsalCatalog(snapshot));
+  // A file import can describe an offer, never approve prices for delivery.
+  // Join rates from the same publication snapshot by store identity, outside catalog.v1.
+  const rates = new Map(
+    snapshot.offers.flatMap((o) => (o.rates ? [[o.sellerId, o.rates] as const] : [])),
+  );
+  return buyerCatalog(rehearsalCatalog(snapshot), rates);
 }
 export const readDemoCatalog: CatalogReader = async (snapshot, signal) => {
   signal.throwIfAborted();

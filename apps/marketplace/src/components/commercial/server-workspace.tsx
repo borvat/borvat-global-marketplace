@@ -1,3 +1,5 @@
+import { DeliveryReview } from "./operations/delivery-review";
+import type { OperatorDelivery } from "../../lib/commercial/local-delivery";
 import { stages } from "./shop/parcel-labels";
 import { BuyAgain, OrderTools } from "./shop/order-tools";
 import { PackageTimeline } from "./operations/package-timeline";
@@ -432,6 +434,7 @@ export function ServerWorkspace() {
   const [moderation, setModeration] = useState<ModerationQueue | null>(null);
   const [products, setProducts] = useState<ProductControl[]>([]);
   const [applications, setApplications] = useState<Application[]>([]);
+  const [rates, setRates] = useState<OperatorDelivery[]>([]);
   const [offers, setOffers] = useState<OperatorOffer[]>([]);
   const [session, setSession] = useState<Session | null>(null),
     [orders, setOrders] = useState<ServerOrder[]>([]);
@@ -454,15 +457,17 @@ export function ServerWorkspace() {
         setSellers([]);
         setAudit([]);
         setOffers([]);
+        setRates([]);
         setApplications([]);
         setProducts([]);
         setModeration(null);
         setQueue(null);
         return;
       }
-      const [list, inventory, admin] = await Promise.all([
+      const [list, inventory, deliveryRates, admin] = await Promise.all([
         s.role === "admin" ? null : commerceApi<OrderResponse>("orders?" + orderParams(query)),
         commerceApi<{ offers: OperatorOffer[]; applications?: Application[] }>("offers"),
+        commerceApi<OperatorDelivery[]>("delivery-rates"),
         s.role === "admin"
           ? commerceApi<
               ReviewQueue & {
@@ -488,6 +493,7 @@ export function ServerWorkspace() {
       setOrders(admin?.orders ?? list?.orders ?? []);
       setQueue(admin);
       setOffers(inventory.offers);
+      setRates(deliveryRates);
       setApplications(inventory.applications ?? []);
       setProducts(admin?.products ?? []);
       setModeration(admin?.moderation ?? null);
@@ -693,6 +699,20 @@ export function ServerWorkspace() {
               {session.role === "admin" && products.length > 0 && (
                 <RecallPanel products={products} run={run} reload={reload} busy={busy} />
               )}
+              <DeliveryReview
+                rows={rates}
+                admin={session.role === "admin"}
+                busy={busy}
+                submit={(command) =>
+                  void run(async () => {
+                    try {
+                      await commerceApi("delivery-rates", command);
+                    } finally {
+                      await reload();
+                    }
+                  })
+                }
+              />
               <ServerOffers
                 offers={offers}
                 admin={session.role === "admin"}

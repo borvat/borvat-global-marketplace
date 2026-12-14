@@ -348,7 +348,7 @@ function CategoryMenu({ close }: { close: () => void }) {
 }
 
 export function HelpPanel({ close, topic }: { close: () => void; topic: string }) {
-  const { link, route } = useShop(),
+  const { link, route, snapshot } = useShop(),
     copy = useShopCopy(),
     t = useShopText(),
     money = useShopMoney(),
@@ -374,7 +374,17 @@ export function HelpPanel({ close, topic }: { close: () => void; topic: string }
     "Winkels vergelijken": copy(
       "Vergelijk prijzen van verschillende winkels voor dezelfde uitvoering. Je kiest zelf de verkoper.",
     ),
-    Bezorging: (
+    Bezorging: snapshot.offers.some((o) => o.rates?.[route.country]) ? (
+      <>
+        <p>
+          {copy(
+            "De bezorgkosten en levertijd hangen af van de winkel en het bezorgland. Bekijk de voorwaarden bij het artikel.",
+          )}
+        </p>
+        <p>{copy("Je rekent per winkel af.")}</p>
+        <p>{copy("Indicatieve testlevertijden; er wordt geen zending aangemaakt.")}</p>
+      </>
+    ) : (
       <>
         <p>{copy("Verzending per bestelling")}</p>
         <p>
@@ -437,6 +447,15 @@ export function HelpPanel({ close, topic }: { close: () => void; topic: string }
   );
 }
 
+function DeliveryLabel() {
+  const { route, snapshot } = useShop(),
+    copy = useShopCopy();
+  return copy(
+    snapshot.offers.some((o) => o.rates?.[route.country])
+      ? "Verzendkosten per winkel"
+      : "Standaard gratis vanaf € 50",
+  );
+}
 export function ShopHeader() {
   const { link, snapshot, preferences, showCampaign } = useShop(),
     copy = useShopCopy(),
@@ -450,7 +469,7 @@ export function ShopHeader() {
       <div className="bv-shell bv-utility">
         <button onClick={() => setPanel("Bezorging")}>
           <Check size={15} />
-          {copy("Standaard gratis vanaf € 50")}
+          <DeliveryLabel />
         </button>
         <button onClick={() => setPanel("Winkels vergelijken")}>
           <Check size={15} />
@@ -577,7 +596,7 @@ export function ShopFooter() {
         <div className="bv-shell">
           <button onClick={() => setTopic("Bezorging")}>
             <Truck />
-            {copy("Standaard gratis vanaf € 50")}
+            <DeliveryLabel />
           </button>
           <button onClick={() => setTopic("Winkels vergelijken")}>
             <Store />

@@ -1221,3 +1221,204 @@ test("German ae, oe, ue spelling aliases still find their exact items", () => {
     "prd_015",
   );
 });
+
+import { deliveryWindow } from "../../../packages/markets/delivery-calendar.mjs";
+import type { DeliveryCommand, ProfileId } from "../../../packages/markets/delivery-rates.mjs";
+import { localDelivery } from "../src/lib/commercial/local-delivery";
+
+function reviewStep(
+  adapter: ReturnType<typeof createCommercialDemoAdapter>,
+  action: DeliveryCommand["action"],
+  version: number,
+  profileId: ProfileId,
+  country: DeliveryCommand["country"] = "NL",
+  sellerId = "demo-b",
+) {
+  adapter.reviewDelivery!({
+    role: action === "propose" || action === "withdraw" ? "seller" : "admin",
+    command: { action, version, profileId, country, sellerId },
+  });
+}
+test("a pending or declined rate cannot change either store, and a second decision needs a fresh proposal", () => {
+  const { adapter: a, original } = bottleBasket();
+  reviewStep(a, "propose", 0, "regional");
+  const view = a.getSnapshot();
+  assert.deepEqual(view.offers, original.offers);
+  assert.equal(view.checkoutPolicy, undefined);
+  const panel = localDelivery(view.offers, view.deliveryActions!);
+  assert.equal(panel.rows.length, 8);
+  assert.deepEqual(
+    panel.rows.filter((r) => r.pending).map((r) => [r.sellerId, r.country, r.pending]),
+    [["demo-b", "NL", "regional"]],
+  );
+  assert.throws(() => reviewStep(a, "approve", 1, "included"), /INVALID_DELIVERY/);
+  assert.throws(
+    () =>
+      a.reviewDelivery!({
+        role: "seller",
+        command: {
+          sellerId: "demo-b",
+          country: "NL",
+          version: 1,
+          profileId: "regional",
+          action: "approve",
+        },
+      }),
+    /INVALID_DELIVERY/,
+  );
+  assert.equal(view, a.getSnapshot());
+  reviewStep(a, "decline", 1, "regional");
+  assert.throws(() => reviewStep(a, "approve", 1, "regional"), /REVIEW_CHANGED/);
+  reviewStep(a, "propose", 2, "large");
+  reviewStep(a, "withdraw", 3, "large");
+  assert.deepEqual(a.getSnapshot().offers, original.offers);
+  assert.equal(a.getSnapshot().checkoutPolicy, undefined);
+});
+test("approved terms only affect one store in one country, survive reload and preserve the original receipt", () => {
+  const { adapter: a, store } = bottleBasket();
+  reviewStep(a, "propose", 0, "light");
+  reviewStep(a, "approve", 1, "light");
+  const second = createCommercialDemoAdapter(undefined, ids());
+  second.restore(store);
+  const s = second.getSnapshot();
+  assert.equal(s.checkoutPolicy, "separate");
+  assert.deepEqual(
+    sellerGroups(cartLines(s, "NL"), "NL").map((g) => g.totals.shippingCents),
+    [295, 495],
+  );
+  assert.deepEqual(
+    sellerGroups(cartLines(s, "BE"), "BE").map((g) => g.totals.shippingCents),
+    [495, 495],
+  );
+  assert.throws(() => second.placeTestOrder(valid, "not-together"), /per verkoper/);
+  const id = second.placeTestOrder(valid, "first", "demo-b");
+  assert.deepEqual(second.getSnapshot().cart, [{ offerId: "demo-offer-25", quantity: 1 }]);
+  const receipt = second.getSnapshot().orders[0];
+  assert.equal(receipt.totalCents, 3290);
+  assert.deepEqual(receipt.deliveryRate, { id: "light", revision: 2 });
+  assert.deepEqual(orderSummary(receipt)?.estimate, {
+    from: receipt.deliveryWindow!.from,
+    to: receipt.deliveryWindow!.to,
+  });
+  reviewStep(second, "propose", 2, "included");
+  reviewStep(second, "approve", 3, "included");
+  second.setQuantity("demo-offer-6-medium", 1);
+  assert.equal(second.placeTestOrder(valid, "first", "demo-b"), id);
+  assert.equal(second.getSnapshot().cart.length, 2);
+  second.placeTestOrder(valid, "second", "demo-b");
+  reviewStep(second, "propose", 4, "base");
+  reviewStep(second, "approve", 5, "base");
+  const third = createCommercialDemoAdapter();
+  third.restore(store);
+  const current = third.getSnapshot();
+  assert.equal(current.checkoutPolicy, "separate");
+  assert.deepEqual(
+    current.orders.map((o) => [o.totalCents, o.deliveryRate?.revision]),
+    [
+      [3290, 2],
+      [2995, 4],
+    ],
+  );
+  assert.deepEqual(current.orders[0], receipt);
+  assert.deepEqual(current.offers.find((o) => o.id === "demo-offer-6-medium")?.rates?.NL, {
+    id: "base",
+    revision: 6,
+  });
+});
+test("standard-only merchants reject express even when selected directly", () => {
+  const { adapter: a } = bottleBasket();
+  reviewStep(a, "propose", 0, "large");
+  reviewStep(a, "approve", 1, "large");
+  const current = a.getSnapshot();
+  assert.throws(
+    () => a.placeTestOrder({ ...valid, shippingMethod: "express" }, "x", "demo-b"),
+    /DELIVERY_METHOD_UNAVAILABLE/,
+  );
+  assert.equal(a.getSnapshot(), current);
+  a.placeTestOrder(valid, "ok", "demo-b");
+  assert.equal(a.getSnapshot().orders[0].checkout?.shippingCents, 1295);
+});
+test("a cutoff while checkout is suspended requires a new display before a local order can proceed", () => {
+  const now = "2026-12-14T15:00:00.001Z";
+  const a = createCommercialDemoAdapter(() => now, ids());
+  a.setQuantity("demo-offer-6-medium", 1);
+  const current = a.getSnapshot();
+  const before = deliveryWindow(Date.parse(now) - 2, "NL", "standaard");
+  const after = deliveryWindow(Date.parse(now), "NL", "standaard");
+  assert.notEqual(after.dispatch, before.dispatch);
+  for (const displayed of [
+    { estimate: before },
+    { estimate: null },
+    { estimate: after, rate: { id: "base" as const, revision: 4 } },
+  ]) {
+    assert.throws(() => a.placeTestOrder(valid, "edge", null, displayed), /bezorging is gewijzigd/);
+    assert.equal(a.getSnapshot(), current);
+  }
+  a.placeTestOrder(valid, "edge", null, { estimate: after });
+  assert.deepEqual(a.getSnapshot().orders[0].deliveryWindow, after);
+});
+test("shipping thresholds change a proposed switch and never carry consent across a tariff revision", () => {
+  const { adapter: a } = bottleBasket();
+  reviewStep(a, "propose", 0, "light");
+  reviewStep(a, "approve", 1, "light");
+  const choice = basketOption(a.getSnapshot(), "NL")!;
+  assert.deepEqual([choice.before.total, choice.after.total], [5780, 5090]);
+  reviewStep(a, "propose", 2, "regional");
+  reviewStep(a, "approve", 3, "regional");
+  const other = basketOption(a.getSnapshot(), "NL")!;
+  assert.deepEqual([other.before.total, other.after.total], [6130, 5735]);
+  reviewStep(a, "propose", 4, "light");
+  reviewStep(a, "approve", 5, "light");
+  const s = a.getSnapshot();
+  assert.deepEqual(basketOption(s, "NL")?.after, choice.after);
+  assert.throws(() => a.acceptBasketOption("NL", choice.key), /gewijzigd/);
+  assert.equal(a.getSnapshot(), s);
+});
+test("the agreement binds rate, revision and complete delivery window even at a zero fee", () => {
+  const { adapter: a } = bottleBasket();
+  reviewStep(a, "propose", 0, "included");
+  reviewStep(a, "approve", 1, "included");
+  const lines = cartLines(a.getSnapshot(), "NL", "demo-b");
+  assert.throws(() => priceAgreement(lines, "standaard", "NL", "combined"), /per verkoper/);
+  const agreement = priceAgreement(lines, "standaard", "NL", "separate");
+  const now = Date.parse("2026-12-14T14:00:00Z");
+  const estimate = deliveryWindow(now, "NL", "standaard", agreement.deliveryRate);
+  const q = {
+    ...agreement,
+    currency: "EUR",
+    tax: "synthetic-native-zero-v1",
+    id: "demo",
+    expiresAt: now + 300000,
+    deliveryWindow: estimate,
+  };
+  assert.equal(agreement.shippingCents, 0);
+  assert.equal(matchesQuote(q, agreement), true);
+  for (const change of [
+    { deliveryRate: undefined },
+    { deliveryRate: { id: "included" as const, revision: 4 } },
+    { expiresAt: q.expiresAt + 1 },
+    { deliveryWindow: undefined },
+    { deliveryWindow: { ...estimate, from: estimate.dispatch } },
+    { deliveryWindow: { ...estimate, dispatch: estimate.to } },
+  ]) {
+    assert.equal(matchesQuote({ ...q, ...change }, agreement), false);
+  }
+});
+test("malformed history cannot reprice receipts and malformed estimates do not survive replay", () => {
+  const { adapter: a, store } = bottleBasket();
+  reviewStep(a, "propose", 0, "light");
+  reviewStep(a, "approve", 1, "light");
+  a.placeTestOrder(valid, "test", "demo-b");
+  const data = JSON.parse(store.value!);
+  data.deliveryActions[1].command.sellerId = "not-a-shop";
+  const after = createCommercialDemoAdapter();
+  after.restore(memoryTestStorage(JSON.stringify(data)));
+  assert.ok(after.getSnapshot().offers.every((o) => !o.rates));
+  assert.equal(after.getSnapshot().deliveryReset, true);
+  assert.equal(after.getSnapshot().orders[0].checkout?.shippingCents, 295);
+  data.orders[0].deliveryWindow.to = "2040-01-01";
+  const invalid = createCommercialDemoAdapter();
+  invalid.restore(memoryTestStorage(JSON.stringify(data)));
+  assert.equal(invalid.getSnapshot().orders.length, 0);
+  assert.equal(invalid.getSnapshot().cart.length, 1);
+});

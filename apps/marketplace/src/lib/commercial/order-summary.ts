@@ -1,3 +1,4 @@
+import { validWindow } from "../../../../../packages/markets/delivery-calendar.mjs";
 import type { DemoOffer, DemoOrder } from "./demo-adapter";
 import type { ServerOrder } from "./server-adapter";
 import { soldIn } from "./product-listing";
@@ -77,6 +78,12 @@ export function orderSummary(order: DemoOrder | ServerOrder) {
     subtotalCents: totals.subtotalCents,
     shippingMethod: totals.shippingMethod,
     shippingCents: totals.shippingCents ?? 0,
+    ...(validWindow(
+      order.deliveryWindow,
+      totals.country,
+      totals.shippingMethod,
+      order.deliveryRate,
+    ) && { estimate: { from: order.deliveryWindow.from, to: order.deliveryWindow.to } }),
     totalCents: order.totalCents,
     vatIncludedCents: server ? null : order.checkout!.vatIncludedCents,
     refunds,

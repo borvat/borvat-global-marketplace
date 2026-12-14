@@ -293,6 +293,13 @@ function BuyerJourneyView({
               </button>
             </div>
           )}
+          {snapshot.deliveryReset && (
+            <p role="alert" data-testid="delivery-reset" className="bv-notice mb-4">
+              {copy(
+                "De opgeslagen testtarieven konden niet worden gelezen. Controleer de standaardkosten en bestelwijze opnieuw.",
+              )}
+            </p>
+          )}
           {snapshot.storageStatus === "unavailable" && (
             <p role="alert" className="mb-4 rounded-lg border border-destructive p-3 text-sm">
               {copy(

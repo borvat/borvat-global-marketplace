@@ -1,3 +1,7 @@
+import {
+  indexDeliveryRates,
+  type DeliveryListing,
+} from "../../../../../packages/markets/delivery-rates.mjs";
 import type { ProductSheet } from "../../../../../packages/markets/demo-product.mjs";
 import {
   isCheckoutPolicy,
@@ -11,6 +15,7 @@ export type GroupedCatalog = {
   format: "grouped-v1";
   checkoutPolicy: CheckoutPolicy;
   collections?: boolean;
+  deliveryRates?: DeliveryListing[];
   reviews: PublicFeedback;
   products: { id: string; title: string; category?: string; productInfo: ProductSheet }[];
   skus: { id: string; product: string; pack: number; variant: string }[];
@@ -47,6 +52,17 @@ export function readGroupedCatalog(
   const products = index(data.products),
     skus = index(data.skus),
     sellers = index(data.sellers);
+  const rates = (() => {
+    try {
+      return indexDeliveryRates(
+        data.deliveryRates === undefined ? [] : data.deliveryRates,
+        new Set(sellers.keys()),
+        data.checkoutPolicy,
+      );
+    } catch {
+      return invalid();
+    }
+  })();
   const seen = new Set<string>();
   for (const p of data.products) if (!p.title || p.productInfo?.productId !== p.id) invalid();
   return {
@@ -84,6 +100,7 @@ export function readGroupedCatalog(
         skuId: sku.id,
         sellerId: seller.id,
         sellerName: seller.name,
+        ...(rates.has(seller.id) && { rates: rates.get(seller.id) }),
         priceCents: o.price,
         countries: o.countries,
         packQuantity: sku.pack,
