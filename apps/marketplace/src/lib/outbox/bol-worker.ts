@@ -15,6 +15,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { BolAdapterError, type BolChannelAdapter, type EventInput } from "./bol-adapter";
 
+type ClaimedEvent = Pick<EventInput, "id" | "event_type" | "listing_version"> & {
+  payload: EventInput["payload"] | null;
+  listing_id: string;
+  claim_token: string;
+};
+
 export type DispatchDecision =
   | "blocked_no_connection"
   | "blocked_disabled"
@@ -82,7 +88,7 @@ export async function runBolDispatchOnce(
     _lease_seconds: opts.lease_seconds ?? 60,
   });
   if (claimErr) throw new Error(`claim_outbox_batch: ${claimErr.message}`);
-  const events = (claimed ?? []) as any[];
+  const events: ClaimedEvent[] = claimed ?? [];
   out.claimed = events.length;
 
   for (const e of events) {
@@ -145,7 +151,7 @@ export async function runBolDispatchOnce(
           _event_id: e.id,
           _claim_token: e.claim_token,
           _http_status: res.http_status,
-          _external_ref: res.external_ref as any,
+          _external_ref: res.external_ref,
           _bol_process_status_id: res.bol_process_status_id,
           _request_started_at: res.request_started_at,
           _request_ended_at: res.request_ended_at,

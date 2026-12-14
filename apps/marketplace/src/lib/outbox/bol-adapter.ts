@@ -34,10 +34,19 @@ export interface HttpResponseLike {
   status: number;
   ok: boolean;
   headers: { get(name: string): string | null };
-  json(): Promise<any>;
+  json(): Promise<unknown>;
   text(): Promise<string>;
 }
-export type HttpTransport = (input: string, init: any) => Promise<HttpResponseLike>;
+export type HttpTransport = (input: string, init: RequestInit) => Promise<HttpResponseLike>;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function asResponse(value: unknown) {
+  if (!isRecord(value)) throw new BolAdapterError("Invalid JSON response shape", "transient");
+  return value;
+}
 
 export type BolApiVersion = "v10" | "v11";
 
@@ -67,7 +76,7 @@ export interface EventInput {
   event_type: string;
   /** Bol offer id — resolved from channel_listings.external_listing_id */
   external_listing_id: string;
-  payload: Record<string, any>;
+  payload: Record<string, unknown>;
   listing_version: number | string;
 }
 
@@ -125,7 +134,7 @@ export class BolChannelAdapter {
       opts.transport ??
       (async (url, init) => {
         const r = await globalThis.fetch(url, init);
-        return r as unknown as HttpResponseLike;
+        return r;
       });
     this.now = opts.now ?? (() => Date.now());
     this.sleep = opts.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
@@ -204,7 +213,7 @@ export class BolChannelAdapter {
         };
       }
       case "bol.offer.delivery_promise.set": {
-        const promise = (p.promise ?? {}) as Record<string, any>;
+        const promise = isRecord(p.promise) ? p.promise : {};
         const deliveryCode = String(promise.deliveryCode ?? "");
         if (!deliveryCode) {
           throw new BolAdapterError("delivery promise missing deliveryCode", "permanent");
@@ -311,7 +320,7 @@ export class BolChannelAdapter {
         r.status >= 500 ? "transient" : "permanent",
       );
     }
-    const j = await r.json();
+    const j = asResponse(await r.json());
     const token = String(j?.access_token ?? "");
     if (!token) throw new BolAdapterError("token endpoint missing access_token", "permanent");
     const ttlSec = Number(j?.expires_in ?? 300);
@@ -345,7 +354,7 @@ export class BolChannelAdapter {
       throw new BolAdapterError(`unexpected accept status ${r.status}`, "transient");
     }
 
-    const accepted = await r.json();
+    const accepted = asResponse(await r.json());
     const psid = String(accepted?.processStatusId ?? accepted?.id ?? "");
     if (!psid)
       throw new BolAdapterError(
@@ -359,11 +368,12 @@ export class BolChannelAdapter {
     // under /shared-demo/process-status/... instead of the base path). Fall
     // back to a base-URL join when no link is provided. We accept only
     // api.bol.com hosts to prevent host redirection abuse.
-    const selfLink = String(
-      (Array.isArray(accepted?.links) &&
-        accepted.links.find((l: any) => l?.rel === "self" && typeof l?.href === "string")?.href) ||
-        "",
+    const links: unknown[] = Array.isArray(accepted.links) ? accepted.links : [];
+    const self = links.find(
+      (link): link is { rel: "self"; href: string } =>
+        isRecord(link) && link.rel === "self" && typeof link.href === "string",
     );
+    const selfLink = self?.href;
     let psUrl = `${this.opts.baseUrl}/process-status/${encodeURIComponent(psid)}`;
     try {
       if (selfLink) {
@@ -376,7 +386,7 @@ export class BolChannelAdapter {
     const interval = this.opts.pollIntervalMs ?? 500;
     const deadline = this.now() + (this.opts.pollTimeoutMs ?? 60_000);
 
-    let final: any = accepted;
+    let final = accepted;
     // Terminal-state polling loop.
     while (true) {
       if (this.now() > deadline) {
@@ -406,7 +416,7 @@ export class BolChannelAdapter {
       if (!s.ok) {
         throw new BolAdapterError(`process-status http ${s.status}`, "transient");
       }
-      const body = await s.json();
+      const body = asResponse(await s.json());
       final = body;
       const st = String(body?.status ?? "").toUpperCase();
       if (st === "SUCCESS") break;

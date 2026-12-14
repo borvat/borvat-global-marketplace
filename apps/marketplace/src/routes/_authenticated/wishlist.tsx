@@ -19,34 +19,69 @@ export const Route = createFileRoute("/_authenticated/wishlist")({
 function WishlistPage() {
   const [items, setItems] = useState<ProductCardData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failure, setFailure] = useState(false);
+  const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setFailure(false);
     (async () => {
-      const { data: sess } = await supabase.auth.getSession();
-      if (!sess.session) {
-        setLoading(false);
-        return;
-      }
-      const { data } = await supabase
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (cancelled) return;
+      if (!user) throw new Error("Geen aangemelde gebruiker");
+      const { data, error } = await supabase
         .from("wishlist_items")
         .select("products(id,title,price_cents,original_price_cents,image_url,rating,review_count)")
-        .eq("user_id", sess.session.user.id)
+        .eq("user_id", user.id)
         .order("created_at", { ascending: false });
+      if (cancelled) return;
+      if (error) throw error;
       const mapped = (data ?? [])
-        .map((d: any) => d.products as ProductCardData | null)
-        .filter(Boolean) as ProductCardData[];
+        .map((d) => d.products)
+        .filter((product): product is ProductCardData => product !== null);
       setItems(mapped);
-      setLoading(false);
-    })();
-  }, []);
+    })()
+      .catch(() => {
+        if (!cancelled) {
+          setItems([]);
+          setFailure(true);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [refresh]);
 
   return (
     <div className="max-w-7xl mx-auto px-3 py-4">
       <h1 className="text-2xl font-bold mb-1">Mijn verlanglijstje</h1>
-      <p className="text-sm text-muted-foreground mb-4">{items.length} producten opgeslagen</p>
+      {!loading && !failure && (
+        <p className="text-sm text-muted-foreground mb-4">
+          {items.length} {items.length === 1 ? "product" : "producten"} opgeslagen
+        </p>
+      )}
 
       {loading ? (
-        <p className="text-muted-foreground">Laden…</p>
+        <p role="status" className="text-muted-foreground">
+          Laden…
+        </p>
+      ) : failure ? (
+        <div role="alert" className="bg-card border border-border rounded-xl p-6">
+          <p>Je verlanglijstje kon niet worden geladen.</p>
+          <button
+            type="button"
+            className="mt-3 font-medium text-brand underline"
+            onClick={() => setRefresh((r) => r + 1)}
+          >
+            Opnieuw proberen
+          </button>
+        </div>
       ) : items.length === 0 ? (
         <div className="bg-card border border-border rounded-xl p-8 text-center">
           <Heart className="w-12 h-12 text-muted-foreground mx-auto mb-4" />

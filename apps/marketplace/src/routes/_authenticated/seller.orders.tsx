@@ -77,8 +77,8 @@ function SellerOrders() {
         toast.success(`Status: ${STATUS_LABEL[status]}`);
         load();
         return;
-      } catch (e: any) {
-        return toast.error(e.message ?? "Could not update status");
+      } catch (e) {
+        return toast.error(e instanceof Error && e.message ? e.message : "Could not update status");
       }
     }
     const { error } = await supabase.from("order_items").update({ status }).eq("id", id);
@@ -113,8 +113,8 @@ function SellerOrders() {
       toast.success("Verzonden — e-mail met track & trace verstuurd");
       setEditing(null);
       load();
-    } catch (e: any) {
-      toast.error(e.message ?? "Could not send");
+    } catch (e) {
+      toast.error(e instanceof Error && e.message ? e.message : "Could not send");
     }
   }
 

@@ -77,7 +77,7 @@ function Seller() {
       const uid = data.user!.id;
       // P0-2: the seller role can only be granted from an approved seller
       // application. There is no client-side INSERT path to user_roles.
-      const { error } = await (supabase as any).rpc("grant_seller_role_from_approved_application");
+      const { error } = await supabase.rpc("grant_seller_role_from_approved_application");
       if (error) {
         toast.error("Je hebt nog geen goedgekeurde verkopersaanvraag. Dien eerst je aanvraag in.");
         navigate({ to: "/seller/onboarding" });
