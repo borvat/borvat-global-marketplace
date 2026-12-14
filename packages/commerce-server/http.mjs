@@ -43,6 +43,7 @@ export function createCommerceHandler({
   testDay = null,
   testShortfall = null,
   testOverdue = false,
+  testYear = null,
   testCatalog = null,
   collections = false,
 }) {
@@ -64,6 +65,7 @@ export function createCommerceHandler({
     payments?.enableTestCapture === true &&
     payments.provider?.simulated === true &&
     payments.provider?.name === "simulated";
+  const annual = !secure && testYear?.scope === "isolated-year-check-v1";
   const late = localBank && testOverdue === true;
   const daily = localBank && testDay?.scope === "isolated-day-check-v1";
   const funded =
@@ -186,6 +188,12 @@ export function createCommerceHandler({
           },
         });
       }
+      if (
+        annual &&
+        path === "/api/commerce/year-check" &&
+        request.method === "POST"
+      )
+        return response(testYear.read(token, body));
       if (path === "/api/commerce/seller-report" && request.method === "GET")
         return response(sellerReport(store, token, request.url));
       if (path === "/api/commerce/delivery-rates" && request.method === "GET")
@@ -306,6 +314,7 @@ export function createCommerceHandler({
           offers: store.operatorOffers(token),
           priceSheets: priceSheets(store, token),
           ...(matching && { matches: testCatalog.list(token) }),
+          ...(annual && { annual: testYear.list(token) }),
           applications: applications(store, token),
         });
       if (

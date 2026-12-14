@@ -1,4 +1,6 @@
 import { test } from "node:test";
+import { createHash } from "node:crypto";
+import { yearJson } from "../src/lib/commercial/year-review";
 import { basketOption, checkedSwitch } from "../src/lib/commercial/basket-check";
 import type { ServerOrder } from "../src/lib/commercial/server-adapter";
 import { orderSummary, currentPurchaseOffer } from "../src/lib/commercial/order-summary";
@@ -1923,4 +1925,62 @@ test("a charge after cancellation cannot be exported as a product return or expo
   assert.equal(orderSummary({ ...order, portions: sale.portions }), null);
   order.payment.expiredCharge.amountCents = 3789;
   assert.equal(orderSummary(order), null);
+});
+
+test("a local annual example exports only the approved version and selected seller", async () => {
+  const base = {
+    schema: "borvat.example.goods-year.v1",
+    purpose: "synthetic-threshold-training",
+    submission: false,
+    seller: "demo-a",
+    year: 2025,
+    timeZone: "Europe/Amsterdam",
+    currency: "EUR",
+    outlets: 2,
+  };
+  const total = (amountCents: number) => ({
+    sales: 1,
+    amountCents,
+    quarters: [1, 2, 3, 4].map((quarter) => ({
+      quarter,
+      sales: quarter === 3 ? 1 : 0,
+      amountCents: quarter === 3 ? amountCents : 0,
+    })),
+    countBelow30: true,
+    amountAtMost2000: amountCents <= 200000,
+    goodsThresholdMet: amountCents <= 200000,
+    otherExclusion: "unchecked" as const,
+  });
+  const hash = (input: object) => createHash("sha256").update(JSON.stringify(input)).digest("hex");
+  const v1 = { ...base, edition: 1 as const, summary: total(200000) };
+  const v2 = {
+    ...base,
+    edition: 2 as const,
+    replaces: hash(v1),
+    changed: [{ before: v1.summary.quarters[2], after: total(200001).quarters[2] }],
+    summary: total(200001),
+  };
+  const original = { ...v1, digest: hash(v1) },
+    correction = { ...v2, digest: hash(v2) };
+  const record = { ...base, original, correction };
+  assert.deepEqual(JSON.parse(await yearJson(record, 1, original)), original);
+  assert.deepEqual(JSON.parse(await yearJson(record, 2, correction)), correction);
+  for (const file of [
+    original,
+    { ...correction, customer: "unused" },
+    { ...correction, replaces: "missing" },
+    { ...correction, changed: [] },
+    { ...correction, seller: "demo-b" },
+    { ...correction, summary: original.summary },
+  ]) {
+    await assert.rejects(yearJson(record, 2, file), /INVALID_YEAR_EXAMPLE/);
+  }
+  for (const change of [
+    { seller: "demo-b" },
+    { correction: null },
+    { original: { ...original, digest: "wrong" } },
+    { correction: { ...correction, summary: { ...v2.summary, amountAtMost2000: true } } },
+  ]) {
+    await assert.rejects(yearJson({ ...record, ...change }, 2, correction), /INVALID_YEAR_EXAMPLE/);
+  }
 });

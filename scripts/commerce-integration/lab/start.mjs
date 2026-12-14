@@ -11,6 +11,7 @@ import assert from "node:assert/strict";
 import { createCommerceHandler } from "../../../packages/commerce-server/http.mjs";
 import { dayReview, prepareDay } from "./day-review.mjs";
 import { shortfallReview, seedShortfall } from "./shortfall.mjs";
+import { yearReview } from "./year-check.mjs";
 import { seedExpired } from "./expired.mjs";
 import { prepareRecovery } from "./interrupted.mjs";
 import { setupLab } from "./setup.mjs";
@@ -22,12 +23,14 @@ if (process.platform === "win32")
     "This private test database requires Linux, macOS or WSL2. Use BORVAT-Local-Shop.zip for Windows.",
   );
 const root = new URL("../../../", import.meta.url);
+const annualCheck = process.argv.includes("--year-check");
 const expiredCheck = process.argv.includes("--late-capture");
 const shortfallCheck = process.argv.includes("--shortfall");
 const dayCheck = process.argv.includes("--day-check");
 const catalogCheck = process.argv.includes("--catalog");
 if (
   [
+    annualCheck,
     expiredCheck,
     shortfallCheck,
     dayCheck,
@@ -48,6 +51,7 @@ const handler = createCommerceHandler({
   origin,
   collections: true,
   testOverdue: expiredCheck,
+  ...(annualCheck && { testYear: yearReview(lab.store) }),
   ...(catalogCheck && { testCatalog: lab.catalogReview }),
   ...(shortfallCheck && { testShortfall: shortfallReview(lab) }),
   ...(dayCheck && { testDay: dayReview(lab) }),

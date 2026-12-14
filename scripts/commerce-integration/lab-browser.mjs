@@ -1,4 +1,5 @@
 /** Exercise the exported, disposable team shop with separate browser profiles. */
+import { annualJourney } from "./annual-browser.mjs";
 import { expiredJourney } from "./expired-browser.mjs";
 import { shortfallJourney } from "./shortfall-browser.mjs";
 import { matchingJourney } from "./matching-browser.mjs";
@@ -26,6 +27,7 @@ import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { checkImagesOn } from "./shop-navigation.mjs";
 const recovery = process.argv.includes("--recovery");
+const annualCheck = process.argv.includes("--year-check");
 const expiredCheck = process.argv.includes("--late-capture");
 const shortfallCheck = process.argv.includes("--shortfall");
 const catalogCheck = process.argv.includes("--catalog");
@@ -149,7 +151,9 @@ try {
             ? ["--shortfall"]
             : expiredCheck
               ? ["--late-capture"]
-              : [],
+              : annualCheck
+                ? ["--year-check"]
+                : [],
     {
       cwd,
       env,
@@ -171,7 +175,19 @@ try {
     executablePath: process.env.CHROMIUM_PATH,
     headless: true,
   });
-  if (expiredCheck) {
+  if (annualCheck) {
+    evidence.scope =
+      "Extracted lab ZIP. Fixed annual goods examples and corrections for numeric checks only. Nothing is submitted.";
+    evidence.year = await annualJourney({
+      origin,
+      tab,
+      signIn,
+      shot,
+      pass,
+      watch: (page) => (active = page),
+      out,
+    });
+  } else if (expiredCheck) {
     evidence.scope =
       "Extracted local lab. Test provider reports a charge on an expired and cancelled order after both units have sold to another buyer.";
     evidence.late = await expiredJourney({

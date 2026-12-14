@@ -36,6 +36,7 @@ import { WithdrawalPanel } from "./shop/withdrawal";
 import { ReturnAction, NoticeStatus } from "./shop/order-service";
 import { PaymentReviewPanel, type ReviewQueue } from "./operations/payment-review";
 import { ApplicationPanel, type Application } from "./operations/application-panel";
+import { YearPanel, type YearCard } from "./operations/year-panel";
 import { SellerReport } from "./operations/seller-report";
 import { SellerCalculation } from "./operations/seller-calculation";
 import { ServerStep } from "./operations/server-step";
@@ -534,6 +535,7 @@ export function ServerWorkspace() {
   const [products, setProducts] = useState<ProductControl[]>([]);
   const [applications, setApplications] = useState<Application[]>([]);
   const [rates, setRates] = useState<OperatorDelivery[]>([]);
+  const [annual, setAnnual] = useState<YearCard[]>([]);
   const [matches, setMatches] = useState<MatchCard[]>([]);
   const [sheets, setSheets] = useState<PriceSheet[]>([]);
   const [offers, setOffers] = useState<OperatorOffer[]>([]);
@@ -575,6 +577,7 @@ export function ServerWorkspace() {
         setOffers([]);
         setSheets([]);
         setMatches([]);
+        setAnnual([]);
         setRates([]);
         setApplications([]);
         setProducts([]);
@@ -588,6 +591,7 @@ export function ServerWorkspace() {
           offers: OperatorOffer[];
           priceSheets?: PriceSheet[];
           matches?: MatchCard[];
+          annual?: YearCard[];
           applications?: Application[];
         }>("offers"),
         commerceApi<OperatorDelivery[]>("delivery-rates"),
@@ -624,6 +628,7 @@ export function ServerWorkspace() {
       setOffers(inventory.offers);
       setSheets(inventory.priceSheets ?? []);
       setMatches(inventory.matches ?? []);
+      setAnnual(inventory.annual ?? []);
       setRates(deliveryRates);
       setApplications(inventory.applications ?? []);
       setProducts(admin?.products ?? []);
@@ -690,6 +695,7 @@ export function ServerWorkspace() {
                     setOffers([]);
                     setSheets([]);
                     setMatches([]);
+                    setAnnual([]);
                     setQueue(null);
                     setSession(null);
                     setOrders([]);
@@ -865,6 +871,13 @@ export function ServerWorkspace() {
               )}
               {session.role === "admin" && products.length > 0 && (
                 <RecallPanel products={products} run={run} reload={reload} busy={busy} />
+              )}
+              {annual.length > 0 && (
+                <YearPanel
+                  busy={busy}
+                  key={"annual/" + session.role + "/" + (session.seller ?? "")}
+                  rows={annual}
+                />
               )}
               <SellerReport
                 key={session.role + "/" + (session.seller ?? "")}

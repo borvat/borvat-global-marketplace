@@ -220,3 +220,21 @@ stays cancelled. No real funds or goods move.
 AR · وصل إشعار دفع بقيمة 89 يورو بعد تحرير المخزون وبيع القطعتين لعميل آخر. افتح
 /workbench?lang=ar بحساب admin وتولَّ مراجعة الإشعار وحدّده لمزيد من التحقّق.
 راجِع تحرير المخزون بحساب appeals ثم أكّد الاسترداد التجريبي. يبقى الطلب الأول ملغى، ولا تتحرّك أموال فعلية.
+
+Annual goods example · node start.mjs --year-check
+Run this exercise on its own. Open /workbench as demo-a, demo-b or admin.
+Use the annual sales panel just above the ordinary sales report.
+NL · Open Jaaroverzicht van testverkopen. Vergelijk de twee versies en bekijk
+het vierde kwartaal. Het tweede bestand vervangt het eerste.
+DE · Öffne Jahresübersicht der Testverkäufe. Vergleiche die zwei Versionen und
+prüfe das vierte Quartal. Die zweite Datei ersetzt die erste.
+FR · Ouvrez Bilan annuel des ventes fictives. Comparez les deux versions et
+vérifiez le quatrième trimestre. Le second fichier remplace le premier.
+
+The 2025 figures are fictional. The first shop combines two example outlets.
+The independent cases sample-c and sample-d are visible to admin only.
+Compare both conditions for each example. The separate exception for sample-d
+is assumed and does not change the numeric checks. Download the original JSON
+and its linked replacement where available. Keep the documents separate.
+These files are local training examples. They contain no seller tax identity
+and are unsuitable for filing. Nothing is sent. Do not upload these files.
