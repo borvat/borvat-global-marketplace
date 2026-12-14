@@ -33,6 +33,17 @@ export function ReceiptTrace({ s, order, showOrder }: { order: string } & Props)
               ) : (
                 <time dateTime={new Date(p.receivedAt).toISOString()}>{time(p.receivedAt)}</time>
               )}
+              {p.reportedAt !== undefined && (
+                <small>
+                  {t("reportedLate")} ·{" "}
+                  <time
+                    data-testid="trace-reported"
+                    dateTime={new Date(p.reportedAt).toISOString()}
+                  >
+                    {time(p.reportedAt)}
+                  </time>
+                </small>
+              )}
             </div>
             <div>
               <small>{t("weekDue")}</small>

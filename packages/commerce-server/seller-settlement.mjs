@@ -19,7 +19,7 @@ export function deliveredParts(order, part, shares, shippingCents) {
   const shipments = part.shipments ?? (part.shipment ? [part.shipment] : []);
   const remaining = lines.map((l) => l.quantity);
   const parts = [];
-  function append(parcel, packs, receivedAt, units) {
+  function append(parcel, packs, receivedAt, units, reportedAt) {
     ensure(packs?.length === lines.length);
     let grossCents = 0,
       feeCents = 0,
@@ -38,7 +38,13 @@ export function deliveredParts(order, part, shares, shippingCents) {
       count += n * l.packQuantity;
     }
     ensure(count > 0 && (units === undefined || units === count));
-    parts.push({ parcel, receivedAt, grossCents, feeCents });
+    parts.push({
+      parcel,
+      receivedAt,
+      grossCents,
+      feeCents,
+      ...(reportedAt !== undefined && { reportedAt }),
+    });
   }
   for (const parcel of shipments) {
     const event = parcel.events.at(-1);
@@ -50,6 +56,7 @@ export function deliveredParts(order, part, shares, shippingCents) {
       parcel.packs ?? lines.map((l) => l.quantity),
       receivedAt,
       parcel.units,
+      event.reportedAt === undefined ? undefined : Date.parse(event.reportedAt),
     );
   }
   if (remaining.some((n) => n > 0)) {

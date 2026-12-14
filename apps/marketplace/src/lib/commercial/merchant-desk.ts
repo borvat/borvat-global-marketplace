@@ -57,6 +57,7 @@ const packet = z
               grossCents: cents,
               feeCents: cents,
               receivedAt: instant.nullable(),
+              reportedAt: instant.optional(),
               state: z.enum(["matched", "review", "pending", "unreceivedRefund"]),
               due: day.nullable(),
             })
@@ -150,6 +151,10 @@ export function readDesk(data: unknown, seller: string): DeskData {
     awaiting = 0;
   for (const p of s.deliveries) {
     guard(!parcels.has(p.parcel) && p.grossCents >= p.feeCents);
+    guard(
+      p.reportedAt === undefined ||
+        (p.receivedAt !== null && p.reportedAt >= p.receivedAt && p.reportedAt <= s.asOf),
+    );
     parcels.add(p.parcel);
     orders.add(p.order);
     guard(!states.has(p.order) || states.get(p.order) === p.state);
@@ -301,6 +306,7 @@ export function merchantCSV(s: SettlementSummary) {
       "hold_deadline_utc",
       "claim_amount_cents",
       "customer_receipt_amsterdam",
+      "late_report_utc",
     ],
   ];
   const iso = (ms: number | null) => (ms === null ? "" : new Date(ms).toISOString());
@@ -323,6 +329,7 @@ export function merchantCSV(s: SettlementSummary) {
       "",
       0,
       p.receivedAt === null ? "" : shopDay(p.receivedAt),
+      iso(p.reportedAt ?? null),
     ]);
   for (const c of s.claims)
     rows.push([
@@ -343,6 +350,7 @@ export function merchantCSV(s: SettlementSummary) {
       iso(c.deadline),
       c.amountCents,
       "",
+      "",
     ]);
   for (const p of s.transfers)
     rows.push([
@@ -362,6 +370,7 @@ export function merchantCSV(s: SettlementSummary) {
       p.amountCents,
       "",
       0,
+      "",
       "",
     ]);
   return rows.map((r) => r.join(",")).join("\r\n") + "\r\n";

@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import { start } from "./_lab-support.mjs";
 import { checkout } from "./_payments-support.mjs";
 import { sellerOverview } from "../../packages/commerce-server/seller-settlement.mjs";
-import { simulateParcel } from "../../packages/commerce-server/test-shipments.mjs";
+import {
+  simulateParcel,
+  simulateLateHandover,
+} from "../../packages/commerce-server/test-shipments.mjs";
 import {
   testCapture,
   refundCredit,
@@ -138,6 +141,55 @@ test("Sunday arrival at a pickup point earns nothing. Collection by the customer
   assert.equal(result.laterCents, 1396);
   assert.equal(result.awaiting, 0);
 });
+test("Sunday handover reported on Monday remains in Sunday's payout week. A retry or conflicting time must not move it", async (t) => {
+  const f = await sample(t);
+  await f.ship();
+  await f.book();
+  f.set("2026-12-06T14:00Z");
+  f.move(0, ["collected", "transit", "out", "pickup"]);
+  f.set("2026-12-07T06:00Z");
+  const part = f.s.order(f.admin, f.id).portions[0];
+  const event = {
+    sellerId: f.sellerId,
+    parcel: part.shipment.id,
+    version: part.shipment.version,
+    stage: "delivered",
+  };
+  const handover = Date.parse("2026-12-06T22:59:59.999Z");
+  const observe = (ms, token = f.admin) =>
+    simulateLateHandover(f.s, token, f.id, event, ms);
+  assert.throws(() => observe(handover, f.a), /FORBIDDEN/);
+  assert.throws(
+    () => observe(Date.parse("2026-12-06T13:59Z")),
+    /INVALID_PARCEL/,
+  );
+  assert.throws(() => observe(f.s.now() + 1), /INVALID_PARCEL/);
+  assert.throws(
+    () => simulateParcel(f.s, f.admin, f.id, { ...event, handedAt: handover }),
+    /INVALID_PARCEL/,
+  );
+  assert.equal(f.read().accruedCents, 0);
+  observe(handover);
+  const statement = f.read();
+  const [delivery] = statement.deliveries;
+  assert.equal(delivery.receivedAt, handover);
+  assert.equal(delivery.reportedAt, f.s.now());
+  assert.equal(delivery.due, "2026-12-16");
+  assert.equal(statement.weeks[0].through, "2026-12-06");
+  const log = f.s.order(f.buyer, f.id).portions[0].shipment.events.at(-1);
+  assert.equal(log.at, new Date(handover).toISOString());
+  assert.equal(log.reportedAt, new Date(f.s.now()).toISOString());
+  observe(handover);
+  assert.throws(() => observe(handover + 1), /STALE_PARCEL/);
+  assert.deepEqual(f.read(), statement);
+  f.set("2026-12-16T05:30Z");
+  assert.equal(f.read().upcomingCents, 1396);
+  f.s.db
+    .prepare("UPDATE test_late_handovers SET handed_at=?")
+    .run(handover + 86400000);
+  assert.throws(() => f.read(), /DISPATCH_EVIDENCE_INVALID/);
+});
+
 test("Out-of-order split arrivals use two delivery weeks. Charge only once, delivery included on the final arrival", async (t) => {
   const f = await sample(t, 3);
   await f.ship({ parcel: 1, parcels: 2 });

@@ -8,6 +8,11 @@ CREATE TABLE IF NOT EXISTS parcel_events(
  PRIMARY KEY(order_id,seller,version),UNIQUE(parcel,version),
  FOREIGN KEY(order_id,seller) REFERENCES portions(order_id,seller));
 CREATE INDEX IF NOT EXISTS parcel_scope ON parcel_events(seller,order_id,version);
+CREATE TABLE IF NOT EXISTS test_late_handovers(
+ order_id TEXT NOT NULL, seller TEXT NOT NULL, version INTEGER NOT NULL,
+ handed_at INTEGER NOT NULL, parcel TEXT NOT NULL UNIQUE,
+ PRIMARY KEY(order_id,seller,version),
+ FOREIGN KEY(order_id,seller,version) REFERENCES parcel_events(order_id,seller,version));
 `;
 const next = {
   announced: ["collected", "delay"],
@@ -69,7 +74,9 @@ export function shipmentView(store, orderId, part, admin, lines) {
     return {};
   const rows = store.db
     .prepare(
-      "SELECT parcel,stage,version,units,recorded_at FROM parcel_events WHERE order_id=? AND seller=? ORDER BY version",
+      `SELECT p.parcel,p.stage,p.version,p.units,p.recorded_at,h.handed_at,h.parcel AS proof
+       FROM parcel_events p LEFT JOIN test_late_handovers h USING(order_id,seller,version)
+       WHERE p.order_id=? AND p.seller=? ORDER BY p.version`,
     )
     .all(orderId, part.sellerId);
   const returned = [
@@ -106,6 +113,13 @@ export function shipmentView(store, orderId, part, admin, lines) {
       events.every(
         (row, i) =>
           row.units === current.units &&
+          (row.handed_at === null ||
+            (i > 0 &&
+              row.stage === "delivered" &&
+              row.proof === row.parcel &&
+              Number.isSafeInteger(row.handed_at) &&
+              row.handed_at >= events[i - 1].recorded_at &&
+              row.handed_at <= row.recorded_at)) &&
           (i
             ? row.recorded_at >= events[i - 1].recorded_at &&
               next[events[i - 1].stage]?.includes(row.stage)
@@ -124,18 +138,38 @@ export function shipmentView(store, orderId, part, admin, lines) {
       }),
       events: events.map((r) => ({
         stage: r.stage,
-        at: new Date(r.recorded_at).toISOString(),
+        at: new Date(r.handed_at ?? r.recorded_at).toISOString(),
+        ...(r.handed_at !== null && {
+          reportedAt: new Date(r.recorded_at).toISOString(),
+        }),
       })),
       next: admin && !returned ? next[current.stage] : [],
     };
   });
   return split ? { shipments: parcels } : { shipment: parcels[0] };
 }
-export function simulateParcel(
+export function simulateParcel(store, token, orderId, input) {
+  return appendEvent(store, token, orderId, input);
+}
+// Fixture-only carrier feed. Browser input cannot supply a handover clock.
+// Preserve the ingestion timestamp and the time the customer actually got it.
+export function simulateLateHandover(store, token, orderId, input, handedAt) {
+  if (
+    !store.testMailbox ||
+    !store.testFees ||
+    store.checkoutPolicy !== "separate"
+  )
+    fail("TEST_SCOPE_REQUIRED", 409);
+  if (!Number.isSafeInteger(handedAt) || input.stage !== "delivered")
+    fail("INVALID_PARCEL");
+  return appendEvent(store, token, orderId, input, handedAt);
+}
+function appendEvent(
   store,
   token,
   orderId,
   { parcel, stage, version, sellerId, ...other },
+  handedAt,
 ) {
   const actor = store.require(token, "admin");
   if (
@@ -154,23 +188,40 @@ export function simulateParcel(
       part?.shipments?.find((x) => x.id === parcel) ?? part?.shipment;
     if (!view || view.id !== parcel) fail("NOT_FOUND", 404);
     // Replays reference the previous version, never a new time or a second event.
-    if (view.events[version]?.stage === stage) return order;
+    if (view.events[version]?.stage === stage) {
+      if (
+        handedAt !== undefined &&
+        Date.parse(view.events[version].at) !== handedAt
+      )
+        fail("STALE_PARCEL", 409);
+      return order;
+    }
     if (view.version !== version) fail("STALE_PARCEL", 409);
     if (!view.next.includes(stage)) fail("INVALID_PARCEL", 409);
-    const at = Math.max(store.now(), Date.parse(view.events.at(-1).at));
+    const previous = Date.parse(view.events.at(-1).at),
+      now = store.now();
+    if (handedAt !== undefined && (handedAt < previous || handedAt > now))
+      fail("INVALID_PARCEL");
+    const at = Math.max(now, previous);
+    const offset = position(store, orderId, sellerId);
     store.db
       .prepare("INSERT INTO parcel_events VALUES(?,?,?,?,?,?,?,?)")
       .run(
         orderId,
         sellerId,
         parcel,
-        position(store, orderId, sellerId),
+        offset,
         stage,
         view.units,
         at,
         actor.user,
       );
+    if (handedAt !== undefined)
+      store.db
+        .prepare("INSERT INTO test_late_handovers VALUES(?,?,?,?,?)")
+        .run(orderId, sellerId, offset, handedAt, parcel);
     store.audit(actor.user, "test-shipment", orderId, {
+      ...(handedAt !== undefined && { handedAt, reportedAt: at }),
       seller: sellerId,
       parcel,
       stage,

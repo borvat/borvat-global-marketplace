@@ -58,7 +58,7 @@ export function PackScan({ rows, check }: { rows: PickRows; check: Check }) {
             spellCheck={false}
             maxLength={160}
             aria-label={t("scanOne")}
-            placeholder={t("scanOne")}
+            placeholder="EAN · GTIN · SKU"
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                 e.preventDefault();

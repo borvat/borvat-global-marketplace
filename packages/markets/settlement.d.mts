@@ -26,6 +26,7 @@ export type Sale = ShopIdentity & {
   parts: {
     parcel: string;
     receivedAt: number | null;
+    reportedAt?: number;
     grossCents: number;
     feeCents: number;
   }[];

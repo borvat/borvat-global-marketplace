@@ -9,6 +9,7 @@ import {
 } from "../../../lib/commercial/server-adapter";
 import { useShopCopy, useShopDate } from "../shop/i18n";
 import { stages } from "../shop/parcel-labels";
+import { useMerchant } from "./merchant/format";
 type Portion = ServerOrder["portions"][number];
 type Props = {
   order: ServerOrder;
@@ -71,6 +72,7 @@ function Timeline({
   packs,
 }: Props & { parcel: TrackedParcel; number?: number; packs?: number[] }) {
   const orderId = order.id;
+  const { t } = useMerchant();
   const copy = useShopCopy(),
     date = useShopDate();
   const [update, setUpdate] = useState<ParcelStage | "">("");
@@ -148,6 +150,12 @@ function Timeline({
               <time className="text-xs text-muted-foreground" dateTime={event.at}>
                 {date.format(new Date(event.at))}
               </time>
+              {event.reportedAt && (
+                <p className="text-xs text-muted-foreground">
+                  {t("reportedLate")} ·{" "}
+                  <time dateTime={event.reportedAt}>{date.format(new Date(event.reportedAt))}</time>
+                </p>
+              )}
             </li>
           ))}
         </ol>

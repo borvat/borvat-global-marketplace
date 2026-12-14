@@ -175,14 +175,25 @@ export async function merchantJourney({
   );
   assert.doesNotMatch(csv, /firstName|email|address|@|demo-b/i);
   assert.match(csv, /TEST-DEC02/);
-  assert.ok(exported.every((r) => r.split(",").length === 17));
+  assert.ok(exported.every((r) => r.split(",").length === 18));
   assert.equal(
     exported.find((line) => line.startsWith("claim,")).split(",")[15],
     "5000",
   );
-  assert.ok(exported.some((line) => line.endsWith(",2026-12-06\r")));
-  const sample = s.deliveries.find((p) => p.due === "2026-12-16");
+  assert.ok(
+    exported.some((line) =>
+      line.endsWith(",2026-12-06,2026-12-07T11:00:00.000Z\r"),
+    ),
+  );
+  const sample = s.deliveries.find((p) => p.reportedAt !== undefined);
+  assert.equal(sample.due, "2026-12-16");
   await el("trace-search").fill(sample.parcel.toLowerCase());
+  assert.equal(
+    await el("trace-reported").getAttribute("dateTime"),
+    "2026-12-07T11:00:00.000Z",
+  );
+  await el("receipt-trace").scrollIntoViewIfNeeded();
+  await shot(page, "nl-NL-late-proof");
   assert.equal(await el("trace-due").getAttribute("dateTime"), "2026-12-16");
   await el("trace-search").fill("#" + s.claims[0].id);
   await el("receipt-trace").scrollIntoViewIfNeeded();

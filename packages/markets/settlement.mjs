@@ -210,7 +210,14 @@ export function settlement({ seller, company, asOf, sales, transfers = [] }) {
       check(money(grossCents) > 0 && money(feeCents) <= grossCents);
       allGross = money(allGross + grossCents);
       allFees = money(allFees + feeCents);
+      if (part.reportedAt !== undefined)
+        check(
+          receivedAt !== null &&
+            stamp(part.reportedAt) >= receivedAt &&
+            part.reportedAt <= asOf,
+        );
       const delivery = {
+        ...(part.reportedAt !== undefined && { reportedAt: part.reportedAt }),
         order,
         parcel,
         grossCents,

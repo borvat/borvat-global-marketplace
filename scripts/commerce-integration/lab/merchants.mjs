@@ -7,7 +7,10 @@ import {
   merchantReview,
   sellerOverview,
 } from "../../../packages/commerce-server/seller-settlement.mjs";
-import { simulateParcel } from "../../../packages/commerce-server/test-shipments.mjs";
+import {
+  simulateParcel,
+  simulateLateHandover,
+} from "../../../packages/commerce-server/test-shipments.mjs";
 import { labSale, labReservation } from "./lab-sale.mjs";
 import { testCapture } from "../../../packages/commerce-server/refunds.mjs";
 
@@ -40,21 +43,27 @@ export function merchantCatalog(source) {
 
 const time = (day) => Date.parse(day + "T11:00:00.000Z");
 const sellerId = "demo-a";
-function recordArrival(store, admin, id, seller, position = 0) {
+function recordArrival(store, admin, id, seller, report) {
   const part = store.order(admin, id).portions[0];
-  const parcel = part.shipments?.[position] ?? part.shipment;
+  const parcel = part.shipments?.[0] ?? part.shipment;
   for (const [i, stage] of [
     "collected",
     "transit",
     "out",
     "delivered",
-  ].entries())
-    simulateParcel(store, admin, id, {
+  ].entries()) {
+    const event = {
       sellerId: seller,
       parcel: parcel.id,
       stage,
       version: i + 1,
-    });
+    };
+    if (stage === "delivered" && report) {
+      const handedAt = store.now();
+      report();
+      simulateLateHandover(store, admin, id, event, handedAt);
+    } else simulateParcel(store, admin, id, event);
+  }
 }
 export async function prepareMerchants({ store: s, provider }) {
   const now = s.now;
@@ -104,7 +113,14 @@ export async function prepareMerchants({ store: s, provider }) {
             },
             ({ admin, id }) => {
               set(time("2026-11-30") + (i % 7) * 86400000 + i * 60000);
-              recordArrival(s, admin, id, sellerId);
+              // One Sunday delivery appears in the carrier feed on Monday.
+              recordArrival(
+                s,
+                admin,
+                id,
+                sellerId,
+                i === 13 ? () => set(time("2026-12-07")) : undefined,
+              );
             },
           );
         }
@@ -143,6 +159,12 @@ export async function prepareMerchants({ store: s, provider }) {
     assert.equal(statement.upcomingCents, 5000);
     assert.equal(statement.heldCents, 5000);
     assert.equal(statement.weeks.at(-1).count, 20);
+    assert.equal(
+      statement.deliveries.filter(
+        (d) => d.reportedAt === time("2026-12-07") && d.due === "2026-12-16",
+      ).length,
+      1,
+    );
     assert.equal(statement.next, "2026-12-16");
     assert.equal(statement.awaitingCents, 1000);
     return {

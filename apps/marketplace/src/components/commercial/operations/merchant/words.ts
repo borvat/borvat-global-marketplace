@@ -725,4 +725,12 @@ export const lexicon = {
     "Start a new count",
     "بدء عدّ جديد",
   ],
+
+  reportedLate: [
+    "Melding ontvangen",
+    "Meldung eingegangen",
+    "Signalement reçu",
+    "Report received",
+    "وصل إشعار الناقل",
+  ],
 } as const;
