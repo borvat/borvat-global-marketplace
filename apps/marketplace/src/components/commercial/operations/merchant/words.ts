@@ -568,4 +568,6 @@ export const lexicon = {
     "Use test label",
     "تعبئة بيانات الملصق التجريبي",
   ],
+
+  simulator: ["Rekenhulp", "Rechner", "Simulateur", "Calculator", "الحاسبة"],
 } as const;

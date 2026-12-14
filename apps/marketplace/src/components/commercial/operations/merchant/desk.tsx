@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   ArrowRight,
   CalendarCheck2,
+  Calculator,
   ChevronDown,
   ChevronRight,
   CircleCheck,
@@ -40,6 +41,7 @@ const icons = {
   delay: Truck,
 };
 const paths = {
+  simulator: Calculator,
   overview: LayoutDashboard,
   orders: Inbox,
   picking: PackageCheck,
@@ -83,6 +85,11 @@ type PanelProps = { s: SettlementSummary; showOrder: OnOrder };
 const shortId = (id: string) => id.slice(-8).toUpperCase();
 export function PayoutHero({ s, details }: { s: SettlementSummary; details?: () => void }) {
   const { t, money, date } = useMerchant();
+  const awaitingOnly =
+    s.awaiting > 0 &&
+    s.grossCents - s.feeCents === s.paidCents &&
+    !s.weeks.some((w) => w.remainingCents > 0) &&
+    !s.weeks.some((w) => w.due === s.next);
   return (
     <section className="md-hero" data-testid="merchant-payout">
       <div className="md-kicker">
@@ -92,7 +99,9 @@ export function PayoutHero({ s, details }: { s: SettlementSummary; details?: () 
       <div className="md-amount" data-testid="payout-next">
         <bdi>{s.upcomingCents === null ? t("review") : money(s.upcomingCents)}</bdi>
       </div>
-      <p>{s.blocked ? t("blockedNote") : date(s.next, true)}</p>
+      <p data-testid="payout-day">
+        {s.blocked ? t("blockedNote") : awaitingOnly ? t("waiting") : date(s.next, true)}
+      </p>
       {details && (
         <button type="button" onClick={details} className="md-contrast" data-testid="payout-open">
           {t("breakdown")}

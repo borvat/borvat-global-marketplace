@@ -108,6 +108,7 @@ export type DeskData = z.infer<typeof packet>;
 export type DeskTask = DeskData["tasks"][number];
 export type SettlementSummary = DeskData["summary"];
 export type ShopSection =
+  | "simulator"
   | "overview"
   | "orders"
   | "picking"

@@ -265,7 +265,7 @@ export function DocumentReceipt({
   seller,
 }: {
   view: DocumentView;
-  order: ServerOrder;
+  order: Pick<ServerOrder, "lines" | "id">;
   seller: string;
 }) {
   const { t, money } = useMerchant(),

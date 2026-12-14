@@ -6,6 +6,8 @@
     "node": ">=24 <25"
   },
   "scripts": {
+    "commerce:build:merchants": "node --import ./scripts/foundation/no-external-network.mjs apps/marketplace/scripts/build-merchants.mjs apps/marketplace/dist/BORVAT-Merchants.html",
+    "commerce:test:merchants": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/merchant-preview-browser.mjs",
     "commerce:build:isolated": "node scripts/commerce-integration/build.mjs isolated",
     "commerce:build:connected-test": "node scripts/commerce-integration/build.mjs connected-test",
     "commerce:build:portable": "node --import ./scripts/foundation/no-external-network.mjs apps/marketplace/scripts/build-portable.mjs apps/marketplace/dist/BORVAT-Demo.html",

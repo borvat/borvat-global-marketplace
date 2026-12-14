@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "scripts/merchant-preview/*.ts",
+    "scripts/merchant-preview/*.tsx",
+    "scripts/portable-schema.ts",
+    "src/**/*.d.ts"
+  ]
+}
