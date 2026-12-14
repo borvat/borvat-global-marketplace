@@ -3,6 +3,8 @@ import {
   testCredit,
   deliveryBreakdown,
   CREDIT_RULE,
+  RETURN_SERIES,
+  creditSequence,
 } from "../../../packages/markets/test-credit.mjs";
 import { RATE_CONTRACT } from "../../../packages/markets/delivery-rates.mjs";
 import { SHIPMENT_CONTRACT } from "../../../packages/commerce-server/test-shipments.mjs";
@@ -18,9 +20,24 @@ export function simulatedWarehouse(dir, records) {
   db.exec(`
  CREATE TABLE IF NOT EXISTS stock(company TEXT NOT NULL,sku TEXT NOT NULL,units INTEGER NOT NULL CHECK(units>=0),PRIMARY KEY(company,sku));
  CREATE TABLE IF NOT EXISTS commands(company TEXT NOT NULL,command TEXT NOT NULL,request_hash TEXT NOT NULL,result TEXT NOT NULL,PRIMARY KEY(company,command));
- CREATE TABLE IF NOT EXISTS holds(company TEXT NOT NULL,order_id TEXT NOT NULL,sku TEXT NOT NULL,units INTEGER NOT NULL CHECK(units>0),disposition TEXT NOT NULL CHECK(disposition IN ('quarantine','released','held')),PRIMARY KEY(company,order_id));
+ CREATE TABLE IF NOT EXISTS holds(
+   company TEXT NOT NULL, order_id TEXT NOT NULL, round INTEGER NOT NULL CHECK(round>0),
+   sku TEXT NOT NULL, units INTEGER NOT NULL CHECK(units>0),
+   disposition TEXT NOT NULL CHECK(disposition IN ('quarantine','released','held')),
+   received TEXT NOT NULL, credited TEXT, refunded TEXT,
+   PRIMARY KEY(company,order_id,round)
+ );
  CREATE TABLE IF NOT EXISTS moves(company TEXT NOT NULL,order_id TEXT NOT NULL,stage TEXT NOT NULL,lines TEXT NOT NULL,PRIMARY KEY(company,order_id));
  `);
+  if (
+    !db
+      .prepare("PRAGMA table_info(holds)")
+      .all()
+      .some((col) => col.name === "round")
+  ) {
+    db.close();
+    throw Error("Incompatible disposable warehouse. Start a fresh lab.");
+  }
   const catalog = new Set();
   const binding = (company, sku, pack) => JSON.stringify([company, sku, pack]);
   db.exec("BEGIN IMMEDIATE");
@@ -58,7 +75,32 @@ export function simulatedWarehouse(dir, records) {
       assert.equal(r.request_hash, digest(e));
       return JSON.parse(r.result);
     };
-    function apply(op, payload) {
+    // Prior quantities and receipts come from the receiver's own posted commands.
+    // Replayed client data is never accepted as a prior return.
+    function history(orderId) {
+      const dbRows = db
+        .prepare(
+          `SELECT h.*, a.result AS intake, c.result AS credit, p.result AS payment
+        FROM holds h LEFT JOIN commands a ON h.company=a.company AND h.received=a.command
+        LEFT JOIN commands c ON h.company=c.company AND h.credited=c.command
+        LEFT JOIN commands p ON h.company=p.company AND h.refunded=p.command
+        WHERE h.company=? AND h.order_id=? ORDER BY h.round`,
+        )
+        .all(company, orderId);
+      return dbRows.map((row, i) => {
+        const intake = JSON.parse(row.intake)?.native;
+        assert.equal(row.round, i + 1);
+        assert.equal(intake.lineId, row.sku);
+        assert.equal(intake.quantity, row.units);
+        return {
+          return: intake,
+          credit: JSON.parse(row.credit)?.native,
+          refund: JSON.parse(row.payment)?.native,
+          disposition: row.disposition,
+        };
+      });
+    }
+    function apply(op, payload, command, earlier) {
       const { orderId, lines, sellerId } = payload;
       const available = read();
       assert.ok(
@@ -101,34 +143,54 @@ export function simulatedWarehouse(dir, records) {
         );
         return true;
       }
+      const round = payload.returnRound ?? 1;
+      const previousCases = earlier.slice(0, round - 1);
+      if (
+        !Number.isSafeInteger(round) ||
+        round < 1 ||
+        previousCases.length !== round - 1 ||
+        (round > 1 &&
+          payload.previousCreditReference !==
+            previousCases.at(-1)?.credit?.reference)
+      )
+        return false;
+      if (
+        round > 1 &&
+        (!creditSequence(lines, payload.references.invoice, previousCases) ||
+          previousCases.some(
+            (x) =>
+              !x.refund?.reference ||
+              x.refund.document !== x.credit?.reference ||
+              x.refund.totalCents !== x.credit.totalCents,
+          ))
+      )
+        return false;
+      const entry = earlier[round - 1];
       // Physical inspection is independent of credit and refund recording. It is
       // the only action that can release a returned unit to sellable stock.
       if (op === "inspect") {
-        const held = db
-          .prepare(
-            "SELECT sku,units,disposition FROM holds WHERE company=? AND order_id=?",
-          )
-          .get(company, orderId);
+        const held = entry?.return;
         if (
           !held ||
-          held.disposition !== "quarantine" ||
+          payload.references.return?.reference !== held.reference ||
+          entry.disposition !== "quarantine" ||
           previous?.lines !== digest(lines) ||
           !["released", "held"].includes(payload.disposition) ||
-          payload.references.return?.lineId !== held.sku ||
-          payload.references.return.quantity !== held.units
+          payload.references.return?.lineId !== held.lineId ||
+          payload.references.return.quantity !== held.quantity
         )
           return false;
         db.prepare(
-          "UPDATE holds SET disposition=? WHERE company=? AND order_id=?",
-        ).run(payload.disposition, company, orderId);
+          "UPDATE holds SET disposition=? WHERE company=? AND order_id=? AND round=?",
+        ).run(payload.disposition, company, orderId, round);
         if (payload.disposition === "released")
           db.prepare(
             "UPDATE stock SET units=units+? WHERE company=? AND sku=?",
-          ).run(held.units, company, held.sku);
+          ).run(held.quantity, company, held.lineId);
         return {
           disposition: payload.disposition,
-          lineId: held.sku,
-          quantity: held.units,
+          lineId: held.lineId,
+          quantity: held.quantity,
         };
       }
       const required = {
@@ -138,7 +200,7 @@ export function simulatedWarehouse(dir, records) {
         ship: "pack",
         invoice: "ship",
         receipt: "invoice",
-        return: "receipt",
+        return: round > 1 ? "refund" : "receipt",
         credit: "return",
         refund: "credit",
       };
@@ -154,18 +216,48 @@ export function simulatedWarehouse(dir, records) {
             "UPDATE stock SET units=units+? WHERE company=? AND sku=?",
           ).run(total, company, sku);
       if (op === "return") {
-        assert.ok(
-          units.has(payload.lineId) &&
-            Number.isSafeInteger(payload.quantity) &&
-            payload.quantity > 0 &&
-            payload.quantity <= units.get(payload.lineId),
-        );
-        db.prepare("INSERT INTO holds VALUES (?,?,?,?,'quarantine')").run(
-          company,
-          orderId,
-          payload.lineId,
-          payload.quantity,
-        );
+        const { lineId, quantity } = payload;
+        const returned = previousCases
+          .filter((x) => x.return.lineId === lineId)
+          .reduce((n, x) => n + x.return.quantity, 0);
+        if (
+          earlier.length !== round - 1 ||
+          !units.has(lineId) ||
+          !Number.isSafeInteger(quantity) ||
+          quantity < 1 ||
+          quantity > units.get(lineId) - returned
+        )
+          return false;
+        db.prepare(
+          "INSERT INTO holds VALUES (?,?,?,?,?,'quarantine',?,NULL,NULL)",
+        ).run(company, orderId, round, lineId, quantity, command);
+      }
+      if (op === "credit" || op === "refund") {
+        if (
+          earlier.length !== round ||
+          !entry ||
+          payload.references.return?.reference !== entry.return.reference ||
+          payload.references.return?.lineId !== entry.return.lineId ||
+          payload.references.return?.quantity !== entry.return.quantity
+        )
+          return false;
+        if (op === "credit") {
+          if (entry.credit) return false;
+          db.prepare(
+            "UPDATE holds SET credited=? WHERE company=? AND order_id=? AND round=?",
+          ).run(command, company, orderId, round);
+        } else {
+          if (
+            entry.refund ||
+            !entry.credit ||
+            entry.credit.reference !== payload.references.credit?.reference ||
+            entry.credit.totalCents !== payload.references.credit?.totalCents
+          )
+            return false;
+          db.prepare(
+            "UPDATE holds SET refunded=? WHERE company=? AND order_id=? AND round=?",
+          ).run(command, company, orderId, round);
+        }
       }
       db.prepare("UPDATE moves SET stage=? WHERE company=? AND order_id=?").run(
         op,
@@ -186,6 +278,7 @@ export function simulatedWarehouse(dir, records) {
       shippingContract: "single-seller-test-v1",
       returnInspection: "test-quarantine-v1",
       creditContract: CREDIT_RULE,
+      returnSeries: RETURN_SERIES,
       rateContract: RATE_CONTRACT,
       shipmentContract: SHIPMENT_CONTRACT,
       availability: async () => read(),
@@ -206,7 +299,12 @@ export function simulatedWarehouse(dir, records) {
             return prior;
           }
           const { operation, payload, command_id: commandId } = e;
-          const accepted = apply(operation, payload);
+          const earlier = ["return", "credit", "refund", "inspect"].includes(
+            operation,
+          )
+            ? history(payload.orderId)
+            : [];
+          const accepted = apply(operation, payload, commandId, earlier);
           const reference = "SIM-" + operation.toUpperCase() + "-" + commandId;
           let invoice;
           if (operation === "invoice" && accepted) {
@@ -232,6 +330,7 @@ export function simulatedWarehouse(dir, records) {
                   payload.lines,
                   payload.references.invoice,
                   payload.references.return,
+                  earlier.slice(0, -1),
                 )
               : null;
           if (operation === "credit" && accepted)

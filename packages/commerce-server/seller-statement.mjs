@@ -1,7 +1,15 @@
 /** Read-only commercial illustration for the disposable lab.
  * No general ledger, balances, payout instructions, or approved terms.
  */
-import { matchesCredit, matchesInvoiceBasis } from "../markets/test-credit.mjs";
+import {
+  confirmedHistory,
+  cashMatches,
+  paymentMatches,
+} from "./return-series.mjs";
+import {
+  creditSequence,
+  matchesInvoiceBasis,
+} from "../markets/test-credit.mjs";
 import { fail } from "./commerce-errors.mjs";
 
 const validRate = (p) =>
@@ -81,15 +89,6 @@ export function feeShares(lines, itemsBps) {
   }));
 }
 
-const cashMatches = (payment, doc) =>
-  Boolean(
-    payment?.reference &&
-    doc?.reference &&
-    payment.currency === "EUR" &&
-    payment.document === doc.reference &&
-    payment.totalCents === doc.totalCents,
-  );
-
 // Only operator-scoped portions are passed in. Every figure is derived from
 // frozen seller lines and their own submitted test documents on each read.
 export function sellerStatement(body, part, payment, provider) {
@@ -120,38 +119,46 @@ export function sellerStatement(body, part, payment, provider) {
   const items = shares.reduce((s, l) => s + l.amountCents, 0);
   const fee = shares.reduce((s, l) => s + l.feeCents, 0);
   const delivery = body.lines.length === lines.length ? body.shippingCents : 0;
+  const prior = part.priorReturns ?? [];
+  const verified = confirmedHistory(lines, invoice, prior, provider);
+  const sequence = credit
+    ? creditSequence(lines, invoice, [...prior, part.references])
+    : verified;
   if (
     !invoice.reference ||
     !matchesInvoiceBasis(body, invoice) ||
     invoice.currency !== "EUR" ||
     invoice.totalCents !== items + delivery ||
     invoice.shippingCents !== delivery ||
+    !verified ||
+    !sequence ||
     !["succeeded", "refunded"].includes(payment.status) ||
     (payment.status === "refunded" &&
-      (!providerRefund || credit?.totalCents !== invoice.totalCents)) ||
+      (!providerRefund ||
+        sequence.itemsCents + sequence.shippingCents !== invoice.totalCents)) ||
     (receipt && !cashMatches(receipt, invoice)) ||
-    (refund && !cashMatches(refund, credit)) ||
+    (refund &&
+      (!cashMatches(refund, credit) ||
+        prior.some((item) => item.refund.reference === refund.reference))) ||
     (providerRefund &&
-      (!credit ||
-        !providerRefund.reference ||
-        providerRefund.creditReference !== credit.reference ||
-        providerRefund.currency !== "EUR" ||
-        providerRefund.totalCents !== credit.totalCents))
+      (!paymentMatches(providerRefund, credit) ||
+        prior.some(
+          (item) => item.providerRefund?.reference === providerRefund.reference,
+        )))
   )
     return pending("review");
   let reversal = 0;
-  if (credit) {
-    if (!matchesCredit(credit, lines, invoice, part.references.return))
-      return pending("review");
-    const line = shares.find((x) => x.skuId === credit.lineId);
-    if (!line || credit.itemsCents > line.amountCents) return pending("review");
-    // There is one credited return per seller in this lab. Reverse only
-    // that line's share, using the actual merchandise cents on the credit.
-    reversal = rounded(
-      BigInt(line.feeCents) * BigInt(credit.itemsCents),
+  // Reverse a fee against the cumulative merchandise value on each line.
+  // Never sum rounded increments or apply a commission to delivery.
+  for (const line of shares) {
+    const credited = sequence.amounts.get(line.skuId) ?? 0;
+    if (!credited) continue;
+    if (credited > line.amountCents) return pending("review");
+    line.reversedCents = rounded(
+      BigInt(line.feeCents) * BigInt(credited),
       BigInt(line.amountCents),
     );
-    line.reversedCents = reversal;
+    reversal += line.reversedCents;
   }
   const status = () => {
     if (!receipt) return "receipt";
@@ -162,7 +169,7 @@ export function sellerStatement(body, part, payment, provider) {
     if (credit && !refund) return "refund";
     return "matched";
   };
-  const creditTotal = credit?.totalCents ?? 0;
+  const creditTotal = sequence.itemsCents + sequence.shippingCents;
   const retainedFee = fee - reversal;
   return {
     illustration: {
@@ -176,7 +183,13 @@ export function sellerStatement(body, part, payment, provider) {
       invoiceCents: invoice.totalCents,
       credit: credit?.reference ?? null,
       creditCents: creditTotal,
-      creditShippingCents: credit?.shippingCents ?? 0,
+      creditShippingCents: sequence.shippingCents,
+      ...(prior.length && {
+        creditReferences: [
+          ...prior.map((x) => x.credit.reference),
+          ...(credit ? [credit.reference] : []),
+        ],
+      }),
       grossFeeCents: fee,
       reversedFeeCents: reversal,
       netFeeCents: retainedFee,

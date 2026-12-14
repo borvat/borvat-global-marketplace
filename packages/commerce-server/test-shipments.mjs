@@ -48,9 +48,12 @@ export function shipmentView(store, orderId, part, admin) {
     .all(orderId, part.sellerId);
   const current = rows.at(-1);
   if (!current) return undefined;
-  const returned = ["returned", "credited", "refund_recorded"].includes(
-    part.state,
-  );
+  const returned = [
+    "return_requested",
+    "returned",
+    "credited",
+    "refund_recorded",
+  ].includes(part.state);
   return {
     id: current.parcel,
     stage: current.stage,

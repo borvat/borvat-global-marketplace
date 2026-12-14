@@ -25,6 +25,17 @@ import {
 } from "./seller-applications.mjs";
 import { feeTerms, sellerStatement } from "./seller-statement.mjs";
 import { matchesCredit, CREDIT_RULE } from "../markets/test-credit.mjs";
+import {
+  actionScope,
+  buyerOptions,
+  changed,
+  isSeriesAction,
+  readReferences,
+  recordNotice,
+  roundOf,
+  cashMatches,
+} from "./return-series.mjs";
+import { RETURN_SERIES, creditSequence } from "../markets/test-credit.mjs";
 import { refundView, fullyRefunded } from "./refunds.mjs";
 import { DatabaseSync } from "node:sqlite";
 import {
@@ -807,50 +818,10 @@ export class CommerceStore {
       },
     };
   }
-  /** One explicit notice per seller, matching the test receiver's single return step.
-   * Neither the notice nor reading it records returned stock, a credit or a refund.
-   */
-  requestReturn(token, orderId, offerId, units) {
-    const principal = this.require(token, "guest");
-    this.tx(() => {
-      const order = this.order(token, orderId);
-      const line = order.lines.find((l) => l.offerId === id(offerId));
-      if (
-        !line ||
-        !Number.isSafeInteger(units) ||
-        units < 1 ||
-        units > line.quantity * line.packQuantity
-      )
-        fail("INVALID_RETURN_QUANTITY");
-      const part = order.portions.find((p) => p.sellerId === line.sellerId);
-      const previous = part?.returnNotice;
-      if (previous) {
-        if (previous.offerId === line.offerId && previous.units === units)
-          return;
-        fail("RETURN_NOTICE_CONFLICT", 409);
-      }
-      if (!part?.canRequestReturn) fail("INVALID_TRANSITION", 409);
-      const started = this.db
-        .prepare(
-          `SELECT 1 FROM channel_commands WHERE company=? AND source='borvat-test' AND operation='return'
-        AND json_extract(envelope, '$.payload.orderId')=? AND json_extract(envelope, '$.payload.sellerId')=?`,
-        )
-        .get(part.company, orderId, part.sellerId);
-      if (started) fail("INVALID_TRANSITION", 409);
-      this.db
-        .prepare(
-          "INSERT INTO return_notices(order_id,seller,offer_id,units,requested_at) VALUES (?,?,?,?,?)",
-        )
-        .run(orderId, part.sellerId, line.offerId, units, this.now());
-      this.audit(principal.role, "return-notice", orderId, {
-        seller: part.sellerId,
-        offerId: line.offerId,
-        units,
-      });
-    });
-    return this.order(token, orderId);
+  requestReturn(token, orderId, offerId, units, round = 1) {
+    return recordNotice(this, token, orderId, id(offerId), units, round);
   }
-  seeReturn(token, orderId, sellerId) {
+  seeReturn(token, orderId, sellerId, round = 1) {
     const principal = this.require(token, "seller");
     if (principal.seller !== id(sellerId)) fail("FORBIDDEN", 403);
     this.tx(() => {
@@ -860,9 +831,10 @@ export class CommerceStore {
       )
         fail("SELLER_SUSPENDED", 403);
       const order = this.order(token, orderId);
-      const notice = order.portions.find(
-        (p) => p.sellerId === sellerId,
-      )?.returnNotice;
+      const part = order.portions.find((p) => p.sellerId === sellerId);
+      if (!part) fail("NOT_FOUND", 404);
+      if (round !== roundOf(part)) changed();
+      const notice = part.returnNotice;
       if (!notice) fail("NOT_FOUND", 404);
       if (notice.seenAt) return;
       this.db
@@ -872,6 +844,7 @@ export class CommerceStore {
         .run(this.now(), principal.user, orderId, sellerId);
       this.audit(principal.user, "return-notice-seen", orderId, {
         seller: sellerId,
+        ...(round > 1 && { round }),
       });
     });
     return this.order(token, orderId);
@@ -914,7 +887,7 @@ export class CommerceStore {
         sellerId: x.seller,
         company: x.company,
         state: x.state,
-        references: parse(x.refs),
+        ...readReferences(parse(x.refs)),
         ...(notices.has(x.seller)
           ? { returnNotice: notices.get(x.seller) }
           : {}),
@@ -931,13 +904,11 @@ export class CommerceStore {
         "SELECT status,reference,provider FROM payments WHERE order_id=?",
       )
       .get(orderId);
-    const pendingReview =
-      p.role !== "guest" &&
-      !!this.db
-        .prepare(
-          "SELECT 1 FROM payment_exceptions WHERE order_id=? AND resolved=0 LIMIT 1",
-        )
-        .get(orderId);
+    const pendingReview = !!this.db
+      .prepare(
+        "SELECT 1 FROM payment_exceptions WHERE order_id=? AND resolved=0 LIMIT 1",
+      )
+      .get(orderId);
     const lifecycle = this.db
       .prepare("SELECT * FROM order_lifecycle WHERE order_id=?")
       .get(orderId);
@@ -978,17 +949,15 @@ export class CommerceStore {
           !!(body.shippingCents || body.deliveryRate) &&
           !deliveryCharge(this.receivers[part.company], body, part.sellerId),
         ...(p.role === "guest" &&
-          !lifecycle.cancel_requested &&
-          payment.status === "succeeded" &&
-          !part.returnNotice &&
-          [
-            "reserved",
-            "picked",
-            "packed",
-            "shipped",
-            "invoiced",
-            "receipted",
-          ].includes(part.state) && { canRequestReturn: true }),
+          buyerOptions({
+            receiver: this.receivers[part.company],
+            part,
+            body,
+            payment,
+            provider: paymentProvider,
+            cancelled: !!lifecycle.cancel_requested,
+            pendingReview,
+          })),
       })),
       subtotalCents: subtotal,
       shippingCents: sellerView ? null : body.shippingCents,
@@ -1315,6 +1284,7 @@ export class CommerceStore {
     action,
     payload = {},
     externalKey = action,
+    round = 1,
   ) {
     const p = this.require(token);
     this.order(token, orderId);
@@ -1332,7 +1302,14 @@ export class CommerceStore {
     if (!portion) fail("NOT_FOUND", 404);
     const receiver = this.receivers[portion.company];
     if (!receiver) fail("WMS_NOT_CONNECTED", 503);
-    const refs = parse(portion.refs),
+    const scope = actionScope(
+      parse(portion.refs),
+      action,
+      round,
+      receiver,
+      externalKey,
+    );
+    const refs = scope.refs,
       body = parse(
         this.db.prepare("SELECT body FROM orders WHERE id=?").get(orderId).body,
       );
@@ -1357,7 +1334,7 @@ export class CommerceStore {
       ship: ["packed", "shipped"],
       invoice: ["shipped", "invoiced"],
       receipt: ["invoiced", "receipted"],
-      return: ["receipted", "returned"],
+      return: [round > 1 ? "return_requested" : "receipted", "returned"],
       credit: ["returned", "credited"],
       refund: ["credited", "refund_recorded"],
       cancel: ["reserved", "cancelled"],
@@ -1379,7 +1356,10 @@ export class CommerceStore {
       if (receiver.returnInspection !== "test-quarantine-v1")
         fail("INVALID_ACTION");
       if (
-        !["returned", "credited", "refund_recorded"].includes(portion.state) ||
+        (!scope.earlier &&
+          !["returned", "credited", "refund_recorded"].includes(
+            portion.state,
+          )) ||
         refs.return?.disposition !== "quarantine"
       )
         fail("INVALID_TRANSITION", 409);
@@ -1395,13 +1375,20 @@ export class CommerceStore {
       ? [portion.state, portion.state]
       : transitions[action];
     if (!Array.isArray(transition)) fail("INVALID_ACTION");
-    const commandKey = orderId + ":" + sellerId + ":" + id(externalKey);
+    const commandKey =
+      orderId +
+      ":" +
+      sellerId +
+      ":" +
+      id(externalKey) +
+      (round === 1 ? "" : ":" + round);
     const commandPayload = {
       orderId,
       sellerId,
       lines: body.lines.filter((l) => l.sellerId === sellerId),
       references: refs,
       ...payload,
+      ...scope.extra,
     };
     // Refuse client field overriding the trusted order/identity/document bindings.
     if (
@@ -1424,6 +1411,20 @@ export class CommerceStore {
         payload.quantity > matches[0].quantity * matches[0].packQuantity
       )
         fail("INVALID_RETURN_QUANTITY");
+      if (
+        round > 1 &&
+        !creditSequence(
+          commandPayload.lines,
+          refs.invoice,
+          scope.prior,
+        )?.expected({
+          lineId: payload.lineId,
+          quantity: payload.quantity,
+          reference: "pending:" + round,
+          disposition: "quarantine",
+        })
+      )
+        fail("INVALID_RETURN_QUANTITY");
     }
     const oldCommand = this.db
       .prepare(
@@ -1431,18 +1432,21 @@ export class CommerceStore {
       )
       .get(portion.company, "borvat-test", action, commandKey);
     if (action === "return" && !oldCommand) {
+      // A later round always requires a fresh buyer notice.
       const notice = this.db
         .prepare(
           "SELECT offer_id,units FROM return_notices WHERE order_id=? AND seller=?",
         )
         .get(orderId, sellerId);
       if (
-        notice &&
-        (notice.units !== payload.quantity ||
-          !commandPayload.lines.some(
-            (line) =>
-              line.offerId === notice.offer_id && line.skuId === payload.lineId,
-          ))
+        (!notice && round > 1) ||
+        (notice &&
+          (notice.units !== payload.quantity ||
+            !commandPayload.lines.some(
+              (line) =>
+                line.offerId === notice.offer_id &&
+                line.skuId === payload.lineId,
+            )))
       )
         fail("RETURN_NOTICE_MISMATCH", 409);
     }
@@ -1538,19 +1542,51 @@ export class CommerceStore {
             frozen.lines,
             frozen.references.invoice,
             frozen.references.return,
+            scope.prior,
           )
         )
           fail("CREDIT_NOT_CONFIRMED", 409);
+        if (receiver.returnSeries === RETURN_SERIES) {
+          if (
+            action === "return" &&
+            (!native.reference ||
+              native.lineId !== frozen.lineId ||
+              native.quantity !== frozen.quantity ||
+              native.disposition !== "quarantine")
+          )
+            fail("INSPECTION_MISMATCH", 409);
+          if (
+            (action === "receipt" &&
+              !cashMatches(native, frozen.references.invoice)) ||
+            (action === "refund" &&
+              !cashMatches(native, frozen.references.credit))
+          )
+            fail("REFUND_CHECK_REQUIRED", 409);
+        }
+        // The current notice may change while a prior quarantine inspection is in flight.
+        // Never attach that proof to a later return or revert the portion state.
+        const currentRound = (currentRefs.priorReturns?.length ?? 0) + 1;
+        const archive =
+          inspection && round < currentRound
+            ? currentRefs.priorReturns[round - 1]
+            : null;
+        if (isSeriesAction(action) && round !== currentRound && !archive)
+          changed();
+        const target = archive ?? currentRefs;
         if (
-          inspection ? !currentRefs.inspect : current.state === transition[0]
-        ) {
+          inspection &&
+          target.return?.reference !== frozen.references.return?.reference
+        )
+          fail("INSPECTION_MISMATCH", 409);
+        if (inspection ? !target.inspect : current.state === transition[0]) {
+          target[action] = native;
           this.db
             .prepare(
               "UPDATE portions SET state=?,refs=? WHERE order_id=? AND seller=?",
             )
             .run(
               inspection ? current.state : transition[1],
-              canonical({ ...currentRefs, [action]: native }),
+              canonical(currentRefs),
               orderId,
               sellerId,
             );
@@ -1561,6 +1597,7 @@ export class CommerceStore {
             announceParcel(this, frozen, native);
           this.audit(p.user, action, orderId, {
             seller: sellerId,
+            ...(round > 1 && { round }),
             command: intent.id,
             references: result.result.references,
           });

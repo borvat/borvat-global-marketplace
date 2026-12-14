@@ -284,6 +284,7 @@ export function createCommerceHandler({
             body.action,
             body.payload,
             body.key,
+            body.round,
           ),
         );
       if (match && request.method === "POST" && match[2] === "test-shipment") {
@@ -292,7 +293,13 @@ export function createCommerceHandler({
       }
       if (match && request.method === "POST" && match[2] === "return-notice")
         return response(
-          store.requestReturn(token, match[1], body.offerId, body.units),
+          store.requestReturn(
+            token,
+            match[1],
+            body.offerId,
+            body.units,
+            body.round,
+          ),
         );
       if (match && request.method === "POST" && match[2] === "support")
         return response(updateCase(store, token, match[1], body));
@@ -303,7 +310,9 @@ export function createCommerceHandler({
           acknowledgeRecall(store, token, match[1], body.productId),
         );
       if (match && request.method === "POST" && match[2] === "return-seen")
-        return response(store.seeReturn(token, match[1], body.sellerId));
+        return response(
+          store.seeReturn(token, match[1], body.sellerId, body.round),
+        );
       if (match && request.method === "POST" && match[2] === "refund-credit") {
         if (secure || !payments?.enableTestCapture)
           throw new CommerceError("PAYMENT_PROVIDER_NOT_CONFIGURED", 503);

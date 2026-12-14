@@ -86,7 +86,7 @@ def add_lab(archive):
             ("index", "delivery", "delivery-rates", "delivery-calendar", "demo-product", "reviews", "support", "test-credit")]
     lab += ["packages/commerce-server/" + name + ".mjs" for name in
             ("store", "http", "catalog", "delivery-review", "seller-applications", "seller-statement", "seller-report", "commerce-errors", "order-feed", "product-reviews", "support",
-             "payment-provider", "provider-events", "payment-review", "product-safety", "refunds", "test-shipments")]
+             "payment-provider", "provider-events", "payment-review", "product-safety", "refunds", "return-series", "test-shipments")]
     for item in lab:
         archive.write(ROOT / item, "BORVAT/" + item)
 

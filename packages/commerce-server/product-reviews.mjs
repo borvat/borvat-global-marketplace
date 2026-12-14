@@ -47,6 +47,7 @@ export function buyerFeedback(db, orderId, lines, portions, payment) {
           "shipped",
           "invoiced",
           "receipted",
+          "return_requested",
           "returned",
           "credited",
           "refund_recorded",

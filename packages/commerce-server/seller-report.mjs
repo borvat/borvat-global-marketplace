@@ -3,6 +3,7 @@
  * contribute amounts. A later credit changes the current view of that sale.
  */
 import { createHash } from "node:crypto";
+import { readReferences } from "./return-series.mjs";
 import { sellerStatement } from "./seller-statement.mjs";
 import { fail } from "./commerce-errors.mjs";
 import { isCountry } from "../markets/index.mjs";
@@ -95,7 +96,7 @@ function view(row, sellerId) {
       sellerId,
       company: row.company,
       state: row.state,
-      references: JSON.parse(row.refs),
+      ...readReferences(JSON.parse(row.refs)),
       ...(row.notice && { returnNotice: true }),
     };
     const { illustration: v } = sellerStatement(
