@@ -1,5 +1,6 @@
 import { writeReview, decideReview } from "./product-reviews.mjs";
 import { applications, changeApplication } from "./seller-applications.mjs";
+import { sellerReport } from "./seller-report.mjs";
 import { operatorRates, reviewRate } from "./delivery-review.mjs";
 import { publicCatalog } from "./catalog.mjs";
 import { recallProduct, acknowledgeRecall } from "./product-safety.mjs";
@@ -167,6 +168,8 @@ export function createCommerceHandler({
           },
         });
       }
+      if (path === "/api/commerce/seller-report" && request.method === "GET")
+        return response(sellerReport(store, token, request.url));
       if (path === "/api/commerce/delivery-rates" && request.method === "GET")
         return response(operatorRates(store, token));
       if (path === "/api/commerce/delivery-rates" && request.method === "POST")

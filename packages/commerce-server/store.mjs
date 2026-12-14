@@ -173,6 +173,7 @@ export class CommerceStore {
       CREATE TABLE IF NOT EXISTS payment_events(event_id TEXT PRIMARY KEY,order_id TEXT NOT NULL REFERENCES orders(id),body_hash TEXT NOT NULL,status TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS payments(order_id TEXT PRIMARY KEY REFERENCES orders(id),status TEXT NOT NULL CHECK(status IN ('not_started','pending','failed','cancelled','succeeded','refund_pending','refunded')),reference TEXT,provider TEXT);
       CREATE TABLE IF NOT EXISTS payment_exceptions(event_id TEXT PRIMARY KEY,order_id TEXT,kind TEXT NOT NULL,status TEXT,reference TEXT,amount INTEGER,provider TEXT,at INTEGER NOT NULL,resolved INTEGER NOT NULL DEFAULT 0 CHECK(resolved IN (0,1)));
+      CREATE INDEX IF NOT EXISTS pending_payment_review ON payment_exceptions(order_id) WHERE resolved=0;
       ${applicationTables}
       ${deliveryTables}
       ${reviewTables}
@@ -930,6 +931,13 @@ export class CommerceStore {
         "SELECT status,reference,provider FROM payments WHERE order_id=?",
       )
       .get(orderId);
+    const pendingReview =
+      p.role !== "guest" &&
+      !!this.db
+        .prepare(
+          "SELECT 1 FROM payment_exceptions WHERE order_id=? AND resolved=0 LIMIT 1",
+        )
+        .get(orderId);
     const lifecycle = this.db
       .prepare("SELECT * FROM order_lifecycle WHERE order_id=?")
       .get(orderId);
@@ -955,7 +963,12 @@ export class CommerceStore {
             inspection: part.references.inspect?.disposition ?? "quarantine",
           }),
         ...(["seller", "admin"].includes(p.role)
-          ? sellerStatement(body, part, payment, paymentProvider)
+          ? sellerStatement(
+              body,
+              part,
+              { ...payment, pendingReview },
+              paymentProvider,
+            )
           : {}),
         shipment: shipmentView(this, orderId, part, p.role === "admin"),
         refund: refundView(this.db, orderId, part, {

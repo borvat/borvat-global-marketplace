@@ -101,6 +101,7 @@ export function sellerStatement(body, part, payment, provider) {
   const { version, itemsBps } = plan;
   const pending = (state) => ({ illustration: { version, itemsBps, state } });
   if (
+    payment?.pendingReview ||
     !validRate(plan) ||
     body.currency !== "EUR" ||
     body.tax !== "synthetic-native-zero-v1"
@@ -108,7 +109,9 @@ export function sellerStatement(body, part, payment, provider) {
     return pending("review");
   if (!invoice)
     return pending(
-      ["cancelled", "rejected"].includes(part.state) ? "cancelled" : "invoice",
+      ["cancelled", "rejected", "reservation_rejected"].includes(part.state)
+        ? "cancelled"
+        : "invoice",
     );
   const lines = body.lines.filter(
     (l) => l.sellerId === part.sellerId && l.company === part.company,
@@ -124,6 +127,8 @@ export function sellerStatement(body, part, payment, provider) {
     invoice.totalCents !== items + delivery ||
     invoice.shippingCents !== delivery ||
     !["succeeded", "refunded"].includes(payment.status) ||
+    (payment.status === "refunded" &&
+      (!providerRefund || credit?.totalCents !== invoice.totalCents)) ||
     (receipt && !cashMatches(receipt, invoice)) ||
     (refund && !cashMatches(refund, credit)) ||
     (providerRefund &&
