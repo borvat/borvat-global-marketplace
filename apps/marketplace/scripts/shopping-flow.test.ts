@@ -1,4 +1,13 @@
 import { test } from "node:test";
+import {
+  comparisonColumn,
+  pickOffer,
+  sameValues,
+  selectedProducts,
+  visibleColumns,
+} from "../src/lib/commercial/comparison";
+import type { ProductQuery } from "../src/lib/commercial/product-listing";
+import { onePack } from "../src/lib/commercial/one-pack";
 import { createHash } from "node:crypto";
 import { yearJson } from "../src/lib/commercial/year-review";
 import { basketOption, checkedSwitch } from "../src/lib/commercial/basket-check";
@@ -1983,4 +1992,107 @@ test("a local annual example exports only the approved version and selected sell
   ]) {
     await assert.rejects(yearJson({ ...record, ...change }, 2, correction), /INVALID_YEAR_EXAMPLE/);
   }
+});
+
+test("a comparison keeps the exact choice across searches, scope changes cannot silently substitute an offer", () => {
+  const snapshot = createCommercialDemoAdapter().getSnapshot();
+  const picks = ["demo-offer-6-medium", "demo-offer-headphones-b", "demo-offer-pack-2"].map((id) =>
+    pickOffer(snapshot.offers.find((o) => o.id === id)!),
+  );
+  const compare = (filter: Partial<ProductQuery> = {}) =>
+    selectedProducts(snapshot, { ...listing, ...filter }, picks);
+  assert.deepEqual(
+    compare({ query: "Bluetooth", category: "Tuin" }).map((r) => r.offer.id),
+    picks.map((p) => p.id),
+  );
+  assert.deepEqual(
+    compare({ includeIds: new Set(["prd_015"]) }).map((r) => r.offer.sellerId),
+    ["demo-b"],
+  );
+  assert.deepEqual(
+    compare({ merchant: "demo-a" }).map((r) => r.offer.id),
+    ["demo-offer-pack-2"],
+  );
+  assert.equal(
+    compare({ maxCents: 7100 }).some((r) => r.product.id === "prd_015"),
+    false,
+  );
+  const selected = picks[0];
+  const one = compare()[0];
+  assert.equal(one.offer.id, selected.id);
+  for (const patch of [
+    { skuId: "other" },
+    { sellerId: "other" },
+    { packQuantity: 9 },
+    { countries: ["DE" as const] },
+    { state: "review" as const },
+  ]) {
+    const offers = snapshot.offers.map((o) => (o.id === selected.id ? { ...o, ...patch } : o));
+    const next = selectedProducts({ ...snapshot, offers }, listing, picks);
+    assert.equal(next.length, 2);
+    assert.equal(
+      next.some((r) => r.product.id === selected.productId),
+      false,
+    );
+  }
+  assert.deepEqual(selectedProducts(snapshot, listing, [...picks, selected]), []);
+  assert.equal(selectedProducts(snapshot, listing, [selected, selected]).length, 1);
+});
+test("only a purchasable pack earns a delivery estimate. Size-specific data and seller rates follow the offer", () => {
+  const catalog = createCommercialDemoAdapter().getSnapshot();
+  const offers = catalog.offers.filter((o) => o.productId === "prd_006");
+  const at = Date.parse("2026-07-13T09:00:00Z");
+  const row = (id: string) =>
+    selectedProducts(catalog, listing, [pickOffer(offers.find((o) => o.id === id)!)])[0];
+  const small = comparisonColumn(row("demo-offer-6-medium"), "NL", at, 0);
+  assert.equal(small.specs.get("Diameter"), "30 cm");
+  assert.equal(small.estimate?.totalCents, 3490);
+  assert.equal(small.estimate?.arrival?.to, "2026-07-16");
+  const large = comparisonColumn(row("demo-offer-6"), "NL", at, 0);
+  assert.equal(large.specs.get("Diameter"), "45 cm");
+  assert.equal(large.estimate?.totalCents, 5900);
+  assert.equal(large.estimate?.shippingCents, 0);
+  assert.equal(onePack(small.offer, "NL", null)?.arrival, null);
+  assert.equal(onePack(small.offer, "FR", at)?.arrival?.to, "2026-07-17");
+  const seller = { ...small.offer, rates: { NL: { id: "included" as const, revision: 3 } } };
+  assert.equal(onePack(seller, "NL", at)?.totalCents, 2995);
+  assert.equal(onePack(seller, "DE", at)?.totalCents, 3490);
+  for (const patch of [
+    { availabilityExample: 0 },
+    { availabilityExample: 0.5 },
+    { state: "review" as const },
+    { countries: ["BE" as const] },
+    { priceCents: -1 },
+  ]) {
+    assert.equal(onePack({ ...seller, ...patch }, "NL", at), null);
+  }
+});
+
+test("narrow comparison switches among all three pairs and distinguishes free, unknown and paid", () => {
+  const items = ["a", "b", "c"];
+  assert.deepEqual(visibleColumns(items, true, 0), ["a", "b"]);
+  assert.deepEqual(visibleColumns(items, true, 1), ["a", "c"]);
+  assert.deepEqual(visibleColumns(items, true, 2), ["b", "c"]);
+  assert.deepEqual(visibleColumns(items, false, 2), items);
+  assert.deepEqual(visibleColumns([1, 2], true, 1), [1, 2]);
+  assert.ok(sameValues([0, 0]));
+  assert.equal(sameValues([0, null]), false);
+  assert.equal(sameValues([0, 0, 495]), false);
+});
+test("a hard gift budget and an earlier cutoff keep invalid alternatives out of the comparison control", () => {
+  const catalog = createCommercialDemoAdapter().getSnapshot();
+  const item = catalog.offers.find((o) => o.id === "demo-offer-15")!;
+  const at = Date.parse("2026-07-13T09:00:00Z");
+  const scoped = (params: string) =>
+    selectedProducts(
+      catalog,
+      { ...listing, delivered: giftEstimates(catalog.offers, "NL", choices(params), at) },
+      [pickOffer(item)],
+    );
+  assert.deepEqual(
+    scoped("budget=70")[0].offers.map((o) => o.id),
+    [item.id],
+  );
+  assert.equal(scoped("budget=73")[0].offers.length, 2);
+  assert.equal(scoped("budget=73&until=2026-07-15").length, 0);
 });

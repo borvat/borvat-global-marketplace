@@ -1,0 +1,375 @@
+/* The comparison remains part of the original catalogue and dialog. */
+.bv-compare-tray {
+  position: sticky;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 16px auto 0;
+  padding: 8px 10px;
+  border: 1px solid #d5dcea;
+  box-shadow: 0 6px 32px #09145329;
+  border-radius: 18px;
+  background: white;
+}
+.bv-compare-thumbs,
+.bv-compare-image,
+.bv-compare-pairs button,
+.bv-compare-pairs button > span,
+.bv-compare-tools,
+.bv-compare-tools label,
+.bv-compare-free,
+.bv-compare-choice {
+  display: flex;
+  align-items: center;
+}
+.bv-compare-thumbs {
+  gap: 8px;
+}
+.bv-compare-thumb {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #f4f6fa;
+}
+.bv-compare-thumb svg {
+  position: absolute;
+  inset-inline-end: -3px;
+  top: -3px;
+  padding: 1px;
+  border-radius: 100%;
+  background: var(--bv-blue);
+  color: white;
+  box-shadow: 0 0 0 2px white;
+}
+.bv-compare-thumb:hover {
+  outline: 1px solid var(--bv-blue);
+}
+.bv .bv-compare-tray .brv-cta:disabled {
+  background: #eef2ff;
+  color: var(--bv-blue);
+  opacity: 1;
+  cursor: default;
+}
+.bv-compare-content {
+  color: var(--bv-ink);
+  line-height: 1.45;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.bv-compare-tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding: 10px 14px 10px;
+  border-radius: 12px;
+  background: #f1f5ff;
+}
+.bv-compare-tools > div {
+  flex: 1 1 290px;
+  font-size: 13px;
+  color: #38445c;
+}
+.bv-compare-tools strong {
+  margin-inline: 6px 8px;
+  color: var(--bv-ink);
+}
+.bv-compare-tools svg {
+  display: inline-block;
+  color: var(--bv-blue);
+  vertical-align: -4px;
+}
+.bv-compare-tools label {
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 40px;
+}
+.bv-compare-tools input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--bv-blue);
+}
+.bv-compare {
+  width: 100%;
+  table-layout: fixed;
+  text-align: start;
+  font-size: 14px;
+  border-spacing: 0;
+}
+.bv-compare :is(th, td) {
+  vertical-align: top;
+  padding: 11px 14px;
+  text-align: start;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.bv-compare th:first-child {
+  width: 21%;
+  font-weight: 650;
+  color: #434d63;
+}
+.bv-compare tbody th {
+  background: #f7f8fb;
+}
+.bv-compare thead th {
+  padding: 0 10px 12px;
+  vertical-align: top;
+}
+.bv-compare thead th:first-child {
+  vertical-align: bottom;
+}
+.bv-compare thead th + th {
+  text-align: center;
+}
+.bv-compare a {
+  display: block;
+  color: var(--bv-blue);
+  text-decoration: none;
+  font-weight: 750;
+  line-height: 1.32;
+}
+.bv-compare a:hover > span {
+  text-decoration: underline;
+}
+.bv-compare a > span {
+  min-height: 2.64em;
+  display: block;
+}
+.bv-compare a svg {
+  display: inline;
+  vertical-align: -2px;
+}
+.bv-compare-image {
+  justify-content: center;
+  background: #f5f6f9;
+  border-radius: 14px;
+  position: relative;
+  padding: 6px;
+  margin-bottom: 10px;
+}
+.bv-compare-image .bv-product-image {
+  width: min(100%, 96px);
+}
+.bv-compare-image > span:first-child {
+  position: absolute;
+  top: 8px;
+  inset-inline-start: 8px;
+  border-radius: 50%;
+  background: white;
+  border: 1px solid #dfe4f3;
+  width: 23px;
+  line-height: 21px;
+  color: var(--bv-blue);
+  font-size: 13px;
+  font-weight: 800;
+  z-index: 1;
+}
+.bv-compare-total {
+  margin-top: 7px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.bv-compare-total bdi {
+  display: block;
+  font-size: 21px;
+  margin-top: 2px;
+}
+.bv-compare-total small {
+  font-size: 12px;
+  color: #41485f;
+  font-weight: 550;
+}
+.bv-compare-free {
+  gap: 4px;
+  font-weight: 650;
+  color: #076544;
+}
+.bv-compare-choice {
+  display: inline-flex;
+  max-width: 100%;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 9px;
+  min-height: 40px;
+  position: relative;
+  border: 1px solid #d2dbfd;
+  border-radius: 9px;
+  color: var(--bv-blue);
+  background: #f5f7ff;
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 10px;
+  line-height: 1.24;
+}
+.bv-compare-choice svg {
+  flex-shrink: 0;
+}
+.bv-compare-choice:focus-within {
+  outline: 3px solid var(--bv-blue);
+  outline-offset: 3px;
+}
+.bv-compare-choice select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
+}
+.bv-compare-pairs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  padding-bottom: 12px;
+}
+.bv-compare-pairs button {
+  flex: 1 1 0%;
+  min-width: 0;
+  justify-content: space-evenly;
+  gap: 2px;
+  background: white;
+  color: var(--bv-blue);
+  border-radius: 10px;
+  border: 1px solid #cdd7eb;
+  font-size: 12px;
+  font-weight: 800;
+  min-height: 44px;
+}
+.bv-compare-pairs button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--bv-blue);
+  border-color: var(--bv-blue);
+  background: #edf2ff;
+}
+.bv-compare-pairs .bv-product-image {
+  width: clamp(23px, 8vw, 34px);
+}
+
+@media (max-width: 700px) {
+  .bv-wide:has(.bv-compare-content) {
+    max-height: calc(100dvh - 16px);
+    width: calc(100% - 16px);
+    border-radius: 17px;
+  }
+  .bv-wide:has(.bv-compare-content) > .bv-dialog-inner {
+    padding-inline: 12px;
+  }
+  .bv-wide:has(.bv-compare-content) > .bv-dialog-inner > header {
+    padding-block: 8px;
+  }
+  .bv-compare-tools {
+    gap: 4px;
+    margin-bottom: 10px;
+    padding: 10px 10px 4px;
+  }
+  .bv-compare-tools label {
+    min-height: 38px;
+    font-size: 13px;
+  }
+  .bv-compare-tools > div {
+    font-size: 12px;
+    flex-basis: 100%;
+  }
+  .bv-compare,
+  .bv-compare thead,
+  .bv-compare tbody {
+    display: block;
+    width: 100%;
+  }
+  .bv-compare tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 10px;
+  }
+  .bv-compare thead th:first-child {
+    position: absolute;
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    width: 1px;
+  }
+  .bv-compare thead th,
+  .bv-compare :is(th, td) {
+    min-width: 0;
+    font-size: 13px;
+    padding: 0 0 12px;
+    line-height: 1.35;
+    border: 0;
+  }
+  .bv-compare tbody th:first-child {
+    grid-column: 1/-1;
+    font-size: 12px;
+    width: 100%;
+    padding: 6px 8px;
+    border-radius: 6px;
+    margin-bottom: 6px;
+  }
+  .bv-compare tbody td {
+    padding-inline: 6px;
+  }
+  .bv-compare a > span {
+    min-height: 3.96em;
+  }
+  .bv-compare-image {
+    padding: 5px;
+    border-radius: 10px;
+    margin-bottom: 8px;
+  }
+  .bv-compare-image > span:first-child {
+    top: 5px;
+    inset-inline-start: 5px;
+    width: 20px;
+    line-height: 18px;
+    font-size: 12px;
+  }
+  .bv-compare-image .bv-product-image {
+    width: clamp(70px, 22vw, 90px);
+  }
+  .bv-compare-total bdi {
+    font-size: 19px;
+  }
+  .bv-compare-choice {
+    width: 100%;
+    font-size: 12px;
+    padding: 6px;
+    min-height: 44px;
+    gap: 2px;
+  }
+}
+@media (max-width: 540px) {
+  .bv-compare-tray {
+    width: 100%;
+    padding: 7px 8px;
+    gap: 9px;
+  }
+  .bv .bv-compare-tray .brv-cta {
+    font-size: 13px;
+    flex: 1;
+    min-width: 0;
+    min-height: 42px;
+    padding: 5px;
+    overflow-wrap: anywhere;
+  }
+  .bv-compare-thumbs {
+    gap: 6px;
+  }
+  .bv-compare-thumb {
+    width: clamp(36px, 11vw, 45px);
+    height: clamp(36px, 11vw, 45px);
+  }
+  .bv-compare-tray .bv-compare-clear {
+    display: none;
+  }
+}

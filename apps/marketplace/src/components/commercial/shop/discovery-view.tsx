@@ -1,3 +1,6 @@
+import { ComparisonBar } from "./comparison-view";
+import { useComparison } from "./use-comparison";
+import { pickOffer, selectedProducts } from "../../../lib/commercial/comparison";
 import { ListNavigation } from "./list-editor";
 import { LocalLink } from "./local-link";
 import { useState, type FormEvent } from "react";
@@ -12,19 +15,16 @@ import {
   X,
 } from "lucide-react";
 import {
-  orderedItems,
   spellingOptions,
   listProducts,
   type ProductQuery,
-  type ProductListing,
 } from "../../../lib/commercial/product-listing";
-import { productDetails } from "../../../lib/commercial/demo-product-details";
 import { MerchantIntro } from "./merchant";
 import { CategoryIntro } from "./category-intro";
 import { collectionKeys } from "../../../lib/commercial/catalog-locale";
-import { cleanSearch, productLink, useShop } from "./shop-context";
+import { cleanSearch, useShop } from "./shop-context";
 import { useShopCopy, useShopText, useShopMoney } from "./i18n";
-import { AvailabilityBadge, ProductCard, ProductImage, secondaryButton } from "./shop-parts";
+import { ProductCard, secondaryButton } from "./shop-parts";
 import { GiftFinder, GiftAlternatives } from "./gift-finder";
 import { giftChips } from "./gift-copy";
 import { giftEstimates } from "../../../lib/commercial/gift-selection";
@@ -227,98 +227,12 @@ export function LoadError() {
   );
 }
 
-function Compare({ items, close }: { items: ProductListing[]; close: () => void }) {
-  const { link } = useShop(),
-    copy = useShopCopy(),
-    money = useShopMoney(),
-    t = useShopText();
-  const specs = items.map(({ product }) => new Map(productDetails(product.id).specs));
-  const keys = Array.from(new Set(specs.flatMap((spec) => [...spec.keys()])));
-  return (
-    <ShopDialog title={copy("Artikelen vergelijken")} close={close} wide>
-      <div
-        className="bv-compare-scroll"
-        tabIndex={0}
-        role="region"
-        aria-label={copy("Artikelen vergelijken")}
-      >
-        <table className="bv-compare">
-          <thead>
-            <tr>
-              <th scope="col">{copy("Product")}</th>
-              {items.map(({ product, offer }) => (
-                <th key={product.id} scope="col">
-                  <LocalLink href={productLink(link, offer)} onNavigate={close}>
-                    <ProductImage seed={product.id} sku={offer.skuId} title="" />
-                    {copy(product.title)}
-                  </LocalLink>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">{copy("Prijs")}</th>
-              {items.map(({ offer }) => (
-                <td key={offer.id}>
-                  <bdi>{money(offer.priceCents)}</bdi>
-                </td>
-              ))}
-            </tr>
-            {items.every((row) => row.delivered) && (
-              <tr>
-                <th scope="row">{copy("Prijs met bezorging")}</th>
-                {items.map(({ offer, delivered }) => (
-                  <td key={offer.id}>
-                    <bdi>{money(delivered!.totalCents)}</bdi>
-                  </td>
-                ))}
-              </tr>
-            )}
-            <tr>
-              <th scope="row">{t.variant}</th>
-              {items.map(({ offer }) => (
-                <td key={offer.id}>
-                  {copy(offer.variant)} · {t.perPack(offer.packQuantity)}
-                </td>
-              ))}
-            </tr>
-            <tr>
-              <th scope="row">{t.soldBy}</th>
-              {items.map(({ offer }) => (
-                <td key={offer.id}>{copy(offer.sellerName)}</td>
-              ))}
-            </tr>
-            <tr>
-              <th scope="row">{copy("Voorraad")}</th>
-              {items.map(({ offer }) => (
-                <td key={offer.id}>
-                  <AvailabilityBadge available={offer.availabilityExample} />
-                </td>
-              ))}
-            </tr>
-            {keys.map((key) => (
-              <tr key={key}>
-                <th scope="row">{copy(key)}</th>
-                {specs.map((spec, i) => (
-                  <td key={items[i].product.id}>{copy(spec.get(key) ?? "–")}</td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </ShopDialog>
-  );
-}
-
 export function DiscoveryView() {
   const { catalog, load, route, link, navigate, preferences, showCampaign } = useShop(),
     t = useShopText(),
     copy = useShopCopy();
   const [mobile, setMobile] = useState(false),
-    [selected, setSelected] = useState<string[]>([]),
-    [comparing, setComparing] = useState(false);
+    selection = useComparison();
   const at = useDeliveryClock(route.gifts);
   const loading =
     load.status === "loading" ||
@@ -373,7 +287,7 @@ export function DiscoveryView() {
         })
       : [];
   const merchantName = merchantRows[0]?.offer.sellerName;
-  const compareItems = orderedItems(rows, selected);
+  const compareItems = selectedProducts(catalog, options, selection.picks);
   const pages = Math.ceil(rows.length / PAGE_SIZE);
   const page = Math.min(route.page, Math.max(1, pages)),
     start = (page - 1) * PAGE_SIZE;
@@ -527,7 +441,7 @@ export function DiscoveryView() {
             >
               {rows.slice(start, start + PAGE_SIZE).map((item, i) => {
                 const id = item.product.id,
-                  checked = selected.includes(id);
+                  checked = compareItems.some((row) => row.product.id === id);
                 return (
                   <li key={id}>
                     <ProductCard item={item} priority={i < 3} />
@@ -539,9 +453,11 @@ export function DiscoveryView() {
                         disabled={!checked && compareItems.length >= 3}
                         aria-label={copy("Vergelijken") + " · " + copy(item.product.title)}
                         onChange={() =>
-                          setSelected([
-                            ...compareItems.map((row) => row.product.id).filter((k) => k !== id),
-                            ...(checked ? [] : [id]),
+                          selection.change([
+                            ...compareItems
+                              .filter((row) => row.product.id !== id)
+                              .map((row) => pickOffer(row.offer)),
+                            ...(checked ? [] : [pickOffer(item.offer)]),
                           ])
                         }
                       />
@@ -628,24 +544,7 @@ export function DiscoveryView() {
               </button>
             </nav>
           )}
-          {!!compareItems.length && (
-            <div className="bv-compare-tray">
-              <button
-                className="brv-cta"
-                disabled={compareItems.length < 2}
-                onClick={() => setComparing(true)}
-                data-testid="compare-open"
-              >
-                {copy("Vergelijken")} ({compareItems.length}/3)
-              </button>
-              <button className="bv-icon" aria-label={t.remove} onClick={() => setSelected([])}>
-                <X />
-              </button>
-            </div>
-          )}
-          {comparing && compareItems.length >= 2 && (
-            <Compare items={compareItems} close={() => setComparing(false)} />
-          )}
+          {!!compareItems.length && <ComparisonBar items={compareItems} selection={selection} />}
         </div>
       </div>
     </div>

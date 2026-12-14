@@ -3,13 +3,8 @@
  * A date matches only if the entire estimate fits. No shipping guarantee.
  */
 import type { BuyerCountry } from "../../../../../packages/markets/index.mjs";
-import { deliveryPrice } from "../../../../../packages/markets/delivery-rates.mjs";
-import {
-  deliveryWindow,
-  type DeliveryWindow,
-} from "../../../../../packages/markets/delivery-calendar.mjs";
+import { onePack, type PackEstimate } from "./one-pack";
 import type { DemoOffer } from "./demo-adapter";
-import { soldIn } from "./product-listing";
 
 export const interests = ["music", "play", "away", "relax", "home", "kitchen"] as const;
 export type GiftInterest = (typeof interests)[number];
@@ -30,11 +25,7 @@ export type GiftFilters = {
   until: string | null;
   invalid: boolean;
 };
-export type GiftEstimate = {
-  totalCents: number;
-  shippingCents: number;
-  arrival: DeliveryWindow | null;
-};
+export type GiftEstimate = PackEstimate;
 
 /** Parse user input without rounding fractional cents or guessing grouping. */
 export function giftBudget(raw: string) {
@@ -80,20 +71,12 @@ export function giftEstimates(
   if (filters.invalid || (filters.until && now === null)) return results;
   const included = new Set(filters.interest ? themed[filters.interest] : giftIds);
   for (const offer of offers) {
-    if (
-      !included.has(offer.productId) ||
-      !soldIn(offer, country) ||
-      !Number.isSafeInteger(offer.availabilityExample) ||
-      offer.availabilityExample < 1
-    )
-      continue;
-    const rate = offer.rates?.[country];
-    const shippingCents = deliveryPrice("standaard", offer.priceCents, rate);
-    const totalCents = offer.priceCents + shippingCents;
-    if (filters.budgetCents !== null && totalCents > filters.budgetCents) continue;
-    const arrival = now === null ? null : deliveryWindow(now, country, "standaard", rate);
-    if (filters.until && (!arrival || arrival.to > filters.until)) continue;
-    results.set(offer.id, { totalCents, shippingCents, arrival });
+    if (!included.has(offer.productId)) continue;
+    const estimate = onePack(offer, country, now);
+    if (!estimate) continue;
+    if (filters.budgetCents !== null && estimate.totalCents > filters.budgetCents) continue;
+    if (filters.until && (!estimate.arrival || estimate.arrival.to > filters.until)) continue;
+    results.set(offer.id, estimate);
   }
   return results;
 }

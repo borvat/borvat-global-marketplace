@@ -11,7 +11,7 @@ import {
   ShoppingCart,
   Store,
 } from "lucide-react";
-import { productDetails } from "../../../lib/commercial/demo-product-details";
+import { productDetails, offerSpecs } from "../../../lib/commercial/demo-product-details";
 import {
   chooseOffer,
   relatedItems,
@@ -197,9 +197,7 @@ function Product({ row, related }: { row: ProductListing; related: ProductListin
     desired,
   );
   const details = productDetails(product.id);
-  const specs = details.specs.slice();
-  if (product.id === "prd_006")
-    specs.push(["Diameter", active.skuId.endsWith("medium") ? "30 cm" : "45 cm"]);
+  const specs = offerSpecs(product.id, active.skuId);
   function choose(next: typeof active) {
     if (next.id === active.id && !changed) return;
     setPending({ from: routeKey, to: next.id });

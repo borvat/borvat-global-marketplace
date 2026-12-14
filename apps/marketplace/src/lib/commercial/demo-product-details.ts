@@ -240,3 +240,13 @@ const details: Record<string, DemoProductDetails> = {
 export function productDetails(productId: string): DemoProductDetails {
   return details[productId] ?? { description: "", specs: [] };
 }
+
+/** Only the two documented pot sizes have additional size-specific data. */
+export function offerSpecs(productId: string, skuId: string) {
+  const specs = productDetails(productId).specs.slice();
+  if (productId === "prd_006") {
+    if (skuId === "sku-prd_006-medium") specs.push(["Diameter", "30 cm"]);
+    if (skuId === "sku-prd_006") specs.push(["Diameter", "45 cm"]);
+  }
+  return specs;
+}

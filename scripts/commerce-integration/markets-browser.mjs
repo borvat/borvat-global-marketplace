@@ -1,4 +1,5 @@
 /** End-to-end smoke checks against the isolated Nitro app. Synthetic details only. */
+import { comparisonJourney } from "./comparison-browser.mjs";
 import { giftJourney } from "./gift-browser.mjs";
 import assert from "node:assert/strict";
 import { nitroOrigin } from "./nitro-origin.mjs";
@@ -131,6 +132,13 @@ async function visit([country, lang, width, term, expectedMethod]) {
       shot,
     });
     await page.goto(origin + "/" + params);
+    report.comparison = await comparisonJourney({
+      page,
+      origin,
+      country,
+      lang: locale.split("-")[0],
+      shot,
+    });
     report.gifts = await giftJourney({ page, shot });
     const response = await page.goto(origin + "/" + params);
     assert.ok(response.ok());

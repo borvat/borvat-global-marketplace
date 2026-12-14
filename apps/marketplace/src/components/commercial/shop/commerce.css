@@ -1,5 +1,6 @@
 @import "./shopping-lists.css";
 @import "./studio.css";
+@import "./comparison.css";
 /* Shared shopping controls and product grid */
 .bv .brv-cta,
 .bv .brv-cta-quiet {
@@ -777,51 +778,6 @@ a.bv-option[aria-current="page"]:before {
   min-height: 0;
   font-size: 18px;
 }
-.bv-compare-tray {
-  position: sticky;
-  bottom: 10px;
-  display: flex;
-  gap: 4px;
-  width: fit-content;
-  max-width: 100%;
-  margin: 12px auto 0;
-  padding: 7px;
-  align-items: center;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  box-shadow: 0 6px 25px #0f226022;
-  background: white;
-  z-index: 5;
-}
-.bv-compare-scroll {
-  overflow: auto;
-}
-.bv-compare {
-  width: 100%;
-  text-align: start;
-  font-size: 14px;
-}
-.bv-compare :is(th, td) {
-  min-width: 140px;
-  vertical-align: top;
-  padding: 12px 10px;
-  text-align: start;
-  border-bottom: 1px solid var(--border);
-  overflow-wrap: anywhere;
-}
-.bv-compare tbody th {
-  background: #f6f7fb;
-  position: sticky;
-  inset-inline-start: 0;
-}
-.bv-compare .bv-product-image {
-  width: min(120px, 100%);
-  margin-bottom: 10px;
-}
-.bv-compare a {
-  color: var(--bv-blue);
-}
-
 /* Product details */
 .bv-detail > h1 {
   margin-bottom: 24px;
@@ -1269,15 +1225,6 @@ a.bv-option[aria-current="page"]:before {
   }
   .bv-chip {
     font-size: 12px;
-  }
-  .bv-compare th,
-  .bv-compare td {
-    font-size: 12px;
-    min-width: 110px;
-    padding-inline: 5px;
-  }
-  .bv-compare th:first-child {
-    min-width: 80px;
   }
   .bv-card-title,
   .bv-results-grid .bv-card-title {

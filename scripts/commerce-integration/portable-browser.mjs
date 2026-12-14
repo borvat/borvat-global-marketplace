@@ -1,4 +1,5 @@
 /** Verify the self-contained review file. No HTTP server or web session is involved. */
+import { comparisonJourney } from "./comparison-browser.mjs";
 import { studioJourney } from "./studio-browser.mjs";
 import { listJourney } from "./lists-browser.mjs";
 import assert from "node:assert/strict";
@@ -135,6 +136,14 @@ try {
       );
       await test("category-tile-wonen").waitFor();
       await shot("home");
+      report.comparison = await comparisonJourney({
+        page,
+        origin: url + "#",
+        country,
+        lang,
+        shot,
+        documentLoad,
+      });
       report.studio = await studioJourney({
         page,
         origin: url + "#",
