@@ -229,6 +229,8 @@ export function decideReview(store, token, { id, status, decision }) {
     if (operator.seller === row.seller)
       fail("INDEPENDENT_REVIEW_REQUIRED", 403);
     if (row.status !== status) fail("STALE_FEEDBACK", 409);
+    if (decision === "publish" && !feedbackContent({ ...row, received: true }))
+      fail("INVALID_FEEDBACK", 422);
     const next = moderateFeedback(row.status, decision);
     if (!next) fail("INVALID_FEEDBACK_DECISION", 409);
     store.db

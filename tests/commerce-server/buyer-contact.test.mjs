@@ -153,6 +153,15 @@ test("A legacy synthetic order retains its original buyer receipt and replay, wh
   clean(s.order(h.admin, id));
   const retained = dbOrder(s, id).body;
   assert.equal(retained, canonical(body));
+  // Old test records could put contact details inside an address line.
+  body.checkout.street = "Voorbeeldstraat · " + details.email;
+  s.db.prepare("UPDATE orders SET body=? WHERE id=?").run(canonical(body), id);
+  for (const actor of [h.seller, h.admin]) {
+    clean(s.order(actor, id));
+    assert.deepEqual(s.order(actor, id).checkout, { addressWithheld: true });
+  }
+  assert.equal(s.order(h.guest, id).checkout.street, body.checkout.street);
+  assert.equal(dbOrder(s, id).body, canonical(body));
 });
 
 test("Delivery notes cannot be used to pass email or phone details to a shop", async (t) => {
@@ -180,6 +189,14 @@ test("Delivery notes cannot be used to pass email or phone details to a shop", a
     }).checkout.street,
     "Straße des 17. Juni",
   );
+  const second = await input(h, "protected-plein");
+  assert.equal(
+    s.place(h.guest, {
+      ...second,
+      checkout: { ...details, street: "Plein 1940-1945" },
+    }).checkout.street,
+    "Plein 1940-1945",
+  );
 });
 
 import { feedbackContent } from "../../packages/markets/reviews.mjs";
@@ -194,6 +211,12 @@ test("Order messages and public reviews reject visible and disguised contact req
     "تواصل معي على ٠٦ ١٢ ٣٤ ٥٦ ٧٨",
     "Find me ht\u200btps://example.test",
     "Contact info[\u200bat]example.test",
+    "Contactez-moi via ma-boutique.fr/service",
+    "Meer uitleg via mijnwinkel.nl",
+    "Hier schreiben vorname%40anbieter.de",
+    "Contact me through t.me/sample",
+    "Anfrage über wa.me/xyz senden",
+    "Zie info&#64;voorbeeld.test",
   ]) {
     assert.equal(caseMessage(body), null);
     assert.equal(

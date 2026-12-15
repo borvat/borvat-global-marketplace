@@ -34,7 +34,9 @@ export function publicFeedback(records) {
     const group = groups.get(key) ?? { count: 0, sum: 0, latest: [] };
     group.count++;
     group.sum += entry.stars;
-    if (group.latest.length < 5) {
+    // Historical moderation may predate the current contact check. Keep the
+    // aggregate rating without returning unsafe text to catalogue readers.
+    if (group.latest.length < 5 && !hasContact(entry.comment)) {
       const { stars, comment, language, submittedAt } = entry;
       group.latest.push({ stars, comment, language, submittedAt });
     }

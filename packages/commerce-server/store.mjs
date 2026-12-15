@@ -90,8 +90,9 @@ import {
   checkoutTag,
   protectContact,
   shippingFields,
+  staffShippingFields,
+  addressHasContact,
 } from "./buyer-contact.mjs";
-import { hasContact } from "../markets/private-contact.mjs";
 import { expiredPaymentNotice } from "./expired-payment.mjs";
 import { paymentQueue, reviewTables } from "./payment-review.mjs";
 import {
@@ -741,12 +742,7 @@ export class CommerceStore {
     if (
       !person.test(checkout.firstName) ||
       !person.test(checkout.lastName) ||
-      [
-        checkout.firstName,
-        checkout.lastName,
-        checkout.street,
-        checkout.city,
-      ].some(hasContact) ||
+      addressHasContact(checkout) ||
       checkout.email.length > 120 ||
       checkout.phone.length > 30 ||
       !/^\d{1,5}$/.test(checkout.houseNumber) ||
@@ -1071,7 +1067,7 @@ export class CommerceStore {
               { order: orderId, owner: p.owner, quote: row.quote_id },
               body,
             )
-          : shippingFields(body.checkout),
+          : staffShippingFields(body.checkout),
     };
   }
   list(token) {

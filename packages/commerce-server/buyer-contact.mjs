@@ -11,6 +11,7 @@ import {
   randomBytes,
 } from "node:crypto";
 import { fail } from "./commerce-errors.mjs";
+import { hasContact } from "../markets/private-contact.mjs";
 const scheme = "guest-contact-v1";
 const algorithm = "aes-256-gcm";
 
@@ -36,6 +37,31 @@ export function shippingFields(c) {
     city,
     country,
   };
+}
+// A historic Dutch street name can contain a date range. This exception is
+// deliberately limited to the street field, not user-generated messages.
+export function addressHasContact(c) {
+  const street =
+    typeof c.street === "string"
+      ? c.street.replace(/\b(?:19|20)\d{2}[-–](?:19|20)\d{2}\b/gu, " ")
+      : c.street;
+  return [
+    c.firstName,
+    c.lastName,
+    c.city,
+    street,
+    c.houseNumber,
+    c.addition,
+    c.postalCode,
+    c.country,
+  ].some(hasContact);
+}
+export function staffShippingFields(checkout) {
+  // Old records may predate input validation. Withhold an unsafe address as
+  // a whole rather than inviting shipment to a silently truncated address.
+  return addressHasContact(checkout)
+    ? { addressWithheld: true }
+    : shippingFields(checkout);
 }
 
 export function checkoutTag(token, canonicalInput) {

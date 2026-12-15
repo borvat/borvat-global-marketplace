@@ -163,3 +163,39 @@ test("review input rejects unsupported scores, contact details, links and excess
     "Prachtige blauwe kleur.",
   );
 });
+test("Older review text that contains contact information is withheld from the public catalogue without destroying the original", async (t) => {
+  const h = paymentHarness(t),
+    s = h.store;
+  const order = await dispatch(h);
+  const entry = writeReview(s, h.guest, order.id, note);
+  const old = "Écrivez à nina＠example.test";
+  s.db
+    .prepare("UPDATE product_reviews SET comment=? WHERE id=?")
+    .run(old, entry.id);
+  assert.throws(
+    () =>
+      decideReview(s, h.admin, {
+        id: entry.id,
+        status: "pending",
+        decision: "publish",
+      }),
+    /INVALID_FEEDBACK/,
+  );
+  s.db
+    .prepare("UPDATE product_reviews SET status='published' WHERE id=?")
+    .run(entry.id);
+  const view = publishedReviews(s.db, s.catalog());
+  assert.equal(view.prd_001.count, 1);
+  assert.deepEqual(view.prd_001.latest, []);
+  assert.ok(!JSON.stringify(view).includes(old));
+  assert.equal(s.order(h.guest, order.id).feedback.submitted[0].comment, old);
+  assert.equal(
+    decideReview(s, h.admin, {
+      id: entry.id,
+      status: "published",
+      decision: "private",
+    }).status,
+    "removed",
+  );
+  assert.deepEqual(publishedReviews(s.db, s.catalog()), {});
+});
