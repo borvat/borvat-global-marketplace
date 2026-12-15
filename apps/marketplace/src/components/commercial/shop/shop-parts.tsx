@@ -128,6 +128,7 @@ export function ProductCard({
         <SaveButton id={product.id} title={title} />
       </div>
       <div className="bv-card-body">
+        {item.pair && <span className="bv-pair-why">{copy(item.pair.reason)}</span>}
         <LocalLink
           className="bv-card-title"
           href={href}
@@ -176,7 +177,7 @@ export function ProductCard({
         )}
         <AvailabilityBadge available={offer.availabilityExample} />
         <div className="bv-card-seller" data-testid={"card-seller-" + product.id}>
-          {sellers > 1 && !delivered ? (
+          {sellers > 1 && !delivered && !item.pair ? (
             <LocalLink className="bv-link" href={href}>
               <SellerCount n={sellers} />
             </LocalLink>
@@ -188,6 +189,34 @@ export function ProductCard({
         </div>
         {item.variants > 1 && offer.variant !== "Voorbeeldvariant" && (
           <small>{copy(offer.variant)}</small>
+        )}
+        {item.pair && (
+          <div
+            data-testid={"pair-" + product.id}
+            className="bv-pair-cost"
+            data-offer={offer.id}
+            data-total={item.pair.totalCents}
+            data-shipping={item.pair.shippingCents}
+            data-orders={item.pair.orders}
+          >
+            <span>{copy("Totaal voor beide")}</span>
+            <strong>
+              <bdi>{money(item.pair.totalCents)}</bdi>
+            </strong>
+            <span>
+              {copy("Bezorging")}{" "}
+              <bdi>{item.pair.shippingCents ? money(item.pair.shippingCents) : t.free}</bdi>
+            </span>
+            <span>
+              {copy(
+                item.pair.orders === 2
+                  ? "Twee aparte bestellingen"
+                  : item.pair.sellers === 2
+                    ? "Twee verkopers"
+                    : "Eén verkoper",
+              )}
+            </span>
+          </div>
         )}
       </div>
     </article>

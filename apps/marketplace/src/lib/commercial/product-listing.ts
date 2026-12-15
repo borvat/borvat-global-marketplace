@@ -113,6 +113,13 @@ export type ProductListing = {
   variants: number;
   offers: DemoOffer[];
   delivered?: GiftEstimate;
+  pair?: {
+    reason: string;
+    totalCents: number;
+    shippingCents: number;
+    orders: number;
+    sellers: number;
+  };
 };
 
 /** Group once by master product. Filter at offer/variant level, then link the winning pair. */
@@ -234,21 +241,30 @@ export function orderedItems(items: ProductListing[], ids: string[]) {
 // Small editorial sets for the synthetic range, independent of the shopper,
 // language, popularity and commission. Do not fill empty slots with unrelated goods.
 const assortments = [
-  ["prd_001", "prd_011", "prd_014", "prd_010", "prd_005", "prd_003"], // Set the table
-  ["prd_002", "prd_013", "prd_005", "prd_004", "prd_010", "prd_012"], // Reading corner
-  ["prd_007", "prd_008", "prd_006", "prd_009", "prd_013", "prd_011"], // Garden table
-  ["prd_028", "prd_030", "prd_011", "prd_025"], // Coffee break
-  ["prd_029", "prd_014", "prd_011"], // Cooking
-  ["prd_015", "prd_016", "prd_017", "prd_026"], // Music on the go
-  ["prd_018", "prd_026", "prd_027", "prd_016"], // A weekend away
-  ["prd_019", "prd_020", "prd_027"], // Travel essentials
-  ["prd_021", "prd_022", "prd_012"], // Play and tidy
-  ["prd_023", "prd_024", "prd_025", "prd_026", "prd_015"], // Gym bag
+  { theme: "Aan tafel", ids: ["prd_001", "prd_011", "prd_014", "prd_010", "prd_005", "prd_003"] },
+  {
+    theme: "Voor je leeshoek",
+    ids: ["prd_002", "prd_013", "prd_005", "prd_004", "prd_010", "prd_012"],
+  },
+  { theme: "Buiten eten", ids: ["prd_007", "prd_008", "prd_006", "prd_009", "prd_013", "prd_011"] },
+  { theme: "Bij de koffie", ids: ["prd_028", "prd_030", "prd_011", "prd_025"] },
+  { theme: "In de keuken", ids: ["prd_029", "prd_014", "prd_011"] },
+  { theme: "Muziek onderweg", ids: ["prd_015", "prd_016", "prd_017", "prd_026"] },
+  { theme: "Een weekend weg", ids: ["prd_018", "prd_026", "prd_027", "prd_016"] },
+  { theme: "Op reis", ids: ["prd_019", "prd_020", "prd_027"] },
+  { theme: "Spelen en opruimen", ids: ["prd_021", "prd_022", "prd_012"] },
+  { theme: "Voor je sporttas", ids: ["prd_023", "prd_024", "prd_025", "prd_026", "prd_015"] },
 ];
+
+export function relatedReason(current: DemoProduct, item: DemoProduct) {
+  if (current.id === item.id) return null;
+  const group = assortments.find(({ ids }) => ids.includes(current.id) && ids.includes(item.id));
+  return group?.theme ?? (current.category === item.category ? "Zelfde afdeling" : null);
+}
 
 export function relatedItems(rows: ProductListing[], current: ProductListing) {
   const { id, category } = current.product;
-  const selected = new Set(assortments.filter((set) => set.includes(id)).flat());
+  const selected = new Set(assortments.flatMap(({ ids }) => (ids.includes(id) ? ids : [])));
   const eligible = rows.filter((row) => row.product.id !== id && row.offer.availabilityExample > 0);
   const matches = orderedItems(eligible, [...selected]);
   const sameCategory = eligible.filter(

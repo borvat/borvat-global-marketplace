@@ -16,10 +16,12 @@ export function ProductRail({
   title,
   items,
   action,
+  note,
 }: {
   title: ReactNode;
   items: ProductListing[];
   action?: ReactNode;
+  note?: string;
 }) {
   if (!items.length) return null;
   return (
@@ -28,6 +30,11 @@ export function ProductRail({
         <h2>{title}</h2>
         {action}
       </div>
+      {note && (
+        <p className="bv-pair-note" data-testid="pair-note">
+          {note}
+        </p>
+      )}
       <Rail label={typeof title === "string" ? title : "BORVAT"} type="products">
         {items.map((item) => (
           <ProductCard key={item.product.id} item={item} />

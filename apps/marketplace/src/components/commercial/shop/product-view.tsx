@@ -1,4 +1,5 @@
 import { onePack } from "../../../lib/commercial/one-pack";
+import { pairedItems } from "../../../lib/commercial/shopping-pairs";
 import { SaveToList } from "./list-editor";
 import { LocalLink } from "./local-link";
 import { CONNECTED_TEST_COMMERCE } from "../../../lib/commercial/runtime-mode";
@@ -182,8 +183,8 @@ function OrderAction({ offer }: { offer: ProductListing["offer"] }) {
   );
 }
 
-function Product({ row, related }: { row: ProductListing; related: ProductListing[] }) {
-  const { link, route, navigate } = useShop(),
+function Product({ row, items }: { row: ProductListing; items: ProductListing[] }) {
+  const { link, route, navigate, snapshot } = useShop(),
     t = useShopText(),
     copy = useShopCopy(),
     money = useShopMoney();
@@ -199,6 +200,10 @@ function Product({ row, related }: { row: ProductListing; related: ProductListin
     desired,
   );
   const details = productDetails(product.id);
+  const pairs =
+    changed || snapshot.connectionError
+      ? []
+      : pairedItems(items, row, active, route.country, snapshot.checkoutPolicy ?? "combined");
   const specs = offerSpecs(product.id, active.skuId);
   function choose(next: typeof active) {
     if (next.id === active.id && !changed) return;
@@ -389,7 +394,17 @@ function Product({ row, related }: { row: ProductListing; related: ProductListin
           <ProductReviews productId={product.id} />
         </section>
       </div>
-      <ProductRail title={copy("Bekijk ook")} items={related} />
+      {pairs.length ? (
+        <ProductRail
+          title={copy("Wat past erbij?")}
+          note={copy(
+            "Eén verpakking van elk, inclusief standaardbezorging. Je winkelwagen telt hier niet mee.",
+          )}
+          items={pairs}
+        />
+      ) : (
+        <ProductRail title={copy("Bekijk ook")} items={relatedItems(items, row)} />
+      )}
       <HistoryChoice />
     </article>
   );
@@ -420,5 +435,5 @@ export function ProductView() {
         <LocalLink href={link("/discover", cleanSearch)}>{t.backToShop}</LocalLink>
       </div>
     );
-  return <Product key={row.product.id} row={row} related={relatedItems(items, row)} />;
+  return <Product key={row.product.id} row={row} items={items} />;
 }

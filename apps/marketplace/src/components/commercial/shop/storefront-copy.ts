@@ -1,4 +1,5 @@
 import { priceModeCopy } from "./price-mode-copy";
+import { shoppingCopy } from "../../../lib/commercial/shopping-copy";
 import { supportCopy } from "./support-copy";
 import { comparisonCopy } from "./comparison-copy";
 import { yearCopy } from "./year-copy";
@@ -20,6 +21,7 @@ import { basketCopy } from "./basket-copy";
 import { deliveryCopy } from "./delivery-copy";
 import type { Translations } from "../../../lib/commercial/catalog-locale";
 export const storefrontCopy: Translations = {
+  ...shoppingCopy,
   ...supportCopy,
   ...priceModeCopy,
   "We kunnen het totaal nog niet berekenen. Verwijder eerst de artikelen die niet meer beschikbaar zijn.":
