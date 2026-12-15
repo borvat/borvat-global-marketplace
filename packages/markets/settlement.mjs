@@ -122,6 +122,15 @@ export function settlement({ seller, company, asOf, sales, transfers = [] }) {
     const { createdAt, order } = sale;
     check(["matched", "pending", "review"].includes(sale.state));
     let state = sale.state;
+    check(Array.isArray(sale.parts) && sale.parts.length > 0);
+    const firstReview = sale.parts.reduce(
+      (at, p) =>
+        p.reviewStarted === undefined
+          ? at
+          : Math.min(at, stamp(p.reviewStarted)),
+      Infinity,
+    );
+    const receiptReview = firstReview !== Infinity;
     const start = claims.length;
     const value = money(sale.grossCents),
       fee = money(sale.feeCents);
@@ -132,7 +141,14 @@ export function settlement({ seller, company, asOf, sales, transfers = [] }) {
     check(Array.isArray(sale.claims));
     for (const ticket of sale.claims) {
       unique(tickets, ticket.id);
-      const { id, openedAt, amountCents, status } = ticket;
+      const { id, openedAt, amountCents } = ticket;
+      // Retain already matched earnings, credits and transfer observations
+      // while a correction is reviewed. Never reactivate an expired hold.
+      const deadline = openedAt === null ? null : holdDeadline(openedAt);
+      const status =
+        deadline !== null && firstReview < deadline && ticket.status === "open"
+          ? "review"
+          : ticket.status;
       check(money(amountCents) > 0);
       if (openedAt === null) check(["received", "credited"].includes(status));
       else check(stamp(openedAt) >= createdAt && openedAt <= asOf);
@@ -146,7 +162,6 @@ export function settlement({ seller, company, asOf, sales, transfers = [] }) {
           "credited",
         ].includes(status),
       );
-      const deadline = openedAt === null ? null : holdDeadline(openedAt);
       const inactive = status === "open" && asOf >= deadline;
       if (status === "credited") {
         check(state === "matched");
@@ -175,7 +190,6 @@ export function settlement({ seller, company, asOf, sales, transfers = [] }) {
     check(
       returned + reserved <= value && reversed <= fee && reversed <= returned,
     );
-    check(Array.isArray(sale.parts) && sale.parts.length > 0);
     // A refund cannot reverse earnings that were never accrued. If there are
     // mixed or partial returns without complete handover evidence, don't guess
     // which customer's parcel was refunded. Resolve the attribution first.
@@ -196,7 +210,7 @@ export function settlement({ seller, company, asOf, sales, transfers = [] }) {
     }
     const included = state === "matched";
     if (state === "pending") pending++;
-    if (state === "review") review++;
+    if (state === "review" || receiptReview) review++;
     held = money(held + reserved);
     if (included) {
       credited = money(credited + returned);
@@ -216,7 +230,34 @@ export function settlement({ seller, company, asOf, sales, transfers = [] }) {
             stamp(part.reportedAt) >= receivedAt &&
             part.reportedAt <= asOf,
         );
+      const method = part.method;
+      if (method !== undefined)
+        check(
+          method === "ready"
+            ? receivedAt === null
+            : ["home", "collection"].includes(method) && receivedAt !== null,
+        );
+      if (part.reviewStarted !== undefined)
+        check(
+          part.reviewStarted >= (part.reportedAt ?? receivedAt) &&
+            part.reviewStarted <= asOf &&
+            ["home", "collection"].includes(method),
+        );
+      if (part.correctedFrom !== undefined)
+        check(
+          ["home", "collection"].includes(method) &&
+            stamp(part.correctedFrom) >= createdAt &&
+            part.correctedFrom <= asOf,
+        );
+      if (part.awaitingEvidence !== undefined)
+        check(part.awaitingEvidence === true && !method && receivedAt === null);
       const delivery = {
+        ...(method && { method }),
+        ...(part.reviewStarted !== undefined && { receiptReview: true }),
+        ...(part.awaitingEvidence && { awaitingEvidence: true }),
+        ...(part.correctedFrom !== undefined && {
+          correctedFrom: part.correctedFrom,
+        }),
         ...(part.reportedAt !== undefined && { reportedAt: part.reportedAt }),
         order,
         parcel,

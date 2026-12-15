@@ -36,7 +36,7 @@ async function readLimited(request, max = 16384) {
       }
       chunks.push(value);
     }
-  return Buffer.concat(chunks).toString("utf8");
+  return Buffer.concat(chunks);
 }
 
 /** `payments` is optional: { provider } implementing the Payment Provider Port. */
@@ -72,6 +72,10 @@ export function createCommerceHandler({
     payments.provider?.name === "simulated";
   const merchantDesk =
     localBank && testMerchants?.scope === "test-merchant-desk-v1";
+  const carrier =
+    merchantDesk && testMerchants.carrier?.scope === "test-carrier-v1"
+      ? testMerchants.carrier
+      : null;
   const annual = !secure && testYear?.scope === "isolated-year-check-v1";
   const late = localBank && testOverdue === true;
   const daily = localBank && testDay?.scope === "isolated-day-check-v1";
@@ -106,13 +110,34 @@ export function createCommerceHandler({
       .find((c) => c.startsWith(cookieName + "="))
       ?.slice(cookieName.length + 1);
     try {
+      if (path === "/api/commerce/test-carrier") {
+        if (!carrier || new URL(request.url).origin !== origin)
+          throw new CommerceError("NOT_FOUND", 404);
+        if (request.method !== "POST")
+          throw new CommerceError("METHOD_NOT_ALLOWED", 405);
+        if (
+          ["origin", "cookie", "sec-fetch-site", "content-encoding"].some((h) =>
+            request.headers.has(h),
+          ) ||
+          request.headers.get("content-type") !== "application/json" ||
+          new URL(request.url).search
+        )
+          throw new CommerceError("CARRIER_TRANSPORT_DENIED", 403);
+        const bytes = await readLimited(request, 512);
+        return response(
+          carrier.receive(
+            bytes,
+            request.headers.get("x-borvat-test-signature"),
+          ),
+        );
+      }
       // Provider webhook: authenticated by signature over the raw body, never by cookie or Origin.
       if (path === "/api/commerce/payments/webhook") {
         if (request.method !== "POST")
           throw new CommerceError("METHOD_NOT_ALLOWED", 405);
         if (!payments?.provider)
           throw new CommerceError("PAYMENT_PROVIDER_NOT_CONFIGURED", 503);
-        const raw = await readLimited(request);
+        const raw = (await readLimited(request)).toString("utf8");
         return response(
           store.applyProviderWebhook(payments.provider, raw, request.headers),
         );
@@ -292,12 +317,19 @@ export function createCommerceHandler({
           ...(daily && { dayCheck: testDay.summary(token) }),
           ...(merchantDesk && {
             testMerchantReview: testMerchants.summary(token),
+            ...(carrier && { testReceiptReviews: carrier.pending(token) }),
           }),
           ...(!secure && {
             commands: commandReview(store, token, reviewPage(), simulator),
           }),
         });
       }
+      if (
+        carrier &&
+        path === "/api/commerce/admin/test-receipt-review" &&
+        request.method === "POST"
+      )
+        return response(carrier.decide(token, body));
       if (
         path === "/api/commerce/admin/payment-review" &&
         request.method === "POST"

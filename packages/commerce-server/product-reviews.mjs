@@ -103,7 +103,12 @@ export function buyerFeedback(db, orderId, lines, portions, payment) {
           const box = boxes.find(
             (b) => b.id === row.parcel && b.stage === "delivered",
           );
-          if (!box || (part.shipments && !(box.packs[index] > 0))) continue;
+          if (
+            !box ||
+            box.receiptReview ||
+            (part.shipments && !(box.packs[index] > 0))
+          )
+            continue;
           arrivals.set(offerId, {
             parcel: box.parcel ?? 1,
             parcels: box.parcels ?? 1,

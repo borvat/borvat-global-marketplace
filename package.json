@@ -27,6 +27,7 @@
     "commerce:test:portable": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/portable-browser.mjs",
     "commerce:test:service": "node --import ./scripts/foundation/no-external-network.mjs --test tests/commerce-server/*.test.mjs",
     "commerce:test:settlement": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/settlement-replay.mjs",
+    "commerce:test:receipts": "node --import ./scripts/foundation/no-external-network.mjs --import ./apps/marketplace/node_modules/tsx/dist/loader.mjs scripts/commerce-integration/receipt-replay.mjs",
     "commerce:test:combinations": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/basket-replay.mjs",
     "commerce:test:delivery": "python3 -B -m unittest discover -s tests/commerce-native -v",
     "commerce:test:recovery": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/recovery/drill.mjs",

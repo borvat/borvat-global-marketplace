@@ -81,14 +81,14 @@ def add_lab(archive):
     archive.writestr("BORVAT/start-merchants.mjs", 'process.argv.push("--merchants");\nawait import("./start.mjs");\n')
     archive.write(HERE / "lab/MERCHANTS.txt", "BORVAT/MERCHANTS.txt")
     lab = ["scripts/commerce-integration/lab/" + name for name in
-           ("setup.mjs", "merchants.mjs", "merchant-stock.mjs", "billing.mjs", "stock-cards.mjs", "warehouse.mjs", "bank.mjs", "interrupted.mjs", "partial.mjs", "day-books.mjs", "day-journal.mjs", "lab-sale.mjs", "test-balances.mjs", "shortfall.mjs", "expired.mjs", "year-check.mjs", "day-seed.mjs", "day-review.mjs", "start.mjs")]
+           ("setup.mjs", "carrier.mjs", "merchants.mjs", "merchant-stock.mjs", "billing.mjs", "stock-cards.mjs", "warehouse.mjs", "bank.mjs", "interrupted.mjs", "partial.mjs", "day-books.mjs", "day-journal.mjs", "lab-sale.mjs", "test-balances.mjs", "shortfall.mjs", "expired.mjs", "year-check.mjs", "day-seed.mjs", "day-review.mjs", "start.mjs")]
     lab += ["scripts/foundation/no-external-network.mjs",
             "packages/integration-contracts/command-journal.mjs"]
     lab += ["packages/markets/" + name + ".mjs" for name in
             ("index", "settlement", "delivery", "delivery-rates", "delivery-calendar", "demo-product", "reviews", "support", "gtin", "test-credit")]
     lab += ["packages/commerce-server/" + name + ".mjs" for name in
             ("store", "http", "catalog", "command-review", "lookup-only", "catalog-match", "price-sheets", "delivery-review", "seller-applications", "seller-statement", "seller-report", "seller-settlement", "test-invoicing", "test-return-scans", "annual-goods", "commerce-errors", "order-feed", "product-reviews", "support",
-             "payment-provider", "expired-payment", "provider-events", "payment-review", "product-safety", "refunds", "return-series", "test-shipments", "dispatch", "withdrawal", "withdrawal-mail", "reconciliation")]
+             "payment-provider", "expired-payment", "provider-events", "payment-review", "product-safety", "refunds", "return-series", "test-shipments", "test-carrier", "carrier-evidence", "dispatch", "withdrawal", "withdrawal-mail", "reconciliation")]
     for item in lab:
         archive.write(ROOT / item, "BORVAT/" + item)
 

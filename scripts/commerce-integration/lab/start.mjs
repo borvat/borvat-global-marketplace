@@ -25,6 +25,11 @@ if (process.platform === "win32")
   );
 const root = new URL("../../../", import.meta.url);
 const merchantCheck = process.argv.includes("--merchants");
+const receiptReview = process.argv.includes("--receipt-review");
+if (receiptReview && !merchantCheck)
+  throw Error(
+    "Run start-merchants.mjs --receipt-review to review a test correction.",
+  );
 const annualCheck = process.argv.includes("--year-check");
 const expiredCheck = process.argv.includes("--late-capture");
 const shortfallCheck = process.argv.includes("--shortfall");
@@ -55,7 +60,9 @@ const handler = createCommerceHandler({
   collections: true,
   testOverdue: expiredCheck,
   ...(annualCheck && { testYear: yearReview(lab.store) }),
-  ...(merchantCheck && { testMerchants: await prepareMerchants(lab) }),
+  ...(merchantCheck && {
+    testMerchants: await prepareMerchants(lab, { receiptReview }),
+  }),
   ...((catalogCheck || merchantCheck) && { testCatalog: lab.catalogReview }),
   ...(shortfallCheck && { testShortfall: shortfallReview(lab) }),
   ...(dayCheck && { testDay: dayReview(lab) }),

@@ -7,10 +7,8 @@ import {
   merchantReview,
   sellerOverview,
 } from "../../../packages/commerce-server/seller-settlement.mjs";
-import {
-  simulateParcel,
-  simulateLateHandover,
-} from "../../../packages/commerce-server/test-shipments.mjs";
+import { simulateParcel } from "../../../packages/commerce-server/test-shipments.mjs";
+import { localCourier } from "./carrier.mjs";
 import { labSale, labReservation } from "./lab-sale.mjs";
 import { testCapture } from "../../../packages/commerce-server/refunds.mjs";
 
@@ -43,29 +41,28 @@ export function merchantCatalog(source) {
 
 const time = (day) => Date.parse(day + "T11:00:00.000Z");
 const sellerId = "demo-a";
-function recordArrival(store, admin, id, seller, report) {
+function recordArrival(store, courier, admin, id, seller, report) {
   const part = store.order(admin, id).portions[0];
   const parcel = part.shipments?.[0] ?? part.shipment;
-  for (const [i, stage] of [
-    "collected",
-    "transit",
-    "out",
-    "delivered",
-  ].entries()) {
+  for (const [i, stage] of ["collected", "transit", "out"].entries()) {
     const event = {
       sellerId: seller,
       parcel: parcel.id,
       stage,
       version: i + 1,
     };
-    if (stage === "delivered" && report) {
-      const handedAt = store.now();
-      report();
-      simulateLateHandover(store, admin, id, event, handedAt);
-    } else simulateParcel(store, admin, id, event);
+    simulateParcel(store, admin, id, event);
   }
+  const handedAt = store.now();
+  report?.();
+  return courier.send(seller, parcel.id, "home", handedAt);
 }
-export async function prepareMerchants({ store: s, provider }) {
+export async function prepareMerchants(
+  { store: s, provider },
+  { receiptReview = false } = {},
+) {
+  const courier = localCourier(s);
+  let late;
   const now = s.now;
   const set = (ms) => {
     s.now = () => ms;
@@ -99,7 +96,7 @@ export async function prepareMerchants({ store: s, provider }) {
       { ...options, quantity: 10, total: 5000, key: "demo-historical-bottles" },
       async ({ admin, id, guest }) => {
         set(time("2026-11-21"));
-        recordArrival(s, admin, id, sellerId);
+        recordArrival(s, courier, admin, id, sellerId);
         for (let i = 0; i < 20; i++) {
           set(time("2026-11-23") + i * 60000);
           await labSale(
@@ -114,13 +111,15 @@ export async function prepareMerchants({ store: s, provider }) {
             ({ admin, id }) => {
               set(time("2026-11-30") + (i % 7) * 86400000 + i * 60000);
               // One Sunday delivery appears in the carrier feed on Monday.
-              recordArrival(
+              const scan = recordArrival(
                 s,
+                courier,
                 admin,
                 id,
                 sellerId,
                 i === 13 ? () => set(time("2026-12-07")) : undefined,
               );
+              if (i === 13) late = scan;
             },
           );
         }
@@ -167,8 +166,22 @@ export async function prepareMerchants({ store: s, provider }) {
     );
     assert.equal(statement.next, "2026-12-16");
     assert.equal(statement.awaitingCents, 1000);
+    if (receiptReview) {
+      // Controlled branch for the operations rehearsal. Never take a timestamp
+      // from the browser. The operator must compare the two signed observations.
+      const request = courier.send(
+        sellerId,
+        late.parcel,
+        "correction",
+        time("2026-12-07") - 60000,
+        late.event,
+      );
+      assert.equal(request.state, "review");
+      assert.equal(read(employee).summary.upcomingCents, null);
+    }
     return {
       scope: "test-merchant-desk-v1",
+      carrier: courier.carrier,
       read,
       stock: (token) => merchantStock(s, token),
       summary: (token) => merchantReview(s, token, { transfers }),

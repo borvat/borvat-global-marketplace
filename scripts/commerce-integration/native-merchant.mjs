@@ -14,10 +14,8 @@ import {
   refundCredit,
 } from "../../packages/commerce-server/refunds.mjs";
 import { installInvoiceRoutes } from "../../packages/commerce-server/test-invoicing.mjs";
-import {
-  simulateLateHandover,
-  simulateParcel,
-} from "../../packages/commerce-server/test-shipments.mjs";
+import { simulateParcel } from "../../packages/commerce-server/test-shipments.mjs";
+import { localCourier } from "./lab/carrier.mjs";
 import { sellerOverview } from "../../packages/commerce-server/seller-settlement.mjs";
 import { demoProduct } from "../../packages/markets/demo-product.mjs";
 import { labReservation } from "./lab/lab-sale.mjs";
@@ -211,6 +209,7 @@ export async function nativeMerchantChecks({ receivers, report, save }) {
     assert.equal(row.receivedAt, null);
     return sale;
   };
+  let courier;
   const scan = (sale, stage, handed) => {
     const { shipment } = read(sale).portions[0];
     const params = {
@@ -219,9 +218,22 @@ export async function nativeMerchantChecks({ receivers, report, save }) {
       stage,
       version: shipment.version,
     };
-    if (handed)
-      simulateLateHandover(store, staff.admin, sale.id, params, at(handed));
-    else simulateParcel(store, staff.admin, sale.id, params);
+    if (stage === "pickup" || stage === "delivered") {
+      courier ??= localCourier(store);
+      const kind =
+        stage === "pickup"
+          ? "ready"
+          : shipment.stage === "pickup"
+            ? "collection"
+            : "home";
+      const delivery = courier.send(
+        sale.sellerId,
+        shipment.id,
+        kind,
+        handed ? at(handed) : clock,
+      );
+      assert.equal(delivery.state, "applied");
+    } else simulateParcel(store, staff.admin, sale.id, params);
   };
   try {
     stage("fresh stores");
@@ -300,7 +312,10 @@ export async function nativeMerchantChecks({ receivers, report, save }) {
     assert.equal(second.due, "2026-12-23");
     assert.equal(row.reportedAt, second.receivedAt);
     assert.equal(row.reportedAt - row.receivedAt, 90000);
+    assert.equal(row.method, "home");
+    assert.equal(second.method, "collection");
     evidence.handover = {
+      source: "Signed local test reports, scoped to each synthetic shop",
       zone: "Europe/Amsterdam",
       reportedAt: new Date(row.reportedAt).toISOString(),
       sunday: {

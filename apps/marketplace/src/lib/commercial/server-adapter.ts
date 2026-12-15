@@ -100,7 +100,15 @@ export type TrackedParcel = {
   version: number;
   stage: ParcelStage;
   units: number;
-  events: { stage: ParcelStage; at: string; reportedAt?: string }[];
+  events: {
+    stage: ParcelStage;
+    at: string;
+    reportedAt?: string;
+    method?: "home" | "ready" | "collection";
+    correctedFrom?: string;
+  }[];
+  receiptReview?: true;
+  awaitingEvidence?: true;
   next: ParcelStage[];
 };
 export type ParcelStep = "pick" | "pack" | "ship";

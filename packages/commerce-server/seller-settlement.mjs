@@ -56,8 +56,19 @@ export function deliveredParts(order, part, shares, shippingCents) {
       parcel.packs ?? lines.map((l) => l.quantity),
       receivedAt,
       parcel.units,
-      event.reportedAt === undefined ? undefined : Date.parse(event.reportedAt),
+      receivedAt === null || event.reportedAt === undefined
+        ? undefined
+        : Date.parse(event.reportedAt),
     );
+    const piece = parts.at(-1);
+    if (parcel.receiptReview) {
+      ensure(Number.isSafeInteger(parcel.reviewStarted));
+      piece.reviewStarted = parcel.reviewStarted;
+    }
+    if (event.correctedFrom)
+      piece.correctedFrom = Date.parse(event.correctedFrom);
+    if (event.method) piece.method = event.method;
+    if (parcel.awaitingEvidence) piece.awaitingEvidence = true;
   }
   if (remaining.some((n) => n > 0)) {
     ensure(!part.references.invoice || !shipments.length);
@@ -445,7 +456,7 @@ function shopStatement(store, token, shop, transfers, proofs, asOf) {
   );
   const created = new Map(sales.map((s) => [s.order, s.createdAt]));
   for (const p of projection.deliveries) {
-    if (p.state === "review" && !checked.has(p.order)) {
+    if ((p.state === "review" || p.receiptReview) && !checked.has(p.order)) {
       checked.add(p.order);
       tasks.push({
         order: p.order,

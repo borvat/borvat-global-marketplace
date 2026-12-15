@@ -58,6 +58,10 @@ const packet = z
               feeCents: cents,
               receivedAt: instant.nullable(),
               reportedAt: instant.optional(),
+              method: z.enum(["home", "ready", "collection"]).optional(),
+              correctedFrom: instant.optional(),
+              receiptReview: z.literal(true).optional(),
+              awaitingEvidence: z.literal(true).optional(),
               state: z.enum(["matched", "review", "pending", "unreceivedRefund"]),
               due: day.nullable(),
             })
@@ -139,6 +143,7 @@ export function readDesk(data: unknown, seller: string): DeskData {
     }
   >();
   const states = new Map<string, SettlementSummary["deliveries"][number]["state"]>();
+  const reviews = new Set<string>();
   const voids = new Map<string, number>();
   let gross = 0,
     fee = 0,
@@ -151,6 +156,12 @@ export function readDesk(data: unknown, seller: string): DeskData {
     awaiting = 0;
   for (const p of s.deliveries) {
     guard(!parcels.has(p.parcel) && p.grossCents >= p.feeCents);
+    const physical = p.method === "home" || p.method === "collection";
+    if (p.method) guard(physical === (p.receivedAt !== null));
+    if (p.correctedFrom !== undefined) guard(physical && p.correctedFrom <= s.asOf);
+    if (p.awaitingEvidence) guard(!p.method && p.receivedAt === null);
+    if (p.receiptReview) guard(physical);
+    if (p.receiptReview || p.state === "review") reviews.add(p.order);
     guard(
       p.reportedAt === undefined ||
         (p.receivedAt !== null && p.reportedAt >= p.receivedAt && p.reportedAt <= s.asOf),
@@ -191,7 +202,7 @@ export function readDesk(data: unknown, seller: string): DeskData {
   }
   guard(
     s.pending === [...states.values()].filter((v) => v === "pending").length &&
-      s.review === [...states.values()].filter((v) => v === "review").length &&
+      s.review === reviews.size &&
       waiting === s.awaiting &&
       awaiting === s.awaitingCents &&
       gross === s.grossCents &&
@@ -318,8 +329,16 @@ export function merchantCSV(s: SettlementSummary) {
       p.order,
       p.parcel,
       iso(p.receivedAt),
-      p.due,
-      p.receivedAt === null && p.state !== "unreceivedRefund" ? "awaiting" : p.state,
+      p.receiptReview ? "" : p.due,
+      p.receiptReview
+        ? "receipt_review"
+        : p.awaitingEvidence
+          ? "waiting_for_scan"
+          : p.method === "ready"
+            ? "at_pickup_point"
+            : p.receivedAt === null && p.state !== "unreceivedRefund"
+              ? "awaiting"
+              : p.state,
       p.grossCents,
       p.feeCents,
       0,

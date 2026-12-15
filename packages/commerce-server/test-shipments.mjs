@@ -1,6 +1,12 @@
 /** Synthetic tracking timeline. No carrier labels, external tracking numbers or inventory writes. */
 import { createHash } from "node:crypto";
 import { fail } from "./commerce-errors.mjs";
+import {
+  carrierTables,
+  carrierState,
+  parcelHistory,
+} from "./carrier-evidence.mjs";
+export { parcelHistory };
 export const shipmentTables = `
 CREATE TABLE IF NOT EXISTS parcel_events(
  order_id TEXT NOT NULL, seller TEXT NOT NULL, parcel TEXT NOT NULL, version INTEGER NOT NULL CHECK(version>0),
@@ -13,6 +19,7 @@ CREATE TABLE IF NOT EXISTS test_late_handovers(
  handed_at INTEGER NOT NULL, parcel TEXT NOT NULL UNIQUE,
  PRIMARY KEY(order_id,seller,version),
  FOREIGN KEY(order_id,seller,version) REFERENCES parcel_events(order_id,seller,version));
+${carrierTables}
 `;
 const next = {
   announced: ["collected", "delay"],
@@ -30,14 +37,6 @@ const next = {
 };
 export const SHIPMENT_CONTRACT = "test-parcel-events-v1";
 
-// Every consumer, including previously submitted reviews, must read the
-// physical event from the same evidence. The log version spans all parcels.
-export const parcelHistory = `(
-  SELECT p.*,h.parcel AS proof,h.handed_at,
-         COALESCE(h.handed_at,p.recorded_at) AS occurred_at
-    FROM parcel_events p LEFT JOIN test_late_handovers h USING(order_id,seller,version)
-)`;
-
 function tracking(orderId, sellerId, reference) {
   return (
     "TEST-" +
@@ -50,7 +49,7 @@ function tracking(orderId, sellerId, reference) {
 }
 // The existing version column is a log position per order and seller. Its
 // values remain monotonic, while each buyer-facing parcel has its own cursor.
-const position = (store, order, seller) =>
+export const parcelPosition = (store, order, seller) =>
   store.db
     .prepare(
       "SELECT COALESCE(max(version),0)+1 AS n FROM parcel_events WHERE order_id=? AND seller=?",
@@ -71,7 +70,7 @@ export function announceParcel(store, payload, native) {
       orderId,
       sellerId,
       parcel,
-      position(store, orderId, sellerId),
+      parcelPosition(store, orderId, sellerId),
       units,
       store.now(),
     );
@@ -86,6 +85,7 @@ export function shipmentView(store, orderId, part, admin, lines) {
        WHERE p.order_id=? AND p.seller=? ORDER BY p.version`,
     )
     .all(orderId, part.sellerId);
+  const inbox = carrierState(store.db, orderId, part.sellerId);
   const returned = [
     "return_requested",
     "returned",
@@ -105,6 +105,9 @@ export function shipmentView(store, orderId, part, admin, lines) {
     fail("DISPATCH_EVIDENCE_INVALID", 502);
   const parcels = Array.from(logs, ([parcel, events], i) => {
     const current = events.at(-1);
+    const pending = inbox.get(parcel);
+    if (pending && pending.company !== part.company)
+      fail("DISPATCH_EVIDENCE_INVALID", 502);
     const reference = ships
       ? ships[i].ship.reference
       : part.references.ship?.reference;
@@ -120,6 +123,17 @@ export function shipmentView(store, orderId, part, admin, lines) {
       events.every(
         (row, i) =>
           row.units === current.units &&
+          (row.scan === null
+            ? i === 0 || row.actor !== null
+            : row.actor === null &&
+              row.handed_at === null &&
+              row.scan_company === part.company &&
+              row.original_report <= row.recorded_at &&
+              row.original_at >= events[i - 1]?.occurred_at &&
+              row.occurred_at <= row.reported_at &&
+              ((row.method === "ready" && row.stage === "pickup") ||
+                (["home", "collection"].includes(row.method) &&
+                  row.stage === "delivered"))) &&
           (row.handed_at === null ||
             (i > 0 &&
               row.stage === "delivered" &&
@@ -129,6 +143,7 @@ export function shipmentView(store, orderId, part, admin, lines) {
               row.handed_at <= row.recorded_at)) &&
           (i
             ? row.recorded_at >= events[i - 1].recorded_at &&
+              row.occurred_at >= events[i - 1].occurred_at &&
               next[events[i - 1].stage]?.includes(row.stage)
             : row.stage === "announced"),
       );
@@ -146,11 +161,20 @@ export function shipmentView(store, orderId, part, admin, lines) {
       events: events.map((r) => ({
         stage: r.stage,
         at: new Date(r.occurred_at).toISOString(),
-        ...(r.handed_at !== null && {
-          reportedAt: new Date(r.recorded_at).toISOString(),
+        ...(r.method && { method: r.method }),
+        ...(r.revision !== null && {
+          correctedFrom: new Date(r.original_at).toISOString(),
+        }),
+        ...((r.handed_at !== null || r.reported_at !== r.occurred_at) && {
+          reportedAt: new Date(r.reported_at).toISOString(),
         }),
       })),
-      next: admin && !returned ? next[current.stage] : [],
+      ...(pending?.review && {
+        receiptReview: true,
+        reviewStarted: pending.review,
+      }),
+      ...(pending?.waiting && { awaitingEvidence: true }),
+      next: admin && !returned && !pending ? next[current.stage] : [],
     };
   });
   return split ? { shipments: parcels } : { shipment: parcels[0] };
@@ -210,7 +234,7 @@ function appendEvent(
     if (handedAt !== undefined && (handedAt < previous || handedAt > now))
       fail("INVALID_PARCEL");
     const at = Math.max(now, previous);
-    const offset = position(store, orderId, sellerId);
+    const offset = parcelPosition(store, orderId, sellerId);
     store.db
       .prepare("INSERT INTO parcel_events VALUES(?,?,?,?,?,?,?,?)")
       .run(

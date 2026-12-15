@@ -27,6 +27,10 @@ export type Sale = ShopIdentity & {
     parcel: string;
     receivedAt: number | null;
     reportedAt?: number;
+    method?: "home" | "ready" | "collection";
+    correctedFrom?: number;
+    reviewStarted?: number;
+    awaitingEvidence?: true;
     grossCents: number;
     feeCents: number;
   }[];
