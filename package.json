@@ -13,6 +13,8 @@
     "commerce:build:visibility": "node --import ./scripts/foundation/no-external-network.mjs apps/marketplace/scripts/build-discovery.mjs",
     "commerce:test:visibility": "cd apps/marketplace && node --import ../../scripts/foundation/no-external-network.mjs --import tsx --test scripts/discovery-review.test.ts",
     "commerce:test:catalog-format": "cd apps/marketplace && node --import ../../scripts/foundation/no-external-network.mjs --import tsx --test scripts/catalog-check/ucp.test.ts",
+    "commerce:test:search-pages": "cd apps/marketplace && node --import ../../scripts/foundation/no-external-network.mjs --import tsx --test scripts/catalog-check/search-pages.test.ts",
+    "commerce:test:search-browser": "node --import ./scripts/foundation/no-external-network.mjs apps/marketplace/scripts/catalog-check/search-browser.mjs",
     "commerce:check:catalog-format": "python3 -B scripts/commerce-integration/check-catalog-format.py",
     "commerce:test:visibility-browser": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/discovery-browser.mjs",
     "commerce:build:login": "node --import ./scripts/foundation/no-external-network.mjs apps/marketplace/scripts/build-portable.mjs apps/marketplace/dist/borvat-login/identity-store.html --kompas --identity && node --import ./scripts/foundation/no-external-network.mjs apps/marketplace/scripts/identity-lab/build.mjs",
