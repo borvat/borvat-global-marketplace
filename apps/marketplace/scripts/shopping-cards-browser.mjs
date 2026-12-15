@@ -6,6 +6,10 @@ import { join, resolve } from "node:path";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
+import { register } from "tsx/esm/api";
+const unregister = register();
+const { offerReference } = await import("../src/lib/commercial/offer-reference.ts");
+unregister();
 
 const modules = resolve(process.env.BORVAT_MCP_TEST_MODULES, "@modelcontextprotocol");
 const version = (name) => JSON.parse(readFileSync(join(modules, name, "package.json"))).version;
@@ -142,6 +146,7 @@ try {
         if (refresh === "team-stale")
           fresh.structuredContent.observedAt = "2023-01-01T00:00:00.000Z";
         if (refresh === "team-date") row.estimatedArrival.to = "2099-12-20";
+        row.shopCode = offerReference(row.shopCode.split("-")[2], country, language, row);
       }
       if (refresh === "withdrawn") {
         fresh.structuredContent.offers.shift();
@@ -278,6 +283,7 @@ try {
         { deliveredCents: 1 },
         { seller: "LOST_MARKER" },
         { offerId: "not-reviewed" },
+        { shopCode: "not-reviewed" },
       ]) {
         await send(result);
         await controls.first().waitFor();
@@ -312,7 +318,7 @@ try {
         refreshes: requests.length,
         preventedHandoffs: 4,
         deniedLink: 1,
-        badReplies: 4,
+        badReplies: 5,
         audit,
       });
     } finally {

@@ -18,6 +18,7 @@ import { listProducts, normalizeSearch, type ProductListing } from "./product-li
 import { packEstimates, type PackEstimate } from "./one-pack";
 import { shoppingCopy } from "./shopping-copy";
 import { exactProductPath, pairedItems } from "./shopping-pairs";
+import { offerReference, publicOfferKey } from "./offer-reference";
 
 const market = {
   country: z
@@ -153,6 +154,11 @@ function item(c: ShopContext, row: ProductListing, offer: DemoOffer) {
   const price = prices.get(offer.id);
   if (!price) throw Error("CATALOGUE_UNAVAILABLE");
   const tx = (s: string) => catalogText(s, language);
+  const terms = {
+    packCents: offer.priceCents,
+    deliveryCents: price.shippingCents,
+    estimatedArrival: price.arrival ? { from: price.arrival.from, to: price.arrival.to } : null,
+  };
   return {
     productId: row.product.id,
     title: tx(row.product.title),
@@ -161,10 +167,9 @@ function item(c: ShopContext, row: ProductListing, offer: DemoOffer) {
     variant: offer.variant === "Voorbeeldvariant" ? null : tx(offer.variant),
     packQuantity: offer.packQuantity,
     seller: tx(offer.sellerName),
-    packCents: offer.priceCents,
-    deliveryCents: price.shippingCents,
+    ...terms,
     deliveredCents: price.totalCents,
-    estimatedArrival: price.arrival ? { from: price.arrival.from, to: price.arrival.to } : null,
+    shopCode: offerReference(publicOfferKey(offer), country, language, terms),
     productPath: exactProductPath(offer, country, language),
   };
 }

@@ -2,12 +2,14 @@
 // variant and display text against a fixed private copy of the demo manifest.
 import { languages, type Language } from "./labels";
 import type { selection } from "./selection";
+import { offerReference } from "../../src/lib/commercial/offer-reference";
 export type Card = ReturnType<typeof selection> & {
   source: "offline-example" | "team-lab";
   shopBase: string;
 };
 export type Item = Card["offers"][number];
 type Canonical = {
+  key: string;
   productId: string;
   skuId: string;
   packQuantity: number;
@@ -76,6 +78,7 @@ export function check(value: unknown): Card {
     });
     requireValid(
       o.productId === known.productId &&
+        o.shopCode === offerReference(known.key, c.country, c.language, o) &&
         o.skuId === known.skuId &&
         o.packQuantity === known.packQuantity &&
         o.title === localized.title &&

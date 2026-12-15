@@ -4,6 +4,7 @@ import { z } from "zod";
 import { selectionInput, selection } from "./shopping-cards/selection";
 import { COUNTRIES, LANGUAGES } from "../../../packages/markets/index.mjs";
 import { anonymousCatalog } from "../src/lib/commercial/public-assistant-catalog";
+import { referencePattern } from "../src/lib/commercial/offer-reference";
 import {
   shoppingDesk,
   shoppingInputs,
@@ -20,7 +21,7 @@ export const serverInfo = {
   version: "0.2.0",
 };
 export const instructions =
-  "Synthetic BORVAT test products only. Report prices in EUR for the chosen delivery country. Confirm the exact seller and pack on the shop page. No checkout or private account tools.";
+  "Synthetic BORVAT test products only. Report prices in EUR for the chosen delivery country. For handoff include the exact returned shopCode. The buyer can paste it in the main search box of BORVAT-Kompas.html and review the current seller, pack, price and date. No checkout or private account tools.";
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,80}$/);
 const cost = z.int().nonnegative();
 const text = z.string().min(1).max(900);
@@ -51,6 +52,12 @@ const entry = {
   packCents: cost,
   deliveryCents: cost,
   deliveredCents: cost,
+  shopCode: z
+    .string()
+    .regex(referencePattern)
+    .describe(
+      "Public offer reference. Copy exactly into the main BORVAT search bar. No price lock.",
+    ),
   estimatedArrival: z.strictObject({ from: z.iso.date(), to: z.iso.date() }),
   productPath: z
     .string()

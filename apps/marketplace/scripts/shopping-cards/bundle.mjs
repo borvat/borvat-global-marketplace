@@ -11,6 +11,7 @@ export async function selectionResource(app, products, offers) {
   const { demoMedia } = await import("../../src/components/commercial/shop/demo-media.ts");
   const { catalogText } = await import("../../src/lib/commercial/catalog-locale.ts");
   const { languages } = await import("./labels.ts");
+  const { publicOfferKey } = await import("../../src/lib/commercial/offer-reference.ts");
   const pictures = new Map();
   const index = {};
   for (const o of offers) {
@@ -33,6 +34,7 @@ export async function selectionResource(app, products, offers) {
       ]),
     );
     index[o.id] = {
+      key: publicOfferKey(o),
       productId: p.id,
       skuId: o.skuId,
       packQuantity: o.packQuantity,
@@ -70,7 +72,7 @@ export async function selectionResource(app, products, offers) {
   for (const path of Object.keys(metafile.inputs))
     assert.match(
       path,
-      /^(?:scripts\/shopping-cards\/(?:bridge|labels|view|check)\.ts|<define:__BORVAT_CARD_(?:INDEX|PICTURES)__>)$/,
+      /^(?:scripts\/shopping-cards\/(?:bridge|labels|view|check)\.ts|src\/lib\/commercial\/offer-reference\.ts|<define:__BORVAT_CARD_(?:INDEX|PICTURES)__>)$/,
     );
   const script = outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
   assert.doesNotMatch(

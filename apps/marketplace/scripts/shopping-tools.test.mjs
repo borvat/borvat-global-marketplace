@@ -19,6 +19,7 @@ const unregister = register();
 const { createCommercialDemoAdapter } = await import("../src/lib/commercial/demo-adapter.ts");
 const { rehearsalCatalog } = await import("../src/lib/commercial/catalog-rehearsal.ts");
 const { buyerLocation } = await import("../src/lib/commercial/buyer-discovery.ts");
+const { readReference } = await import("../src/lib/commercial/offer-reference.ts");
 const seed = createCommercialDemoAdapter().getServerSnapshot();
 const catalog = rehearsalCatalog(seed);
 unregister();
@@ -155,6 +156,7 @@ test("Every reviewed offer survives SDK output validation and round trips throug
   const client = await connect(t);
   await listing(client);
   let rows = 0;
+  const codes = new Set();
   for (const country of ["NL", "BE", "DE", "FR"]) {
     for (const language of ["nl", "fr", "de", "en", "ar"]) {
       for (const o of seed.offers.filter((o) => o.state === "published")) {
@@ -169,6 +171,13 @@ test("Every reviewed offer survives SDK output validation and round trips throug
         }
         const row = result.selected;
         assert.ok(row);
+        assert.deepEqual(readReference(row.shopCode, seed.offers), {
+          country,
+          language,
+          offerId: o.id,
+          code: row.shopCode,
+        });
+        codes.add(row.shopCode);
         const link = buyerLocation(row.productPath);
         assert.equal(link.offerId, o.id);
         assert.equal(link.country, country);
@@ -182,6 +191,7 @@ test("Every reviewed offer survives SDK output validation and round trips throug
       }
     }
   }
+  assert.equal(codes.size, rows);
   assert.equal(
     rows,
     seed.offers.filter((o) => o.state === "published" && o.availabilityExample > 0).length * 20,

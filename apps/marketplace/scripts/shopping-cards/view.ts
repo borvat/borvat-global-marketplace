@@ -145,7 +145,12 @@ function draw(c: Card, changed = false) {
   input.dir = "ltr";
   input.setAttribute("aria-label", t("path"));
   input.onfocus = () => input.select();
-  details.append(node("summary", "", t("path")), input);
+  const code = node("input", "path-input code");
+  code.readOnly = true;
+  code.dir = "ltr";
+  code.setAttribute("aria-label", t("code"));
+  code.onfocus = () => code.select();
+  details.append(node("summary", "", t("path")), node("p", "sub", t("paste")), code, input);
   if (c.source === "offline-example") details.append(node("p", "sub", t("local")));
   const connected = c.source === "team-lab";
   const canOpen = connected && !!caps.serverTools && !!caps.openLinks;
@@ -161,8 +166,8 @@ function draw(c: Card, changed = false) {
     const picked = choice;
     if (mode === "copy") {
       details.open = true;
-      input.focus();
-      input.select();
+      code.focus();
+      code.select();
       return;
     }
     next.disabled = true;
@@ -223,6 +228,7 @@ function draw(c: Card, changed = false) {
       feedback.textContent = "";
       details.open = false;
       input.value = c.shopBase + o.productPath;
+      code.value = o.shopCode!;
       selected.replaceChildren(details);
     };
     const picture = node("span", "picture"),

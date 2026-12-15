@@ -9,6 +9,11 @@ import { listItem } from "../src/lib/commercial/shopping-lists";
 import { memoryTestStorage } from "../src/lib/commercial/test-storage";
 import { shoppingCopy } from "../src/lib/commercial/shopping-copy";
 import { COUNTRIES, LANGUAGES } from "../../../packages/markets/index.mjs";
+import {
+  readReference,
+  offerReference,
+  publicOfferKey,
+} from "../src/lib/commercial/offer-reference";
 
 function data() {
   const shop = createCommercialDemoAdapter();
@@ -121,6 +126,55 @@ const now = Date.parse("2026-12-15T12:00:00Z");
 const reference = data();
 const nl = { country: "NL" as const };
 const bottle = { ...nl, offerId: "demo-offer-25" };
+test("A public code locates only a unique reviewed pack and detects term changes and transcription errors", () => {
+  const brand = data();
+  const ref = brand.offers.find((o) => o.id === bottle.offerId)!;
+  const key = publicOfferKey(ref);
+  const found = shoppingDesk(reference, brand, now).product(bottle).selected!;
+  const code = found.shopCode!;
+  assert.equal(code.length, 27);
+  assert.deepEqual(readReference(" " + code.toLowerCase() + " ", reference.offers), {
+    ...bottle,
+    language: "nl",
+    code,
+  });
+  for (let i = 0; i < code.length; i++) {
+    const changed = code.slice(0, i) + (code[i] === "1" ? "2" : "1") + code.slice(i + 1);
+    assert.equal(readReference(changed, reference.offers), null);
+  }
+  for (const s of [
+    code + "?",
+    "https://example.invalid/" + code,
+    code + "@example.invalid",
+    code.replace(/-/g, ""),
+    "",
+    code + "\\0",
+  ]) {
+    assert.equal(readReference(s, reference.offers), null);
+  }
+  for (const o of [
+    { ...ref, sellerId: "demo-fake" },
+    { ...ref, packQuantity: 2 },
+    { ...ref, variant: "Unknown" },
+    { ...ref, state: "draft" as const },
+    { ...ref, id: ref.id + "-copy" },
+  ]) {
+    assert.equal(readReference(code, [o]), null);
+  }
+  assert.equal(readReference(code, [ref, ref]), null);
+  assert.equal(offerReference(key, "NL", "nl", { ...found, estimatedArrival: null }), null);
+  for (const changed of [
+    { packCents: found.packCents + 1 },
+    { packCents: found.packCents - 1, deliveryCents: found.deliveryCents + 1 },
+    { estimatedArrival: { ...found.estimatedArrival!, to: "2027-01-02" } },
+  ]) {
+    const next = offerReference(key, "NL", "nl", { ...found, ...changed })!;
+    assert.notEqual(next, code);
+    assert.equal(readReference(next, [ref])?.offerId, ref.id);
+  }
+  ref.availabilityExample = 0;
+  assert.equal(shoppingDesk(reference, brand, now).product(bottle).selected, null);
+});
 const search = { ...nl, query: "thermos" };
 
 test("Only a matching published product within the entire delivered budget and arrival window may appear", () => {
