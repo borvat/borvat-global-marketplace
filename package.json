@@ -6,6 +6,9 @@
     "node": ">=24 <25"
   },
   "scripts": {
+    "commerce:build:visibility": "node --import ./scripts/foundation/no-external-network.mjs apps/marketplace/scripts/build-discovery.mjs",
+    "commerce:test:visibility": "cd apps/marketplace && node --import ../../scripts/foundation/no-external-network.mjs --import tsx --test scripts/discovery-review.test.ts",
+    "commerce:test:visibility-browser": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/discovery-browser.mjs",
     "commerce:build:login": "node --import ./scripts/foundation/no-external-network.mjs apps/marketplace/scripts/build-portable.mjs apps/marketplace/dist/borvat-login/identity-store.html --kompas --identity && node --import ./scripts/foundation/no-external-network.mjs apps/marketplace/scripts/identity-lab/build.mjs",
     "commerce:test:login": "node --import ./scripts/foundation/no-external-network.mjs --test --test-timeout=20000 apps/marketplace/scripts/identity-lab/sign-in.test.mjs",
     "commerce:test:login-browser": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/identity-browser.mjs",
