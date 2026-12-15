@@ -82,6 +82,10 @@ const html = join(app, "dist", "BORVAT-Kompas.html");
 assert.ok(existsSync(html), "Build commerce:build:kompas first");
 output["BORVAT-Kompas.html"] = readFileSync(html);
 assert.ok(output["BORVAT-Kompas.html"].includes("Content-Security-Policy"));
+if (process.argv.includes("--chat")) {
+  const { buildConversation } = await import("./shopping-cards/demo-bundle.mjs");
+  await buildConversation(app, { products, offers }, resource, output["BORVAT-Kompas.html"]);
+}
 for (const [file, body] of Object.entries(output)) {
   const path = join(dir, file);
   mkdirSync(resolve(path, ".."), { recursive: true });
