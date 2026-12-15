@@ -211,6 +211,8 @@ export async function questionJourney({
   await shown(buyer, "waitingBuyer");
   await oneLine(buyer);
   await pending(buyer, 1);
+  await by(buyer, "buyer-answers").waitFor();
+  assert.equal(await by(buyer, "buyer-answers").innerText(), "1");
   const visible = await events(buyer);
   assert.equal(visible.length, 2);
   assert.ok(visible[0].includes(first) && visible[1].includes(final));
@@ -222,6 +224,7 @@ export async function questionJourney({
   await by(buyer, "question-close").click();
   await shown(buyer, "closed");
   await pending(buyer, 0);
+  await by(buyer, "buyer-answers").waitFor({ state: "detached" });
   assert.equal((await events(buyer)).length, 3);
   assert.equal(
     (await (await buyer.request.get(origin + "/api/commerce/orders")).json())
@@ -233,9 +236,11 @@ export async function questionJourney({
     "Only BORVAT sees the private German response. The buyer receives the French platform answer and closes the question in one action. No order has been created.",
   );
   const visitor = await tab(320);
-  await visitor.goto(origin + "/requests?country=NL&lang=ar");
-  await toggle(visitor);
+  await visitor.goto(origin + "/?country=NL&lang=ar");
+  await by(visitor, "footer-questions").click();
   await by(visitor, "questions-empty").waitFor();
+  await pending(visitor, 0, 0);
+  assert.equal(await by(visitor, "buyer-answers").count(), 0);
   assert.equal((await visitor.request.get(url)).status(), 404);
   await by(visitor, "questions-new").click();
   await msg(visitor).fill("كيف أختار لغة المتجر ومكان التوصيل؟");

@@ -73,6 +73,7 @@ type SendMessage = (offerId: string, input: CaseInput) => void | Promise<void>;
 type Props = {
   role: Participant;
   asOf?: string;
+  focusReplies?: boolean;
   lines: Line[];
   cases: SupportCase[];
   submit: SendMessage;
@@ -384,17 +385,21 @@ export function CaseStatus({ state }: { state: Conversation["state"] }) {
   return <>{copy(states[state])}</>;
 }
 
-export function OrderSupport({ lines, role, cases, submit, asOf }: Props) {
+export function OrderSupport({ lines, role, cases, submit, asOf, focusReplies = false }: Props) {
   const copy = useShopCopy(),
     date = useShopDate();
   const remaining =
-    role === "buyer" ? lines.filter((l) => !cases.some((c) => c.offerId === l.offerId)) : [];
+    role === "buyer" && !focusReplies
+      ? lines.filter((l) => !cases.some((c) => c.offerId === l.offerId))
+      : [];
   if (!cases.length && !remaining.length) return null;
   const reference = asOf ? Date.parse(asOf) : Date.now();
   // Rank each conversation independently. Other articles on this order may already be resolved.
   const ordered =
     role === "buyer"
-      ? cases
+      ? focusReplies
+        ? cases.filter((c) => c.state === "waitingBuyer")
+        : cases
       : [...cases].sort((a, b) =>
           (target(a, role, reference) ?? "Z").localeCompare(target(b, role, reference) ?? "Z"),
         );
@@ -420,11 +425,15 @@ export function OrderSupport({ lines, role, cases, submit, asOf }: Props) {
         return (
           <details
             key={role + "-" + thread.offerId}
+            open={focusReplies || undefined}
             className={panel}
             data-testid={"case-" + thread.offerId}
             data-state={state}
           >
-            <summary className={summary}>
+            <summary
+              className={summary + " scroll-mt-5"}
+              data-buyer-reply={focusReplies || undefined}
+            >
               <MessagesSquare aria-hidden size={16} className="mx-1 inline-block" />
               {copy(topicNames[thread.topic])} · {copy(line.title)} · {copy(line.sellerName)}
               <span role="status" className="mt-1 block font-medium text-foreground">

@@ -87,7 +87,7 @@ function QuestionEditor({
   done: (q: Question) => void;
   guard?: (state: "clean" | "dirty" | "locked") => void;
 }) {
-  const { route } = useShop();
+  const { route, answers } = useShop();
   const copy = useShopCopy(),
     language = useShopLanguage();
   const nonce = useRef("");
@@ -114,6 +114,7 @@ function QuestionEditor({
       completed = true;
       remember(null);
       done(updated);
+      if (role === "buyer") void answers.refresh();
     } catch (e) {
       const code = e instanceof CommerceApiError ? e.code : "NO_RESPONSE";
       uncertain = ["SERVICE_UNAVAILABLE", "NO_RESPONSE"].includes(code);
@@ -272,7 +273,7 @@ type Target =
 export function QuestionInbox({ role }: { role: Participant }) {
   const copy = useShopCopy(),
     date = useShopDate();
-  const { route } = useShop();
+  const { route, answers } = useShop();
   const buyer = role === "buyer";
   const auto = buyer && route.questions;
   const [view, setView] = useState<Target>(auto ? { screen: "list", page: 1 } : { screen: "off" });
@@ -289,6 +290,7 @@ export function QuestionInbox({ role }: { role: Participant }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const history = useRef<HTMLDivElement>(null);
   const expanded = view.screen !== "off";
+  const pending = buyer && !expanded && answers.counts ? answers.counts.questions : counts?.pending;
   const locked = busy || draft === "locked" || !!leaving;
   const back: Target = { screen: "list", page: page?.page ?? 1 };
   const title = buyer ? "Mijn vragen aan BORVAT" : "Vragen vóór aankoop";
@@ -410,18 +412,21 @@ export function QuestionInbox({ role }: { role: Participant }) {
     const refresh = () => void update();
     window.addEventListener("focus", refresh);
     document.addEventListener("visibilitychange", refresh);
-    const timer = expanded ? window.setInterval(refresh, 30000) : null;
+    const timer = expanded || !buyer ? window.setInterval(refresh, expanded ? 30000 : 60000) : null;
     return () => {
       current = false;
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
       if (timer !== null) window.clearInterval(timer);
     };
-  }, [view, thread, expanded, locked, draft, countsOnly, show]);
+  }, [view, thread, expanded, buyer, locked, draft, countsOnly, show]);
   const go = (target: Target) => {
     if (locked) return;
     if (draft === "dirty") leave(target);
-    else void show(target);
+    else {
+      if (buyer) void answers.refresh();
+      void show(target);
+    }
   };
   const sent = (data: Question) => {
     ++epoch.current;
@@ -455,14 +460,14 @@ export function QuestionInbox({ role }: { role: Participant }) {
               aria-live="polite"
               data-testid="questions-count"
               data-total={counts.total}
-              data-pending={counts.pending}
+              data-pending={pending}
               className={
                 "rounded-full px-3 py-1 text-xs font-bold " +
-                (counts.pending ? "bg-blue-800 text-white" : "bg-slate-100 text-slate-700")
+                (pending ? "bg-blue-800 text-white" : "bg-slate-100 text-slate-700")
               }
             >
-              {counts.pending
-                ? copy("Je reactie is nodig") + " · " + counts.pending
+              {pending
+                ? copy("Je reactie is nodig") + " · " + pending
                 : copy("Gesprekken") + " · " + counts.total}
             </span>
           )}

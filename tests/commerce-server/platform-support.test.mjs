@@ -242,3 +242,79 @@ test("A legacy direct seller answer never leaves the buyer waiting on an invisib
     [question, follow],
   );
 });
+
+import { randomUUID } from "node:crypto";
+import { postQuestion } from "../../packages/commerce-server/questions.mjs";
+
+test("The buyer badge counts only unresolved BORVAT replies. A competing guest, merchant, old response or hidden consultation cannot populate it", async (t) => {
+  const { guest, seller, admin, s, id, send, count, handler, request } =
+    await setup(t);
+  const visitor = s.createSession().token;
+  async function check(
+    cookie,
+    orders = 0,
+    questions = 0,
+    status = 200,
+    query = "",
+  ) {
+    const response = await handler(
+      request("/api/commerce/answers" + query, { method: "GET", cookie }),
+    );
+    assert.equal(response.status, status);
+    assert.ok(response.headers.get("cache-control").includes("no-store"));
+    if (status === 200)
+      assert.deepEqual(await response.json(), { orders, questions });
+  }
+  await check(guest);
+  await check(null, 0, 0, 401);
+  for (const staff of [seller, admin]) await check(staff, 0, 0, 403);
+  await check(guest, 0, 0, 422, "?owner=x");
+  send(guest, 0, "open", question);
+  send(admin, 1, "consult", "Kunt u de inhoud van de doos controleren?", "nl");
+  await check(guest);
+  send(seller, 2, "reply", privateReply, "nl");
+  await check(guest);
+  send(admin, 3, "reply", answer);
+  await check(guest, 1);
+  const sendOther = (token, v, action, message) =>
+    updateCase(s, token, id, {
+      ...entry(v, action, message),
+      offerId: "demo-offer-alternative",
+    });
+  sendOther(guest, 0, "open", question);
+  sendOther(admin, 1, "reply", answer);
+  assert.equal(count(guest), 1);
+  await check(guest, 1);
+  const { thread } = postQuestion(s, guest, {
+    action: "open",
+    version: 0,
+    ref: randomUUID(),
+    country: "BE",
+    language: "nl",
+    message: "Waar vind ik het land voor bezorging?",
+  });
+  await check(guest, 1);
+  postQuestion(s, admin, {
+    action: "reply",
+    version: 1,
+    thread,
+    language: "nl",
+    message: "Kies het land bovenaan de pagina.",
+  });
+  await check(guest, 1, 1);
+  await check(visitor);
+  await check(seller, 0, 0, 403);
+  send(guest, 4, "reply", "Merci pour le détail de la livraison.");
+  await check(guest, 1, 1);
+  sendOther(guest, 2, "close", "Merci, tout est clair.");
+  await check(guest, 0, 1);
+  postQuestion(s, guest, {
+    action: "close",
+    version: 2,
+    thread,
+    language: "nl",
+    message: "Bedankt voor de tip.",
+  });
+  await check(guest);
+  assert.equal(count(guest), 0);
+});

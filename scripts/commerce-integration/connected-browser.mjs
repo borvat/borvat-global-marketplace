@@ -764,6 +764,26 @@ try {
   await guest.reload();
   await display(guest, "waitingBuyer");
   assert.equal(await tid(ticket(guest), "case-event").count(), 2);
+  await tid(guest, "buyer-answers").waitFor();
+  assert.equal(await tid(guest, "buyer-answers").innerText(), "1");
+  const orderView = guest.url();
+  await tid(guest, "nav-orders").click();
+  await tid(guest, "buyer-open-answers").click();
+  await tid(guest, "buyer-all-orders").waitFor();
+  assert.equal(await ticket(guest).evaluate((el) => el.open), true);
+  await ticket(guest).locator("summary:focus").waitFor();
+  assert.ok(
+    await tid(ticket(guest), "case-event")
+      .last()
+      .evaluate(
+        (el) =>
+          el.getBoundingClientRect().bottom <= window.innerHeight &&
+          el.getBoundingClientRect().top >= 0,
+      ),
+  );
+  await shot(guest, "fr-BE-open-answers");
+  await guest.goto(orderView);
+  await display(guest, "waitingBuyer");
   assert.ok(!(await ticket(guest).textContent()).includes(brief));
   assert.ok(!(await ticket(guest).textContent()).includes(privateAnswer));
   check(
@@ -775,6 +795,7 @@ try {
     "Je souhaite que BORVAT intervienne dans ce dossier.",
     "review",
   );
+  await tid(guest, "buyer-answers").waitFor({ state: "detached" });
   await refresh(admin);
   await display(admin, "review");
   await submit(

@@ -73,6 +73,7 @@ function refundHeld(data: BalanceView | undefined, orderId: string) {
 
 function OrderCard({
   balance,
+  focusReplies = false,
   order,
   caseClock,
   operator,
@@ -80,6 +81,7 @@ function OrderCard({
   run,
 }: {
   balance?: BalanceView;
+  focusReplies?: boolean;
   order: ServerOrder;
   operator?: Session;
   caseClock?: string;
@@ -105,6 +107,19 @@ function OrderCard({
   const refunded = recorded || returnedAmount > 0;
   const partial =
     returnedAmount > 0 && returnedAmount < order.totalCents && operator?.role !== "seller";
+  const support = (
+    <OrderSupport
+      asOf={caseClock}
+      focusReplies={focusReplies}
+      role={operator?.role === "admin" ? "admin" : operator?.role === "seller" ? "seller" : "buyer"}
+      lines={order.lines}
+      cases={order.cases ?? []}
+      submit={async (offerId, input) => {
+        await commerceApi("orders/" + order.id + "/support", { offerId, ...input });
+        await reload();
+      }}
+    />
+  );
   return (
     <article
       className="min-w-0 rounded-xl border border-border bg-card p-4 sm:p-6 [overflow-wrap:anywhere]"
@@ -132,6 +147,7 @@ function OrderCard({
           </strong>
         </div>
       </div>
+      {focusReplies && support}
       <ProductNotices order={order} run={run} reload={reload} buyer={!operator} />
       <p className="my-3 rounded-md bg-muted px-3 py-2 text-sm">
         {copy("Betaling:")}{" "}
@@ -392,18 +408,7 @@ function OrderCard({
           </section>
         ))}
       </div>
-      <OrderSupport
-        asOf={caseClock}
-        role={
-          operator?.role === "admin" ? "admin" : operator?.role === "seller" ? "seller" : "buyer"
-        }
-        lines={order.lines}
-        cases={order.cases ?? []}
-        submit={async (offerId, input) => {
-          await commerceApi("orders/" + order.id + "/support", { offerId, ...input });
-          await reload();
-        }}
-      />
+      {!focusReplies && support}
       {!operator && order.feedback && (
         <BuyerReviews
           lines={order.lines}
@@ -464,13 +469,30 @@ function OrderCard({
 }
 
 export function ServerOrders({ orderId }: { orderId?: string | null }) {
-  const { adapter } = useShop();
+  const {
+    adapter,
+    answers: { counts, refresh },
+  } = useShop();
   const copy = useShopCopy();
   const [orders, setOrders] = useState<ServerOrder[]>([]),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true),
     [busy, setBusy] = useState(false);
   const [windowPage, setWindowPage] = useState<OrderPage | null>(null);
+  const inbox = useRef<HTMLFieldSetElement>(null);
+  const focusReply = useRef(false);
+  const showAll = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (busy || !focusReply.current) return;
+    focusReply.current = false;
+    if (error || windowPage?.queue !== "reply") return;
+    // The filter and test disclaimer can occupy a whole phone screen.
+    // Move only for an explicit jump to replies, never while composing.
+    const target =
+      inbox.current?.querySelector<HTMLElement>("[data-buyer-reply]") ?? showAll.current;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "start" });
+  }, [windowPage, busy, error]);
   const read = useCallback(
     async (query: OrderQuery) => {
       if (orderId)
@@ -484,11 +506,12 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
       const result = await read(query);
       setOrders(result.orders);
       setWindowPage(result.orderPage);
+      void refresh();
       await adapter.refreshRecalls?.(
         result.orders.flatMap((order) => order.productNotices?.map((n) => n.productId) ?? []),
       );
     },
-    [read, windowPage, adapter],
+    [read, windowPage, adapter, refresh],
   );
   useEffect(() => {
     let active = true;
@@ -530,11 +553,52 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
     }
   };
   return (
-    <fieldset className="min-w-0 space-y-5" disabled={busy || loading} aria-busy={busy || loading}>
+    <fieldset
+      ref={inbox}
+      className="min-w-0 space-y-5"
+      disabled={busy || loading}
+      aria-busy={busy || loading}
+    >
       <h1 tabIndex={-1} className="text-2xl font-bold">
         {copy(orderId ? "Opgeslagen testorder" : "Mijn bestellingen")}
       </h1>
       {!orderId && <QuestionInbox role="buyer" />}
+      {!orderId && windowPage?.queue !== "reply" && !!counts?.orders && (
+        <aside className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-blue-50 p-4 text-sm text-blue-950">
+          <strong role="status">
+            {copy("BORVAT heeft geantwoord")} · {counts.orders}
+          </strong>
+          <button
+            type="button"
+            className="brv-cta-quiet"
+            data-testid="buyer-open-answers"
+            onClick={() => {
+              focusReply.current = true;
+              void run(() => reload({ ...initialOrders, queue: "reply" }));
+            }}
+          >
+            {copy("Open bestellingen met een antwoord")}
+          </button>
+        </aside>
+      )}
+      {!orderId && windowPage?.queue === "reply" && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-blue-50 p-3 text-sm text-blue-950">
+          <strong role="status">
+            {windowPage.total
+              ? copy("BORVAT heeft geantwoord") + " · " + windowPage.total
+              : copy("Je hebt alle vragen in deze selectie afgehandeld.")}
+          </strong>
+          <button
+            type="button"
+            className="brv-cta-quiet"
+            data-testid="buyer-all-orders"
+            ref={showAll}
+            onClick={() => void run(() => reload(initialOrders))}
+          >
+            {copy("Terug naar alle bestellingen")}
+          </button>
+        </div>
+      )}
       <p className="max-w-2xl text-sm text-muted-foreground">
         {copy("Een opgeslagen testbestelling bevestigt nog geen voorraad, betaling of verzending.")}
       </p>
@@ -553,6 +617,7 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
       )}
       {windowPage && (!!windowPage.total || !!windowPage.number || windowPage.queue !== "all") && (
         <OrderFilters
+          key={windowPage.queue + "/" + windowPage.number}
           parcels
           value={windowPage}
           onChange={(query) => void run(() => reload(query))}
@@ -567,7 +632,13 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
           </p>
         )}
       {orders.map((order) => (
-        <OrderCard key={order.id} order={order} run={run} reload={reload} />
+        <OrderCard
+          key={order.id}
+          order={order}
+          run={run}
+          reload={reload}
+          focusReplies={windowPage?.queue === "reply"}
+        />
       ))}
       {orderId && orders.length === 1 && orders[0].id === orderId && (
         <OrderTools order={orders[0]} />

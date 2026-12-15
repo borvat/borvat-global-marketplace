@@ -493,6 +493,17 @@ export function HelpPanel({ close, topic }: { close: () => void; topic: string }
         {copy("Bestelstatus")}
         <ArrowRight size={17} className="bv-forward" />
       </LocalLink>
+      {CONNECTED_TEST_COMMERCE && !snapshot.operator && (
+        <LocalLink
+          className="bv-link mt-2"
+          href={link("/requests", { view: "questions" })}
+          onNavigate={close}
+          data-testid="help-questions"
+        >
+          {copy("Mijn vragen aan BORVAT")}
+          <ArrowRight size={17} className="bv-forward" />
+        </LocalLink>
+      )}
     </ShopDialog>
   );
 }
@@ -507,7 +518,7 @@ function DeliveryLabel() {
   );
 }
 export function ShopHeader() {
-  const { link, snapshot, preferences, showCampaign, stories } = useShop(),
+  const { link, snapshot, preferences, showCampaign, stories, answers } = useShop(),
     copy = useShopCopy(),
     t = useShopText();
   const [panel, setPanel] = useState("");
@@ -553,11 +564,24 @@ export function ShopHeader() {
               className="bv-icon bv-orders"
               data-testid="nav-orders"
               href={link("/requests")}
-              aria-label={copy("Bestellingen")}
-              title={t.orders}
+              aria-label={
+                answers.total
+                  ? copy("Bestellingen") +
+                    " · " +
+                    copy("BORVAT heeft geantwoord") +
+                    " · " +
+                    answers.total
+                  : copy("Bestellingen")
+              }
+              title={answers.total ? copy("BORVAT heeft geantwoord") : t.orders}
             >
               <UserRound />
               <span>{copy("Mijn BORVAT")}</span>
+              {answers.total > 0 && (
+                <b aria-hidden data-testid="buyer-answers">
+                  {answers.total > 99 ? "99+" : answers.total}
+                </b>
+              )}
             </LocalLink>
             <LocalLink
               className="bv-icon"
@@ -641,7 +665,7 @@ export function ShopHeader() {
 }
 
 export function ShopFooter() {
-  const { link, showCampaign } = useShop(),
+  const { link, showCampaign, snapshot } = useShop(),
     copy = useShopCopy(),
     t = useShopText(),
     [topic, setTopic] = useState("");
@@ -698,6 +722,14 @@ export function ShopFooter() {
           {Object.entries(menu).map(([title, items]) => (
             <section key={title}>
               <h2>{copy(title)}</h2>
+              {title === "Klantenservice" && CONNECTED_TEST_COMMERCE && !snapshot.operator && (
+                <LocalLink
+                  href={link("/requests", { view: "questions" })}
+                  data-testid="footer-questions"
+                >
+                  {copy("Mijn vragen aan BORVAT")}
+                </LocalLink>
+              )}
               {items.map((k) => (
                 <button
                   key={k}

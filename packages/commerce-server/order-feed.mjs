@@ -6,6 +6,27 @@ export const orderIndexes = `
  CREATE INDEX IF NOT EXISTS own_order_feed ON orders(owner,created DESC,id DESC);
  CREATE INDEX IF NOT EXISTS seller_order_feed ON portions(seller,order_id);
 `;
+const awaitingBuyer = `e.state='waitingBuyer' AND e.role='admin' AND e.action='reply'
+  AND e.version=(SELECT max(last.version) FROM support_events last
+    WHERE last.order_id=e.order_id AND last.offer_id=e.offer_id)`;
+
+/** Counts of actionable replies, never a read receipt. Keep the buyer's
+ * navigation free of text, contact fields, order IDs and consultation events.
+ * The two counters share one database snapshot, including on an old order. */
+export function buyerAnswers(store, token) {
+  const { owner } = store.require(token, "guest");
+  return store.db
+    .prepare(
+      `SELECT
+    (SELECT count(*) FROM orders o WHERE o.owner=? AND EXISTS(
+      SELECT 1 FROM support_events e WHERE e.order_id=o.id AND ${awaitingBuyer})) AS orders,
+    (SELECT count(*) FROM buyer_questions t WHERE t.owner=? AND EXISTS(
+      SELECT 1 FROM question_events e WHERE e.thread=t.id
+        AND e.state='waitingBuyer' AND e.role='admin' AND e.action='reply'
+        AND e.version=(SELECT max(last.version) FROM question_events last WHERE last.thread=t.id))) AS questions`,
+    )
+    .get(owner, owner);
+}
 export function orderQuery(url) {
   const q = new URL(url).searchParams;
   if (!["orderPage", "orderQueue", "orderNumber"].some((key) => q.has(key)))
@@ -98,14 +119,8 @@ export function orderWindow(store, token, query) {
       conditions.push("e.seller<>?");
       args.push(principal.seller);
     }
-    if (queue === "reply") {
-      conditions.push(
-        "e.version=(SELECT max(last.version) FROM support_events last WHERE last.order_id=e.order_id AND last.offer_id=e.offer_id)",
-      );
-      conditions.push(
-        "e.state='waitingBuyer' AND e.role='admin'", // Staff use the scoped, deadline-ordered query above.
-      );
-    }
+    // Staff use the scoped, deadline-ordered query above.
+    if (queue === "reply") conditions.push(awaitingBuyer);
     where.push(
       "EXISTS(SELECT 1 FROM support_events e WHERE " +
         conditions.join(" AND ") +

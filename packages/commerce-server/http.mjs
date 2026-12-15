@@ -11,7 +11,7 @@ import {
   buyerRecallSummary,
 } from "./product-safety.mjs";
 import { CommerceError } from "./commerce-errors.mjs";
-import { orderQuery, orderWindow } from "./order-feed.mjs";
+import { buyerAnswers, orderQuery, orderWindow } from "./order-feed.mjs";
 import { priceSheets, changePrices } from "./price-sheets.mjs";
 import { updateCase } from "./support.mjs";
 import { readQuestions, postQuestion } from "./questions.mjs";
@@ -254,6 +254,11 @@ export function createCommerceHandler({
       if (path === "/api/commerce/logout" && request.method === "POST") {
         store.logout(token);
         return response({ loggedOut: true }, 200, "deleted");
+      }
+      if (path === "/api/commerce/answers" && request.method === "GET") {
+        if (new URL(request.url).search)
+          throw new CommerceError("INVALID_ORDER_FILTER", 422);
+        return response(buyerAnswers(store, token));
       }
       if (path === "/api/commerce/questions") {
         if (request.method === "GET")

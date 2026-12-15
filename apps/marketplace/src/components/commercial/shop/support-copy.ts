@@ -1,6 +1,30 @@
 import type { Translations } from "../../../lib/commercial/catalog-locale";
 
 export const supportCopy: Translations = {
+  "BORVAT heeft geantwoord": [
+    "BORVAT hat geantwortet",
+    "BORVAT a répondu",
+    "BORVAT has replied",
+    "ردّت BORVAT",
+  ],
+  "Open bestellingen met een antwoord": [
+    "Bestellungen mit Antwort öffnen",
+    "Voir les commandes avec une réponse",
+    "Show orders with a reply",
+    "عرض الطلبات التي تلقّت ردًا",
+  ],
+  "Je hebt alle vragen in deze selectie afgehandeld.": [
+    "Alle Fragen in dieser Auswahl sind bearbeitet.",
+    "Vous avez traité toutes les questions de cette sélection.",
+    "You’ve handled all questions in this selection.",
+    "تابعت جميع الأسئلة في هذه القائمة.",
+  ],
+  "Terug naar alle bestellingen": [
+    "Zurück zu allen Bestellungen",
+    "Retour à toutes les commandes",
+    "Back to all orders",
+    "العودة إلى جميع الطلبات",
+  ],
   "Vraag BORVAT over dit artikel": [
     "BORVAT zu diesem Artikel fragen",
     "Poser une question à BORVAT sur cet article",

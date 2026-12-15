@@ -1,6 +1,7 @@
 import type { StudioStory } from "../../../lib/commercial/studio";
 import type { PublicFeedback } from "../../../../../../packages/markets/reviews.mjs";
 import type { useShoppingLists } from "./use-shopping-lists";
+import type { useBuyerAnswers } from "./use-buyer-answers";
 import type { useShopPreferences } from "./preferences";
 import { createContext, useContext } from "react";
 import {
@@ -17,6 +18,7 @@ export type LoadState =
   | { status: "error" }
   | { status: "ready"; catalog: Catalog };
 export type ShopValue = {
+  answers: ReturnType<typeof useBuyerAnswers>;
   shoppingLists: ReturnType<typeof useShoppingLists>;
   preferences: ReturnType<typeof useShopPreferences>;
   adapter: CommercialDemoAdapter;

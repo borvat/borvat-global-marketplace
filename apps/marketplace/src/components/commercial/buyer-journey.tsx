@@ -38,6 +38,7 @@ import { soldIn } from "../../lib/commercial/product-listing";
 import { CONNECTED_TEST_COMMERCE } from "../../lib/commercial/runtime-mode";
 import { ServerOrders, ServerWorkspace } from "./server-workspace";
 import { BuyerSessionBoundary } from "./shop/buyer-session";
+import { useBuyerAnswers } from "./shop/use-buyer-answers";
 import { CountryContext, ShopLanguageContext, useShopCopy, useShopText } from "./shop/i18n";
 
 type BuyerJourneyProps = {
@@ -258,7 +259,12 @@ function BuyerJourneyView({
     snapshot.offers.some(
       (o) => giftIds.includes(o.productId) && soldIn(o, route.country) && o.availabilityExample > 0,
     );
+  const answers = useBuyerAnswers(
+    !!snapshot.restored && !snapshot.operator && !snapshot.connectionError,
+    route.path,
+  );
   const value: ShopValue = {
+    answers,
     showCampaign,
     stories,
     reviews,

@@ -279,7 +279,7 @@ export function MerchantSupport({ role }: { role: Role }) {
     const update = () => void fresh();
     window.addEventListener("focus", update);
     document.addEventListener("visibilitychange", update);
-    const timer = expand ? window.setInterval(update, 30000) : null;
+    const timer = window.setInterval(update, expand ? 30000 : 60000);
     return () => {
       if (timer !== null) window.clearInterval(timer);
       window.removeEventListener("focus", update);

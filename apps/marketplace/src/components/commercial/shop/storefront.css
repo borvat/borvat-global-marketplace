@@ -346,6 +346,11 @@
 .bv-quick .bv-orders svg {
   display: none;
 }
+@media (min-width: 961px) {
+  .bv-quick .bv-orders:has(b) {
+    padding-inline-end: 28px;
+  }
+}
 .bv-brandbar :is(.bv-quick a, .bv-logo):focus-visible,
 .bv-service button:focus-visible {
   outline-color: var(--bv-spark);
