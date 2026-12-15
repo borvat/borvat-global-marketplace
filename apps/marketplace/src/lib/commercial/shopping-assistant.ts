@@ -240,6 +240,9 @@ export function shoppingDesk(reference: Reference, source: Catalogue, at: number
       ...item(c, row, row.offer),
       matchingOffers: row.offers.length,
       matchingVariants: row.variants,
+      // Hand the host exactly the public alternatives that still fit the
+      // search. Product detail may also contain a different colour or pack.
+      matchingOfferIds: row.offers.map((o) => o.id),
     }));
     return { ...context(c), matchCount: rows.length, results };
   }

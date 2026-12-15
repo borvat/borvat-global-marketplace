@@ -76,6 +76,7 @@ const results = {
         ...entry,
         matchingOffers: z.int().positive(),
         matchingVariants: z.int().positive(),
+        matchingOfferIds: z.array(id).min(1),
       }),
     ),
   }),

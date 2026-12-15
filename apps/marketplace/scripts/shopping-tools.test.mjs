@@ -113,6 +113,9 @@ test("A standard MCP client discovers and validates only four anonymous public t
   assert.equal(response.shopBase, "BORVAT-Kompas.html#");
   assert.equal(response.results[0].offerId, offerId);
   assert.equal(response.results[0].deliveredCents, 2490);
+  assert.deepEqual(response.results[0].matchingOfferIds, [offerId]);
+  const beige = await read(client, search.name, { ...market, query: "zandbeige" });
+  assert.deepEqual(beige.results[0].matchingOfferIds, ["demo-offer-2-zandbeige"]);
   const { selected, otherSellers } = await read(client, "get_borvat_product", {
     ...market,
     offerId,

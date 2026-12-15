@@ -320,6 +320,23 @@ test("Kompas stores only a validated offer in deep links and clears it on a new 
   assert.equal(buyerLocation("/discover?view=assistant&pick=../../").assistantOffer, "");
   assert.equal(buyerLocation(deep + "&view=studio").assistant, false);
 });
+test("A comparison retains all search terms, including colour, country, budget and delivery date", () => {
+  const desk = shoppingDesk(reference, data(), now);
+  for (const country of COUNTRIES) {
+    const shape = { country, language: "nl" as const };
+    const query = "bankstel";
+    const results = (q: string, maxDeliveredCents?: number, arriveBy?: string) =>
+      desk.search({ ...shape, query: q, maxDeliveredCents, arriveBy }).results;
+    const sofa = results(query)[0];
+    assert.deepEqual(sofa.matchingOfferIds, ["demo-offer-2", "demo-offer-2-zandbeige"]);
+    assert.deepEqual(results(query + " zandbeige")[0].matchingOfferIds, ["demo-offer-2-zandbeige"]);
+    assert.deepEqual(results(query, 134899)[0].matchingOfferIds, ["demo-offer-2"]);
+    assert.deepEqual(results(query + " zandbeige", 134899), []);
+    assert.deepEqual(results(query, 134900, "2026-12-01"), []);
+    assert.equal(sofa.matchingOffers, sofa.matchingOfferIds.length);
+    assert.equal(sofa.offerId, sofa.matchingOfferIds[0]);
+  }
+});
 test("All sample product terms used for each language fit their delivered budget", () => {
   const desk = shoppingDesk(reference, data(), now);
   for (const country of COUNTRIES) {
