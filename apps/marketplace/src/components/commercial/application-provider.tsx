@@ -34,10 +34,17 @@ export function IsolatedCommerceProvider({ children }: { children: ReactNode }) 
   return <ApplicationContext.Provider value={adapter}>{children}</ApplicationContext.Provider>;
 }
 
-export function IsolatedBuyerApplication() {
+export function IsolatedBuyerApplication({ initialProduct }: { initialProduct?: ReactNode }) {
   const adapter = useContext(ApplicationContext);
   const router = useRouter();
   const [navigation] = useState(() => createTanStackBuyerNavigation(router));
   if (!adapter) throw new Error("Isolated commerce provider is missing.");
-  return <BuyerJourney adapter={adapter} navigation={navigation} manageDocument />;
+  return (
+    <BuyerJourney
+      adapter={adapter}
+      navigation={navigation}
+      manageDocument
+      initialProduct={initialProduct}
+    />
+  );
 }

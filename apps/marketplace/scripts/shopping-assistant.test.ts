@@ -4,6 +4,7 @@ import { createCommercialDemoAdapter, type DemoOffer } from "../src/lib/commerci
 import { relatedReason, listProducts } from "../src/lib/commercial/product-listing";
 import { pairedItems, pairEstimate, exactProductPath } from "../src/lib/commercial/shopping-pairs";
 import { buyerLocation } from "../src/lib/commercial/buyer-discovery";
+import { firstOffer } from "../src/lib/commercial/product-document";
 import { listReview } from "../src/lib/commercial/list-pricing";
 import { listItem } from "../src/lib/commercial/shopping-lists";
 import { memoryTestStorage } from "../src/lib/commercial/test-storage";
@@ -545,4 +546,97 @@ test("The browser uses the current offer and never substitutes another seller fo
   actual.availabilityExample = 0;
   assert.equal((await pick()).selected, null);
   c.abort();
+});
+
+test("The initial document has the same exact one-pack totals as the assistant, without private or review fields", async () => {
+  const source = {
+    ...data(),
+    productSheets: Object.fromEntries(reference.products.map((p) => [p.id, demoProduct(p.id)])),
+  };
+  const desk = shoppingDesk(reference, source, now);
+  let n = 0;
+  for (const country of COUNTRIES)
+    for (const language of LANGUAGES)
+      for (const offer of reference.offers) {
+        const item = desk.product({ country, language, offerId: offer.id }).selected;
+        const path = exactProductPath(offer, country, language);
+        const preview = await firstOffer(path, reference, async () => source);
+        if (!item) {
+          assert.equal(preview, null);
+          continue;
+        }
+        const {
+          title,
+          description,
+          seller,
+          variant,
+          packQuantity,
+          packCents,
+          deliveryCents,
+          deliveredCents,
+        } = item;
+        assert.deepEqual(preview, {
+          country,
+          language,
+          productId: item.productId,
+          skuId: item.skuId,
+          offerId: item.offerId,
+          title,
+          description,
+          seller,
+          variant,
+          packQuantity,
+          packCents,
+          deliveryCents,
+          deliveredCents,
+        });
+        assert.equal(packCents + deliveryCents, deliveredCents);
+        n++;
+      }
+  assert.equal(n, 680);
+});
+
+test("An initial document never reuses a stale, missing, ambiguous or different seller offer", async () => {
+  const o = reference.offers.find((x) => x.id === bottle.offerId)!;
+  const path = exactProductPath(o, "BE", "fr");
+  const source = { ...data(), productSheets: { [o.productId]: demoProduct(o.productId) } };
+  let reads = 0;
+  const read = async () => {
+    ++reads;
+    return source;
+  };
+  for (const href of [
+    path + "&offer=" + o.id,
+    path + "&trace=private",
+    path.replace("lang=fr", "lang=qq"),
+    path.replace("country=BE", "country=US"),
+    path.replace(o.skuId, "replaced"),
+    path.replace("prd_025", "prd_001"),
+    "/orders",
+    path + "#private",
+    path.replace("price=delivered", "price=0"),
+    "https://shop.example.test" + path,
+  ]) {
+    assert.equal(await firstOffer(href, reference, read), null, href);
+  }
+  assert.equal(reads, 0);
+  assert.equal((await firstOffer(path, reference, read))?.deliveredCents, 2490);
+  const fresh = source.offers.find((a) => a.id === o.id)!;
+  fresh.priceCents++;
+  assert.equal((await firstOffer(path, reference, read))?.deliveredCents, 2491);
+  assert.equal(
+    await firstOffer(path, reference, async () => {
+      throw Error("down");
+    }),
+    null,
+  );
+  fresh.availabilityExample = 0;
+  assert.equal(await firstOffer(path, reference, read), null);
+  fresh.availabilityExample = 1;
+  source.productSheets[o.productId].restricted = true;
+  assert.equal(await firstOffer(path, reference, read), null);
+  source.productSheets[o.productId].restricted = false;
+  fresh.sellerId = "different";
+  assert.equal(await firstOffer(path, reference, read), null);
+  assert.equal(await firstOffer(path, reference, async () => data()), null);
 });

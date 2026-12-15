@@ -1,12 +1,14 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Star, Truck, ShieldCheck, RotateCcw, Heart, Share2, Minus, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatEur, productImage } from "@/lib/format";
 import { toast } from "sonner";
 import { ProductCard, type ProductCardData } from "@/components/product-card";
 import { IsolatedBuyerApplication } from "../components/commercial/application-provider";
-import { ISOLATED_COMMERCE } from "../lib/commercial/runtime-mode";
+import { ISOLATED_COMMERCE, CONNECTED_TEST_COMMERCE } from "../lib/commercial/runtime-mode";
+import { InitialOfferSummary } from "../components/commercial/shop/initial-offer";
+import type { InitialOffer } from "../lib/commercial/product-document";
 
 type Product = {
   id: string;
@@ -28,19 +30,59 @@ type Product = {
 };
 
 export const Route = createFileRoute("/product/$id")({
-  head: ({ params }) => ({
-    meta: [
-      { title: `Product — Borvat` },
-      { name: "description", content: `Bekijk dit product op Borvat.` },
-      { property: "og:title", content: `Product op Borvat` },
-      { property: "og:description", content: `Product ${params.id}` },
-    ],
-  }),
+  loader: CONNECTED_TEST_COMMERCE
+    ? async ({ location }): Promise<InitialOffer | null> => {
+        if (!import.meta.env.SSR) return null;
+        const { readDocumentOffer } = await import("../lib/commercial/product-document.server");
+        return readDocumentOffer(location.href);
+      }
+    : undefined,
+  headers: CONNECTED_TEST_COMMERCE
+    ? () => ({
+        "Cache-Control": "private, no-store",
+        "X-Robots-Tag": "noindex, nofollow",
+      })
+    : undefined,
+  head: ({ params, loaderData }) =>
+    CONNECTED_TEST_COMMERCE
+      ? {
+          meta: [
+            { title: loaderData ? `${loaderData.title} · BORVAT` : "BORVAT" },
+            { name: "robots", content: "noindex,nofollow" },
+            ...(loaderData ? [{ name: "description", content: loaderData.description }] : []),
+          ],
+        }
+      : {
+          meta: [
+            { title: `Product — Borvat` },
+            { name: "description", content: `Bekijk dit product op Borvat.` },
+            { property: "og:title", content: `Product op Borvat` },
+            { property: "og:description", content: `Product ${params.id}` },
+          ],
+        },
   component: ProductPage,
 });
 
 function ProductPage() {
+  if (CONNECTED_TEST_COMMERCE) return <ConnectedProductPage />;
   return ISOLATED_COMMERCE ? <IsolatedBuyerApplication /> : <LegacyProductPage />;
+}
+
+const subscribe = () => () => {};
+function ConnectedProductPage() {
+  const first = Route.useLoaderData();
+  // Only use the document snapshot on the server and its initial hydration.
+  // SPA transitions and subsequent reads always use the current shop session.
+  const hydrating = useSyncExternalStore(
+    subscribe,
+    () => false,
+    () => true,
+  );
+  return (
+    <IsolatedBuyerApplication
+      initialProduct={hydrating && first ? <InitialOfferSummary offer={first} /> : null}
+    />
+  );
 }
 
 function LegacyProductPage() {

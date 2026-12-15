@@ -6,7 +6,14 @@ import { ListView } from "./shop/list-view";
 import { publicFeedback } from "../../../../../packages/markets/reviews.mjs";
 import { giftIds } from "./shop/demo-media";
 import { LocalLink } from "./shop/local-link";
-import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import type { CommercialDemoAdapter } from "../../lib/commercial/demo-adapter";
 import {
   buyerHref,
@@ -47,6 +54,7 @@ type BuyerJourneyProps = {
   readCatalog?: CatalogReader;
   navigation?: BuyerNavigation;
   manageDocument?: boolean;
+  initialProduct?: ReactNode;
 };
 const failingReader: CatalogReader = () => Promise.reject(new Error("Simulated catalog error"));
 
@@ -132,6 +140,7 @@ function ShopRoute({ path }: { path: string }) {
 
 function BuyerJourneyView({
   adapter,
+  initialProduct,
   navigation = browserBuyerNavigation,
   readCatalog = readDemoCatalog,
   manageDocument = true,
@@ -369,7 +378,11 @@ function BuyerJourneyView({
             </div>
           )}
           {CONNECTED_TEST_COMMERCE && !snapshot.restored ? (
-            <p role="status">{nl.loading}</p>
+            initialProduct && route.productId && !snapshot.connectionError ? (
+              initialProduct
+            ) : (
+              <p role="status">{nl.loading}</p>
+            )
           ) : (
             <ShopRoute path={route.path} />
           )}

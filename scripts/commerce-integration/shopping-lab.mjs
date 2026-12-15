@@ -34,7 +34,7 @@ const publicTools = (p) =>
 
 // Measure the initial response separately from the interactive application.
 // The connected lab has no verified public listings. Never publish test stock.
-async function initialResponse(browser, origin, item) {
+async function initialResponse(browser, origin, item, expected = true) {
   const url = new URL(item.productPath, origin);
   assert.equal(url.origin, origin);
   assert.equal(url.pathname, "/product/" + item.productId);
@@ -63,13 +63,34 @@ async function initialResponse(browser, origin, item) {
     assert.equal(response.status(), 200);
     assert.deepEqual(requests, ["GET"]);
     const heading = await page.locator("h1").allTextContents();
-    const body = await page.locator("body").innerText();
+    const body = await page.getByTestId("initial-seller").allTextContents();
+    const documentOffer = page.getByTestId("initial-offer");
     const report = {
       status: response.status(),
       scripts: false,
       namedTitle: (await page.title()).includes(item.title),
       namedHeading: heading.some((text) => text.includes(item.title)),
-      namedSeller: body.includes(item.seller),
+      namedSeller: body.length === 1 && body[0].includes(item.seller),
+      noIndex:
+        response.headers()["x-robots-tag"]?.includes("noindex") === true &&
+        (await page
+          .locator('head meta[name="robots"][content~="noindex,nofollow"]')
+          .count()) === 1,
+      noStorage:
+        response.headers()["cache-control"]?.includes("no-store") === true &&
+        !response.headers()["set-cookie"],
+      exactPack:
+        (await page
+          .locator(
+            `[data-testid="initial-price"][data-cents="${item.packCents}"]`,
+          )
+          .count()) === 1,
+      exactDelivery:
+        (await page
+          .locator(
+            `[data-testid="initial-delivery"][data-cents="${item.deliveryCents}"]`,
+          )
+          .count()) === 1,
       exactTotal:
         (await page
           .locator(
@@ -89,6 +110,25 @@ async function initialResponse(browser, origin, item) {
       0,
       "The test shop must not advertise fictitious listings",
     );
+    assert.ok(report.noIndex && report.noStorage, JSON.stringify(report));
+    for (const key of [
+      "namedTitle",
+      "namedHeading",
+      "namedSeller",
+      "exactPack",
+      "exactDelivery",
+      "exactTotal",
+    ])
+      assert.equal(report[key], expected, JSON.stringify(report));
+    assert.equal(await documentOffer.count(), expected ? 1 : 0);
+    if (expected) {
+      assert.equal(
+        await documentOffer.getAttribute("data-offer"),
+        item.offerId,
+      );
+      assert.equal(await documentOffer.getAttribute("data-sku"), item.skuId);
+      assert.equal(await documentOffer.locator("input,button,form").count(), 0);
+    }
     return report;
   } finally {
     await page.close();
@@ -231,6 +271,74 @@ export async function shoppingLab({
       origin,
       before,
     );
+    // Conflicting links must not display this seller's price on the initial load.
+    for (const path of [
+      before.productPath + "&offer=demo-offer-1",
+      before.productPath.replace(before.skuId, "sku-prd_001"),
+      before.productPath.replace("country=BE", "country=US"),
+    ])
+      await initialResponse(
+        page.context().browser(),
+        origin,
+        { ...before, productPath: path },
+        false,
+      );
+    const documents = [];
+    for (const [market, lang] of [
+      ["NL", "nl"],
+      ["BE", "nl"],
+      ["BE", "fr"],
+      ["DE", "de"],
+      ["FR", "fr"],
+      ["NL", "ar"],
+      ["DE", "en"],
+    ]) {
+      const read = await call(product, {
+        country: market,
+        language: lang,
+        offerId: "demo-offer-headphones-b",
+      });
+      assert.equal(read.country, market);
+      assert.equal(read.language, lang);
+      const document = await initialResponse(
+        page.context().browser(),
+        origin,
+        read.selected,
+      );
+      const direct = await tab(lang === "ar" ? 390 : 1100);
+      try {
+        const reply = await direct.goto(origin + read.selected.productPath);
+        assert.equal(reply.status(), 200);
+        await tid(direct, "product-title").waitFor();
+        assert.equal(await tid(direct, "initial-offer").count(), 0);
+        assert.equal(
+          await tid(direct, "product-title").innerText(),
+          read.selected.title,
+        );
+        assert.ok(
+          await tid(direct, "offer-radio-" + read.selected.offerId).isChecked(),
+        );
+        assert.equal(
+          Number(await tid(direct, "single-total").getAttribute("data-cents")),
+          read.selected.deliveredCents,
+        );
+        assert.equal(await direct.locator("#buyer-main h1").count(), 1);
+        if (lang === "ar" || (market === "BE" && lang === "fr"))
+          await shot(direct, "product-ready-" + market + "-" + lang);
+      } finally {
+        await direct.context().close();
+        watch(page);
+      }
+      documents.push({
+        country: market,
+        language: lang,
+        hydrated: true,
+        ...document,
+      });
+    }
+    pass(
+      "The script-free product response shows the exact seller and full one-pack cost in seven views. Three ambiguous or mismatched links have no price. Every test document stays unindexed and uncached.",
+    );
     const baseline = await row();
     const quote = await card(before.deliveredCents);
     assert.equal(quote.offers[0].deliveredCents, before.deliveredCents);
@@ -306,6 +414,7 @@ export async function shoppingLab({
       '[data-testid="price-request-demo-b"][data-state="propose"]';
     await seller.locator(pending).waitFor();
     await compare(2995);
+    await initialResponse(page.context().browser(), origin, before);
     watch(admin);
     await tid(admin, "operator-refresh").click();
     await admin.locator(pending).waitFor();
@@ -314,6 +423,14 @@ export async function shoppingLab({
     await tid(admin, "price-request-demo-b").waitFor({ state: "detached" });
     watch(page);
     const after = await compare(3125);
+    const refreshed = await initialResponse(
+      page.context().browser(),
+      origin,
+      after,
+    );
+    pass(
+      "Without JavaScript the proposed price remains hidden until approval and the next request shows the revised price and total.",
+    );
     assert.equal(after.deliveredCents - before.deliveredCents, 130);
     assert.notEqual(after.shopCode, code);
     watch(entry);
@@ -395,6 +512,8 @@ export async function shoppingLab({
     return {
       pluginSha256,
       initial,
+      documents,
+      refreshed,
       client: version,
       country,
       language,

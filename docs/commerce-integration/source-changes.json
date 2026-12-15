@@ -1275,13 +1275,14 @@
     {
       "path": "apps/marketplace/src/routes/product.$id.tsx",
       "before": "0df360e8b49be6133742186afa2fc38f096bde1638a700947e21fa41697e4cb7",
-      "after": "dc857d54a945898e9107b4e90303521a056b3bca14ed7b9ab9bea9593b23defd",
-      "reason": "Retain the isolated buyer branch and the legacy product view with unsupported delivery and returns claims removed in 53806ae. Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source.",
+      "after": "efa909ce609072e25d83f4fb34137c4eba2a641c4588bf52e8cdf9e25ea01c13",
+      "reason": "Keep the legacy product component and default metadata intact. In the connected test profile only, render a read-only initial offer from the anonymous Team Lab catalogue on exact links, with noindex and no-store. Replace the summary on hydration. No public structured listing, new endpoint, session or transaction.",
       "previousReviewedAfterHashes": [
         "85aab7f7e22ca79a86c6c40068f53d79dd7b1bf091b0dbcf60fd586d7f30e48b",
-        "3371129e5fab407517b56e3e5803ebf494c0de58dc81b9050737520fc017e6e8"
+        "3371129e5fab407517b56e3e5803ebf494c0de58dc81b9050737520fc017e6e8",
+        "dc857d54a945898e9107b4e90303521a056b3bca14ed7b9ab9bea9593b23defd"
       ],
-      "previousReviewedAfter": "3371129e5fab407517b56e3e5803ebf494c0de58dc81b9050737520fc017e6e8",
+      "previousReviewedAfter": "dc857d54a945898e9107b4e90303521a056b3bca14ed7b9ab9bea9593b23defd",
       "integrationBaseAfter": "3371129e5fab407517b56e3e5803ebf494c0de58dc81b9050737520fc017e6e8"
     },
     {

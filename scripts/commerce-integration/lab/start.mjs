@@ -82,7 +82,12 @@ const server = spawn(
   ],
   {
     cwd: fileURLToPath(root),
-    env: { ...env, NITRO_HOST: host, NITRO_PORT: "4176" },
+    env: {
+      ...env,
+      NITRO_HOST: host,
+      NITRO_PORT: "4176",
+      BORVAT_DOCUMENT_SOURCE: "team-lab",
+    },
     stdio: ["ignore", "pipe", "inherit"],
   },
 );
