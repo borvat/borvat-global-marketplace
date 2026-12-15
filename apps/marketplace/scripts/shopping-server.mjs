@@ -1,6 +1,5 @@
 /** Standalone shopping MCP. No public listener, credentials, persistent
  * storage, marketplace router, outbound model calls or seller sessions. */
-import { createServer } from "node:http";
 import {
   callTool,
   instructions,
@@ -10,11 +9,18 @@ import {
   renderTool,
 } from "./shopping-protocol";
 const args = process.argv.slice(2);
-if (!args.every((a) => a === "--team" || a === "--http") || new Set(args).size !== args.length) {
+if (__BORVAT_DESKTOP_BUNDLE__ && args.length) {
+  console.error("The desktop demo accepts no options.");
+  process.exit(2);
+}
+if (
+  !__BORVAT_DESKTOP_BUNDLE__ &&
+  (!args.every((a) => a === "--team" || a === "--http") || new Set(args).size !== args.length)
+) {
   console.error("Usage: node server.mjs [--team] [--http]");
   process.exit(2);
 }
-const team = args.includes("--team");
+const team = !__BORVAT_DESKTOP_BUNDLE__ && args.includes("--team");
 const MODERN = "2026-07-28",
   LEGACY = "2025-11-25";
 const versions = [MODERN, LEGACY];
@@ -258,7 +264,8 @@ async function stdio() {
   await Promise.allSettled([...pending.values()].map((v) => v.done));
 }
 
-function serve() {
+async function serve() {
+  const { createServer } = await import("node:http");
   const host = "127.0.0.1",
     port = 4193;
   const origin = "http://" + host + ":" + port;
@@ -332,5 +339,5 @@ function serve() {
   });
   server.listen(port, host, () => console.error("BORVAT shopping MCP ready on " + origin + "/mcp"));
 }
-if (args.includes("--http")) serve();
+if (!__BORVAT_DESKTOP_BUNDLE__ && args.includes("--http")) await serve();
 else await stdio();

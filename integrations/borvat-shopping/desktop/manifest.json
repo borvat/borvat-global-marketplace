@@ -1,0 +1,21 @@
+{
+  "manifest_version": "0.3",
+  "name": "borvat-shopping",
+  "display_name": "BORVAT Kompas · Testwinkel",
+  "version": "0.2.0",
+  "description": "Compare fictional BORVAT offers for NL, BE, DE and FR including standard delivery. Local demo only. No account or purchase.",
+  "long_description": "Find products by keyword, compare the same pack across sellers and explore items that go together. Tools run locally against a fixed test catalogue. Prices are estimates in EUR. Your assistant can see the conversation and tool results. The extension cannot reach a live shop or make a purchase.",
+  "author": { "name": "BORVAT" },
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "server/server.mjs",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/server.mjs"]
+    }
+  },
+  "tools_generated": true,
+  "keywords": ["shopping", "borvat", "vergelijk", "testwinkel"],
+  "compatibility": { "runtimes": { "node": ">=22.0.0" } }
+}

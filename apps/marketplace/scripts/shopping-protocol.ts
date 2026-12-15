@@ -11,6 +11,7 @@ import {
 } from "../src/lib/commercial/shopping-assistant";
 
 declare const __BORVAT_REVIEWED_SHOP__: Parameters<typeof shoppingDesk>[0];
+declare const __BORVAT_DESKTOP_BUNDLE__: boolean;
 const reference = __BORVAT_REVIEWED_SHOP__;
 export const origin = "http://127.0.0.1:4175";
 export const serverInfo = {
@@ -24,8 +25,12 @@ const id = z.string().regex(/^[A-Za-z0-9_-]{1,80}$/);
 const cost = z.int().nonnegative();
 const text = z.string().min(1).max(900);
 const common = {
-  source: z.enum(["offline-example", "team-lab"]),
-  shopBase: z.enum(["BORVAT-Kompas.html#", origin]),
+  source: __BORVAT_DESKTOP_BUNDLE__
+    ? z.literal("offline-example")
+    : z.enum(["offline-example", "team-lab"]),
+  shopBase: __BORVAT_DESKTOP_BUNDLE__
+    ? z.literal("BORVAT-Kompas.html#")
+    : z.enum(["BORVAT-Kompas.html#", origin]),
   mode: z.literal("synthetic-read-only"),
   country: z.enum(COUNTRIES),
   language: z.enum(LANGUAGES),
@@ -168,7 +173,9 @@ export async function callTool(
       "Invalid shopping filters. Check the destination, exact offer IDs, date and integer amounts in EUR cents. Do not include personal data.",
     );
   try {
-    const source = team ? await anonymousCatalog(signal, origin) : reference;
+    const connected = !__BORVAT_DESKTOP_BUNDLE__ && team;
+    const source =
+      !__BORVAT_DESKTOP_BUNDLE__ && team ? await anonymousCatalog(signal, origin) : reference;
     const desk = shoppingDesk(reference, source, Date.now());
     const result = (() => {
       switch (name) {
@@ -186,8 +193,8 @@ export async function callTool(
     })();
     const structuredContent = outputs[name].parse({
       ...result,
-      source: team ? "team-lab" : "offline-example",
-      shopBase: team ? origin : "BORVAT-Kompas.html#",
+      source: connected ? "team-lab" : "offline-example",
+      shopBase: connected ? origin : "BORVAT-Kompas.html#",
     });
     return {
       content: [{ type: "text", text: JSON.stringify(structuredContent) }],
