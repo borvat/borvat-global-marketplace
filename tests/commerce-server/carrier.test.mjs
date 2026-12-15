@@ -507,3 +507,93 @@ test("A new delivery correction cannot reinstate a ticket released before that p
   assert.equal(read().heldCents, 0);
   assert.equal(read().expiredCents, 501);
 });
+
+test("Suspension takes a dated correction out of the actionable queue without erasing it", async (t) => {
+  const { s, sellerId, api, admin, message, submit, read } = await setup(t);
+  const initial = message("home", sunday);
+  submit(initial);
+  const proposal = message("correction", monday, 0, initial.event);
+  submit(proposal);
+  const queue = api.pending(admin);
+  const decision = { scan: queue.items[0].scan, verdict: "keep" };
+  s.approve(admin, sellerId, "suspended");
+  assert.deepEqual(api.pending(admin), { items: [], more: false });
+  assert.throws(() => api.decide(admin, decision), /NOT_FOUND/);
+  assert.throws(() => submit(proposal), /NOT_FOUND/);
+  s.approve(admin, sellerId, "approved");
+  assert.deepEqual(api.pending(admin), queue);
+  assert.equal(read().blocked, true);
+  api.decide(admin, decision);
+  assert.equal(read().blocked, false);
+  assert.equal(read().deliveries[0].due, "2026-12-16");
+});
+
+test("Successive approved changes refer to the current proof and never create a second earning", async (t) => {
+  const { s, api, admin, message, submit, read, restart, parcel, set } =
+    await setup(t);
+  const initial = message("home", sunday);
+  submit(initial);
+  set("2026-12-14T11:00Z");
+  const approve = (proposal, before) => {
+    submit(proposal);
+    const [item] = api.pending(admin).items;
+    assert.equal(item.before, before);
+    assert.equal(item.after, proposal.occurredAt);
+    const decision = { scan: item.scan, verdict: "approve" };
+    assert.equal(api.decide(admin, decision).replay, false);
+    return decision;
+  };
+  const change = message("correction", monday, 0, initial.event);
+  const first = approve(change, sunday);
+  assert.equal(read().laterCents, 1396);
+  assert.throws(
+    () => submit(message("correction", sunday - 1, 0, initial.event)),
+    /CARRIER_SEQUENCE_CONFLICT/,
+  );
+  const second = message("correction", sunday - 1, 0, change.event);
+  approve(second, monday);
+  const statement = read();
+  assert.equal(statement.upcomingCents, 1396);
+  assert.equal(statement.laterCents, 0);
+  assert.equal(statement.deliveries.length, 1);
+  assert.equal(statement.deliveries[0].receivedAt, sunday - 1);
+  assert.equal(statement.deliveries[0].correctedFrom, sunday);
+  assert.equal(parcel().version, 5);
+  assert.equal(restart().decide(admin, first).replay, true);
+  assert.deepEqual(submit(change), { state: "approve", replay: true });
+  assert.deepEqual(read(), statement);
+  assert.deepEqual(
+    s.db
+      .prepare("SELECT occurred FROM test_carrier_scans ORDER BY seq")
+      .all()
+      .map((row) => row.occurred),
+    [sunday, monday, sunday - 1],
+  );
+});
+
+test("Accidental direct edits and deletions cannot change applied scans or independent verdicts", async (t) => {
+  const { s, api, admin, message, submit, read } = await setup(t);
+  const initial = message("home", sunday);
+  submit(initial);
+  submit(message("correction", monday, 0, initial.event));
+  api.decide(admin, {
+    scan: api.pending(admin).items[0].scan,
+    verdict: "approve",
+  });
+  const statement = read();
+  for (const [table, field] of [
+    ["scans", "occurred"],
+    ["applied", "version"],
+    ["decisions", "verdict"],
+  ]) {
+    assert.throws(
+      () => s.db.exec(`UPDATE test_carrier_${table} SET ${field}=${field}`),
+      /CARRIER_APPEND_ONLY/,
+    );
+    assert.throws(
+      () => s.db.exec(`DELETE FROM test_carrier_${table}`),
+      /CARRIER_APPEND_ONLY/,
+    );
+  }
+  assert.deepEqual(read(), statement);
+});

@@ -297,7 +297,10 @@ function pending(s, token) {
   const rows = s.db
     .prepare(
       `SELECT c.seq,c.order_id,c.parcel,c.seller,c.company,c.occurred,c.reported,o.occurred AS previous
-     FROM test_carrier_scans c JOIN test_carrier_scans o ON o.seller=c.seller AND o.event=c.corrects
+     FROM test_carrier_scans c
+     JOIN sellers b ON b.id=c.seller AND b.company=c.company AND b.state='approved'
+     JOIN test_carrier_scans o ON o.seller=c.seller AND o.event=c.corrects
+       AND o.company=c.company AND o.parcel=c.parcel AND o.order_id=c.order_id
      LEFT JOIN test_carrier_decisions d ON d.scan=c.seq WHERE c.corrects IS NOT NULL AND d.scan IS NULL
      ORDER BY c.seq LIMIT 51`,
     )

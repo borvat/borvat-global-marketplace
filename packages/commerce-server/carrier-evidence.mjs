@@ -2,6 +2,18 @@
  * Each accepted scan is immutable. A missing pickup may delay application.
  * Corrections reference the currently effective delivery, never rewrite it.
  */
+// Reject accidental edits from maintenance code. These SQLite triggers
+// are not a security boundary against an owner of the database file.
+const protectEvidence = ["scans", "applied", "decisions"]
+  .flatMap((table) =>
+    ["UPDATE", "DELETE"].map(
+      (op) => `CREATE TRIGGER IF NOT EXISTS test_carrier_${table}_no_${op}
+      BEFORE ${op} ON test_carrier_${table}
+      BEGIN SELECT RAISE(ABORT,'CARRIER_APPEND_ONLY'); END;`,
+    ),
+  )
+  .join("\n");
+
 export const carrierTables = `
  CREATE TABLE IF NOT EXISTS test_carrier_scans(
    seq INTEGER PRIMARY KEY,
@@ -24,6 +36,7 @@ export const carrierTables = `
    scan INTEGER PRIMARY KEY REFERENCES test_carrier_scans(seq),
    verdict TEXT NOT NULL CHECK(verdict IN ('approve','keep')),
    actor TEXT NOT NULL REFERENCES users(id), decided INTEGER NOT NULL);
+ ${protectEvidence}
 `;
 
 // The log version spans parcels. Only a separate, accepted decision can
