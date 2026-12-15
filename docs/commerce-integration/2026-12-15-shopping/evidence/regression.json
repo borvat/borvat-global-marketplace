@@ -1,0 +1,750 @@
+{
+  "scope": "Selected successful observations from isolated runs of the default and private storefront, connected browser, test merchant, local support and Team Lab. Earlier failures and revisions remain in commands.json. Only reported automated accessibility scans are counted here. The other browser checks and manual tasks have their own scope.",
+  "runs": {
+    "qc-path-ch": {
+      "scope": "Offline Sunday handover, Monday report, 16 December due, 20 current orders. Direct explanation.",
+      "status": "PASS",
+      "files": [
+        {
+          "language": "nl",
+          "bytes": 1043685,
+          "sha256": "da998097e790aa0ad4efb02ab6bacb42e37a69cd49bb0277bca0971715ecd5ca"
+        }
+      ],
+      "engine": "chromium",
+      "version": "156.0.8078.79",
+      "load": "document bytes",
+      "checks": [
+        "nl-NL 1280 actions=1 referenceCharacters=0 dates=3/3",
+        "nl-BE 390 actions=1 referenceCharacters=0 dates=3/3",
+        "fr-BE 320 actions=1 referenceCharacters=0 dates=3/3",
+        "de-DE 360 actions=1 referenceCharacters=0 dates=3/3",
+        "fr-FR 768 actions=1 referenceCharacters=0 dates=3/3",
+        "en-NL 1024 actions=1 referenceCharacters=0 dates=3/3",
+        "ar-NL 375 actions=1 referenceCharacters=0 dates=3/3"
+      ],
+      "outbound": [],
+      "errors": [],
+      "resultDigest": "6df59af006d69cf9870a0bd5e729d9deb1246e8d06e068b77b4f03e8fc62f715",
+      "accessibilityScans": 7,
+      "violations": 0,
+      "captures": 7
+    },
+    "qc-path-ff": {
+      "scope": "Offline Sunday handover, Monday report, 16 December due, 20 current orders. Direct explanation.",
+      "status": "PASS",
+      "files": [
+        {
+          "language": "nl",
+          "bytes": 1043685,
+          "sha256": "da998097e790aa0ad4efb02ab6bacb42e37a69cd49bb0277bca0971715ecd5ca"
+        }
+      ],
+      "engine": "firefox",
+      "version": "142.0.1",
+      "load": "direct file",
+      "checks": [
+        "nl-NL 1280 actions=1 referenceCharacters=0 dates=3/3",
+        "nl-BE 390 actions=1 referenceCharacters=0 dates=3/3",
+        "fr-BE 320 actions=1 referenceCharacters=0 dates=3/3",
+        "de-DE 360 actions=1 referenceCharacters=0 dates=3/3",
+        "fr-FR 768 actions=1 referenceCharacters=0 dates=3/3",
+        "en-NL 1024 actions=1 referenceCharacters=0 dates=3/3",
+        "ar-NL 375 actions=1 referenceCharacters=0 dates=3/3"
+      ],
+      "outbound": [],
+      "errors": [],
+      "resultDigest": "2a54842a5541dfd015c7913e27ff003afa5bac53e988a0fadfe93db8e2964986",
+      "accessibilityScans": 0,
+      "violations": null,
+      "captures": 7
+    },
+    "qc-path-wk": {
+      "scope": "Offline Sunday handover, Monday report, 16 December due, 20 current orders. Direct explanation.",
+      "status": "PASS",
+      "files": [
+        {
+          "language": "nl",
+          "bytes": 1043685,
+          "sha256": "da998097e790aa0ad4efb02ab6bacb42e37a69cd49bb0277bca0971715ecd5ca"
+        }
+      ],
+      "engine": "webkit",
+      "version": "27.2",
+      "load": "direct file",
+      "checks": [
+        "nl-NL 1280 actions=1 referenceCharacters=0 dates=3/3",
+        "nl-BE 390 actions=1 referenceCharacters=0 dates=3/3",
+        "fr-BE 320 actions=1 referenceCharacters=0 dates=3/3",
+        "de-DE 360 actions=1 referenceCharacters=0 dates=3/3",
+        "fr-FR 768 actions=1 referenceCharacters=0 dates=3/3",
+        "en-NL 1024 actions=1 referenceCharacters=0 dates=3/3",
+        "ar-NL 375 actions=1 referenceCharacters=0 dates=3/3"
+      ],
+      "outbound": [],
+      "errors": [],
+      "resultDigest": "79d98b32062788bffdf5406cecff4389625b3d396c775e4f629d01c736fa2d66",
+      "accessibilityScans": 0,
+      "violations": null,
+      "captures": 7
+    },
+    "qc-direct-ch": {
+      "scope": "Offline Sunday handover, Monday report, 16 December due, 20 current orders. Direct explanation.",
+      "status": "PASS",
+      "files": [
+        {
+          "language": "nl",
+          "bytes": 1043696,
+          "sha256": "4cb5caccd623d703b82c4d850c1e0cc92a1658aea5e3f10360073d690b67064e"
+        },
+        {
+          "language": "ar",
+          "bytes": 1043727,
+          "sha256": "a3369a62d93e7b440a56fed4bc50010be2add49f93de145f6ab83fbe1410d2f6"
+        }
+      ],
+      "engine": "chromium",
+      "version": "156.0.8078.79",
+      "load": "document bytes",
+      "checks": [
+        "nl-NL 1280 actions=1 referenceCharacters=0 dates=3/3",
+        "nl-BE 390 actions=1 referenceCharacters=0 dates=3/3",
+        "fr-BE 320 actions=1 referenceCharacters=0 dates=3/3",
+        "de-DE 360 actions=1 referenceCharacters=0 dates=3/3",
+        "fr-FR 768 actions=1 referenceCharacters=0 dates=3/3",
+        "en-NL 1024 actions=1 referenceCharacters=0 dates=3/3",
+        "ar-NL 375 actions=1 referenceCharacters=0 dates=3/3",
+        "Arabic entry opens the explanation in one action and keeps the calculator available."
+      ],
+      "outbound": [],
+      "errors": [],
+      "resultDigest": "140a5aaccddc1002818db91b14a2b715b3170c6d2a02952dc99551eeb46df778",
+      "accessibilityScans": 7,
+      "violations": 0,
+      "captures": 7
+    },
+    "qc-direct-ff": {
+      "scope": "Offline Sunday handover, Monday report, 16 December due, 20 current orders. Direct explanation.",
+      "status": "PASS",
+      "files": [
+        {
+          "language": "nl",
+          "bytes": 1043696,
+          "sha256": "4cb5caccd623d703b82c4d850c1e0cc92a1658aea5e3f10360073d690b67064e"
+        },
+        {
+          "language": "ar",
+          "bytes": 1043727,
+          "sha256": "a3369a62d93e7b440a56fed4bc50010be2add49f93de145f6ab83fbe1410d2f6"
+        }
+      ],
+      "engine": "firefox",
+      "version": "142.0.1",
+      "load": "direct file",
+      "checks": [
+        "nl-NL 1280 actions=1 referenceCharacters=0 dates=3/3",
+        "nl-BE 390 actions=1 referenceCharacters=0 dates=3/3",
+        "fr-BE 320 actions=1 referenceCharacters=0 dates=3/3",
+        "de-DE 360 actions=1 referenceCharacters=0 dates=3/3",
+        "fr-FR 768 actions=1 referenceCharacters=0 dates=3/3",
+        "en-NL 1024 actions=1 referenceCharacters=0 dates=3/3",
+        "ar-NL 375 actions=1 referenceCharacters=0 dates=3/3",
+        "Arabic entry opens the explanation in one action and keeps the calculator available."
+      ],
+      "outbound": [],
+      "errors": [],
+      "resultDigest": "9e96aa716161afcb5bc7db7e34a9b81fd6dc58ea1cc8ac2d04f3dc86c297d7f0",
+      "accessibilityScans": 0,
+      "violations": null,
+      "captures": 7
+    },
+    "qc-direct-wk": {
+      "scope": "Offline Sunday handover, Monday report, 16 December due, 20 current orders. Direct explanation.",
+      "status": "PASS",
+      "files": [
+        {
+          "language": "nl",
+          "bytes": 1043696,
+          "sha256": "4cb5caccd623d703b82c4d850c1e0cc92a1658aea5e3f10360073d690b67064e"
+        },
+        {
+          "language": "ar",
+          "bytes": 1043727,
+          "sha256": "a3369a62d93e7b440a56fed4bc50010be2add49f93de145f6ab83fbe1410d2f6"
+        }
+      ],
+      "engine": "webkit",
+      "version": "27.2",
+      "load": "direct file",
+      "checks": [
+        "nl-NL 1280 actions=1 referenceCharacters=0 dates=3/3",
+        "nl-BE 390 actions=1 referenceCharacters=0 dates=3/3",
+        "fr-BE 320 actions=1 referenceCharacters=0 dates=3/3",
+        "de-DE 360 actions=1 referenceCharacters=0 dates=3/3",
+        "fr-FR 768 actions=1 referenceCharacters=0 dates=3/3",
+        "en-NL 1024 actions=1 referenceCharacters=0 dates=3/3",
+        "ar-NL 375 actions=1 referenceCharacters=0 dates=3/3",
+        "Arabic entry opens the explanation in one action and keeps the calculator available."
+      ],
+      "outbound": [],
+      "errors": [],
+      "resultDigest": "c4b968d6a3d35b1ea7df69d7da06ab4755509f6b08f7d86734824f1576319e04",
+      "accessibilityScans": 0,
+      "violations": null,
+      "captures": 7
+    },
+    "qc-merchants-ch": {
+      "scope": "Synthetic statements only. No real money, seller, ERP, bank, carrier or issuance.",
+      "status": "PASS",
+      "files": [
+        {
+          "language": "nl",
+          "bytes": 1043685,
+          "sha256": "da998097e790aa0ad4efb02ab6bacb42e37a69cd49bb0277bca0971715ecd5ca"
+        },
+        {
+          "language": "ar",
+          "bytes": 1043713,
+          "sha256": "579de653b203206b527693e3962f50e86a881ff6724cf253d5fa87d28da2793b"
+        }
+      ],
+      "engine": "chromium",
+      "version": "156.0.8078.79",
+      "load": "document bytes",
+      "checks": [
+        "20 x EUR 5, earlier paid order, immediate EUR 50 hold. Sunday 6 December to Wednesday 16, Monday 7 to 23, no collection to no accrual.",
+        "Fifteen Sunday receipts and five Monday receipts keep separate Wednesdays. One EUR 50 hold, two earlier test payments, one release.",
+        "Refund replaces reserve without a second debit. Day 19 holds, day 20 releases only the remaining EUR 50, transit or an escalated dispute keeps the hold, inconsistent evidence suppresses the forecast.",
+        "New Year, browser outside Europe, exact fractional prices, negative remainder, invalid precision, reset.",
+        "Every row reconciles to the week. The tenth is free, the eleventh is EUR 0.07, and a single click opens the matching invoice order.",
+        "Twenty originals cost EUR 0.70 in the weekly preview. A separate calculation crosses every marginal threshold without changing the saved record.",
+        "Receipt weeks, detail and customer-document drill-down, filtered order, picking list, six independent item views, future issuer and prior document.",
+        "Each approved market shortcut opens the invoice review directly. Counts remain in reading order on narrow screens.",
+        "NL, DE, BE in French and Dutch, FR, optional English and RTL Arabic. Second document starts in Arabic. No horizontal overflow."
+      ],
+      "outbound": [],
+      "errors": [],
+      "resultDigest": "e988c1e0a5b557a227c2fb0ae4bc80228bffab2a4fa45d0139faee7f9fbd8608",
+      "accessibilityScans": 58,
+      "violations": 0,
+      "captures": 59
+    },
+    "qc-merchants-ff": {
+      "scope": "Synthetic statements only. No real money, seller, ERP, bank, carrier or issuance.",
+      "status": "PASS",
+      "files": [
+        {
+          "language": "nl",
+          "bytes": 1043685,
+          "sha256": "da998097e790aa0ad4efb02ab6bacb42e37a69cd49bb0277bca0971715ecd5ca"
+        },
+        {
+          "language": "ar",
+          "bytes": 1043713,
+          "sha256": "579de653b203206b527693e3962f50e86a881ff6724cf253d5fa87d28da2793b"
+        }
+      ],
+      "engine": "firefox",
+      "version": "142.0.1",
+      "load": "direct file",
+      "checks": [
+        "20 x EUR 5, earlier paid order, immediate EUR 50 hold. Sunday 6 December to Wednesday 16, Monday 7 to 23, no collection to no accrual.",
+        "Fifteen Sunday receipts and five Monday receipts keep separate Wednesdays. One EUR 50 hold, two earlier test payments, one release.",
+        "Refund replaces reserve without a second debit. Day 19 holds, day 20 releases only the remaining EUR 50, transit or an escalated dispute keeps the hold, inconsistent evidence suppresses the forecast.",
+        "New Year, browser outside Europe, exact fractional prices, negative remainder, invalid precision, reset.",
+        "Every row reconciles to the week. The tenth is free, the eleventh is EUR 0.07, and a single click opens the matching invoice order.",
+        "Twenty originals cost EUR 0.70 in the weekly preview. A separate calculation crosses every marginal threshold without changing the saved record.",
+        "Receipt weeks, detail and customer-document drill-down, filtered order, picking list, six independent item views, future issuer and prior document.",
+        "Each approved market shortcut opens the invoice review directly. Counts remain in reading order on narrow screens.",
+        "NL, DE, BE in French and Dutch, FR, optional English and RTL Arabic. Second document starts in Arabic. No horizontal overflow."
+      ],
+      "outbound": [],
+      "errors": [],
+      "resultDigest": "83aeb2aa3e9c6b1ad1c605cba709d1459f21b3947cb9f81168aeb43bf57d84cc",
+      "accessibilityScans": 0,
+      "violations": null,
+      "captures": 59
+    },
+    "qc-merchants-wk": {
+      "scope": "Synthetic statements only. No real money, seller, ERP, bank, carrier or issuance.",
+      "status": "PASS",
+      "files": [
+        {
+          "language": "nl",
+          "bytes": 1043685,
+          "sha256": "da998097e790aa0ad4efb02ab6bacb42e37a69cd49bb0277bca0971715ecd5ca"
+        },
+        {
+          "language": "ar",
+          "bytes": 1043713,
+          "sha256": "579de653b203206b527693e3962f50e86a881ff6724cf253d5fa87d28da2793b"
+        }
+      ],
+      "engine": "webkit",
+      "version": "27.2",
+      "load": "direct file",
+      "checks": [
+        "20 x EUR 5, earlier paid order, immediate EUR 50 hold. Sunday 6 December to Wednesday 16, Monday 7 to 23, no collection to no accrual.",
+        "Fifteen Sunday receipts and five Monday receipts keep separate Wednesdays. One EUR 50 hold, two earlier test payments, one release.",
+        "Refund replaces reserve without a second debit. Day 19 holds, day 20 releases only the remaining EUR 50, transit or an escalated dispute keeps the hold, inconsistent evidence suppresses the forecast.",
+        "New Year, browser outside Europe, exact fractional prices, negative remainder, invalid precision, reset.",
+        "Every row reconciles to the week. The tenth is free, the eleventh is EUR 0.07, and a single click opens the matching invoice order.",
+        "Twenty originals cost EUR 0.70 in the weekly preview. A separate calculation crosses every marginal threshold without changing the saved record.",
+        "Receipt weeks, detail and customer-document drill-down, filtered order, picking list, six independent item views, future issuer and prior document.",
+        "Each approved market shortcut opens the invoice review directly. Counts remain in reading order on narrow screens.",
+        "NL, DE, BE in French and Dutch, FR, optional English and RTL Arabic. Second document starts in Arabic. No horizontal overflow."
+      ],
+      "outbound": [],
+      "errors": [],
+      "resultDigest": "23728d65d7901107417549e642860335ab77f05f962c8ac93c269690cf1edb2a",
+      "accessibilityScans": 0,
+      "violations": null,
+      "captures": 59
+    },
+    "qc-cv-ch": {
+      "scope": "Offline fictional conversations from the synthetic service. View switching demonstrates visibility only. No account access.",
+      "status": "PASS",
+      "files": [
+        {
+          "language": "nl",
+          "bytes": 499446,
+          "sha256": "c25413a4d11864c07404eeba6b60dc214a7ecce63c0c09df212f3a3e0f049810"
+        },
+        {
+          "language": "ar",
+          "bytes": 499484,
+          "sha256": "a739eae8db4aaf2f72b39d6327179f0ddddd4a7745a328b84c7fd73affd84920"
+        }
+      ],
+      "engine": "chromium",
+      "version": "156.0.8078.79",
+      "load": "document bytes",
+      "checks": [
+        "nl-NL at 1280px. Correct audience on all 44 role and step combinations. Back and restart preserve scope.",
+        "nl-BE at 390px. Correct audience on all 44 role and step combinations. Back and restart preserve scope.",
+        "fr-BE at 320px. Correct audience on all 44 role and step combinations. Back and restart preserve scope.",
+        "de-DE at 360px. Correct audience on all 44 role and step combinations. Back and restart preserve scope.",
+        "fr-FR at 768px. Correct audience on all 44 role and step combinations. Back and restart preserve scope.",
+        "en-NL at 1024px. Correct audience on all 44 role and step combinations. Back and restart preserve scope.",
+        "ar-NL at 390px. Correct audience on all 44 role and step combinations. Back and restart preserve scope.",
+        "Every market shortcut has its own language and direction when the first conversation appears.",
+        "Both standalone files run offline. The Arabic entry starts in RTL and the Dutch file defaults to NL."
+      ],
+      "outbound": [],
+      "errors": [],
+      "resultDigest": "eee638a497376eec06c2ec0e8ca81f5674a96ee09115966dc9b906950e5a57f2",
+      "accessibilityScans": 15,
+      "violations": 0,
+      "captures": 15
+    },
+    "qc-cv-ff": {
+      "scope": "Offline fictional conversations from the synthetic service. View switching demonstrates visibility only. No account access.",
+      "status": "PASS",
+      "files": [
+        {
+          "language": "nl",
+          "bytes": 499446,
+          "sha256": "c25413a4d11864c07404eeba6b60dc214a7ecce63c0c09df212f3a3e0f049810"
+        },
+        {
+          "language": "ar",
+          "bytes": 499484,
+          "sha256": "a739eae8db4aaf2f72b39d6327179f0ddddd4a7745a328b84c7fd73affd84920"
+        }
+      ],
+      "engine": "firefox",
+      "version": "142.0.1",
+      "load": "direct file",
+      "checks": [
+        "nl-NL at 1280px. Correct audience on all 44 role and step combinations. Back and restart preserve scope.",
+        "nl-BE at 390px. Correct audience on all 44 role and step combinations. Back and restart preserve scope.",
+        "fr-BE at 320px. Correct audience on all 44 role and step combinations. Back and restart preserve scope.",
+        "de-DE at 360px. Correct audience on all 44 role and step combinations. Back and restart preserve scope.",
+        "fr-FR at 768px. Correct audience on all 44 role and step combinations. Back and restart preserve scope.",
+        "en-NL at 1024px. Correct audience on all 44 role and step combinations. Back and restart preserve scope.",
+        "ar-NL at 390px. Correct audience on all 44 role and step combinations. Back and restart preserve scope.",
+        "Every market shortcut has its own language and direction when the first conversation appears.",
+        "Both standalone files run offline. The Arabic entry starts in RTL and the Dutch file defaults to NL."
+      ],
+      "outbound": [],
+      "errors": [],
+      "resultDigest": "873e3017b681cd08aedece23ad4e5e3c016ab2c41eb685a30986112845ad789b",
+      "accessibilityScans": 0,
+      "violations": null,
+      "captures": 15
+    },
+    "qc-cv-wk": {
+      "scope": "Offline fictional conversations from the synthetic service. View switching demonstrates visibility only. No account access.",
+      "status": "PASS",
+      "files": [
+        {
+          "language": "nl",
+          "bytes": 499446,
+          "sha256": "c25413a4d11864c07404eeba6b60dc214a7ecce63c0c09df212f3a3e0f049810"
+        },
+        {
+          "language": "ar",
+          "bytes": 499484,
+          "sha256": "a739eae8db4aaf2f72b39d6327179f0ddddd4a7745a328b84c7fd73affd84920"
+        }
+      ],
+      "engine": "webkit",
+      "version": "27.2",
+      "load": "direct file",
+      "checks": [
+        "nl-NL at 1280px. Correct audience on all 44 role and step combinations. Back and restart preserve scope.",
+        "nl-BE at 390px. Correct audience on all 44 role and step combinations. Back and restart preserve scope.",
+        "fr-BE at 320px. Correct audience on all 44 role and step combinations. Back and restart preserve scope.",
+        "de-DE at 360px. Correct audience on all 44 role and step combinations. Back and restart preserve scope.",
+        "fr-FR at 768px. Correct audience on all 44 role and step combinations. Back and restart preserve scope.",
+        "en-NL at 1024px. Correct audience on all 44 role and step combinations. Back and restart preserve scope.",
+        "ar-NL at 390px. Correct audience on all 44 role and step combinations. Back and restart preserve scope.",
+        "Every market shortcut has its own language and direction when the first conversation appears.",
+        "Both standalone files run offline. The Arabic entry starts in RTL and the Dutch file defaults to NL."
+      ],
+      "outbound": [],
+      "errors": [],
+      "resultDigest": "ac63ee1f6a5270128c5d64b5c59c62af8b2259c26c3f3802ceece5498de1a3bf",
+      "accessibilityScans": 0,
+      "violations": null,
+      "captures": 15
+    },
+    "qb-support": {
+      "scope": "Extracted team lab. Only synthetic shop help, with an invited shop, a buyer and one deliberately lost acknowledgement.",
+      "status": "PASS",
+      "sha256": "13767ac0e234e71070035cfa8e899f24e241de3245a31e056881faf2e0cc83b0",
+      "checks": [
+        "A shop sends a question without selecting an order. The server commits it, the first response is lost, and retry plus reload retains one message.",
+        "Another shop has zero pending questions and no history. The customer cannot open the merchant inbox.",
+        "An operator answers in the shop’s chosen language. The pending count follows each turn. Closing and reloading preserves all four messages without browser storage.",
+        "An invited shop can request account assistance. Discarding an unfinished draft cannot send it. No listing or account status changes.",
+        "Changing shop from another tab retires the old conversation view and clears the unsent draft before the next shop opens.",
+        "GTIN is separate from prose. A bad check digit is refused, Enter from the scanner never posts and a leading zero survives in both private views."
+      ],
+      "outbound": [],
+      "errors": [],
+      "resultDigest": "08b9d12c304e2820843f29f9f8b763446fc0b148d4b65d52f5252256eac8a62e",
+      "accessibilityScans": 7,
+      "violations": 0,
+      "captures": 7
+    },
+    "qb-questions": {
+      "scope": "Extracted team lab. Synthetic pre-sale questions with separate browser sessions for the buyer, service team, original shop and competing offer.",
+      "status": "PASS",
+      "sha256": "13767ac0e234e71070035cfa8e899f24e241de3245a31e056881faf2e0cc83b0",
+      "checks": [
+        "Changing shop clears the draft. A contact is refused locally. A lost opening response and retry produce one French question on the selected Belgian offer, with no order.",
+        "The selected shop sees zero conversations before consultation. Switching the administrator's audience clears the draft. The server refuses a copied customer message.",
+        "The other seller on exactly the same item receives no row and cannot read the thread. The selected shop gets one reformulated brief, without any buyer text or checkout data.",
+        "Only BORVAT sees the private German response. The buyer receives the French platform answer and closes the question in one action. No order has been created.",
+        "An unrelated guest can ask a private general question with no product. No shop consultation is offered, the original question stays private, and the answer follows the guest’s language."
+      ],
+      "outbound": [],
+      "errors": [],
+      "resultDigest": "1df2efe71fd7f011ec6965ad5ebca804aa08dd5e567c2c20c59df793dec4ed1c",
+      "accessibilityScans": 5,
+      "violations": 0,
+      "captures": 5
+    },
+    "qb-switch": {
+      "scope": "Three work tabs, two successive shops, an independent issuer check and a fresh guest profile switching to staff. No commercial accounts.",
+      "status": "PASS",
+      "sha256": "13767ac0e234e71070035cfa8e899f24e241de3245a31e056881faf2e0cc83b0",
+      "checks": [
+        "An ordinary reload of the same workspace in a different tab preserves the unfinished check.",
+        "Changing shop in the first tab removes the prior picking sheet and the unfinished count in the second tab.",
+        "Explicitly reopening uses the active shop. Neither the old count nor old shop title is carried over.",
+        "A stale issuer draft from a tab without notifications received a conflict before a write. Each shop retained its previous issuer.",
+        "After another tab signs in as a seller the buyer view is removed. Reopening shows the staff boundary and no customer order form."
+      ],
+      "outbound": [],
+      "errors": [],
+      "resultDigest": "4484f140d60c6157914be8bcc4a2ef1e585f4af69e3ac13e0defed0bf5ff3242",
+      "accessibilityScans": 3,
+      "violations": 0,
+      "captures": 3
+    },
+    "qb-connected": {
+      "scope": "Local connected-test compiled app, temporary SQLite, simulated inventory, document and payment services. No native acceptance.",
+      "status": "PASS",
+      "checks": [
+        "Two synthetic sellers approved through the compiled admin page",
+        "An unbound simulated payment can be assigned and escalated only in administration. No provider means no verification action.",
+        "Seller edits, unsupported price rejection, review and publication of a compatible draft",
+        "The product page displays the French test dossier with model, manufacturer and EU contact",
+        "Unexpected new shipping quote requires fresh consent and produces zero order posts",
+        "Shipping changes request a new quote before consent without submitting contact details",
+        "Lost placement response followed by a Nitro restart and browser reload recovers exactly one order with two reservations",
+        "The buyer reopens a protected receipt after restart. Staff sessions receive neither the telephone, email nor the sealed contact data.",
+        "Merchant sees only own subtotal. Fulfilment waits for simulated payment",
+        "The buyer acknowledges receipt. A different browser sees only an approved product review. Removal withdraws the rating and preserves the original in the order.",
+        "BORVAT receives the buyer question first. The merchant only sees a separate brief. Its private answer returns to BORVAT.",
+        "Deadline queues count conversations separately, remove answered work and reserve the appeal for another reviewer.",
+        "The buyer can filter order history by number and conversation. Staff views stay in their workbench.",
+        "A private case crosses buyer, seller, first decision and an appeal requiring a different administrator without any financial or warehouse instruction.",
+        "Buyer notice persists through reload. Only the matching seller acknowledges it. No inventory or payment command is sent.",
+        "Two seller portions processed independently. Return one unit of the second SKU, credit and test refund reference",
+        "Guest cancels a held unpaid order and the release is recorded once",
+        "One failed seller reservation compensates the other without a payment",
+        "Separate checkout enforces one seller per order and preserves the second store in the basket across a policy restart",
+        "A recalled item stays removable after reload, with no checkout, zero price or free delivery promise",
+        "A buyer can find an unread recall across orders, retain it during an outage and remove both repurchase links while keeping the unaffected offer",
+        "One product recall across two sellers, one buyer acknowledgment after reload, zero notices on cancelled orders and the other product remains on sale"
+      ],
+      "outbound": [],
+      "errors": [],
+      "resultDigest": "e866c1dd75f30698ff2798d33b772bcc548234584bf611d7fc249d0cae0adcad",
+      "accessibilityScans": 26,
+      "violations": 0,
+      "captures": 26
+    },
+    "qb-lab": {
+      "scope": "Local team lab ZIP. Simulated store, inventory, documents and payment only.",
+      "status": "PASS",
+      "sha256": "13767ac0e234e71070035cfa8e899f24e241de3245a31e056881faf2e0cc83b0",
+      "checks": [
+        "The Belgian studio preserves the pot size across both languages. Two toys bought from separate sellers cost 50.80 including two charges. No inventory changes.",
+        "A single eligible gift costs 24.90 with standard delivery through server confirmation. Earlier or cheaper limits return no match. No order is placed.",
+        "A private list reaches its delivery budget exactly after an explicit seller change. The new quote is 89.90. Erasing the list leaves the basket intact.",
+        "The buyer explicitly switches seller on the same bottle. Two delivery fees disappear and the server quotes 50.90 instead of 59.80. No reservation yet.",
+        "Switching both exact products lowers the total from EUR 93.90 to EUR 89.90, supports undo and matches a new server quote.",
+        "The extracted shop exposes all 12 departments. A Belgian order reserves one medium pot at 29.95 plus 4.95 delivery.",
+        "Staff use separate sessions. A different shop has no orders and the selling store sees only its own subtotal.",
+        "Simulated invoice evidence includes the entire delivery charge exactly once.",
+        "A simulated parcel timeline shows a delay and a failed delivery attempt before redelivery. A buyer can only read it, including after reload.",
+        "Returned units enter quarantine. A completed inspection can release them to available stock once.",
+        "Seller period report reconciles the sale and full return. The scoped CSV has no buyer details. Destination filters invalidate prior exports.",
+        "The statement export shows a 3.00 illustrative fee on goods only. A complete return reverses it to zero without a payout.",
+        "After the credit, a different admin session verifies the refund through the separate test provider before the seller can record it.",
+        "The buyer keeps the original order total after simulated credit and refund. A notice and an acknowledgment do not change stock.",
+        "Publishing a lower price while the Studio review is open stops the whole addition. A new confirmation matches the server quote at 33.45.",
+        "A concurrent list edit and an unconfirmed lower price are both stopped. An explicit destination change restores the list, a new quote matches 33.45 and only a deliberate reset clears unreadable preferences.",
+        "A price revision in a saved cart needs new consent, even for a decrease. The replacement server quote holds no stock.",
+        "A seller price revision appears only after independent publication and does not change the historical order.",
+        "A buyer prints and downloads a redacted historical statement. Buy again opens the exact current offer without changing the historical price or refund.",
+        "A seller proposal leaves Belgian delivery unchanged until independent approval. The previous quote holds no stock. A buyer accepts the new EUR 31.45 total and delivery range. The earlier EUR 34.90 refund is preserved.",
+        "Administration separates the two shops and opens an exact order from the report. An unpaid reservation is excluded.",
+        "An invited shop corrects the support language. An independent admin accepts the revised application. The draft remains private and other shops keep their listings.",
+        "Independent offer review adds a third seller, three units at 68.50 on one existing SKU. A buyer in Belgium compares all three and opens the shop in French.",
+        "The same shop sees its own amounts in both Belgian languages, German, French, English and optional RTL Arabic.",
+        "After a second notice only one piece is eligible. A later inspection can release the first piece while the second remains held.",
+        "German order with two returns retains only the EUR 3.50 express upgrade. The buyer's print, redacted download and shop calculation agree on two credit amounts and one delivery reversal.",
+        "Before the first pick an operator reviews 1+1+1 and 2+1. One shipped parcel and one pending cannot create an early invoice.",
+        "A failed second attempt is rebooked and delivered. The other delay stays in the seller's delivery queue and the French buyer still sees one of two delivered.",
+        "A failed delivery cannot open a review. The first matching delivery and buyer declaration are retained for the moderator after the other parcel arrives. Only the rating, text, language and submission time reach the German product page.",
+        "After both deliveries the buyer withdraws all three units. The timestamp and local French mailbox copy predate the merchant acknowledgement. No operational return or refund is created.",
+        "Both parcel histories survive refresh in six market/language combinations. There is one invoice, one EUR 7.95 delivery charge and three units reserved only once.",
+        "The buyer selects two items before dispatch and receives a French confirmation immediately. A conflicting submission from a second tab cannot overwrite it. The saved email keeps the original language.",
+        "The owning shop marks its notice as viewed. The buyer keeps both confirmations. The other merchant has no access. Quantities, the EUR 60.85 charge and inventory do not change."
+      ],
+      "outbound": [],
+      "errors": [],
+      "resultDigest": "07f52d7093540e88078586bf808da03fea52e0753cff0deea5009435eb1f7ccc",
+      "accessibilityScans": 70,
+      "violations": 0,
+      "captures": 70
+    },
+    "qb-shops": {
+      "scope": "Six local shops, a seventh invitation, simulated transfers and return holds. No real seller, carrier or money.",
+      "status": "PASS",
+      "sha256": "13767ac0e234e71070035cfa8e899f24e241de3245a31e056881faf2e0cc83b0",
+      "checks": [
+        "Fewer shops is optional. The comparison shows two orders becoming one for an extra EUR 11 including shipping. Undo restores both.",
+        "Earlier standard arrival with an explicit EUR 2.05 premium in five languages. A changed cutoff prevents confirmation and leaves the original basket intact.",
+        "20 orders confirmed delivered, 100 EUR due on the second Wednesday, 50 EUR held against an older paid order, 10 EUR in an undelivered order excluded.",
+        "The calculator models pickup, the following Monday and a two-week split in its own example. Returning to the shop restores the unchanged order, claim, transfer and payout facts.",
+        "Downloaded a scoped itemised CSV and opened the exact order from its parcel without other orders.",
+        "One click on each pending task takes the shop to the relevant order.",
+        "The selected week reconciles twenty verified originals to exactly seventy cents in the test CSV. Filtering hides the full export.",
+        "Twenty delegated issues in the old week illustrate seventy cents. Changing the issuer and downloading a document add no fee, and payouts remain untouched.",
+        "Source choice requires confirmation. A prior delegated invoice retains its source and is downloadable from the exact order.",
+        "Pick list contains only two paid units without buyer data. EAN-13 and GTIN-14 find the same reserved-adjusted stock. A test label fills the draft and keeps price and submission manual.",
+        "The platform sees six separate approved shops. A simulated return hand-in travels from the reviewed ticket to that seller's held funds without a refund.",
+        "Pasted EAN and SKU price changes require unique rows and separate approval. Historical orders and warehouse quantities are unchanged.",
+        "Dutch, French, German, English and Arabic desk and receipt weeks checked, including French and Dutch for Belgium.",
+        "EAN-13, GTIN-14 and SKU count one pack per scan. Invalid and extra scans leave counts intact. A pick in a second tab invalidates the first count and removes that job.",
+        "The order accepted before the issuer change consumes one free original in its new week. The previous week's twenty stay at EUR 0.70.",
+        "The paid EUR 10 order still uses its original price. Dispatch, invoice, accounting receipt, carrier collection and pickup-point arrival do not earn it. Customer collection on 14 December alone adds it to 30 December without changing the 16 December amount.",
+        "Another shop sees its own empty statement, without the prior payout, task or return."
+      ],
+      "outbound": [],
+      "errors": [],
+      "resultDigest": "00ee74049434842ff9841fd01173fe3be6cdfb235e11bb449e13ee415426fe16",
+      "accessibilityScans": 56,
+      "violations": 0,
+      "captures": 56
+    },
+    "qb-review": {
+      "scope": "Isolated six-shop handover correction from the extracted team lab. Synthetic provider only.",
+      "status": "PASS",
+      "sha256": "13767ac0e234e71070035cfa8e899f24e241de3245a31e056881faf2e0cc83b0",
+      "checks": [
+        "Shop A has a paused forecast with its prior return still held. Shop B sees neither the review nor that parcel.",
+        "No preselection or editable date. A stale second operator cannot reverse a decision.",
+        "One EUR 5 receipt moves from 16 to 23 December. The forecast is EUR 45 now and EUR 5 later. No extra release or credit."
+      ],
+      "outbound": [],
+      "errors": [],
+      "resultDigest": "d8152e2bd5dd60c71b17100c9780958b821c09bfdfc5e5b67da72646a5cc1601",
+      "accessibilityScans": 4,
+      "violations": 0,
+      "captures": 4
+    },
+    "qb-loss": {
+      "scope": "Isolated six-shop handover correction from the extracted team lab. Synthetic provider only.",
+      "status": "PASS",
+      "sha256": "13767ac0e234e71070035cfa8e899f24e241de3245a31e056881faf2e0cc83b0",
+      "checks": [
+        "Shop A has a paused forecast with its prior return still held. Shop B sees neither the review nor that parcel.",
+        "The real local response was lost after the commit. The operator reloaded the current state without submitting again.",
+        "No preselection or editable date. A stale second operator cannot reverse a decision.",
+        "One EUR 5 receipt moves from 16 to 23 December. The forecast is EUR 45 now and EUR 5 later. No extra release or credit."
+      ],
+      "outbound": [],
+      "errors": [],
+      "resultDigest": "c2e148b2bdb18e1991e3caf70bebe0705d09ae4d2a69b6f991eb1373e415e780",
+      "accessibilityScans": 4,
+      "violations": 0,
+      "captures": 4
+    },
+    "qb-recovery-ui": {
+      "scope": "Exported lab ZIP with three interrupted acknowledgements. Synthetic data only.",
+      "status": "PASS",
+      "sha256": "13767ac0e234e71070035cfa8e899f24e241de3245a31e056881faf2e0cc83b0",
+      "checks": [
+        "Only a local administrator sees missing confirmations. Four units have already left the test shelf.",
+        "An administrator sees the original invoice, the second €29.95 refund and the held inspection across both Belgian languages, NL, DE, FR, English and optional RTL Arabic.",
+        "Both operators loaded the same refund. Only the first check applies. The second gets an up-to-date list and a conflict message in French.",
+        "The invoice appears on the original order. The inspected unit remains held. No extra stock is released.",
+        "The seller records the second refund separately. A fresh administrator view has no unresolved items."
+      ],
+      "outbound": [],
+      "errors": [],
+      "resultDigest": "4f44260467254398a254113701e051e28667ccc929cb876d71d85c1488ce2b22",
+      "accessibilityScans": 9,
+      "violations": 0,
+      "captures": 9
+    },
+    "qb-day": {
+      "scope": "Optional 25-hour training day in the isolated lab ZIP. Synthetic PSP and bank only.",
+      "status": "PASS",
+      "sha256": "13767ac0e234e71070035cfa8e899f24e241de3245a31e056881faf2e0cc83b0",
+      "checks": [
+        "Across four markets a 25-hour exercise contains two different 02:30 payments, six movements and a direct link to the matching order. Two opposite cent errors keep the day open despite a zero total difference.",
+        "Only the revised provider extract can resolve the offsetting entries. The other administrator's stale copy is rejected. The two-cent supplemental bank receipt remains a separate check.",
+        "A different administrator verifies the corrected EUR 128.80 total. The exported review keeps the original entries, correction history and independent bank receipts without a customer address, external identifier or payout."
+      ],
+      "outbound": [],
+      "errors": [],
+      "resultDigest": "0459fd6ddbbe97e8ab80bd4187218d6aa19109969ff90f2f49d113ee234a0112",
+      "accessibilityScans": 13,
+      "violations": 0,
+      "captures": 13
+    },
+    "qb-year": {
+      "scope": "Extracted lab ZIP. Fixed annual goods examples and corrections for numeric checks only. Nothing is submitted.",
+      "status": "PASS",
+      "sha256": "13767ac0e234e71070035cfa8e899f24e241de3245a31e056881faf2e0cc83b0",
+      "checks": [
+        "A shop with two fictional outlets downloads its original and the linked one-cent replacement. Only quarter four changes. Its 29 sales are counted once.",
+        "A different shop sees only the 30 sales totalling EUR 1, with no correction. The invited seller has no annual example.",
+        "A correction from EUR 2,000.01 to EUR 2,000 reverses the annual result for one activity. A separately stipulated exclusion does not change either numeric test.",
+        "A reload produces the identical scoped replacement. Staff can review quarterly details in all four destinations, both Belgian languages, English and optional Arabic."
+      ],
+      "outbound": [],
+      "errors": [],
+      "resultDigest": "bc41438af7f034406e062cb1489de05b228a4e45343934570e731106367dc814",
+      "accessibilityScans": 11,
+      "violations": 0,
+      "captures": 11
+    },
+    "qb-short": {
+      "scope": "Extracted lab ZIP with separate test accounts, observed fictional payout and one returned item. No bank or seller transfers.",
+      "status": "PASS",
+      "sha256": "13767ac0e234e71070035cfa8e899f24e241de3245a31e056881faf2e0cc83b0",
+      "checks": [
+        "A prior test payout leaves EUR 9.95 for a EUR 69.95 refund. Administration sees a EUR 60.00 deficit. The first seller cannot book it, the other seller sees only their own order.",
+        "A one-cent shortage remains blocked. An old statement cannot apply another entry and a fully restored balance alone does not confirm a refund.",
+        "A second administrator verifies both receipts and checks the original credit on its order. Provider confirmation alone does not finish the accounting step.",
+        "Only after the corresponding shop records its reference does the exercise close. The second seller retains EUR 89.85 throughout, including after reload."
+      ],
+      "outbound": [],
+      "errors": [],
+      "resultDigest": "2495e187eb5814c59b98522576424f36280b9186f0f23c3d8cac7c41fbb9caa6",
+      "accessibilityScans": 14,
+      "violations": 0,
+      "captures": 14
+    },
+    "qb-confirm-offer": {
+      "scope": "Extracted Team Lab and Shopping plugin. Public reads before and after a test seller's reviewed price change.",
+      "status": "PASS",
+      "sha256": "13767ac0e234e71070035cfa8e899f24e241de3245a31e056881faf2e0cc83b0",
+      "checks": [
+        "The script-free product response shows the exact seller and full one-pack cost in seven views. Three ambiguous or mismatched links have no price. Every test document stays unindexed and uncached.",
+        "The extracted plugin, the browser's WebMCP registry and the public lab agree on one exact Belgian offer. Colour filters survive a French comparison.",
+        "Without JavaScript the proposed price remains hidden until approval and the next request shows the revised price and total.",
+        "A code from a Belgian comparison entered in a Dutch-market tab stays on review after repricing. A failed follow-up clears the quote. Retry, confirmation and the exact product all show the new Belgian amount.",
+        "The proposal is invisible before review. Both tools replace €29.95 with €31.25 after approval. The previous all-in budget now excludes the item.",
+        "All six registry reads omit the cookie, referrer and private markers. The outage returns no old price, a retry recovers, and switching off retires all tools. No unit moved."
+      ],
+      "outbound": [],
+      "errors": [],
+      "resultDigest": "8a8d880aa4ab11f4f6cb63ef8ca342c493b1c0104f8e260f66ab7658e1a78766",
+      "accessibilityScans": 4,
+      "violations": 0,
+      "captures": 4
+    },
+    "qb-local": {
+      "scope": "original application, synthetic local checkout; no native WMS/Accounting/payment/carrier",
+      "artifact": "BORVAT-Local-Shop.zip",
+      "sha256": "b227856622d7d34ca08a5202cadde24a6623a5e2262d2c95edf13f10fd0785c6",
+      "status": "PASS",
+      "checks": [
+        "actual HTTP SSR and isolation",
+        "SSR without JavaScript",
+        1440,
+        390,
+        320,
+        "Cold Chromium page loads through network idle on loopback. Sum of shifts without recent input. Paint timings are observations only."
+      ],
+      "resultDigest": "b27110f5322aad796ec522ae4c34277cf9c306226c986077b2ac193859483b34",
+      "accessibilityScans": 0,
+      "violations": null,
+      "captures": 0
+    },
+    "qb-browser": {
+      "scope": "original application, synthetic local checkout; no native WMS/Accounting/payment/carrier",
+      "artifact": "isolated build",
+      "status": "PASS",
+      "checks": [
+        "actual HTTP SSR and isolation",
+        "SSR without JavaScript",
+        1440,
+        390,
+        320,
+        "Cold Chromium page loads through network idle on loopback. Sum of shifts without recent input. Paint timings are observations only."
+      ],
+      "resultDigest": "1e923ea656b5013d5e5cc38f1cdc640c29bdefdfc3a5ba7fd2eff428d22c7b4a",
+      "accessibilityScans": 0,
+      "violations": null,
+      "captures": 0
+    },
+    "qb-markets": {
+      "scope": "Isolated synthetic storefront. Automated WCAG checks only.",
+      "status": "PASS",
+      "checks": [
+        "nl-NL-1440",
+        "de-DE-390",
+        "fr-FR-390",
+        "fr-BE-320",
+        "nl-BE-1440",
+        "en-DE-800",
+        "ar-NL-390"
+      ],
+      "resultDigest": "57b197fd3d0b0f45b4a37a9a56d11fb86697e057c110071403e79ab4b943c1c1",
+      "accessibilityScans": 245,
+      "violations": 0,
+      "captures": 245
+    }
+  }
+}

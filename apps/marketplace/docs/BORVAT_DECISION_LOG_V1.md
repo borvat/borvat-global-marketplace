@@ -929,3 +929,19 @@ backed by an approved `seller_applications` row. No grandfathering exception was
 - Count a successfully issued, distinct delegated original at its observed issue time, per legal merchant, Monday through Sunday in Amsterdam. A credit, correction, download, retry, re-send or self-managed document cannot add to usage. Keep the agreed route on the original. If the evidence is incomplete, withhold the figure. The connected pilot admits one active shop per company. The separate cost study also models multi-shop pooling.
 - This is a read-only illustration at `605bfdb`, with direct localized entry and bidirectional number formatting at `5d02d53`. Reconcile every fee to its original in the merchant register. Keep buyer data and order keys out of a whole-week download. Keep the chronology of customer receipt, commissions, returns, statement and payout amounts unchanged. A future charge needs separate owner approval, merchant acceptance, legal and provider checks, measured costs, reliable issuance evidence and invoice-level reconciliation.
 - [Rollback](../../../docs/commerce-integration/2026-12-15-receipts/RUNBOOK.md) uses the prior isolated checkout with new fixtures. No posting, fund movement or external invoice needs reversal.
+
+## BOR-DEC-168 — Retain an exact shopping choice when the buyer uses an assistant (2026-12-15)
+
+- The owner asked whether a buyer could sign in and consult BORVAT from a favourite AI tool. The [experiment](../../../docs/commerce-integration/2026-12-15-shopping/ASSISTANTS.md) separates anonymous shopping, deliberate connection, distribution and account access. Do not expose the original mixed-permission MCP surface to a shopping assistant.
+- Preserve the precise seller, pack, market, total including delivery and any buyer constraints through the card and store. A public code helps retrieve the choice. A changed offer needs review. When a current price cannot be obtained, stop and offer a retry. The buyer remains responsible for checkout.
+- Give the initial private product document the same visible offer. Use only in-memory fixtures for [publication formats](../../../docs/commerce-integration/2026-12-15-shopping/DISCOVERY.md). Keep real channel submission, data access, account linking, provider costs, public endpoints and production closed. [Revert the private review as one kit](../../../docs/commerce-integration/2026-12-15-shopping/REPLAY.md) if a seller selection, privacy or language check fails.
+
+## BOR-DEC-169 — One verified invoice week across a paged register (2026-12-15)
+
+- The old pilot read returned a conflict at 2,001 portions. Keep prior issuance rules. Page the verified register, recheck scope on each page and bind the complete CSV to the same seller revision. Reject incomplete evidence and interrupt an export if the statement changes.
+- The [5,000-original trial](../../../docs/commerce-integration/2026-12-15-shopping/REGISTER.md) measures a private HTTP handler with simulated documents. The full journal is still required on cold reads. No charge, payment or legal invoice has been authorized. Use a matched prior server and client on fresh test data for rollback.
+
+## BOR-DEC-170 — Measure shipment flags outside the warehouse cycle (2026-12-15)
+
+- Keep the original browser control and temporary-index result distinct. The [read comparison](../../../docs/commerce-integration/2026-12-15-shopping/NATIVE.md) uses two isolated sites only after the browser and the removal of its diagnostic index. No upstream implementation, timeout or query was replaced.
+- Compare the answer for every order and a contended row before drawing conclusions about query counts. A lower elapsed time for one query family proves neither equal lock behaviour nor warehouse capacity. Keep the operating-system identity check and the original profile open. Omitting these opt-in flags leaves the default control intact.

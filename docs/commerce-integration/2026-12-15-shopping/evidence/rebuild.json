@@ -1,0 +1,25 @@
+{
+  "scope": "A second build from a clean application checkout. This helper checks equivalence of local generated files only. Binary, manifest and archive integrity checks remain separate. The first comparison detected a changing generated lazy handler name. The second requires the same SSR import and its two references. Controls cover eight kinds of unexpected difference.",
+  "source": {
+    "content_sha256": "a2a792609eaae22c734ce3aaba7439fb10e01b7dc0248a729b565dad4007321b",
+    "head": "e3d160541b3b18eb6f2cf157d0673058a24cdcb2"
+  },
+  "result": {
+    "review": "c139effbeb948a98ab84301153ff6ed3170cac97add7ed4383dd2ca4f68db6d0",
+    "rebuild": "56e5cad54068420932cdd80f1b5466473b4038b410421848c1c9fcaa9c70c3de",
+    "identicalStandalone": 19,
+    "reviewLab": "13767ac0e234e71070035cfa8e899f24e241de3245a31e056881faf2e0cc83b0",
+    "rebuildLab": "6cd1871b8108dbdae3748a5a55871820cdb05197c0611b6f5f651e3d292920cb",
+    "members": 426,
+    "identicalLabMembers": 422,
+    "comparedGeneratedFiles": [
+      "server/_ssr/server-DA5mJ5hj.mjs",
+      "server/_ssr/ssr.mjs",
+      "server/_tanstack-start-manifest_v-CUpsIsXV.mjs",
+      "server/index.mjs"
+    ],
+    "generatedNamePairs": 2,
+    "assetMetadataExcludingMtime": 169,
+    "ssrHandlerNamesCompared": true
+  }
+}

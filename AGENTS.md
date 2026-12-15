@@ -2,6 +2,8 @@
 
 ## Active owner mandate V1.1 — 2026-12-15
 
+Read the [shopper review](docs/commerce-integration/2026-12-15-shopping/REPORT.md) and [replay guide](docs/commerce-integration/2026-12-15-shopping/REPLAY.md). Keep anonymous assistant tools separate from account, seller and operator APIs. Respect exact seller, pack, market and delivered price. Recheck a changed selection with the buyer. Keep identity demonstrations local and synthetic. No public feed, live identity, checkout or distribution approval follows from tool or schema tests. Preserve both the original warehouse control and any diagnostic trials.
+
 See the [innovation register](docs/engineering/INNOVATION.md), [review](docs/commerce-integration/2026-12-15-receipts/REPORT.md), [private conversations](docs/commerce-integration/2026-12-15-receipts/SUPPORT.md) and current [execution state](docs/commerce-integration/EXECUTION-STATE.md). Preserve the original and instrumented warehouse controls separately. Buyer questions go to BORVAT first. The shop receives only a separate service request. Keep contact details, encrypted fields and session material out of seller responses.
 
 The [weekly invoice study](docs/commerce-integration/2026-12-15-receipts/INVOICES.md) is a read-only estimate of voluntary delegated issuance. Count a verified original once in its Amsterdam issue week. Keep credits, downloads and seller-managed documents outside the count. Customer possession independently fixes the settlement week. No charge or commercial policy has been activated.

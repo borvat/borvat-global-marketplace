@@ -1,5 +1,7 @@
 # BORVAT marketplace completion
 
+> **15 December 2026 · choosing a seller from a conversation.** Start with [the private review kit](2026-12-15-shopping/REPORT.md), [its assistant boundary](2026-12-15-shopping/ASSISTANTS.md) and [public discovery requirements](2026-12-15-shopping/DISCOVERY.md). The initial offer document and assistant agree on the reviewed seller. A public code is a hint, never a purchase or sign-in credential. The [register](2026-12-15-shopping/REGISTER.md) and [warehouse trials](2026-12-15-shopping/NATIVE.md) have separate evidence. Preserve the earlier unindexed control, original media hold and all release restrictions.
+
 > **15 December 2026 · voluntary invoice service.** Review [the quote and its underlying originals](2026-12-15-receipts/INVOICES.md) before considering commercial terms. The owner supplied declining rates. The pilot measures additional issues in each band and preserves the ten free originals per legal seller each week. No billing authorization, VAT mapping for the service or cost agreement follows from this test.
 
 > **15 December 2026 · private service.** [Buyer questions, optional shop consultation and merchant help](2026-12-15-receipts/SUPPORT.md) use the connected test profile. Keep real account access, mail routing, key custody, deletion policy and real customer data outside the pilot. Review [the release conditions](2026-12-15-receipts/REPORT.md) before extending it.

@@ -1,0 +1,1140 @@
+{
+  "scope": "Deterministic local buyer journey with test products. Market, label language and width are independent. Browser automation covers local engines and a reference UI bridge. No assistant account, distribution, directory acceptance or live identity provider. See commands.json for source fingerprints and retained unsuccessful attempts.",
+  "pair": [
+    {
+      "country": "BE",
+      "lang": "nl",
+      "dims": [
+        1440,
+        1440
+      ],
+      "total": 83800,
+      "first": "Totaal voor beide\n€ 838,00\nBezorging Gratis\nTwee verkopers",
+      "after": "Totaal voor beide\n€ 828,00\nBezorging Gratis\nEén verkoper",
+      "errors": [],
+      "network": [],
+      "issues": null
+    },
+    {
+      "country": "DE",
+      "lang": "de",
+      "dims": [
+        390,
+        390
+      ],
+      "total": 83800,
+      "first": "Beide zusammen\n838,00 €\nLieferung Kostenlos\nZwei Verkäufer",
+      "after": "Beide zusammen\n828,00 €\nLieferung Kostenlos\nEin Verkäufer",
+      "errors": [],
+      "network": [],
+      "issues": null
+    },
+    {
+      "country": "BE",
+      "lang": "fr",
+      "dims": [
+        320,
+        320
+      ],
+      "total": 83800,
+      "first": "Total pour les deux\n838,00 €\nLivraison Gratuite\nDeux vendeurs",
+      "after": "Total pour les deux\n828,00 €\nLivraison Gratuite\nUn seul vendeur",
+      "errors": [],
+      "network": [],
+      "issues": null
+    },
+    {
+      "country": "NL",
+      "lang": "ar",
+      "dims": [
+        390,
+        390
+      ],
+      "total": 83800,
+      "first": "المجموع للمنتجين\n‏838.00 €\nالتوصيل مجاني\nبائعان",
+      "after": "المجموع للمنتجين\n‏828.00 €\nالتوصيل مجاني\nبائع واحد",
+      "errors": [],
+      "network": [],
+      "issues": null
+    }
+  ],
+  "kompas": {
+    "chromium": {
+      "engine": "chromium",
+      "results": [
+        {
+          "country": "BE",
+          "language": "nl",
+          "width": 1440,
+          "issues": [],
+          "noUnexpectedNetwork": true,
+          "codeChecks": [
+            "invalid",
+            "kompas",
+            "second seller across markets"
+          ]
+        },
+        {
+          "country": "DE",
+          "language": "de",
+          "width": 390,
+          "issues": [],
+          "noUnexpectedNetwork": true,
+          "codeChecks": [
+            "invalid",
+            "kompas",
+            "second seller across markets"
+          ]
+        },
+        {
+          "country": "BE",
+          "language": "fr",
+          "width": 320,
+          "issues": [],
+          "noUnexpectedNetwork": true,
+          "codeChecks": [
+            "invalid",
+            "kompas",
+            "second seller across markets"
+          ]
+        },
+        {
+          "country": "NL",
+          "language": "ar",
+          "width": 390,
+          "issues": [],
+          "noUnexpectedNetwork": true,
+          "codeChecks": [
+            "invalid",
+            "kompas",
+            "second seller across markets"
+          ]
+        },
+        {
+          "country": "FR",
+          "language": "fr",
+          "width": 1024,
+          "issues": [],
+          "noUnexpectedNetwork": true,
+          "codeChecks": [
+            "invalid",
+            "kompas",
+            "second seller across markets"
+          ]
+        },
+        {
+          "country": "NL",
+          "language": "en",
+          "width": 768,
+          "issues": [],
+          "noUnexpectedNetwork": true,
+          "codeChecks": [
+            "invalid",
+            "kompas",
+            "second seller across markets"
+          ]
+        }
+      ]
+    },
+    "firefox": {
+      "engine": "firefox",
+      "results": [
+        {
+          "file": "nl",
+          "failCount": 0
+        },
+        {
+          "file": "ar",
+          "failCount": 0
+        },
+        {
+          "country": "BE",
+          "language": "nl",
+          "width": 1440,
+          "issues": null,
+          "noUnexpectedNetwork": true,
+          "codeChecks": [
+            "invalid",
+            "kompas",
+            "second seller across markets"
+          ]
+        },
+        {
+          "country": "DE",
+          "language": "de",
+          "width": 390,
+          "issues": null,
+          "noUnexpectedNetwork": true,
+          "codeChecks": [
+            "invalid",
+            "kompas",
+            "second seller across markets"
+          ]
+        },
+        {
+          "country": "BE",
+          "language": "fr",
+          "width": 320,
+          "issues": null,
+          "noUnexpectedNetwork": true,
+          "codeChecks": [
+            "invalid",
+            "kompas",
+            "second seller across markets"
+          ]
+        },
+        {
+          "country": "NL",
+          "language": "ar",
+          "width": 390,
+          "issues": null,
+          "noUnexpectedNetwork": true,
+          "codeChecks": [
+            "invalid",
+            "kompas",
+            "second seller across markets"
+          ]
+        },
+        {
+          "country": "FR",
+          "language": "fr",
+          "width": 1024,
+          "issues": null,
+          "noUnexpectedNetwork": true,
+          "codeChecks": [
+            "invalid",
+            "kompas",
+            "second seller across markets"
+          ]
+        },
+        {
+          "country": "NL",
+          "language": "en",
+          "width": 768,
+          "issues": null,
+          "noUnexpectedNetwork": true,
+          "codeChecks": [
+            "invalid",
+            "kompas",
+            "second seller across markets"
+          ]
+        }
+      ]
+    },
+    "webkit": {
+      "engine": "webkit",
+      "results": [
+        {
+          "file": "nl",
+          "failCount": 0
+        },
+        {
+          "file": "ar",
+          "failCount": 0
+        },
+        {
+          "country": "BE",
+          "language": "nl",
+          "width": 1440,
+          "issues": null,
+          "noUnexpectedNetwork": true,
+          "codeChecks": [
+            "invalid",
+            "kompas",
+            "second seller across markets"
+          ]
+        },
+        {
+          "country": "DE",
+          "language": "de",
+          "width": 390,
+          "issues": null,
+          "noUnexpectedNetwork": true,
+          "codeChecks": [
+            "invalid",
+            "kompas",
+            "second seller across markets"
+          ]
+        },
+        {
+          "country": "BE",
+          "language": "fr",
+          "width": 320,
+          "issues": null,
+          "noUnexpectedNetwork": true,
+          "codeChecks": [
+            "invalid",
+            "kompas",
+            "second seller across markets"
+          ]
+        },
+        {
+          "country": "NL",
+          "language": "ar",
+          "width": 390,
+          "issues": null,
+          "noUnexpectedNetwork": true,
+          "codeChecks": [
+            "invalid",
+            "kompas",
+            "second seller across markets"
+          ]
+        },
+        {
+          "country": "FR",
+          "language": "fr",
+          "width": 1024,
+          "issues": null,
+          "noUnexpectedNetwork": true,
+          "codeChecks": [
+            "invalid",
+            "kompas",
+            "second seller across markets"
+          ]
+        },
+        {
+          "country": "NL",
+          "language": "en",
+          "width": 768,
+          "issues": null,
+          "noUnexpectedNetwork": true,
+          "codeChecks": [
+            "invalid",
+            "kompas",
+            "second seller across markets"
+          ]
+        }
+      ]
+    }
+  },
+  "siteTools": {
+    "profile": "local WebMCP test flag",
+    "version": "156.0.8078.79",
+    "observations": [
+      {
+        "country": "NL",
+        "lang": "nl",
+        "width": 1366,
+        "bottleCents": 2490,
+        "tools": 4,
+        "privateRoutes": 5,
+        "requests": 0,
+        "audit": true
+      },
+      {
+        "country": "BE",
+        "lang": "fr",
+        "width": 390,
+        "bottleCents": 2490,
+        "tools": 4,
+        "privateRoutes": 5,
+        "requests": 0,
+        "audit": true
+      },
+      {
+        "country": "BE",
+        "lang": "nl",
+        "width": 800,
+        "bottleCents": 2490,
+        "tools": 4,
+        "privateRoutes": 5,
+        "requests": 0,
+        "audit": true
+      },
+      {
+        "country": "DE",
+        "lang": "de",
+        "width": 320,
+        "bottleCents": 2490,
+        "tools": 4,
+        "privateRoutes": 5,
+        "requests": 0,
+        "audit": true
+      },
+      {
+        "country": "FR",
+        "lang": "fr",
+        "width": 1024,
+        "bottleCents": 2490,
+        "tools": 4,
+        "privateRoutes": 5,
+        "requests": 0,
+        "audit": true
+      },
+      {
+        "country": "NL",
+        "lang": "ar",
+        "width": 390,
+        "bottleCents": 2490,
+        "tools": 4,
+        "privateRoutes": 5,
+        "requests": 0,
+        "audit": true
+      },
+      {
+        "country": "NL",
+        "lang": "en",
+        "width": 800,
+        "bottleCents": 2490,
+        "tools": 4,
+        "privateRoutes": 5,
+        "requests": 0,
+        "audit": true
+      }
+    ]
+  },
+  "card": {
+    "chromium": {
+      "profile": "MCP Apps UI",
+      "engine": "chromium",
+      "client": "2.5.0",
+      "bridge": "2.0.4",
+      "resourceBytes": 1541610,
+      "uri": "ui://borvat/selection-fc133a2048c70bafe52d.html",
+      "facts": [
+        {
+          "country": "BE",
+          "language": "fr",
+          "width": 700,
+          "theme": "light",
+          "explicitSelection": 1,
+          "refreshes": 8,
+          "preventedHandoffs": 4,
+          "deniedLink": 1,
+          "badReplies": 5,
+          "audit": true
+        },
+        {
+          "country": "NL",
+          "language": "nl",
+          "width": 580,
+          "theme": "light",
+          "explicitSelection": 1,
+          "refreshes": 8,
+          "preventedHandoffs": 4,
+          "deniedLink": 1,
+          "badReplies": 5,
+          "audit": true
+        },
+        {
+          "country": "DE",
+          "language": "de",
+          "width": 320,
+          "theme": "light",
+          "explicitSelection": 1,
+          "refreshes": 8,
+          "preventedHandoffs": 4,
+          "deniedLink": 1,
+          "badReplies": 5,
+          "audit": true
+        },
+        {
+          "country": "BE",
+          "language": "nl",
+          "width": 390,
+          "theme": "dark",
+          "explicitSelection": 1,
+          "refreshes": 8,
+          "preventedHandoffs": 4,
+          "deniedLink": 1,
+          "badReplies": 5,
+          "audit": true
+        },
+        {
+          "country": "FR",
+          "language": "fr",
+          "width": 420,
+          "theme": "dark",
+          "explicitSelection": 1,
+          "refreshes": 8,
+          "preventedHandoffs": 4,
+          "deniedLink": 1,
+          "badReplies": 5,
+          "audit": true
+        },
+        {
+          "country": "NL",
+          "language": "ar",
+          "width": 380,
+          "theme": "light",
+          "explicitSelection": 1,
+          "refreshes": 8,
+          "preventedHandoffs": 4,
+          "deniedLink": 1,
+          "badReplies": 5,
+          "audit": true
+        },
+        {
+          "country": "NL",
+          "language": "en",
+          "width": 800,
+          "theme": "dark",
+          "explicitSelection": 1,
+          "refreshes": 8,
+          "preventedHandoffs": 4,
+          "deniedLink": 1,
+          "badReplies": 5,
+          "audit": true
+        }
+      ]
+    },
+    "firefox": {
+      "profile": "MCP Apps UI",
+      "engine": "firefox",
+      "client": "2.5.0",
+      "bridge": "2.0.4",
+      "resourceBytes": 1541610,
+      "uri": "ui://borvat/selection-fc133a2048c70bafe52d.html",
+      "facts": [
+        {
+          "country": "BE",
+          "language": "fr",
+          "width": 700,
+          "theme": "light",
+          "explicitSelection": 1,
+          "refreshes": 8,
+          "preventedHandoffs": 4,
+          "deniedLink": 1,
+          "badReplies": 5,
+          "audit": false
+        },
+        {
+          "country": "NL",
+          "language": "nl",
+          "width": 580,
+          "theme": "light",
+          "explicitSelection": 1,
+          "refreshes": 8,
+          "preventedHandoffs": 4,
+          "deniedLink": 1,
+          "badReplies": 5,
+          "audit": false
+        },
+        {
+          "country": "DE",
+          "language": "de",
+          "width": 320,
+          "theme": "light",
+          "explicitSelection": 1,
+          "refreshes": 8,
+          "preventedHandoffs": 4,
+          "deniedLink": 1,
+          "badReplies": 5,
+          "audit": false
+        },
+        {
+          "country": "BE",
+          "language": "nl",
+          "width": 390,
+          "theme": "dark",
+          "explicitSelection": 1,
+          "refreshes": 8,
+          "preventedHandoffs": 4,
+          "deniedLink": 1,
+          "badReplies": 5,
+          "audit": false
+        },
+        {
+          "country": "FR",
+          "language": "fr",
+          "width": 420,
+          "theme": "dark",
+          "explicitSelection": 1,
+          "refreshes": 8,
+          "preventedHandoffs": 4,
+          "deniedLink": 1,
+          "badReplies": 5,
+          "audit": false
+        },
+        {
+          "country": "NL",
+          "language": "ar",
+          "width": 380,
+          "theme": "light",
+          "explicitSelection": 1,
+          "refreshes": 8,
+          "preventedHandoffs": 4,
+          "deniedLink": 1,
+          "badReplies": 5,
+          "audit": false
+        },
+        {
+          "country": "NL",
+          "language": "en",
+          "width": 800,
+          "theme": "dark",
+          "explicitSelection": 1,
+          "refreshes": 8,
+          "preventedHandoffs": 4,
+          "deniedLink": 1,
+          "badReplies": 5,
+          "audit": false
+        }
+      ]
+    },
+    "webkit": {
+      "profile": "MCP Apps UI",
+      "engine": "webkit",
+      "client": "2.5.0",
+      "bridge": "2.0.4",
+      "resourceBytes": 1541610,
+      "uri": "ui://borvat/selection-fc133a2048c70bafe52d.html",
+      "facts": [
+        {
+          "country": "BE",
+          "language": "fr",
+          "width": 700,
+          "theme": "light",
+          "explicitSelection": 1,
+          "refreshes": 8,
+          "preventedHandoffs": 4,
+          "deniedLink": 1,
+          "badReplies": 5,
+          "audit": false
+        },
+        {
+          "country": "NL",
+          "language": "nl",
+          "width": 580,
+          "theme": "light",
+          "explicitSelection": 1,
+          "refreshes": 8,
+          "preventedHandoffs": 4,
+          "deniedLink": 1,
+          "badReplies": 5,
+          "audit": false
+        },
+        {
+          "country": "DE",
+          "language": "de",
+          "width": 320,
+          "theme": "light",
+          "explicitSelection": 1,
+          "refreshes": 8,
+          "preventedHandoffs": 4,
+          "deniedLink": 1,
+          "badReplies": 5,
+          "audit": false
+        },
+        {
+          "country": "BE",
+          "language": "nl",
+          "width": 390,
+          "theme": "dark",
+          "explicitSelection": 1,
+          "refreshes": 8,
+          "preventedHandoffs": 4,
+          "deniedLink": 1,
+          "badReplies": 5,
+          "audit": false
+        },
+        {
+          "country": "FR",
+          "language": "fr",
+          "width": 420,
+          "theme": "dark",
+          "explicitSelection": 1,
+          "refreshes": 8,
+          "preventedHandoffs": 4,
+          "deniedLink": 1,
+          "badReplies": 5,
+          "audit": false
+        },
+        {
+          "country": "NL",
+          "language": "ar",
+          "width": 380,
+          "theme": "light",
+          "explicitSelection": 1,
+          "refreshes": 8,
+          "preventedHandoffs": 4,
+          "deniedLink": 1,
+          "badReplies": 5,
+          "audit": false
+        },
+        {
+          "country": "NL",
+          "language": "en",
+          "width": 800,
+          "theme": "dark",
+          "explicitSelection": 1,
+          "refreshes": 8,
+          "preventedHandoffs": 4,
+          "deniedLink": 1,
+          "badReplies": 5,
+          "audit": false
+        }
+      ]
+    }
+  },
+  "conversation": {
+    "chromium": {
+      "engine": "chromium",
+      "version": "156.0.8078.79",
+      "files": false,
+      "audit": true,
+      "output": [
+        {
+          "country": "NL",
+          "lang": "nl",
+          "width": 1440,
+          "exactSeller": true,
+          "sharedOnlyWhenPicked": true,
+          "otherPresets": 3,
+          "centBoundary": true,
+          "network": 0,
+          "errors": 0
+        },
+        {
+          "country": "BE",
+          "lang": "fr",
+          "width": 1280,
+          "exactSeller": true,
+          "sharedOnlyWhenPicked": true,
+          "otherPresets": 3,
+          "centBoundary": true,
+          "network": 0,
+          "errors": 0
+        },
+        {
+          "country": "NL",
+          "lang": "ar",
+          "width": 390,
+          "exactSeller": true,
+          "sharedOnlyWhenPicked": true,
+          "otherPresets": 3,
+          "centBoundary": true,
+          "network": 0,
+          "errors": 0
+        },
+        {
+          "country": "DE",
+          "lang": "de",
+          "width": 320,
+          "exactSeller": true,
+          "sharedOnlyWhenPicked": true,
+          "otherPresets": 3,
+          "centBoundary": true,
+          "network": 0,
+          "errors": 0
+        },
+        {
+          "country": "BE",
+          "lang": "nl",
+          "width": 768,
+          "exactSeller": true,
+          "sharedOnlyWhenPicked": true,
+          "otherPresets": 3,
+          "centBoundary": true,
+          "network": 0,
+          "errors": 0
+        },
+        {
+          "country": "NL",
+          "lang": "en",
+          "width": 861,
+          "exactSeller": true,
+          "sharedOnlyWhenPicked": true,
+          "otherPresets": 3,
+          "centBoundary": true,
+          "network": 0,
+          "errors": 0
+        },
+        {
+          "country": "FR",
+          "lang": "fr",
+          "width": 390,
+          "exactSeller": true,
+          "sharedOnlyWhenPicked": true,
+          "otherPresets": 3,
+          "centBoundary": true,
+          "network": 0,
+          "errors": 0
+        }
+      ]
+    },
+    "firefox": {
+      "engine": "firefox",
+      "version": "142.0.1",
+      "files": true,
+      "audit": false,
+      "output": [
+        {
+          "country": "NL",
+          "lang": "nl",
+          "width": 1440,
+          "exactSeller": true,
+          "sharedOnlyWhenPicked": true,
+          "otherPresets": 3,
+          "centBoundary": true,
+          "network": 0,
+          "errors": 0
+        },
+        {
+          "country": "BE",
+          "lang": "fr",
+          "width": 1280,
+          "exactSeller": true,
+          "sharedOnlyWhenPicked": true,
+          "otherPresets": 3,
+          "centBoundary": true,
+          "network": 0,
+          "errors": 0
+        },
+        {
+          "country": "NL",
+          "lang": "ar",
+          "width": 390,
+          "exactSeller": true,
+          "sharedOnlyWhenPicked": true,
+          "otherPresets": 3,
+          "centBoundary": true,
+          "network": 0,
+          "errors": 0
+        },
+        {
+          "country": "DE",
+          "lang": "de",
+          "width": 320,
+          "exactSeller": true,
+          "sharedOnlyWhenPicked": true,
+          "otherPresets": 3,
+          "centBoundary": true,
+          "network": 0,
+          "errors": 0
+        },
+        {
+          "country": "BE",
+          "lang": "nl",
+          "width": 768,
+          "exactSeller": true,
+          "sharedOnlyWhenPicked": true,
+          "otherPresets": 3,
+          "centBoundary": true,
+          "network": 0,
+          "errors": 0
+        },
+        {
+          "country": "NL",
+          "lang": "en",
+          "width": 861,
+          "exactSeller": true,
+          "sharedOnlyWhenPicked": true,
+          "otherPresets": 3,
+          "centBoundary": true,
+          "network": 0,
+          "errors": 0
+        },
+        {
+          "country": "FR",
+          "lang": "fr",
+          "width": 390,
+          "exactSeller": true,
+          "sharedOnlyWhenPicked": true,
+          "otherPresets": 3,
+          "centBoundary": true,
+          "network": 0,
+          "errors": 0
+        }
+      ]
+    },
+    "webkit": {
+      "engine": "webkit",
+      "version": "27.2",
+      "files": true,
+      "audit": false,
+      "output": [
+        {
+          "country": "NL",
+          "lang": "nl",
+          "width": 1440,
+          "exactSeller": true,
+          "sharedOnlyWhenPicked": true,
+          "otherPresets": 3,
+          "centBoundary": true,
+          "network": 0,
+          "errors": 0
+        },
+        {
+          "country": "BE",
+          "lang": "fr",
+          "width": 1280,
+          "exactSeller": true,
+          "sharedOnlyWhenPicked": true,
+          "otherPresets": 3,
+          "centBoundary": true,
+          "network": 0,
+          "errors": 0
+        },
+        {
+          "country": "NL",
+          "lang": "ar",
+          "width": 390,
+          "exactSeller": true,
+          "sharedOnlyWhenPicked": true,
+          "otherPresets": 3,
+          "centBoundary": true,
+          "network": 0,
+          "errors": 0
+        },
+        {
+          "country": "DE",
+          "lang": "de",
+          "width": 320,
+          "exactSeller": true,
+          "sharedOnlyWhenPicked": true,
+          "otherPresets": 3,
+          "centBoundary": true,
+          "network": 0,
+          "errors": 0
+        },
+        {
+          "country": "BE",
+          "lang": "nl",
+          "width": 768,
+          "exactSeller": true,
+          "sharedOnlyWhenPicked": true,
+          "otherPresets": 3,
+          "centBoundary": true,
+          "network": 0,
+          "errors": 0
+        },
+        {
+          "country": "NL",
+          "lang": "en",
+          "width": 861,
+          "exactSeller": true,
+          "sharedOnlyWhenPicked": true,
+          "otherPresets": 3,
+          "centBoundary": true,
+          "network": 0,
+          "errors": 0
+        },
+        {
+          "country": "FR",
+          "lang": "fr",
+          "width": 390,
+          "exactSeller": true,
+          "sharedOnlyWhenPicked": true,
+          "otherPresets": 3,
+          "centBoundary": true,
+          "network": 0,
+          "errors": 0
+        }
+      ]
+    }
+  },
+  "identity": {
+    "chromium": {
+      "engine": "chromium",
+      "results": [
+        {
+          "country": "NL",
+          "language": "nl",
+          "width": 1366,
+          "exactOffer": true,
+          "cart": true,
+          "noCredentials": true,
+          "noExternalRequests": true,
+          "issues": []
+        },
+        {
+          "country": "BE",
+          "language": "fr",
+          "width": 390,
+          "exactOffer": true,
+          "cart": true,
+          "noCredentials": true,
+          "noExternalRequests": true,
+          "issues": []
+        },
+        {
+          "country": "DE",
+          "language": "de",
+          "width": 320,
+          "exactOffer": true,
+          "cart": true,
+          "noCredentials": true,
+          "noExternalRequests": true,
+          "issues": []
+        },
+        {
+          "country": "FR",
+          "language": "fr",
+          "width": 900,
+          "exactOffer": true,
+          "cart": true,
+          "noCredentials": true,
+          "noExternalRequests": true,
+          "issues": []
+        },
+        {
+          "country": "NL",
+          "language": "ar",
+          "width": 390,
+          "exactOffer": true,
+          "cart": true,
+          "noCredentials": true,
+          "noExternalRequests": true,
+          "issues": []
+        },
+        {
+          "country": "NL",
+          "language": "en",
+          "width": 800,
+          "exactOffer": true,
+          "cart": true,
+          "noCredentials": true,
+          "noExternalRequests": true,
+          "issues": []
+        }
+      ]
+    },
+    "firefox": {
+      "engine": "firefox",
+      "results": [
+        {
+          "country": "NL",
+          "language": "nl",
+          "width": 1366,
+          "exactOffer": true,
+          "cart": true,
+          "noCredentials": true,
+          "noExternalRequests": true,
+          "issues": null
+        },
+        {
+          "country": "BE",
+          "language": "fr",
+          "width": 390,
+          "exactOffer": true,
+          "cart": true,
+          "noCredentials": true,
+          "noExternalRequests": true,
+          "issues": null
+        },
+        {
+          "country": "DE",
+          "language": "de",
+          "width": 320,
+          "exactOffer": true,
+          "cart": true,
+          "noCredentials": true,
+          "noExternalRequests": true,
+          "issues": null
+        },
+        {
+          "country": "FR",
+          "language": "fr",
+          "width": 900,
+          "exactOffer": true,
+          "cart": true,
+          "noCredentials": true,
+          "noExternalRequests": true,
+          "issues": null
+        },
+        {
+          "country": "NL",
+          "language": "ar",
+          "width": 390,
+          "exactOffer": true,
+          "cart": true,
+          "noCredentials": true,
+          "noExternalRequests": true,
+          "issues": null
+        },
+        {
+          "country": "NL",
+          "language": "en",
+          "width": 800,
+          "exactOffer": true,
+          "cart": true,
+          "noCredentials": true,
+          "noExternalRequests": true,
+          "issues": null
+        }
+      ]
+    },
+    "webkit": {
+      "engine": "webkit",
+      "results": [
+        {
+          "country": "NL",
+          "language": "nl",
+          "width": 1366,
+          "exactOffer": true,
+          "cart": true,
+          "noCredentials": true,
+          "noExternalRequests": true,
+          "issues": null
+        },
+        {
+          "country": "BE",
+          "language": "fr",
+          "width": 390,
+          "exactOffer": true,
+          "cart": true,
+          "noCredentials": true,
+          "noExternalRequests": true,
+          "issues": null
+        },
+        {
+          "country": "DE",
+          "language": "de",
+          "width": 320,
+          "exactOffer": true,
+          "cart": true,
+          "noCredentials": true,
+          "noExternalRequests": true,
+          "issues": null
+        },
+        {
+          "country": "FR",
+          "language": "fr",
+          "width": 900,
+          "exactOffer": true,
+          "cart": true,
+          "noCredentials": true,
+          "noExternalRequests": true,
+          "issues": null
+        },
+        {
+          "country": "NL",
+          "language": "ar",
+          "width": 390,
+          "exactOffer": true,
+          "cart": true,
+          "noCredentials": true,
+          "noExternalRequests": true,
+          "issues": null
+        },
+        {
+          "country": "NL",
+          "language": "en",
+          "width": 800,
+          "exactOffer": true,
+          "cart": true,
+          "noCredentials": true,
+          "noExternalRequests": true,
+          "issues": null
+        }
+      ]
+    }
+  },
+  "desktop": {
+    "name": "BORVAT-Kompas.mcpb",
+    "entries": 5,
+    "bytes": 1243770,
+    "sha256": "d7ac36f6bc7a4f5e8ebae3811f46f7e5a019516d02bbcef02f3a8254eea8489c",
+    "signature": "absent"
+  },
+  "plugin": {
+    "name": "BORVAT-Shopping.zip",
+    "entries": 7,
+    "bytes": 5083764,
+    "sha256": "d0fc6a488d9d9a49253d8c7d9a3705e562624621542921388650280cb3faae2c",
+    "exactLinks": 680,
+    "toolTests": 7,
+    "manifestStandard": "Agent Plugins 1.0.0"
+  }
+}
