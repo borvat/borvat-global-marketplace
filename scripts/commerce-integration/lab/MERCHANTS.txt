@@ -113,3 +113,13 @@ shop a separate question. The merchant also has a private help desk.
 أول عشر فواتير مجانية في المثال، والمجموع 0.70 يورو. جرّب العدد 1001 في
 الحاسبة المستقلة لترى 33.57 يورو. لا يُخصم شيء من مستحقاتك. اسأل عن منتج
 كضيف. يمكن لفريق BORVAT استشارة المتجر بسؤال منفصل. وللتاجر قناة دعم خاصة.
+NL · Controleer het bedrag per factuur. Toon alleen facturen met kosten.
+De eerste regel is nr. 11. Wis de filters voor de hele week in CSV.
+DE · Betrag je Rechnung prüfen. Nur Rechnungen mit Gebühr anzeigen.
+Die erste ist Nr. 11. Für die CSV der ganzen Woche alle Filter löschen.
+FR · Vérifiez le montant par facture et sélectionnez les factures avec
+frais. La première est la nº 11. Effacez les filtres pour le CSV complet.
+EN · Check the amount per invoice. With fees only, the first is number
+11. Clear both filters for the week's CSV. Amounts are in euro cents.
+العربية · افتح مراجعة الرسم لكل فاتورة. اعرض الفواتير التي عليها رسم فقط.
+تبدأ القائمة بالرقم 11. ألغِ التصفية وامسح البحث لتنزيل الأسبوع بالسنت.

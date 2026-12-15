@@ -84,6 +84,7 @@ export function exercise(index: number, settings: Exercise) {
       created: s.createdAt,
       shop: name,
       route: source,
+      ...(source === "delegated" && s !== pending ? { issuedAt: s.createdAt + 3600000 } : {}),
       ...(s === pending
         ? {}
         : { invoice: { id: "TEST-INV-" + s.order.slice(5), totalCents: s.grossCents } }),

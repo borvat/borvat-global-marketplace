@@ -283,8 +283,14 @@ export async function merchantJourney({
   pass("One click on each pending task takes the shop to the relevant order.");
   await nav("invoices");
   await el("merchant-register").waitFor();
-  await inspectInvoiceWeek(page, { full: true });
+  await inspectInvoiceWeek(page, { full: true, exportCsv: true });
   await shot(page, "nl-NL-weekly-issues");
+  await el("invoice-rates").locator("summary").click();
+  await el("invoice-checks").locator("summary").click();
+  await shot(page, "nl-NL-invoice-checks");
+  pass(
+    "The selected week reconciles twenty verified originals to exactly seventy cents in the test CSV. Filtering hides the full export.",
+  );
   const beforeIssuer = await page.evaluate(
     async () =>
       (await (await fetch("/api/commerce/merchant-invoicing")).json()).usage,
@@ -625,6 +631,7 @@ export async function merchantJourney({
   await b.getByTestId("desk-nav-invoices").click();
   await b.getByTestId("invoice-count").waitFor();
   assert.equal(await b.getByTestId("invoice-count").innerText(), "0");
+  assert.equal(await b.getByTestId("invoice-check-csv").count(), 0);
   assert.equal(
     await b.getByTestId("invoice-week").locator("option").count(),
     1,

@@ -238,8 +238,23 @@ try {
   await el("order-row").click();
   await el("close-order").click();
   await nav("invoices");
-  await inspectInvoiceWeek(p, { full: true });
+  await inspectInvoiceWeek(p, { full: true, exportCsv: chromium });
   await shot(p, "nl-NL-weekly-issues", true);
+  await el("invoice-rates").locator("summary").click();
+  await el("invoice-checks").locator("summary").click();
+  await shot(p, "nl-NL-invoice-checks", true);
+  const line = el("invoice-check-original").first();
+  const reference = await line.locator(":scope > bdi").nth(1).innerText();
+  await line.click();
+  await el("invoice-document").locator("summary").click();
+  assert.ok((await el("invoice-document").innerText()).includes(reference));
+  await el("close-order").click();
+  await nav("invoices");
+  await el("invoice-count").waitFor();
+  assert.equal(await el("invoice-count").innerText(), "20");
+  pass(
+    "Every row reconciles to the week. The tenth is free, the eleventh is EUR 0.07, and a single click opens the matching invoice order.",
+  );
   pass(
     "Twenty originals cost EUR 0.70 in the weekly preview. A separate calculation crosses every marginal threshold without changing the saved record.",
   );
@@ -322,6 +337,11 @@ try {
     await nav("invoices");
     await inspectInvoiceWeek(p, { ar: lang === "ar" });
     await shot(p, lang + "-invoices", true);
+    await el("invoice-rates").locator("summary").click();
+    await el("invoice-checks").locator("summary").click();
+    await p.setViewportSize({ width: 320, height: 900 });
+    await shot(p, lang + "-invoice-checks", true);
+    await p.setViewportSize({ width, height: 900 });
     await nav("simulator");
   }
   for (const [hash, expected] of [

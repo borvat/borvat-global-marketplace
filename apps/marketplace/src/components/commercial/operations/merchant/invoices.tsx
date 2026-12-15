@@ -17,7 +17,7 @@ export type Register = {
   company: string;
   version: number;
   route: Route;
-  orders: (DocumentView & { order: string; created: number })[];
+  orders: (DocumentView & { order: string; created: number; issuedAt?: number })[];
 };
 export type RouteChoice = { seller: string; route: Route; version: number; acknowledged: true };
 
@@ -114,7 +114,7 @@ export function InvoiceRegister({
           )
         )}
       </section>
-      <InvoicePricing usage={data.usage} />
+      <InvoicePricing usage={data.usage} orders={data.orders} showOrder={showOrder} />
       <section className="md-paper">
         <div className="md-spread">
           <h2 className="md-heading">

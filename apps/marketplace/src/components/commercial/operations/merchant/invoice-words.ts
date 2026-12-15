@@ -1,4 +1,39 @@
 export const invoiceWords = {
+  pricingVerify: [
+    "Controleer het bedrag per factuur",
+    "Betrag je Rechnung prüfen",
+    "Vérifier le montant par facture",
+    "Check the amount for each invoice",
+    "مراجعة الرسم لكل فاتورة",
+  ],
+  pricingFind: [
+    "Factuurnummer",
+    "Rechnungsnummer",
+    "Numéro de facture",
+    "Invoice number",
+    "بحث برقم الفاتورة",
+  ],
+  pricingPaid: [
+    "Alleen facturen met kosten",
+    "Nur Rechnungen mit Gebühr",
+    "Uniquement les factures avec frais",
+    "Only invoices with a fee",
+    "الفواتير التي عليها رسم فقط",
+  ],
+  pricingCsv: [
+    "Hele week in centen (CSV)",
+    "Ganze Woche in Cent (CSV)",
+    "Semaine en centimes (CSV)",
+    "Full week in cents (CSV)",
+    "الأسبوع كاملاً بالسنت (CSV)",
+  ],
+  pricingOrder: [
+    "Op volgorde van uitgifte. Bij gelijke tijd beslist het factuurnummer. Kies een regel om de bestelling te bekijken.",
+    "Nach Ausstellung sortiert, bei gleicher Uhrzeit nach Rechnungsnummer. Wähle eine Zeile, um die Bestellung zu öffnen.",
+    "Par ordre d’émission puis par référence en cas d’égalité. Sélectionnez une ligne pour voir la commande.",
+    "In issue order, then by reference for matching times. Select a row to open the order.",
+    "حسب وقت الإصدار، ثم رقم الفاتورة إذا تطابق الوقت. اختر سطراً لفتح الطلب.",
+  ],
   pricingTitle: [
     "Facturen via BORVAT",
     "Rechnungen über BORVAT",

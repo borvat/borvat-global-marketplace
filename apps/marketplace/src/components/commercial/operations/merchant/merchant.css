@@ -1520,3 +1520,60 @@
     font-size: 16px;
   }
 }
+.md-pricing-register {
+  margin-block: 12px;
+}
+.md-invoice-pricing label.md-price-paid {
+  min-height: 44px;
+  margin-top: 5px;
+  cursor: pointer;
+  flex-wrap: nowrap;
+}
+.md-price-paid input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  accent-color: var(--md-blue);
+}
+.md-pricing-register button {
+  background: white;
+  color: var(--md-blue);
+  text-align: start;
+  border-bottom: 1px solid var(--md-edge);
+  min-height: 48px;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(3em, auto) minmax(0, 1fr) auto 18px;
+  gap: 12px;
+  align-items: center;
+  padding: 11px 6px;
+}
+.md-pricing-register button:hover {
+  background: var(--md-cool);
+}
+.md-pricing-register button bdi:nth-child(2) {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.md-pricing-register button > bdi:first-child {
+  font-weight: 800;
+}
+.md-pricing-register button strong {
+  color: var(--md-green);
+}
+[dir="rtl"] .md-pricing-register button svg {
+  transform: scaleX(-1);
+}
+@media (max-width: 540px) {
+  .md-pricing-register button {
+    grid-template-columns: 1fr auto 16px;
+    gap: 5px;
+  }
+  .md-pricing-register button bdi:nth-child(2) {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .md-invoice-pricing .md-outline {
+    white-space: normal;
+  }
+}
