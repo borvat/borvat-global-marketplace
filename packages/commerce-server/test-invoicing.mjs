@@ -2,6 +2,9 @@
  * sequence or legal document is allocated here. An accepted order retains
  * exactly one (seller, company, version, issuer) assignment on each portion. */
 import { fail } from "./commerce-errors.mjs";
+import { canonical, hash } from "./store.mjs";
+import { readReferences } from "./return-series.mjs";
+import { invoiceWeeks, unresolvedUsage } from "../markets/invoice-usage.mjs";
 const invalid = () => fail("INVOICE_ROUTE_REQUIRED", 409);
 function verified(value) {
   if (
@@ -117,14 +120,15 @@ export function installInvoiceRoutes(store) {
     });
   }
   function documents(order, part) {
-    const invoice = part.references.invoice;
     const source = intent(order, part.sellerId, part.company);
-    const result = {
-      route: source.route,
-      shop: db
-        .prepare("SELECT name FROM sellers WHERE id=? AND company=?")
-        .get(source.seller, source.company)?.name,
-    };
+    const name = db
+      .prepare("SELECT name FROM sellers WHERE id=? AND company=?")
+      .get(source.seller, source.company)?.name;
+    return project(part, source, name);
+  }
+  function project(part, source, name) {
+    const invoice = part.references.invoice;
+    const result = { route: source.route, shop: name };
     if (!result.shop) invalid();
     if (!invoice) return result;
     function evidence(doc) {
@@ -150,27 +154,125 @@ export function installInvoiceRoutes(store) {
       credits: credits.map(evidence),
     };
   }
+  // Show a calculation only when the applied original, issuer assignment,
+  // command journal and audit agree. Never derive issue time from an order
+  // date, payment, warehouse action, acknowledgement or download.
+  function usage(row, register) {
+    const issued = [],
+      verifiedOrders = new Set();
+    const expected = new Map(
+      register
+        .filter((item) => item.route === "delegated" && item.invoice)
+        .map((item) => [item.order, item]),
+    );
+    const entries = db
+      .prepare(
+        `SELECT c.id,c.state,c.external_key,c.payload_hash,c.envelope,c.result,
+      p.order_id,json_extract(p.refs,'$.invoice') AS applied,
+      EXISTS (SELECT 1 FROM audit a WHERE json_valid(a.change) AND a.action='invoice'
+        AND a.resource=p.order_id AND json_extract(a.change,'$.seller')=p.seller
+        AND json_extract(a.change,'$.command')=c.id) AS audited
+      FROM channel_commands c JOIN portions p ON p.company=c.company
+      AND p.order_id=json_extract(c.envelope,'$.payload.orderId') AND p.seller=json_extract(c.envelope,'$.payload.sellerId')
+      JOIN test_invoice_bindings b ON b.order_id=p.order_id AND b.seller=p.seller AND b.company=p.company
+      WHERE c.company=? AND p.seller=? AND c.source='borvat-test' AND c.operation='invoice'
+      AND b.route='delegated' AND c.state<>'rejected' LIMIT 2001`,
+      )
+      .all(row.company, row.id);
+    if (entries.length !== expected.size) return unresolvedUsage();
+    for (const command of entries) {
+      const { id, external_key: key, state, order_id: order } = command;
+      const applied = expected.get(order);
+      if (
+        !applied ||
+        state !== "completed" ||
+        !command.audited ||
+        verifiedOrders.has(order)
+      )
+        return unresolvedUsage();
+      const event = JSON.parse(command.envelope),
+        result = JSON.parse(command.result);
+      const doc = result?.native;
+      if (
+        event?.mode !== "test" ||
+        event.company_id !== row.company ||
+        event.source !== "borvat-test" ||
+        event.operation !== "invoice" ||
+        event.external_key !== key ||
+        event.command_id !== id ||
+        event.idempotency_key !== id ||
+        hash(canonical([row.company, "borvat-test", "invoice", key])) !== id ||
+        !event.payload ||
+        hash(canonical(event.payload)) !== command.payload_hash ||
+        result?.commandId !== id ||
+        result.status !== "completed" ||
+        result.company !== row.company ||
+        !Array.isArray(result.references) ||
+        !result.references.includes(applied.invoice.id) ||
+        !doc ||
+        doc.reference !== applied.invoice.id ||
+        doc.totalCents !== applied.invoice.totalCents ||
+        !Number.isSafeInteger(doc.testIssuedAt) ||
+        doc.testIssuedAt < applied.created ||
+        canonical(doc) !== canonical(JSON.parse(command.applied)) ||
+        !event.payload.invoiceSource ||
+        !doc.testIssuer ||
+        canonical(event.payload.invoiceSource) !== canonical(doc.testIssuer)
+      )
+        return unresolvedUsage();
+      verifiedOrders.add(order);
+      issued.push({ order, id: doc.reference, issuedAt: doc.testIssuedAt });
+    }
+    return invoiceWeeks({
+      company: row.company,
+      seller: row.id,
+      asOf: store.now(),
+      issued,
+    });
+  }
   function list(token) {
     return store.tx(() => {
       const row = shop(token);
       const orders = db
         .prepare(
-          `SELECT b.order_id,o.created FROM test_invoice_bindings b
-       JOIN orders o ON o.id=b.order_id JOIN portions p ON p.order_id=o.id AND p.seller=b.seller AND p.company=b.company
-       WHERE b.seller=? AND b.company=? AND p.state NOT IN ('cancelled','reservation_rejected')
+          `SELECT p.order_id,b.route,b.version,o.created,p.refs,s.name,c.acknowledged,
+         EXISTS (SELECT 1 FROM json_each(o.body,'$.lines') line
+           WHERE json_extract(line.value,'$.sellerId')=p.seller) AS participates
+       FROM portions p JOIN orders o ON o.id=p.order_id
+       JOIN sellers s ON s.id=p.seller AND s.company=p.company
+       LEFT JOIN test_invoice_bindings b ON b.order_id=p.order_id AND b.seller=p.seller AND b.company=p.company
+       LEFT JOIN test_invoice_choices c ON c.seller=b.seller AND c.company=b.company
+         AND c.version=b.version AND c.route=b.route
+       WHERE p.seller=? AND p.company=? AND p.state NOT IN ('cancelled','reservation_rejected')
        ORDER BY o.created DESC,o.id LIMIT 2001`,
         )
         .all(row.id, row.company);
       if (orders.length > 2000) invalid();
+      // Avoid reconstructing every complete receipt, address, private
+      // conversation and return view just to get a document identifier.
+      const register = orders.map((item) => {
+        const choice = verified(item);
+        if (!item.participates || (choice.version && item.acknowledged !== 1))
+          invalid();
+        const source = {
+          ...choice,
+          company: row.company,
+          seller: row.id,
+          order: item.order_id,
+        };
+        const refs = readReferences(JSON.parse(item.refs));
+        return {
+          order: source.order,
+          created: item.created,
+          ...project(refs, source, item.name),
+        };
+      });
       return {
         seller: row.id,
         company: row.company,
         ...current(row),
-        orders: orders.map(({ order_id, created }) => {
-          const p = store.order(token, order_id).portions[0];
-          if (p.sellerId !== row.id || p.company !== row.company) invalid();
-          return { order: order_id, created, ...p.testDocuments };
-        }),
+        orders: register,
+        usage: usage(row, register),
       };
     });
   }

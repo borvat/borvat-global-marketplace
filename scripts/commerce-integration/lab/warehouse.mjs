@@ -18,7 +18,7 @@ import { createHash } from "node:crypto";
 
 const digest = (input) =>
   createHash("sha256").update(JSON.stringify(input)).digest("hex");
-export function simulatedWarehouse(dir, records) {
+export function simulatedWarehouse(dir, records, documentClock = Date.now) {
   const db = new DatabaseSync(join(dir, "simulated-warehouse.sqlite"));
   db.exec(`
  CREATE TABLE IF NOT EXISTS stock(company TEXT NOT NULL,sku TEXT NOT NULL,units INTEGER NOT NULL CHECK(units>=0),PRIMARY KEY(company,sku));
@@ -371,6 +371,7 @@ export function simulatedWarehouse(dir, records) {
               payload,
               operation,
               commandId,
+              documentClock,
               amount: (invoice ?? credit).totalCents,
             });
             reference = document.reference;

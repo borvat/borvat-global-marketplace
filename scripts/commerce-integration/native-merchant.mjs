@@ -424,6 +424,43 @@ export async function nativeMerchantChecks({ receivers, report, save }) {
         releasedCents: released.expiredCents,
       },
     };
+    // The test ERP records UTC submission time on its own clock. Wait until
+    // the end of the fixture calendar before comparing these observations to
+    // a synthetic order timeline. Never move an invoice into the receipt week.
+    clock = Math.max(clock, Date.now());
+    freshLogin();
+    const own = store.testInvoicing.list(staff[b]).usage;
+    const delegated = store.testInvoicing.list(staff[a]).usage;
+    assert.equal(own.state, "ready");
+    assert.equal(
+      own.weeks.reduce((n, w) => n + w.quantity, 0),
+      0,
+    );
+    const scope = [old, sun].map((sale) => {
+      const current = read(sale);
+      const at = current.portions[0].references.invoice.testIssuedAt;
+      assert.ok(Number.isSafeInteger(at) && at > 0);
+      return { at, order: Date.parse(current.createdAt) };
+    });
+    const misaligned = scope.some((r) => r.at < r.order || r.at > clock);
+    assert.equal(delegated.state, misaligned ? "review" : "ready");
+    if (!misaligned) {
+      assert.equal(
+        delegated.weeks.reduce((n, w) => n + w.quantity, 0),
+        2,
+      );
+      assert.equal(
+        delegated.weeks.reduce((n, w) => n + w.feeCents, 0),
+        0,
+      );
+    }
+    evidence.invoiceService = {
+      scope:
+        "Submission times observed on the two synthetic ERPNext sites. Preview only.",
+      issuerTimes: scope.map((r) => r.at),
+      delegated,
+      own,
+    };
     evidence.status = "PASS";
     stage("complete");
   } catch (error) {

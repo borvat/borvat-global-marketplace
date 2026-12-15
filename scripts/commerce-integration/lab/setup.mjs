@@ -142,7 +142,7 @@ export function setupLab(
     const book =
       catalogCheck || merchantCheck ? stockCards(merchantCheck) : null;
     if (book) stock.push(...book.stock);
-    warehouse = simulatedWarehouse(dir, stock);
+    warehouse = simulatedWarehouse(dir, stock, () => store.now());
     bank = simulatedBank(
       dir,
       dayCheck

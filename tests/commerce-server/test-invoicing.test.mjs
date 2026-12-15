@@ -135,3 +135,163 @@ test("Lab configuration endpoint is unavailable to other profiles", async (t) =>
   assert.equal(ok.status, 200);
   assert.deepEqual(await ok.json(), { route: "delegated", version: 1 });
 });
+
+test("Only a proven delegated original consumes the weekly allowance. Reading an invoice, a replay and a credit cost nothing", async (t) => {
+  const { s, book, input, a, b, admin, buyer, create, act, get } = fixture(t);
+  const external = await create("merchant-ledger");
+  await act(external, "invoice");
+  book.configure(a, input);
+  const own = await create("borvat-ledger");
+  const count = () =>
+    book.list(a).usage.weeks.reduce((n, w) => n + w.quantity, 0);
+  assert.equal(count(), 0);
+  await act(own, "invoice");
+  const usage = book.list(a).usage;
+  assert.equal(usage.scope, "invoice-fee-preview-v1");
+  assert.equal(usage.state, "ready");
+  assert.equal(count(), 1);
+  assert.equal(usage.weeks[0].feeCents, 0);
+  for (const token of [a, admin, buyer]) {
+    assert.equal(get(own, token).usage, undefined);
+    assert.ok(get(own, token).invoice);
+  }
+  assert.equal(book.list(b).usage.weeks[0].quantity, 0);
+  assert.throws(() => book.list(admin), /FORBIDDEN/);
+  assert.throws(() => book.list(buyer), /FORBIDDEN/);
+  await act(own, "invoice");
+  book.configure(a, { ...input, route: "seller", version: 1 });
+  await act(own, "receipt");
+  s.requestReturn(buyer, own, "a1", 1);
+  s.seeReturn(a, own, "seller-a");
+  await act(own, "return", { lineId: "pot-single", quantity: 1 });
+  await act(own, "credit");
+  assert.equal(get(own).credits.length, 1);
+  assert.deepEqual(book.list(a).usage, usage);
+  const serialized = JSON.stringify(usage);
+  for (const item of [
+    own,
+    external,
+    get(own).invoice.id,
+    get(own).credits[0].id,
+    "email",
+    "checkout",
+    "testIssuer",
+    "ciphertext",
+  ])
+    assert.ok(!serialized.includes(item));
+  const history = () => s.db.prepare("SELECT count(*) n FROM audit").get().n;
+  const before = history();
+  assert.deepEqual(book.list(a).usage, usage);
+  assert.equal(history(), before);
+});
+test("A Sunday order invoiced Monday uses Monday. A lost invoice reply needs verification, retains its issue time and never issues twice", async (t) => {
+  const { s, book, input, a, create, act } = fixture(t);
+  let clock = Date.parse("2026-12-06T22:59:30Z");
+  s.now = () => clock;
+  book.configure(a, input);
+  const id = await create("week-changes-before-invoice");
+  clock += 60000;
+  const issued = clock;
+  const receiver = s.receivers["test-a"],
+    original = receiver.execute;
+  let dispatched = 0;
+  receiver.execute = async (e) => {
+    const accepted = await original(e);
+    dispatched++;
+    throw Error("lost receipt");
+  };
+  const lost = await act(id, "invoice");
+  assert.equal(lost.command.state, "unknown");
+  assert.equal(book.list(a).usage.state, "review");
+  clock += 60000;
+  const retry = await act(id, "invoice");
+  assert.equal(retry.command.state, "completed");
+  assert.equal(retry.command.result.native.testIssuedAt, issued);
+  assert.equal(dispatched, 1);
+  assert.deepEqual(book.list(a).usage.weeks, [
+    { from: "2026-12-07", through: "2026-12-13", quantity: 1, feeCents: 0 },
+  ]);
+});
+test("An original with missing, conflicting or unaudited issue evidence stays readable with no amount forecast", async (t) => {
+  const { s, book, input, a, create, act } = fixture(t);
+  book.configure(a, input);
+  const id = await create("pre-timestamp");
+  const reply = await act(id, "invoice");
+  const sql = "SELECT refs FROM portions WHERE order_id=?";
+  const refs = s.db.prepare(sql).get(id).refs;
+  const proof = JSON.parse(refs);
+  const update = (value) =>
+    s.db.prepare("UPDATE portions SET refs=? WHERE order_id=?").run(value, id);
+  const hold = () => {
+    const reg = book.list(a);
+    assert.ok(reg.orders[0].invoice);
+    assert.deepEqual(reg.usage, {
+      scope: "invoice-fee-preview-v1",
+      state: "review",
+    });
+  };
+  for (const value of [undefined, 0, "old", proof.invoice.testIssuedAt - 1]) {
+    const changed = structuredClone(proof);
+    changed.invoice.testIssuedAt = value;
+    update(JSON.stringify(changed));
+    hold();
+  }
+  update(refs);
+  assert.equal(book.list(a).usage.state, "ready");
+  s.db
+    .prepare("UPDATE channel_commands SET payload_hash='other' WHERE id=?")
+    .run(reply.command.id);
+  hold();
+});
+test("A read of the weekly invoice register cannot be widened by a seller or date selector", async (t) => {
+  const { s, a, provider } = fixture(t);
+  const handle = createCommerceHandler({
+    store: s,
+    origin: ORIGIN,
+    testMerchants: { scope: "test-merchant-desk-v1" },
+    payments: { provider, enableTestCapture: true },
+  });
+  const read = (query) =>
+    handle(
+      new Request(ORIGIN + "/api/commerce/merchant-invoicing" + query, {
+        headers: { cookie: "borvat-test=" + a },
+      }),
+    );
+  assert.equal((await read("?seller=seller-b")).status, 422);
+  assert.equal((await read("?asOf=2026-12-11")).status, 422);
+  assert.equal((await read("")).status, 200);
+});
+
+test("The weekly document register projects only issuer records. It never needs a buyer receipt, private case or contact data", async (t) => {
+  const { s, a, book, input, create, act } = fixture(t);
+  book.configure(a, input);
+  const id = await create("private-register");
+  await act(id, "invoice");
+  const order = s.order(a, id);
+  const expected = order.portions[0].testDocuments;
+  s.order = () => {
+    throw Error("invoicing must not load a full order");
+  };
+  const r = book.list(a);
+  assert.deepEqual(r.orders, [
+    { order: id, created: Date.parse(order.createdAt), ...expected },
+  ]);
+  assert.equal(r.usage.weeks[0].quantity, 1);
+  const body = s.db.prepare("SELECT body FROM orders WHERE id=?").get(id).body;
+  const changed = JSON.parse(body);
+  changed.lines[0].sellerId = "seller-b";
+  s.db
+    .prepare("UPDATE orders SET body=? WHERE id=?")
+    .run(JSON.stringify(changed), id);
+  assert.throws(() => book.list(a), /NOT_FOUND|INVOICE_ROUTE_REQUIRED/);
+});
+
+test("Missing route evidence cannot silently remove an applied invoice from the seller's register", async (t) => {
+  const { s, a, book, input, create, act } = fixture(t);
+  book.configure(a, input);
+  const id = await create("missing-binding");
+  await act(id, "invoice");
+  assert.equal(book.list(a).usage.weeks[0].quantity, 1);
+  s.db.prepare("DELETE FROM test_invoice_bindings WHERE order_id=?").run(id);
+  assert.throws(() => book.list(a), /INVOICE_ROUTE_REQUIRED/);
+});

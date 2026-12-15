@@ -8,6 +8,7 @@ tax is zero. Only the local, explicitly provisioned service lines may carry deli
 import hashlib
 import json
 import re
+import time
 
 import frappe
 from . import delivery as charges, split_native, issuer
@@ -86,6 +87,10 @@ def command(envelope):
             result = dispatch(e["operation"], e["payload"], e["company"])
             if source:
                 result["testIssuer"] = source
+                if e["operation"] == "invoice":
+                    # The disposable issuer observed successful submission.
+                    # Persist it with the original reply, never on a lookup.
+                    result["testIssuedAt"] = time.time_ns() // 1_000_000
         except (frappe.ValidationError, charges.DeliveryMismatch, issuer.IssuerMismatch):
             # Only transaction-local native validation: roll back every document/stock effect
             # before persisting a definite rejection. Transport/deadlock errors stay uncertain.

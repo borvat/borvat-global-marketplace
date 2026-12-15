@@ -10,7 +10,7 @@ export const testDocumentSchema = `
 `;
 export function simulatedDocument(
   db,
-  { company, payload, operation, commandId, amount },
+  { company, payload, operation, commandId, amount, documentClock },
 ) {
   const { invoiceSource: source, sellerId, orderId } = payload;
   assert.ok(
@@ -61,5 +61,11 @@ export function simulatedDocument(
     amount,
     commandId,
   );
-  return { reference, testIssuer: source };
+  // The issuer's observation travels with the durable reply. A later
+  // lookup cannot relabel a Sunday issuance as a Monday issuance.
+  return {
+    reference,
+    testIssuer: source,
+    ...(!correction && { testIssuedAt: documentClock() }),
+  };
 }

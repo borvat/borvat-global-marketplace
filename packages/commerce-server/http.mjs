@@ -320,6 +320,8 @@ export function createCommerceHandler({
         store.testInvoicing?.scope === "isolated-invoice-route-v1" &&
         path === "/api/commerce/merchant-invoicing"
       ) {
+        if (new URL(request.url).search)
+          throw new CommerceError("INVALID_SCOPE", 422);
         if (request.method === "POST")
           return response(store.testInvoicing.configure(token, body));
         if (request.method === "GET")
