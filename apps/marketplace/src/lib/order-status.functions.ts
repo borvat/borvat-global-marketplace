@@ -4,17 +4,7 @@ import { sendTemplateEmail } from "@/lib/email-templates/send-email";
 import type { OrderEmailData } from "./email-templates/order-copy";
 import { formatEur } from "@/lib/format";
 
-type StatusInput = "processing" | "shipped" | "delivered" | "cancelled";
-
-interface UpdateInput {
-  itemId: string;
-  status: StatusInput;
-  tracking?: {
-    carrier: string;
-    code: string;
-    url?: string | null;
-  };
-}
+import { statusUpdate, statusFields } from "./order-privacy";
 
 const TEMPLATE_BY_STATUS: Record<string, string> = {
   processing: "order-processing",
@@ -24,39 +14,30 @@ const TEMPLATE_BY_STATUS: Record<string, string> = {
 
 export const updateOrderItemStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: UpdateInput) => input)
+  .validator(statusUpdate)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
 
-    const update = {
-      status: data.status,
-      ...(data.tracking
-        ? {
-            tracking_carrier: data.tracking.carrier,
-            tracking_code: data.tracking.code,
-            tracking_url: data.tracking.url || null,
-          }
-        : {}),
-    };
-
     const { data: item, error } = await supabase
       .from("order_items")
-      .update(update)
+      .update(statusFields(data))
       .eq("id", data.itemId)
       .eq("seller_id", userId)
       .select(
-        "id,title,quantity,price_cents,order_id,status,tracking_carrier,tracking_code,tracking_url,orders(user_id,total_cents)",
+        "id,title,quantity,price_cents,order_id,status,tracking_carrier,tracking_code,orders(user_id)",
       )
       .single();
 
-    if (error) throw new Error(error.message);
+    if (error) throw new Error("De bestelstatus kon niet worden bijgewerkt.");
     if (!item) throw new Error("Item niet gevonden");
 
     const templateName = TEMPLATE_BY_STATUS[data.status];
-    if (!templateName) return { ok: true, emailed: false };
+    // Report the status update only. Existence of a mailbox, suppression
+    // and delivery results are private to the platform.
+    if (!templateName) return { ok: true };
 
     const order = item.orders;
-    if (!order) return { ok: true, emailed: false };
+    if (!order) return { ok: true };
 
     // Buyer profile for email + name
     const { data: profile } = await supabase
@@ -65,7 +46,7 @@ export const updateOrderItemStatus = createServerFn({ method: "POST" })
       .eq("id", order.user_id)
       .maybeSingle();
 
-    if (!profile?.email) return { ok: true, emailed: false };
+    if (!profile?.email) return { ok: true };
 
     const siteUrl = process.env.SITE_URL || process.env.PUBLIC_SITE_URL || "https://borvatshop.com";
 
@@ -81,17 +62,15 @@ export const updateOrderItemStatus = createServerFn({ method: "POST" })
     if (data.status === "shipped") {
       templateData.trackingCarrier = item.tracking_carrier ?? "";
       templateData.trackingCode = item.tracking_code ?? "";
-      templateData.trackingUrl = item.tracking_url ?? undefined;
     }
 
     try {
-      const result = await sendTemplateEmail(templateName, profile.email, {
+      await sendTemplateEmail(templateName, profile.email, {
         templateData,
         idempotencyKey: `order-item-${item.id}-${data.status}`,
       });
-      return { ok: true, emailed: result.sent };
     } catch {
       console.error("[order-status email] Could not deliver order status.");
-      return { ok: true, emailed: false };
     }
+    return { ok: true };
   });

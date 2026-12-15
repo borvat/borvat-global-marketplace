@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatEur } from "@/lib/format";
+import { publicTracking } from "@/lib/carrier-tracking";
 import {
   ORDER_STATUS_FLOW,
   STATUS_BADGE,
@@ -31,7 +32,6 @@ type Item = {
   status: OrderStatus;
   tracking_carrier: string | null;
   tracking_code: string | null;
-  tracking_url: string | null;
   processing_at: string | null;
   shipped_at: string | null;
   delivered_at: string | null;
@@ -44,6 +44,28 @@ type Order = {
   created_at: string;
   order_items: Item[];
 };
+
+function ParcelReference({ item }: { item: Item }) {
+  const { code, carrier, link } = publicTracking(item.tracking_carrier, item.tracking_code);
+  if (!code) return null;
+  return (
+    <div className="mt-2 text-xs bg-muted rounded px-2 py-1.5 [overflow-wrap:anywhere]">
+      <span className="text-muted-foreground">Track & trace </span>
+      {carrier && <span className="font-medium">{carrier} </span>}
+      <bdi dir="ltr">{code}</bdi>
+      {link && (
+        <a
+          href={link}
+          target="_blank"
+          rel="noreferrer noopener"
+          className="ms-2 text-brand underline"
+        >
+          Volgen bij {carrier}
+        </a>
+      )}
+    </div>
+  );
+}
 
 function fmtDate(d: string | null) {
   if (!d) return null;
@@ -101,7 +123,7 @@ function Orders() {
       const { data, error } = await supabase
         .from("orders")
         .select(
-          "id,total_cents,status,created_at,order_items(title,quantity,price_cents,status,tracking_carrier,tracking_code,tracking_url,processing_at,shipped_at,delivered_at,cancelled_at)",
+          "id,total_cents,status,created_at,order_items(title,quantity,price_cents,status,tracking_carrier,tracking_code,processing_at,shipped_at,delivered_at,cancelled_at)",
         )
         .eq("user_id", u.user.id)
         .order("created_at", { ascending: false });
@@ -166,26 +188,7 @@ function Orders() {
                       </span>
                     </div>
                     <Timeline item={i} createdAt={o.created_at} />
-                    {(i.tracking_code || i.tracking_url) && (
-                      <div className="mt-2 text-xs bg-muted rounded px-2 py-1.5">
-                        <span className="text-muted-foreground">Track & trace: </span>
-                        {i.tracking_carrier && (
-                          <span className="font-medium">{i.tracking_carrier} </span>
-                        )}
-                        {i.tracking_url ? (
-                          <a
-                            href={i.tracking_url}
-                            target="_blank"
-                            rel="noreferrer noopener"
-                            className="text-brand hover:underline"
-                          >
-                            {i.tracking_code ?? "Volg zending"}
-                          </a>
-                        ) : (
-                          <span>{i.tracking_code}</span>
-                        )}
-                      </div>
-                    )}
+                    <ParcelReference item={i} />
                   </div>
                 ))}
               </div>

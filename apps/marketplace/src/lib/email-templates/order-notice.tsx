@@ -3,12 +3,7 @@ import { Button, Heading, Hr, Link, Section, Text } from "@react-email/component
 import { BrandedEmail } from "./_layout";
 import { BRAND, emailStyles as s } from "./_brand";
 import { ORDER_COPY, type NoticeStatus, type OrderEmailData } from "./order-copy";
-
-function trackingLink(value?: string) {
-  if (!value || !URL.canParse(value)) return null;
-  const url = new URL(value);
-  return url.protocol === "https:" && !url.username && !url.password ? url.href : null;
-}
+import { previewTrackingLink, publicTracking } from "../carrier-tracking";
 
 export function OrderNotice({
   status,
@@ -24,8 +19,12 @@ export function OrderNotice({
 }: OrderEmailData & { status: NoticeStatus }) {
   const copy = ORDER_COPY[language];
   const [title, detail] = copy[status];
-  const link = status === "shipped" ? trackingLink(trackingUrl) : null;
-  const tracking = [trackingCarrier, trackingCode].filter(Boolean).join(" · ");
+  const parcel = publicTracking(trackingCarrier, trackingCode, language);
+  const link =
+    status === "shipped"
+      ? (parcel.link ?? previewTrackingLink(siteUrl, trackingUrl, parcel.code))
+      : null;
+  const tracking = parcel.code ? [parcel.carrier, parcel.code].filter(Boolean).join(" · ") : "";
   return (
     <BrandedEmail
       siteName="Borvat"

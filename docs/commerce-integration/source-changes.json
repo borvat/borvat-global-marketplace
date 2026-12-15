@@ -666,14 +666,22 @@
     {
       "path": "apps/marketplace/src/lib/mcp/tools/list_my_orders.ts",
       "before": "b58208b96cbebbfe89815a552b97f89fc79aa4dcf503252df3f5a856dadc3169",
-      "after": "4b97fe5ec45e79e54b080fdbdccdd5466f354fca698495eba88198ceca34efb5",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "8e6256fb0b2306b5e56cdd6b934522030f985a86e70a98216535c5ed98d2eeee",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Under BOR-DEC-166, keep free-form tracking destinations and private buyer fields out of authenticated order surfaces. Apply narrow item projections, verified identity filters and controlled tracking references without enabling checkout or changing database permissions.",
+      "previousReviewedAfterHashes": [
+        "4b97fe5ec45e79e54b080fdbdccdd5466f354fca698495eba88198ceca34efb5"
+      ],
+      "previousReviewedAfter": "4b97fe5ec45e79e54b080fdbdccdd5466f354fca698495eba88198ceca34efb5"
     },
     {
       "path": "apps/marketplace/src/lib/mcp/tools/list_seller_orders.ts",
       "before": "de9151260eabeb2bc8888e18267d4ce577712c78870a875626cd2742c156e794",
-      "after": "5e67fbd8ee70e792d081bf76bffdb134f77e52d1de107eef977a7154250fd04f",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "bfce6c83311b4be1536e8e281421c29825c672a3a73c6f0553c51c3d702caa52",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Under BOR-DEC-166, keep free-form tracking destinations and private buyer fields out of authenticated order surfaces. Apply narrow item projections, verified identity filters and controlled tracking references without enabling checkout or changing database permissions.",
+      "previousReviewedAfterHashes": [
+        "5e67fbd8ee70e792d081bf76bffdb134f77e52d1de107eef977a7154250fd04f"
+      ],
+      "previousReviewedAfter": "5e67fbd8ee70e792d081bf76bffdb134f77e52d1de107eef977a7154250fd04f"
     },
     {
       "path": "apps/marketplace/src/lib/mcp/tools/monitor_marketplace_quality.ts",
@@ -702,18 +710,23 @@
     {
       "path": "apps/marketplace/src/lib/mcp/tools/update_order_status.ts",
       "before": "dc7755ef5e9e4370de09895be23d33e001726fd01affd02aa3fdddc25630730b",
-      "after": "e53e106466254e565eefa9f20aae6014407fca47551c306091849f50b6afe543",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "61781c265368932d2ed2fc697e7d43785eb5f3c17feb278ba6d3fe98fe13e169",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Under BOR-DEC-166, keep free-form tracking destinations and private buyer fields out of authenticated order surfaces. Apply narrow item projections, verified identity filters and controlled tracking references without enabling checkout or changing database permissions.",
+      "previousReviewedAfterHashes": [
+        "e53e106466254e565eefa9f20aae6014407fca47551c306091849f50b6afe543"
+      ],
+      "previousReviewedAfter": "e53e106466254e565eefa9f20aae6014407fca47551c306091849f50b6afe543"
     },
     {
       "path": "apps/marketplace/src/lib/order-status.functions.ts",
       "before": "59378969b84ce91ab68b5bce92412fd34308e79a80c14e58b932dc326fa7ed95",
-      "after": "d62ec25189308340e8d436e76b205d4f6729e2aa7df6b45a3f4b1858d4376b9d",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Require typed item and recipient data. Reflect actual provider suppression in the reported outcome.",
+      "after": "876b0b2084769be3625d5d551da35b52617f592e2740cf379fb03f46a919992e",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Require typed item and recipient data. Reflect actual provider suppression in the reported outcome. Under BOR-DEC-166, keep free-form tracking destinations and private buyer fields out of authenticated order surfaces. Apply narrow item projections, verified identity filters and controlled tracking references without enabling checkout or changing database permissions.",
       "previousReviewedAfterHashes": [
-        "f7bb0e2d91e971cf965f82681fb77bee126933e04bd36c940595d96e79ae9636"
+        "f7bb0e2d91e971cf965f82681fb77bee126933e04bd36c940595d96e79ae9636",
+        "d62ec25189308340e8d436e76b205d4f6729e2aa7df6b45a3f4b1858d4376b9d"
       ],
-      "previousReviewedAfter": "f7bb0e2d91e971cf965f82681fb77bee126933e04bd36c940595d96e79ae9636"
+      "previousReviewedAfter": "d62ec25189308340e8d436e76b205d4f6729e2aa7df6b45a3f4b1858d4376b9d"
     },
     {
       "path": "apps/marketplace/src/lib/order-status.ts",
@@ -918,9 +931,13 @@
     {
       "path": "apps/marketplace/src/routes/_authenticated/orders.tsx",
       "before": "918c7e63d685e55d899a3a664563811585c7d6d2c621151d18c56ee162634268",
-      "after": "7624255d29fbeeda9926bac85ba14edbd0a67b4d5ba848174811290531c71a6a",
-      "reason": "Label order creation accurately in the timeline and page description. Apply repository formatting.",
-      "integrationBaseAfter": "918c7e63d685e55d899a3a664563811585c7d6d2c621151d18c56ee162634268"
+      "after": "5d030ebe7c8266b85e6f3abaaa00e34dc5a3e713ab131b2d41776bd2a2307468",
+      "reason": "Label order creation accurately in the timeline and page description. Apply repository formatting. Under BOR-DEC-166, keep free-form tracking destinations and private buyer fields out of authenticated order surfaces. Apply narrow item projections, verified identity filters and controlled tracking references without enabling checkout or changing database permissions.",
+      "integrationBaseAfter": "918c7e63d685e55d899a3a664563811585c7d6d2c621151d18c56ee162634268",
+      "previousReviewedAfterHashes": [
+        "7624255d29fbeeda9926bac85ba14edbd0a67b4d5ba848174811290531c71a6a"
+      ],
+      "previousReviewedAfter": "7624255d29fbeeda9926bac85ba14edbd0a67b4d5ba848174811290531c71a6a"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/owner-review.tsx",
@@ -1040,12 +1057,13 @@
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.orders.tsx",
       "before": "2ecfbc434d9a029aeece015b6e1a83e6398d3ae35ef6429f7a8523c4537060de",
-      "after": "d95ec157fe57f003cda23a47c002de1f55dcb0ad2df0b18bfa7c6d6a82414abe",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Use typed RPC results and narrow seller action errors.",
+      "after": "a6e0e97daa18987b5c2b85840fd60a5cb7ba6d9b4cfc322d392929e7451aad7d",
+      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Use typed RPC results and narrow seller action errors. Under BOR-DEC-166, keep free-form tracking destinations and private buyer fields out of authenticated order surfaces. Apply narrow item projections, verified identity filters and controlled tracking references without enabling checkout or changing database permissions.",
       "previousReviewedAfterHashes": [
-        "6898e78f3af86477bdf55dc955bef274df717e99c953626a7626c8c21be10651"
+        "6898e78f3af86477bdf55dc955bef274df717e99c953626a7626c8c21be10651",
+        "d95ec157fe57f003cda23a47c002de1f55dcb0ad2df0b18bfa7c6d6a82414abe"
       ],
-      "previousReviewedAfter": "6898e78f3af86477bdf55dc955bef274df717e99c953626a7626c8c21be10651"
+      "previousReviewedAfter": "d95ec157fe57f003cda23a47c002de1f55dcb0ad2df0b18bfa7c6d6a82414abe"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.performance.tsx",

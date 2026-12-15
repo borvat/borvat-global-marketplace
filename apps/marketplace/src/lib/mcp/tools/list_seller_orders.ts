@@ -1,6 +1,7 @@
 import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { supabaseForUser, ok, err } from "../supabase";
+import { readShopItems } from "../../order-privacy";
 
 export default defineTool({
   name: "list_seller_orders",
@@ -13,16 +14,10 @@ export default defineTool({
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async ({ status }, ctx) => {
     if (!ctx.isAuthenticated()) return err("Niet ingelogd");
-    let q = supabaseForUser(ctx)
-      .from("order_items")
-      .select(
-        "id,order_id,title,quantity,price_cents,status,tracking_carrier,tracking_code,tracking_url,created_at",
-      )
-      .eq("seller_id", ctx.getUserId())
-      .order("created_at", { ascending: false });
-    if (status) q = q.eq("status", status);
-    const { data, error } = await q;
-    if (error) return err(error.message);
-    return ok(`${data.length} item(s)`, { items: data });
+    const userId = ctx.getUserId();
+    if (!userId?.trim()) return err("Niet ingelogd");
+    const items = await readShopItems(supabaseForUser(ctx), userId, status);
+    if (!items) return err("Bestelregels konden niet worden geladen.");
+    return ok(`${items.length} item(s)`, { items });
   },
 });

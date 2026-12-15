@@ -6,6 +6,7 @@ import { formatEur } from "@/lib/format";
 import { toast } from "sonner";
 import { STATUS_BADGE, STATUS_LABEL, type OrderStatus } from "@/lib/order-status";
 import { updateOrderItemStatus } from "@/lib/order-status.functions";
+import { carriers, carrierName, trackingCode, publicTracking } from "@/lib/carrier-tracking";
 
 export const Route = createFileRoute("/_authenticated/seller/orders")({
   beforeLoad: () => {
@@ -31,29 +32,24 @@ type OI = {
   order_id: string;
   tracking_carrier: string | null;
   tracking_code: string | null;
-  tracking_url: string | null;
-  orders: { created_at: string; shipping_address: unknown } | null;
 };
-
-const CARRIERS = ["PostNL", "DHL", "DPD", "UPS", "GLS", "Anders"];
 
 function SellerOrders() {
   const [items, setItems] = useState<OI[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
-  const [form, setForm] = useState<{ carrier: string; code: string; url: string }>({
+  const [form, setForm] = useState<{ carrier: string; code: string }>({
     carrier: "PostNL",
     code: "",
-    url: "",
   });
 
   async function load() {
     const { data: u } = await supabase.auth.getUser();
     if (!u.user) return;
+    // This historical route redirects to the demo desk. Even if rendered,
+    // an item list must never request the buyer's entire address object.
     const { data } = await supabase
       .from("order_items")
-      .select(
-        "id,title,quantity,price_cents,status,order_id,tracking_carrier,tracking_code,tracking_url,orders(created_at,shipping_address)",
-      )
+      .select("id,title,quantity,price_cents,status,order_id,tracking_carrier,tracking_code")
       .eq("seller_id", u.user.id)
       .order("id", { ascending: false });
     setItems((data as unknown as OI[]) ?? []);
@@ -65,34 +61,21 @@ function SellerOrders() {
 
   const updateFn = useServerFn(updateOrderItemStatus);
 
-  async function updateStatus(id: string, status: OrderStatus) {
-    if (
-      status === "processing" ||
-      status === "shipped" ||
-      status === "delivered" ||
-      status === "cancelled"
-    ) {
-      try {
-        await updateFn({ data: { itemId: id, status } });
-        toast.success(`Status: ${STATUS_LABEL[status]}`);
-        load();
-        return;
-      } catch (e) {
-        return toast.error(e instanceof Error && e.message ? e.message : "Could not update status");
-      }
+  async function updateStatus(id: string, status: Exclude<OrderStatus, "new">) {
+    try {
+      await updateFn({ data: { itemId: id, status } });
+      toast.success(`Status: ${STATUS_LABEL[status]}`);
+      load();
+    } catch {
+      toast.error("De bestelstatus kon niet worden bijgewerkt.");
     }
-    const { error } = await supabase.from("order_items").update({ status }).eq("id", id);
-    if (error) return toast.error(error.message);
-    toast.success(`Status: ${STATUS_LABEL[status]}`);
-    load();
   }
 
   function beginShip(i: OI) {
     setEditing(i.id);
     setForm({
-      carrier: i.tracking_carrier ?? "PostNL",
-      code: i.tracking_code ?? "",
-      url: i.tracking_url ?? "",
+      carrier: carrierName(i.tracking_carrier) ?? (i.tracking_carrier ? "Anders" : "PostNL"),
+      code: trackingCode(i.tracking_code) ?? "",
     });
   }
 
@@ -106,15 +89,16 @@ function SellerOrders() {
           tracking: {
             carrier: form.carrier,
             code: form.code.trim(),
-            url: form.url.trim() || null,
           },
         },
       });
-      toast.success("Verzonden — e-mail met track & trace verstuurd");
+      toast.success("De verzendstatus is opgeslagen.");
       setEditing(null);
       load();
-    } catch (e) {
-      toast.error(e instanceof Error && e.message ? e.message : "Could not send");
+    } catch {
+      toast.error(
+        "Controleer de vervoerder en de verzendcode. Voeg geen link of contactgegevens toe.",
+      );
     }
   }
 
@@ -128,12 +112,7 @@ function SellerOrders() {
       ) : (
         <div className="space-y-2">
           {items.map((i) => {
-            const addr = i.orders?.shipping_address as {
-              name?: string;
-              street?: string;
-              zip?: string;
-              city?: string;
-            } | null;
+            const parcel = publicTracking(i.tracking_carrier, i.tracking_code);
             const isEditing = editing === i.id;
             return (
               <div key={i.id} className="bg-card border border-border rounded p-3">
@@ -143,28 +122,10 @@ function SellerOrders() {
                     <div className="text-sm text-muted-foreground">
                       {i.quantity} × {formatEur(i.price_cents)} · #{i.order_id.slice(0, 8)}
                     </div>
-                    {addr && (
-                      <div className="text-xs text-muted-foreground mt-1">
-                        Naar: {addr.name}, {addr.street}, {addr.zip} {addr.city}
-                      </div>
-                    )}
-                    {(i.tracking_code || i.tracking_carrier) && !isEditing && (
+                    {parcel.code && !isEditing && (
                       <div className="text-xs mt-1">
                         <span className="text-muted-foreground">T&T: </span>
-                        {i.tracking_carrier} {i.tracking_code}
-                        {i.tracking_url && (
-                          <>
-                            {" · "}
-                            <a
-                              href={i.tracking_url}
-                              target="_blank"
-                              rel="noreferrer noopener"
-                              className="text-brand hover:underline"
-                            >
-                              link
-                            </a>
-                          </>
-                        )}
+                        {parcel.carrier} <bdi dir="ltr">{parcel.code}</bdi>
                       </div>
                     )}
                   </div>
@@ -182,7 +143,7 @@ function SellerOrders() {
                       onChange={(e) => setForm({ ...form, carrier: e.target.value })}
                       className="border border-input rounded px-2 py-1.5 text-sm bg-background"
                     >
-                      {CARRIERS.map((c) => (
+                      {carriers.map((c) => (
                         <option key={c}>{c}</option>
                       ))}
                     </select>
@@ -192,12 +153,9 @@ function SellerOrders() {
                       placeholder="Track & trace code"
                       className="border border-input rounded px-2 py-1.5 text-sm bg-background"
                     />
-                    <input
-                      value={form.url}
-                      onChange={(e) => setForm({ ...form, url: e.target.value })}
-                      placeholder="Volg-link (optioneel)"
-                      className="border border-input rounded px-2 py-1.5 text-sm bg-background"
-                    />
+                    <p className="text-sm text-muted-foreground">
+                      BORVAT kiest de volgpagina. Voeg geen link of contactgegevens toe.
+                    </p>
                     <div className="sm:col-span-3 flex gap-2 justify-end">
                       <button
                         onClick={() => setEditing(null)}
