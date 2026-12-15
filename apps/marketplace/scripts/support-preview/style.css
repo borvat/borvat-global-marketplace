@@ -1,0 +1,523 @@
+body {
+  background: #f3f5fb;
+  color: #142148;
+}
+.cv-main {
+  padding: 36px 0 16px;
+  overflow-wrap: anywhere;
+}
+.cv-title {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.cv-title > div:first-child {
+  flex: 1 1 415px;
+}
+.cv-title h1 {
+  font-size: clamp(28px, 2.4vw, 36px);
+  line-height: 1.28;
+  letter-spacing: -0.03em;
+  color: #101f69;
+  margin: 0 0 8px;
+  font-weight: 800;
+}
+.cv-title p {
+  color: #4d5974;
+  max-width: 61ch;
+}
+.cv-main button,
+.cv-code,
+.cv-progress,
+.cv-main footer,
+.cv-roles,
+.cv-details,
+.cv-avatar,
+.cv-done,
+.cv-exchange li span,
+.cv-shield,
+.cv-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cv-main button {
+  min-height: 44px;
+  justify-content: center;
+  border-radius: 11px;
+  font-weight: 800;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.cv-main svg,
+.cv-panel svg {
+  flex-shrink: 0;
+}
+.cv-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+}
+.cv-options button {
+  background: white;
+  border: 1px solid #d5daeb;
+  color: #213366;
+  padding: 0 13px;
+  border-radius: 30px;
+}
+.cv-options button[aria-pressed="true"] {
+  color: white;
+  background: #1324bb;
+  border-color: #1324bb;
+}
+.cv-options button:not([aria-pressed="true"]):hover,
+.cv-roles button:not([aria-pressed="true"]):hover {
+  background: #e2e8ff;
+}
+.cv-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.32fr);
+  align-items: start;
+  gap: 22px;
+}
+.cv-panel,
+.cv-stage {
+  overflow: hidden;
+  border-radius: 22px;
+  box-shadow: 0 4px 18px rgba(27, 46, 99, 0.05);
+}
+.cv-stage {
+  background:
+    radial-gradient(ellipse at 2% 5%, #2735d4 0%, transparent 68%),
+    linear-gradient(140deg, #151fbb, #131b84);
+  color: white;
+  padding: 28px;
+  display: grid;
+  gap: 24px;
+}
+.cv-stage button:focus-visible {
+  outline-color: #ffdd49;
+}
+.cv-progress {
+  justify-content: space-between;
+}
+.cv-code {
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+}
+.cv-light {
+  width: 9px;
+  height: 9px;
+  background: #ffdd49;
+  box-shadow: 0 0 0 5px #ffdd4920;
+  border-radius: 50%;
+  margin-inline: 4px;
+}
+.cv-dots {
+  display: flex;
+  gap: 5px;
+}
+.cv-dots i {
+  width: 22px;
+  height: 5px;
+  border-radius: 5px;
+  background: #ffffff40;
+}
+.cv-dots i.cv-on {
+  background: #ffdf4f;
+}
+.cv-stage h2 {
+  color: #fff;
+  font-size: clamp(22px, 1.9vw, 29px);
+  font-weight: 800;
+  line-height: 1.22;
+  letter-spacing: -0.025em;
+}
+.cv-story p {
+  color: #eef1ff;
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 1.65;
+  min-height: 3.3em;
+}
+.cv-milestones,
+.cv-exchange {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.cv-milestones {
+  border-top: 1px solid #ffffff36;
+  padding-top: 12px;
+}
+.cv-milestones li + li {
+  margin-top: 3px;
+}
+.cv-milestones button {
+  width: 100%;
+  padding: 9px 11px;
+  text-align: start;
+  justify-content: start;
+  gap: 12px;
+  color: #eff2ff;
+  font-weight: 650;
+}
+.cv-milestones button > span {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 25px;
+  height: 25px;
+  border: 1px solid #b1bbff;
+  border-radius: 50%;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.cv-milestones button > svg {
+  margin-inline-start: auto;
+}
+.cv-milestones button:hover {
+  background: #ffffff1a;
+}
+.cv-milestones button[aria-current] {
+  background: #ffffff22;
+  color: #fff;
+  font-weight: 800;
+}
+.cv-milestones button[aria-current] > span {
+  background: #ffdf4f;
+  border-color: #ffdf4f;
+  color: #142056;
+}
+.cv-actions button {
+  min-height: 48px;
+}
+.cv-actions button:first-child {
+  width: 48px;
+  border: 1px solid #9faeff;
+}
+.cv-actions button:first-child:not(:disabled):hover {
+  background: #ffffff25;
+}
+.cv-actions button:last-child {
+  flex: 1;
+  background: #ffdf4f;
+  color: #101948;
+  font-size: 15px;
+}
+.cv-actions button:last-child:hover {
+  background: #ffec96;
+}
+.cv-panel {
+  background: white;
+  border: 1px solid #d8dfee;
+  padding: 22px;
+}
+.cv-toolbar h2 {
+  color: #384970;
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0 0 8px;
+}
+.cv-roles {
+  background: #eaeef8;
+  padding: 5px;
+  border-radius: 14px;
+  gap: 3px;
+}
+.cv-roles button {
+  flex: 1;
+  color: #374670;
+  min-width: 0;
+  padding: 5px 8px;
+}
+.cv-roles button[aria-pressed="true"] {
+  background: white;
+  color: #1127b3;
+  box-shadow: 0 2px 6px #14256917;
+}
+.cv-view {
+  padding: 22px 4px;
+  min-height: 320px;
+}
+.cv-avatar {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  justify-content: center;
+  background: #e5eaff;
+  color: #1b30c5;
+  border-radius: 50%;
+}
+.cv-view[data-role="admin"] .cv-avatar {
+  background: #1726ac;
+  color: #fff;
+}
+.cv-details {
+  padding-bottom: 18px;
+  border-bottom: 1px solid #e6e9f2;
+  margin-bottom: 18px;
+  gap: 12px;
+}
+.cv-details h3 {
+  margin: 0;
+  color: #151c47;
+  font-size: 17px;
+}
+.cv-details span,
+.cv-exchange li span {
+  color: #535e76;
+  font-size: 12px;
+}
+.cv-done {
+  margin-inline-start: auto;
+  background: #e1f7ed;
+  color: #106042;
+  border-radius: 24px;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+.cv-exchange {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.cv-exchange li {
+  max-width: min(86%, 52ch);
+}
+.cv-exchange li span {
+  font-weight: 750;
+  margin: 0 0 5px 2px;
+  gap: 5px;
+}
+.cv-exchange li p {
+  border-radius: 4px 16px 16px 16px;
+  padding: 13px 17px;
+  background: #eff2f8;
+  color: #162048;
+  font-size: 15px;
+}
+.cv-mine {
+  align-self: flex-end;
+}
+.cv-exchange li.cv-mine span {
+  justify-content: flex-end;
+}
+.cv-exchange li.cv-mine p {
+  border-radius: 16px 4px 16px 16px;
+  background: #1424b8;
+  color: #fff;
+}
+.cv-empty {
+  max-width: 35ch;
+  text-align: center;
+  margin: 34px auto;
+  color: #53617c;
+}
+.cv-empty svg {
+  margin: 0 auto 9px;
+  color: #1b31b3;
+}
+.cv-empty strong {
+  display: block;
+  color: #182966;
+  margin-bottom: 5px;
+  font-weight: 800;
+}
+.cv-empty p {
+  font-size: 14px;
+}
+.cv-shield {
+  margin-top: 8px;
+  background: #e8f8f2;
+  color: #0c5940;
+  padding: 15px;
+  border-radius: 13px;
+  font-size: 14px;
+  font-weight: 650;
+  align-items: flex-start;
+  gap: 12px;
+}
+.cv-shield svg {
+  margin-top: 2px;
+}
+.cv-main footer {
+  justify-content: center;
+  align-items: baseline;
+  color: #525f79;
+  font-size: 13px;
+  margin: 22px 0;
+}
+.cv-main footer svg {
+  position: relative;
+  top: 3px;
+}
+[dir="rtl"] .cv-title h1,
+[dir="rtl"] .cv-stage h2 {
+  letter-spacing: normal;
+  line-height: 1.6;
+}
+[dir="rtl"] .cv-milestones button > svg {
+  transform: rotate(180deg);
+}
+[dir="rtl"] .cv-exchange li p {
+  border-radius: 16px 4px 16px 16px;
+}
+[dir="rtl"] .cv-exchange li.cv-mine p {
+  border-radius: 4px 16px 16px 16px;
+}
+[dir="rtl"] .cv-exchange p,
+[dir="rtl"] .cv-story p {
+  line-height: 1.9;
+}
+@media (min-width: 861px) and (max-width: 1110px) {
+  .cv-grid {
+    grid-template-columns: minmax(0, 0.76fr) minmax(0, 1fr);
+    gap: 14px;
+  }
+  .cv-stage,
+  .cv-panel {
+    padding: 18px;
+  }
+  .cv-roles button {
+    flex-direction: column;
+    gap: 3px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 860px) {
+  .cv-main {
+    padding-top: 20px;
+  }
+  .cv-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .cv-stage {
+    padding: 18px;
+    gap: 14px;
+  }
+  .cv-story p {
+    min-height: auto;
+    margin-top: 6px;
+  }
+  .cv-milestones {
+    display: none;
+  }
+  .cv-view {
+    min-height: 220px;
+  }
+  .cv-title {
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  .cv-panel {
+    padding: 16px;
+  }
+  .cv-title p {
+    font-size: 14px;
+  }
+  .cv-options {
+    width: 100%;
+  }
+  .cv-options button {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    border-radius: 12px;
+    padding: 4px 7px;
+  }
+}
+@media (max-width: 580px) {
+  .cv-options button {
+    flex-direction: column;
+    gap: 5px;
+    font-size: 12px;
+    padding: 7px 3px;
+  }
+  .cv-roles button {
+    flex-direction: column;
+    font-size: 12px;
+    gap: 4px;
+    padding: 4px 1px;
+  }
+  .cv-roles {
+    padding: 4px;
+  }
+  .cv-main footer {
+    font-size: 12px;
+    text-align: start;
+  }
+  .cv-panel,
+  .cv-stage {
+    border-radius: 16px;
+  }
+  .cv-view {
+    padding: 15px 0;
+  }
+  .cv-details {
+    gap: 9px;
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+  }
+  .cv-details h3 {
+    font-size: 15px;
+  }
+  .cv-stage h2 {
+    font-size: 20px;
+  }
+  .cv-exchange li p {
+    font-size: 14px;
+    padding: 10px 13px;
+  }
+  .cv-exchange li {
+    max-width: 95%;
+  }
+  .cv-shield {
+    font-size: 13px;
+    padding: 12px;
+  }
+  .cv-empty {
+    margin: 15px auto;
+  }
+  .cv-done {
+    font-size: 11px;
+    padding: 5px 8px;
+    gap: 3px;
+  }
+}
+@media (max-width: 380px) {
+  .cv-panel {
+    padding: 10px;
+  }
+  .cv-stage {
+    padding: 14px;
+  }
+  .cv-actions button {
+    min-height: 44px;
+  }
+  .cv-dots i {
+    width: 16px;
+  }
+  .cv-details {
+    flex-wrap: wrap;
+  }
+  .cv-story p {
+    font-size: 14px;
+  }
+  .cv-title h1 {
+    font-size: 25px;
+  }
+  .cv-main {
+    padding-top: 14px;
+  }
+  .cv-roles button,
+  .cv-options button {
+    font-size: 11.5px;
+  }
+}

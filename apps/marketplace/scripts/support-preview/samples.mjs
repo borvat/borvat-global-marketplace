@@ -1,0 +1,66 @@
+// Fictional exchanges in Dutch, German, French, English and Arabic.
+export const samples = {
+  where: [
+    "Waar vind ik mijn bestelnummer?",
+    "Wo finde ich meine Bestellnummer?",
+    "Où trouver mon numéro de commande ?",
+    "Where can I find my order number?",
+    "وين بلاقي رقم طلبي؟",
+  ],
+  orders: [
+    "Open je bestelling bij Mijn bestellingen. Het nummer staat bovenaan.",
+    "Öffne die Bestellung unter Meine Bestellungen. Die Nummer steht oben.",
+    "Ouvrez la commande dans Mes commandes. Le numéro apparaît en haut.",
+    "Open your order under My orders. The number is at the top.",
+    "افتح الطلب من «طلباتي». رح تلاقي رقم الطلب بأعلى الصفحة.",
+  ],
+  lost: [
+    "Ik vind de handleiding niet. Is die apart verstuurd?",
+    "Ich finde die Anleitung nicht. Wurde sie separat versandt?",
+    "Je ne trouve pas la notice. Est-elle envoyée séparément ?",
+    "I can’t find the manual. Was it sent separately?",
+    "ما لقيت دليل الاستعمال مع المنتج. بيجي بطرد تاني؟",
+  ],
+  brief: [
+    "Waar zit de handleiding bij dit model?",
+    "Wo liegt die Anleitung bei diesem Modell?",
+    "Où se trouve la notice de ce modèle ?",
+    "Where is the manual for this model packed?",
+    "وين بتحطوا دليل الاستعمال لهالموديل؟",
+  ],
+  inside: [
+    "We leggen de handleiding onder het kartonnen inzetstuk.",
+    "Wir legen die Anleitung unter den Kartoneinsatz.",
+    "Nous la plaçons sous le support en carton.",
+    "We pack it underneath the cardboard insert.",
+    "فريق التغليف بيحطّ الدليل تحت الفاصل الكرتوني.",
+  ],
+  look: [
+    "Kijk eens onder het karton in de doos. Zie je de handleiding daar?",
+    "Schau bitte unter den Einsatz im Karton. Liegt die Anleitung dort?",
+    "Regardez sous le support en carton dans la boîte. Y voyez-vous la notice ?",
+    "Please check under the cardboard insert in the box. Can you see the manual there?",
+    "ارفع الفاصل الكرتوني جوّا العلبة. لقيت الدليل تحته؟",
+  ],
+  thanks: [
+    "Gevonden, bedankt voor de hulp!",
+    "Gefunden, vielen Dank für die Hilfe!",
+    "Merci, j’ai trouvé ce que je cherchais !",
+    "I found it. Thanks for your help!",
+    "إي لقيته، شكرًا على المساعدة.",
+  ],
+  payout: [
+    "Het pakket lag zondag bij het afhaalpunt. In welke week telt het mee?",
+    "Das Paket lag am Sonntag im Paketshop. Zu welcher Woche gehört es?",
+    "Le colis était au point relais dimanche. Quelle semaine compte ?",
+    "The parcel was at the pickup point on Sunday. Which week counts?",
+    "الطرد وصل لنقطة الاستلام يوم الأحد. لأي أسبوع بينحسب؟",
+  ],
+  collected: [
+    "De dag waarop de koper het pakket afhaalt bepaalt de week. Bij ophalen op maandag begint een nieuwe week.",
+    "Der Tag der Abholung durch den Käufer zählt. Bei Abholung am Montag beginnt eine neue Woche.",
+    "Le jour du retrait par l’acheteur détermine la semaine. Un retrait le lundi compte pour la nouvelle semaine.",
+    "The day the buyer collects it determines the week. A Monday pickup counts towards the new week.",
+    "منحسب الأسبوع حسب اليوم اللي استلم فيه المشتري الطرد. إذا استلمه الاثنين بينحسب بالأسبوع الجديد.",
+  ],
+};

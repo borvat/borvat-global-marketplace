@@ -15,6 +15,8 @@
     "commerce:test:receipt-loss": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/lab-browser.mjs --receipt-loss",
     "commerce:test:shop-change": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/lab-browser.mjs --shop-change",
     "commerce:test:support": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/lab-browser.mjs --support",
+    "commerce:build:conversations": "node --import ./scripts/foundation/no-external-network.mjs apps/marketplace/scripts/build-merchants.mjs apps/marketplace/dist/BORVAT-Conversations.html --support",
+    "commerce:test:conversations": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/conversations-browser.mjs",
     "commerce:build:isolated": "node scripts/commerce-integration/build.mjs isolated",
     "commerce:build:connected-test": "node scripts/commerce-integration/build.mjs connected-test",
     "commerce:build:basket": "node --import ./scripts/foundation/no-external-network.mjs apps/marketplace/scripts/build-portable.mjs apps/marketplace/dist/BORVAT-Basket.html --basket",

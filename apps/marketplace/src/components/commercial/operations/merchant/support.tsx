@@ -97,6 +97,11 @@ export function MerchantSupport({ role }: { role: Role }) {
   const guarded = busy || !!retry || !!leaving;
   const page = list?.page ?? 1;
   const heading = useRef<HTMLHeadingElement>(null);
+  const history = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const scroll = history.current;
+    if (scroll) scroll.scrollTop = scroll.scrollHeight;
+  }, [detail?.thread, detail?.version]);
   const focusHeading = () =>
     requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
   const refreshCount = useCallback(async () => {
@@ -109,12 +114,13 @@ export function MerchantSupport({ role }: { role: Role }) {
       if (sequence.current === epoch) setCounts(null);
     }
   }, []);
+  const invalidate = useCallback(() => {
+    ++sequence.current;
+  }, []);
   useEffect(() => {
     void refreshCount();
-    return () => {
-      sequence.current++;
-    };
-  }, [refreshCount]);
+    return invalidate;
+  }, [refreshCount, invalidate]);
 
   // Only a scoped count leaves a closed inbox. Names and text stay out of app
   // caches, URLs, browser storage and the workspace-wide operational reports.
@@ -454,9 +460,7 @@ export function MerchantSupport({ role }: { role: Role }) {
                   className="max-h-80 space-y-3 overflow-y-auto pe-1"
                   tabIndex={0}
                   aria-label={t(subject[detail.topic])}
-                  ref={(node) => {
-                    if (node) node.scrollTop = node.scrollHeight;
-                  }}
+                  ref={history}
                 >
                   {detail.events.map((event, i) => (
                     <li
