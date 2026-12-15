@@ -1,7 +1,7 @@
 """Compose the pinned WMS fresh installer with an additional BORVAT integration case.
 
-No upstream file, assertion, guard, database or source archive is patched. The hook
-runs before the WMS browser case while its real native HTTP server is still alive.
+No upstream file, assertion, guard or source archive is patched. Optional
+observations and a temporary index are confined to the fresh synthetic site.
 """
 import importlib.util
 import json
@@ -17,6 +17,12 @@ if os.environ.get("WMS_TEST_ISOLATED") != "true" or os.environ.get("SUROOH_NATIV
     raise RuntimeError("Run only through the disposable WMS native bootstrap")
 index_trial = "--trial-index" in sys.argv
 measure = "--measure-reads" in sys.argv
+stock_retry = "--verify-stock-retry" in sys.argv
+stock_verified = False
+if stock_retry:
+    sys.argv.remove("--verify-stock-retry")
+    if not measure:
+        raise RuntimeError("Stock verification requires the diagnostic environment")
 if index_trial:
     sys.argv.remove("--trial-index")
     if not measure:
@@ -35,6 +41,7 @@ original_browser = native_cases.run_browser
 
 
 def commerce_then_browser(browser_config, output):
+    global stock_verified
     import frappe
     from frappe.installer import install_app
     bindings = {}
@@ -132,9 +139,15 @@ def commerce_then_browser(browser_config, output):
     from borvat_native_test.read_index import trial
     if index_trial:
         with trial(output.parent), window(output.parent):
-            return original_browser(browser_config, output)
-    with window(output.parent):
-        return original_browser(browser_config,output)
+            row = original_browser(browser_config, output)
+    else:
+        with window(output.parent):
+            row = original_browser(browser_config, output)
+    if stock_retry:
+        # Preserve the original browser result even if the added case fails.
+        from borvat_native_test.stock_retry import run
+        stock_verified = run(output.parent, browser_config["token"])
+    return row
 
 
 native_cases.run_browser = commerce_then_browser
@@ -142,3 +155,5 @@ spec=importlib.util.spec_from_file_location("wms_original_installer",WMS/"verifi
 module=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 module.main()
+if stock_retry and not stock_verified:
+    raise RuntimeError("Last-unit verification failed. Review borvat-stock-retry.json")
