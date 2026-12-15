@@ -248,6 +248,7 @@ const add = async (page, product, offer, qty = 1) => {
   await tid(page, "add-to-cart-notice").waitFor();
 };
 const enterDetails = async (page) => {
+  await tid(page, "checkout-contact-privacy").waitFor();
   await tid(page, "fill-example").click();
   await tid(page, "checkout-acceptTest").check();
 };
@@ -528,6 +529,34 @@ try {
   active = seller;
   await refresh(seller);
   const sellerOrder = card(seller, orderId);
+  const loadReceipt = async (page) => {
+    const r = await page.request.get(
+      origin + "/api/commerce/orders/" + orderId,
+    );
+    assert.equal(r.status(), 200);
+    assert.match(r.headers()["cache-control"], /no-store/);
+    return r.json();
+  };
+  const buyerReceipt = await loadReceipt(guest);
+  assert.equal(buyerReceipt.checkout.email, "alex@example.test");
+  assert.ok(buyerReceipt.checkout.phone);
+  for (const staff of [seller, admin]) {
+    const order = await loadReceipt(staff);
+    assert.equal(order.checkout.street, buyerReceipt.checkout.street);
+    assert.equal(order.checkout.email, undefined);
+    assert.equal(order.checkout.phone, undefined);
+    for (const hidden of [
+      buyerReceipt.checkout.email,
+      buyerReceipt.checkout.phone,
+      "buyerContact",
+      "gcmTag",
+      "ciphertext",
+    ])
+      assert.ok(!JSON.stringify(order).includes(hidden));
+  }
+  check(
+    "The buyer reopens a protected receipt after restart. Staff sessions receive neither the telephone, email nor the sealed contact data.",
+  );
   await expectPortion(sellerOrder, "seller-a", "reserved");
   assert.equal(await tid(sellerOrder, "portion-seller-b").count(), 0);
   assert.equal(await tid(sellerOrder, "step-seller-a-pick").count(), 0);

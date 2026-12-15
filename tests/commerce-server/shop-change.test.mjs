@@ -90,3 +90,26 @@ test("Even another login by the same synthetic employee has its own view. No new
   // A label alone is never an identity. A current cookie does not make an arbitrary label current.
   assert.equal((await call(a, "session", "0".repeat(64))).status, 409);
 });
+test("Connected staff outside the merchant rehearsal can bind a support draft to the current session without changing older API clients", async (t) => {
+  const { a, b, options, call } = lab(t);
+  const serve = createCommerceHandler({ ...options, testMerchants: null });
+  const get = await serve(
+    new Request(origin + "/api/commerce/session", {
+      headers: {
+        cookie: "borvat-test=" + a,
+        "x-borvat-test-bind": "workspace",
+      },
+    }),
+  );
+  const view = get.headers.get(field);
+  assert.match(view, /^[a-f0-9]{64}$/);
+  assert.equal(
+    (await call(a, "merchant-support", view, "GET", serve)).status,
+    200,
+  );
+  for (const path of ["merchant-support", "orders/old/support"]) {
+    const stale = await call(b, path, view, "POST", serve);
+    assert.equal(stale.status, 409);
+    assert.deepEqual(await stale.json(), { error: "STALE_TEST_WORKSPACE" });
+  }
+});

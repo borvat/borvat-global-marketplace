@@ -1,4 +1,7 @@
+import { supportWords } from "./support-words";
+
 export const lexicon = {
+  ...supportWords,
   changedTitle: [
     "Open je werkplek opnieuw",
     "Arbeitsbereich neu öffnen",

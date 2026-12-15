@@ -2,6 +2,7 @@
 import { merchantJourney } from "./merchant-browser.mjs";
 import { receiptJourney } from "./receipt-review-browser.mjs";
 import { shopChangeJourney } from "./shop-change-browser.mjs";
+import { merchantSupportJourney } from "./support-browser.mjs";
 import { annualJourney } from "./annual-browser.mjs";
 import { expiredJourney } from "./expired-browser.mjs";
 import { shortfallJourney } from "./shortfall-browser.mjs";
@@ -32,8 +33,12 @@ import { checkImagesOn } from "./shop-navigation.mjs";
 const lostReceipt = process.argv.includes("--receipt-loss");
 const receiptReview = lostReceipt || process.argv.includes("--receipt-review");
 const shopChange = process.argv.includes("--shop-change");
+const merchantHelp = process.argv.includes("--support");
 const merchantCheck =
-  receiptReview || shopChange || process.argv.includes("--merchants");
+  receiptReview ||
+  shopChange ||
+  merchantHelp ||
+  process.argv.includes("--merchants");
 const recovery = process.argv.includes("--recovery");
 const annualCheck = process.argv.includes("--year-check");
 const expiredCheck = process.argv.includes("--late-capture");
@@ -196,6 +201,18 @@ try {
       shot,
       pass,
       lostReceipt,
+      watch: (page) => (active = page),
+    });
+  } else if (merchantHelp) {
+    evidence.scope =
+      "Extracted team lab. Only synthetic shop help, with an invited shop, a buyer and one deliberately lost acknowledgement.";
+    evidence.merchantHelp = await merchantSupportJourney({
+      origin,
+      signIn,
+      tab,
+      enter,
+      shot,
+      pass,
       watch: (page) => (active = page),
     });
   } else if (shopChange) {

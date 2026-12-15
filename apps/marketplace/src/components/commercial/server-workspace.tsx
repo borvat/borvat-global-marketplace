@@ -8,6 +8,7 @@ import { RefreshCw, LogOut, Store } from "lucide-react";
 import { workspaceView } from "../../lib/commercial/workspace-view";
 import { ReceiptTrace } from "./operations/merchant/receipt-trace";
 import { MerchantNav, MerchantFinance, MerchantToday } from "./operations/merchant/desk";
+import { MerchantSupport } from "./operations/merchant/support";
 import { useMerchant } from "./operations/merchant/format";
 import { useDeskRefresh } from "./operations/merchant/use-desk-refresh";
 import { readDesk, type DeskData, type ShopSection } from "../../lib/commercial/merchant-desk";
@@ -940,6 +941,10 @@ function ActiveWorkspace() {
                   </button>
                 </div>
               )}
+              <MerchantSupport
+                key={session.role + "/" + (session.seller ?? "")}
+                role={session.role}
+              />
               {deskMissing && (
                 <p role="alert" className="rounded-lg border border-destructive p-4">
                   {word("unavailable")}

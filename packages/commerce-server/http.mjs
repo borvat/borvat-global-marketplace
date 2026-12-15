@@ -24,7 +24,7 @@ import { commandReview, checkCommand } from "./command-review.mjs";
 import { lateCases, settleExpired } from "./expired-payment.mjs";
 import { reviewPayment } from "./payment-review.mjs";
 
-// A stale-tab precondition for the local merchant app only. This label is
+// A stale-tab precondition for the synthetic operator app. This label is
 // neither the HttpOnly cookie nor its database digest. Possession grants
 // no access. Each handler still checks the current session and its scope.
 const workspaceField = "x-borvat-test-workspace";
@@ -118,9 +118,13 @@ export function createCommerceHandler({
           : {}),
       },
     });
-  const sessionReply = (principal, token, issue = false) => {
+  const sessionReply = (request, principal, token, issue = false) => {
     const result = response(principal, 200, issue ? token : undefined);
-    const view = merchantDesk && workspaceLabel(token, principal);
+    // Connected support outside the six-shop lab also opts in. Existing
+    // non-UI clients do not need an extra cookie or an extra request.
+    const bind =
+      merchantDesk || request.headers.get("x-borvat-test-bind") === "workspace";
+    const view = bind && workspaceLabel(token, principal);
     if (view) result.headers.set(workspaceField, view);
     return result;
   };
@@ -207,18 +211,17 @@ export function createCommerceHandler({
       const expected = request.headers.get(workspaceField);
       if (
         expected !== null &&
-        (!merchantDesk ||
-          expected !== workspaceLabel(token, store.identity(token)))
+        expected !== workspaceLabel(token, store.identity(token))
       )
         throw new CommerceError("STALE_TEST_WORKSPACE", 409);
       if (path === "/api/commerce/session" && request.method === "POST") {
         const current = store.identity(token);
-        if (current) return sessionReply(current, token);
+        if (current) return sessionReply(request, current, token);
         const session = store.createSession();
         return response(session.principal, 201, session.token);
       }
       if (path === "/api/commerce/session" && request.method === "GET")
-        return sessionReply(store.require(token), token);
+        return sessionReply(request, store.require(token), token);
       if (path === "/api/commerce/login" && request.method === "POST") {
         // Rate key combines the actual trusted transport peer (attached by the local Node server), never X-Forwarded-For.
         const session = store.login(
@@ -227,7 +230,7 @@ export function createCommerceHandler({
           token,
           "shared-origin",
         );
-        return sessionReply(session.principal, session.token, true);
+        return sessionReply(request, session.principal, session.token, true);
       }
       if (path === "/api/commerce/logout" && request.method === "POST") {
         store.logout(token);

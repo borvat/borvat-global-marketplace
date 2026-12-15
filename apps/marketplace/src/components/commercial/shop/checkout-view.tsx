@@ -333,6 +333,17 @@ export function CheckoutView() {
                 inputMode: "tel",
               })}
             </div>
+            {adapter.placeServerOrder && (
+              <p
+                className="flex items-start gap-2 rounded-lg bg-blue-50 p-3 text-sm text-blue-950"
+                data-testid="checkout-contact-privacy"
+              >
+                <Lock aria-hidden size={16} className="mt-0.5 shrink-0" />
+                {copy(
+                  "Je verkoper krijgt je naam en bezorgadres. BORVAT houdt je e-mailadres en telefoonnummer privé. Vragen gaan via BORVAT.",
+                )}
+              </p>
+            )}
             <p className="text-xs text-muted-foreground">
               {copy(
                 "Gebruik alleen fictieve gegevens. Er wordt geen e-mail of bericht verstuurd.",

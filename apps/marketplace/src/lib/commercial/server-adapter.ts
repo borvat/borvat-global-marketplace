@@ -228,7 +228,11 @@ export async function commerceApi<T>(path: string, body?: unknown): Promise<T> {
     method: body === undefined ? "GET" : "POST",
     credentials: "same-origin",
     redirect: "error",
-    headers: { "Content-Type": "application/json", ...view?.headers },
+    headers: {
+      "Content-Type": "application/json",
+      ...view?.headers,
+      ...(["session", "login"].includes(path) && { "x-borvat-test-bind": "workspace" }),
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
   }).catch(() => {
     throw unavailable();

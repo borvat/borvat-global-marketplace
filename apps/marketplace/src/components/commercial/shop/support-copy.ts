@@ -1,6 +1,13 @@
 import type { Translations } from "../../../lib/commercial/catalog-locale";
 
 export const supportCopy: Translations = {
+  "Je verkoper krijgt je naam en bezorgadres. BORVAT houdt je e-mailadres en telefoonnummer privé. Vragen gaan via BORVAT.":
+    [
+      "Der Verkäufer erhält deinen Namen und deine Lieferadresse. BORVAT schützt deine E-Mail-Adresse und Telefonnummer. Fragen laufen über BORVAT.",
+      "Le vendeur reçoit votre nom et votre adresse de livraison. BORVAT garde votre e-mail et votre numéro de téléphone confidentiels. Vos questions passent par BORVAT.",
+      "Your seller gets your name and delivery address. BORVAT keeps your email address and phone number private. Questions go through BORVAT.",
+      "يستلم البائع اسمك وعنوان التوصيل. تحافظ BORVAT على خصوصية بريدك الإلكتروني ورقم هاتفك وتتولى الرد على أسئلتك.",
+    ],
   "Vraag de verkoper om hulp": [
     "Verkäufer um Hilfe bitten",
     "Demander l’aide du vendeur",
