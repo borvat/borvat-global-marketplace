@@ -156,9 +156,19 @@ function Timeline({
                   <time dateTime={event.reportedAt}>{date.format(new Date(event.reportedAt))}</time>
                 </p>
               )}
+              {event.correctedFrom && (
+                <p className="text-xs text-muted-foreground">
+                  {t("corrected")} · {t("initial")}{" "}
+                  <time dateTime={event.correctedFrom}>
+                    {date.format(new Date(event.correctedFrom))}
+                  </time>
+                </p>
+              )}
             </li>
           ))}
         </ol>
+        {parcel.receiptReview && <p role="status">{t("receiptCheck")}</p>}
+        {parcel.awaitingEvidence && <p role="status">{t("proofWait")}</p>}
         <p className="text-xs text-muted-foreground">
           {copy("Alleen testberichten. Er is geen pakket verzonden.")}
         </p>

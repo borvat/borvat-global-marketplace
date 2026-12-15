@@ -9,6 +9,7 @@ import react from "@vitejs/plugin-react";
 
 const app = fileURLToPath(new URL("../", import.meta.url));
 const file = resolve(process.argv[2] || "dist/BORVAT-Merchants.html");
+const payments = process.argv.includes("--payments");
 assert.match(file, /\.html$/);
 const read = (p) => readFileSync(join(app, p), "utf8");
 const escapeText = (s) =>
@@ -77,16 +78,16 @@ for (const ar of [false, true]) {
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${hash(code, "base64")}'; style-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>BORVAT · ${ar ? "حاسبة التاجر" : "Verkoperscentrum"}</title>
+<title>BORVAT · ${payments ? (ar ? "دفعات التاجر" : "Uitbetalingen") : ar ? "حاسبة التاجر" : "Verkoperscentrum"}</title>
 <link rel="icon" type="image/svg+xml" href="${icon}">
 <style>${styles}</style></head>
-<body><div id="workshop"><noscript>${ar ? "افتح هذا الملف في متصفح يدعم جافاسكربت." : "Open dit bestand in een browser met JavaScript."}</noscript></div>
+<body${payments ? " data-payments" : ""}><div id="workshop"><noscript>${ar ? "افتح هذا الملف في متصفح يدعم جافاسكربت." : "Open dit bestand in een browser met JavaScript."}</noscript></div>
 <aside aria-label="Licenses" class="licenses" dir="ltr" lang="en"><details><summary>BORVAT · Software &amp; font licenses</summary><pre>${escapeText(notices)}</pre></details></aside>
 <script>${code}</script></body></html>`;
   writeFileSync(output, html);
   console.log(
     JSON.stringify({
-      profile: "offline-merchant",
+      profile: payments ? "offline-merchant-payments" : "offline-merchant",
       language: ar ? "ar" : "nl-NL",
       bytes: Buffer.byteLength(html),
       sha256: hash(html),

@@ -61,7 +61,7 @@ export function PayoutPractice() {
             </button>
           </div>
         ) : (
-          <MerchantFinance s={s} showOrder={(id) => show(true, id)} />
+          <MerchantFinance s={s} showOrder={(id) => show(true, id)} comparison={model.comparison} />
         )
       ) : (
         <Calculator

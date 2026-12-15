@@ -1,5 +1,6 @@
 import { PayoutPractice } from "./operations/merchant/example/practice";
 import { OperatorReview, ReturnHandIn, type ShopReview } from "./operations/merchant/operator";
+import { ReceiptReviews } from "./operations/merchant/receipt-review";
 import { ProductWorkspace, Picking } from "./operations/merchant/stock";
 import { readStock, type StockData } from "../../lib/commercial/merchant-stock";
 import { ConnectedInvoices, DocumentReceipt } from "./operations/merchant/invoices";
@@ -580,6 +581,7 @@ export function ServerWorkspace() {
         dayCheck?: DayView;
         testBalance?: BalanceView;
         testMerchantReview?: ShopReview;
+        testReceiptReviews?: unknown;
       })
     | null
   >(null);
@@ -660,6 +662,7 @@ export function ServerWorkspace() {
                 dayCheck?: DayView;
                 testBalance?: BalanceView;
                 testMerchantReview?: ShopReview;
+                testReceiptReviews?: unknown;
                 moderation: ModerationQueue;
                 products: ProductControl[];
                 sellers: typeof sellers;
@@ -938,6 +941,17 @@ export function ServerWorkspace() {
               {desk && !deskMissing && section === "payments" && (
                 <MerchantFinance key={desk.summary.seller} s={desk.summary} showOrder={showOrder} />
               )}
+              {session.role === "admin" &&
+                queue?.testMerchantReview &&
+                queue.testReceiptReviews !== undefined && (
+                  <ReceiptReviews
+                    data={queue.testReceiptReviews}
+                    shops={queue.testMerchantReview}
+                    show={showOrder}
+                    run={run}
+                    reload={() => reload(queue.reviewPage, moderation?.page)}
+                  />
+                )}
               {session.role === "admin" && queue?.testMerchantReview && (
                 <OperatorReview data={queue.testMerchantReview} show={showOrder} />
               )}

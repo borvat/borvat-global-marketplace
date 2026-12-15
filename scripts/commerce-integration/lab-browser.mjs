@@ -1,5 +1,6 @@
 /** Exercise the exported, disposable team shop with separate browser profiles. */
 import { merchantJourney } from "./merchant-browser.mjs";
+import { receiptJourney } from "./receipt-review-browser.mjs";
 import { annualJourney } from "./annual-browser.mjs";
 import { expiredJourney } from "./expired-browser.mjs";
 import { shortfallJourney } from "./shortfall-browser.mjs";
@@ -27,7 +28,9 @@ import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { checkImagesOn } from "./shop-navigation.mjs";
-const merchantCheck = process.argv.includes("--merchants");
+const lostReceipt = process.argv.includes("--receipt-loss");
+const receiptReview = lostReceipt || process.argv.includes("--receipt-review");
+const merchantCheck = receiptReview || process.argv.includes("--merchants");
 const recovery = process.argv.includes("--recovery");
 const annualCheck = process.argv.includes("--year-check");
 const expiredCheck = process.argv.includes("--late-capture");
@@ -144,7 +147,7 @@ try {
   child = fork(
     join(cwd, "start.mjs"),
     merchantCheck
-      ? ["--merchants"]
+      ? ["--merchants", ...(receiptReview ? ["--receipt-review"] : [])]
       : recovery
         ? ["--recovery"]
         : dayCheck
@@ -179,7 +182,17 @@ try {
     executablePath: process.env.CHROMIUM_PATH,
     headless: true,
   });
-  if (merchantCheck) {
+  if (receiptReview) {
+    evidence.scope =
+      "Isolated six-shop handover correction from the extracted team lab. Synthetic provider only.";
+    evidence.receiptReview = await receiptJourney({
+      signIn,
+      shot,
+      pass,
+      lostReceipt,
+      watch: (page) => (active = page),
+    });
+  } else if (merchantCheck) {
     evidence.scope =
       "Six local shops, a seventh invitation, simulated transfers and return holds. No real seller, carrier or money.";
     evidence.merchants = await merchantJourney({

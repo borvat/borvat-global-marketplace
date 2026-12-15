@@ -538,3 +538,93 @@ test("the active order step in every language distinguishes the pickup point fro
     assert.equal(active("announced", "collected", "transit", "out", "delivered"), received);
   }
 });
+
+import { receiptQueue } from "../src/lib/commercial/receipt-review";
+import { receiptCases } from "../src/lib/commercial/receipt-cases";
+
+test("A signed time proposal must agree with the paused shop, both Amsterdam weeks and its report", () => {
+  const after = Date.parse("2026-12-06T23:00:00Z");
+  const shops = {
+    asOf: after + 600000,
+    rows: [{ seller: "shop", company: "firm", statement: { upcomingCents: null } }],
+  };
+  const item = {
+    seller: "shop",
+    company: "firm",
+    order: "ORDER-01",
+    parcel: "TEST-0123456789ABCD",
+    scan: 1,
+    before: after - 1,
+    after,
+    reported: after + 100,
+    previousDue: "2026-12-16",
+    proposedDue: "2026-12-23",
+  };
+  const body = { items: [item], more: false };
+  assert.deepEqual(receiptQueue(body, shops), body);
+  for (const change of [
+    { seller: "other" },
+    { company: "other" },
+    { issued: true },
+    { after: after - 1 },
+    { reported: shops.asOf + 1 },
+    { reported: after - 1 },
+    { scan: 0 },
+    { previousDue: "2026-12-23" },
+    { proposedDue: "2026-12-16" },
+  ])
+    assert.equal(receiptQueue({ items: [{ ...item, ...change }], more: false }, shops), null);
+  assert.equal(receiptQueue({ ...body, items: [item, item] }, shops), null);
+  assert.equal(
+    receiptQueue(body, {
+      ...shops,
+      rows: [{ ...shops.rows[0], statement: { upcomingCents: 4500 } }],
+    }),
+    null,
+  );
+});
+
+test("Comparing the later physical receipt is a separate calculation that preserves the actual statement", () => {
+  const example = payoutExample(0, defaults(0)),
+    original = example.data.summary;
+  assert.equal(original.upcomingCents, 5000);
+  assert.equal(original.laterCents, 0);
+  assert.equal(original.heldCents, 5000);
+  assert.deepEqual(example.comparison, {
+    parcel: "BOX-A-1001",
+    next: "2026-12-16",
+    due: "2026-12-23",
+    upcomingCents: 4500,
+    laterCents: 500,
+    shortfallCents: 0,
+  });
+  const panels = receiptCases(original);
+  assert.equal(panels.rows.length, 1);
+  assert.equal(panels.rows[0].row.parcel, "BOX-A-1001");
+  const point = payoutExample(0, { ...defaults(0), collected: false });
+  assert.equal(point.comparison, undefined);
+  assert.equal(receiptCases(point.data.summary).rows.length, 20);
+  assert.ok(receiptCases(point.data.summary).rows.every((x) => x.row.due === null));
+  for (const status of ["day19", "day20", "review", "dispute", "transit"] as const)
+    assert.equal(payoutExample(0, { ...defaults(0), status }).comparison, undefined);
+  const insufficient = payoutExample(0, { ...defaults(0), claim: 12000 });
+  assert.equal(insufficient.comparison?.shortfallCents, 2000);
+  assert.equal(insufficient.comparison?.laterCents, 0);
+  assert.equal(original.weeks.at(-1)?.count, 20);
+  assert.equal(original.upcomingCents, 5000);
+});
+
+test("An inconsistent scan cannot unlock a seller estimate in the reader", () => {
+  const { data } = payoutExample(0, defaults(0));
+  for (const edit of [
+    { method: "ready" },
+    { receiptReview: true },
+    { awaitingEvidence: true },
+    { correctedFrom: data.summary.asOf + 1 },
+    { method: undefined, correctedFrom: data.summary.asOf },
+  ]) {
+    const copy = structuredClone(data);
+    Object.assign(copy.summary.deliveries.find((p) => p.reportedAt !== undefined)!, edit);
+    assert.throws(() => readDesk(copy, "demo-a"));
+  }
+});

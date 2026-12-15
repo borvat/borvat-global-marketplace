@@ -1,5 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { TraceSearch } from "./receipt-trace";
+import { receiptCases } from "../../../../lib/commercial/receipt-cases";
+import { ReceiptPath } from "./receipt-path";
+import type { PayoutExample } from "../../../../lib/commercial/payout-example";
 import {
   ArrowRight,
   CalendarCheck2,
@@ -84,7 +87,15 @@ export function MerchantNav({
 type OnOrder = (id: string) => void;
 type PanelProps = { s: SettlementSummary; showOrder: OnOrder };
 const shortId = (id: string) => id.slice(-8).toUpperCase();
-export function PayoutHero({ s, details }: { s: SettlementSummary; details?: () => void }) {
+export function PayoutHero({
+  s,
+  details,
+  proof,
+}: {
+  s: SettlementSummary;
+  details?: () => void;
+  proof?: { show: () => void; label: MerchantWord };
+}) {
   const { t, money, date } = useMerchant();
   const awaitingOnly =
     s.awaiting > 0 &&
@@ -107,6 +118,12 @@ export function PayoutHero({ s, details }: { s: SettlementSummary; details?: () 
         <button type="button" onClick={details} className="md-contrast" data-testid="payout-open">
           {t("breakdown")}
           <ArrowRight size={17} aria-hidden />
+        </button>
+      )}
+      {proof && (
+        <button type="button" className="md-contrast" data-testid="proof-jump" onClick={proof.show}>
+          {t(proof.label)}
+          <ChevronDown size={17} aria-hidden />
         </button>
       )}
     </section>
@@ -224,6 +241,11 @@ function Deliveries({
               : date(row.receivedAt)}
             <small>
               <bdi>{row.parcel}</bdi>
+              {row.receiptReview && " · " + t("receiptCheck")}
+              {row.awaitingEvidence && " · " + t("proofWait")}
+              {row.method === "ready" &&
+                row.state !== "unreceivedRefund" &&
+                " · " + t("proofReady")}
               {row.state !== "matched" && row.state !== "unreceivedRefund"
                 ? " · " + t(row.state)
                 : ""}
@@ -342,17 +364,36 @@ function ReceiptWeeks({ s, showOrder }: PanelProps) {
     </section>
   );
 }
-export function MerchantFinance({ s, showOrder }: PanelProps) {
+export function MerchantFinance({
+  s,
+  showOrder,
+  comparison,
+}: PanelProps & { comparison?: PayoutExample["comparison"] }) {
   const { t, time, money } = useMerchant();
+  const panel = useRef<HTMLDetailsElement>(null);
+  const cases = receiptCases(s);
+  const show = () => {
+    if (!panel.current) return;
+    panel.current.open = true;
+    panel.current.querySelector("summary")?.focus({ preventScroll: true });
+    panel.current.scrollIntoView({ block: "start" });
+  };
   return (
     <div className="md-layout" data-testid="merchant-finance">
       <div className="md-duo">
         <div className="md-stack">
-          <PayoutHero s={s} />
+          <PayoutHero s={s} proof={cases.rows.length ? { show, label: cases.label } : undefined} />
           <Claims s={s} showOrder={showOrder} />
         </div>
         <PayoutSum s={s} />
       </div>
+      <ReceiptPath
+        showOrder={showOrder}
+        s={s}
+        comparison={comparison}
+        panel={panel}
+        cases={cases}
+      />
       <ReceiptWeeks showOrder={showOrder} s={s} />
       {s.transfers.length > 0 && (
         <details className="md-paper md-operator" data-testid="transfer-history">

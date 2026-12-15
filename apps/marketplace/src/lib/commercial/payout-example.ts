@@ -124,6 +124,7 @@ export function payoutExample(index: number | null, settings: Exercise) {
       collected && i >= count - deferred ? followingMonday : arrival,
     ),
   );
+  for (const sale of delivered) sale.parts[0].method = collected ? "home" : "ready";
   if (arrival !== null && week.through === date) delivered[0].parts[0].reportedAt = followingMonday;
   const due = noon(week.due);
   const pending = make("PACK", shift(week.due, -2) - 3600000, price * 2, null);
@@ -175,12 +176,32 @@ export function payoutExample(index: number | null, settings: Exercise) {
     }
   }
   const data = project(asOf, sales);
+  // An isolated what-if. Move precisely one physical receipt to Monday.
+  // Do not change the ticket, observed transfers or live seller statement.
+  let comparison;
+  const first = delivered[0].parts[0];
+  if (first.reportedAt && !later && data.summary.next === week.due) {
+    const changed = structuredClone(sales);
+    changed[1].parts[0].receivedAt = followingMonday;
+    delete changed[1].parts[0].reportedAt;
+    const result = project(asOf, changed).summary;
+    if (result.upcomingCents !== null && result.laterCents !== null)
+      comparison = {
+        parcel: first.parcel,
+        next: result.next,
+        due: nextWeek.due,
+        upcomingCents: result.upcomingCents,
+        laterCents: result.laterCents,
+        shortfallCents: result.shortfallCents,
+      };
+  }
   return {
     code,
     name,
     shop,
     asOf,
     data,
+    comparison,
     sales,
     pending,
     old,

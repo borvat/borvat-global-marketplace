@@ -44,6 +44,16 @@ export function ReceiptTrace({ s, order, showOrder }: { order: string } & Props)
                   </time>
                 </small>
               )}
+              {p.receiptReview && <small>{t("receiptCheck")}</small>}
+              {p.correctedFrom !== undefined && (
+                <small>
+                  {t("corrected")} · {t("initial")} {time(p.correctedFrom)}
+                </small>
+              )}
+              {p.awaitingEvidence && <small>{t("proofWait")}</small>}
+              {p.method === "ready" && p.state !== "unreceivedRefund" && (
+                <small>{t("proofReady")}</small>
+              )}
             </div>
             <div>
               <small>{t("weekDue")}</small>

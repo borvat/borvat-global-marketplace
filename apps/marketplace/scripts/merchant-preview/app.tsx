@@ -177,7 +177,9 @@ function Preview({ mode, select }: { mode: number; select: (n: number) => void }
   const { language, t } = useMerchant(),
     w = words(language);
   const [index, shop] = useState(0);
-  const [page, go] = useState<ShopSection>("simulator");
+  const [page, go] = useState<ShopSection>(() =>
+    document.body.hasAttribute("data-payments") ? "payments" : "simulator",
+  );
   const [ticket, openOrder] = useState("");
   const [revision, reset] = useState(0);
   const [settings, config] = useState(() => shops.map((_, i) => defaults(i)));
@@ -322,7 +324,13 @@ function Preview({ mode, select }: { mode: number; select: (n: number) => void }
               <Inventory offers={model.offers} stock={model.stock} />
             </div>
           )}
-          {page === "payments" && <MerchantFinance s={model.data.summary} showOrder={openOrder} />}
+          {page === "payments" && (
+            <MerchantFinance
+              s={model.data.summary}
+              showOrder={openOrder}
+              comparison={model.comparison}
+            />
+          )}
           {page === "invoices" && (
             <InvoiceRegister
               key={register.version}
