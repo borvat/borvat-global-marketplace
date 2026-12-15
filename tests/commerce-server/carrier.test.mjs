@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import { createHmac, randomBytes } from "node:crypto";
 import { sample } from "./_settlement-support.mjs";
 import { testCarrier } from "../../packages/commerce-server/test-carrier.mjs";
+import {
+  captureNotice,
+  withdraw,
+} from "../../packages/commerce-server/withdrawal.mjs";
 import { CommerceStore } from "../../packages/commerce-server/store.mjs";
 import { createCommerceHandler } from "../../packages/commerce-server/http.mjs";
 import {
@@ -596,4 +600,60 @@ test("Accidental direct edits and deletions cannot change applied scans or indep
     );
   }
   assert.deepEqual(read(), statement);
+});
+
+test("Releasing the merchant hold never closes buyer notices while another parcel is still at the point", async (t) => {
+  const {
+    s,
+    sellerId,
+    buyer,
+    id,
+    offerId,
+    set,
+    message,
+    submit,
+    read,
+    order,
+    register,
+    finish,
+  } = await setup(t, true);
+  submit(message("home", sunday, 0));
+  submit(message("ready", monday, 1));
+  const notice = (revision) =>
+    withdraw(s, buyer, id, {
+      sellerId,
+      revision,
+      items: [{ offerId, units: 1 }],
+      language: "nl",
+    });
+  const first = notice(0);
+  const proof = () => captureNotice(s, buyer, id, { id: first.id });
+  const original = proof();
+  assert.equal(read().heldCents, 501);
+  assert.equal(read().awaiting, 1);
+  set("2026-12-27T05:59:59.999Z");
+  assert.equal(read().heldCents, 501);
+  set("2026-12-27T06:00:00Z");
+  assert.equal(read().heldCents, 0);
+  assert.equal(read().expiredCents, 501);
+  assert.deepEqual(proof(), original);
+  assert.deepEqual(notice(0), first);
+  assert.equal(order().portions[0].withdrawals.remaining[0].units, 5);
+  set("2026-12-28T11:00Z");
+  submit(message("collection", s.now(), 1));
+  assert.deepEqual(
+    read().weeks.map((w) => w.due),
+    ["2026-12-16", "2027-01-13"],
+  );
+  const second = notice(1);
+  assert.notEqual(first.id, second.id);
+  assert.equal(read().heldCents, 500);
+  assert.equal(read().expiredCents, 501);
+  register();
+  assert.equal(read().heldCents, 500);
+  await finish();
+  assert.equal(read().creditedCents, 501);
+  assert.equal(read().heldCents, 500);
+  assert.equal(read().expiredCents, 0);
+  assert.deepEqual(proof(), original);
 });
