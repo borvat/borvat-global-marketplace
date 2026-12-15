@@ -1,6 +1,14 @@
 # Repository instructions
 
-## Current owner mandate — 2026-10-23
+## Active owner mandate V1.1 — 2026-12-15
+
+The owner approved all 14 clauses of the [unified engineering and execution mandate](docs/engineering/BORVAT-Mandate-V1.1-AR.txt) on 2026-12-15 by sending the acceptance sentence in section 14. The archived wording retains the original pre-approval label and SHA-256 `46b7f990011d0e9bafaed48c3c6c3ee816210fec2ab193515ba5f4a00f570085`. This approval supersedes the earlier draft and innovation supplement. Start from the existing project and verify the current state before changing it.
+
+Work independently within this scope on isolated engineering, measurement, research, accessible design, tests and reviewable development changes. Section 1 allows scoped specialist delegation when available. Keep one accountable reviewer. Record research decisions in the project innovation register. Protect buyer and seller data and preserve each legal company's inventory, invoice issuer and balance. Customer possession of each parcel determines its settlement week.
+
+Section 13 reserves real money, legally effective documents, real data, paid commitments, external outreach, changes of authority or commercial policy, destructive changes, production, main merge and deployment for specific approval. Check for side effects before publication. This mandate neither supplies missing evidence nor opens a release gate. Keep the existing safety and continuity controls below.
+
+## Earlier implementation mandate — 2026-10-23
 
 The owner explicitly delegated professional completion of the existing marketplace: «طيب استلم هاد الهدف بتفويض كامل بشغل احترافي مهني عالمي». This supersedes the earlier preparation-only prohibition **for normal implementation, isolated verification and reviewable branch/PR work**. Continue the existing project rather than restarting it; do not request confirmation for routine technical choices. Current plan: `docs/commerce-integration/DELIVERY-PLAN.md`.
 

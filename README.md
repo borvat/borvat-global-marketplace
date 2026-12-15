@@ -18,7 +18,7 @@ Review the [acceptance mapping](docs/commerce-integration/2026-12-14-continuatio
 
 Start with the [Brussels scene](docs/commerce-integration/2026-12-14-continuation/evidence/screens/studio-be.jpg) and [delivered-price comparison](docs/commerce-integration/2026-12-14-continuation/evidence/screens/compare.jpg). The [operator guide](docs/commerce-integration/2026-12-14-continuation/RUNBOOK.md) covers seller approval, changing delivery terms, parcels, product recalls, withdrawals, interrupted payments and daily reconciliation. The [previous checkpoint](docs/commerce-integration/2026-12-14/REPORT.md) remains available. To check that earlier archive offline, run `python3 docs/commerce-integration/2026-12-14-continuation/verify.py`. Optionally append a directory containing the three original distributions to verify those bytes too.
 
-Work continues from the owner's 2026-10-23 implementation mandate and the earlier PR #26. The project retains the application, source history and WMS/Accounting boundaries.
+The owner adopted the [unified engineering mandate V1.1](docs/engineering/BORVAT-Mandate-V1.1-AR.txt) on 15 December 2026. See [the activation record](AGENTS.md#active-owner-mandate-v11--2026-12-15) for scope and retained controls. Work continues on the existing application with its source history and WMS/Accounting boundaries intact.
 
 ## Application and verification
 

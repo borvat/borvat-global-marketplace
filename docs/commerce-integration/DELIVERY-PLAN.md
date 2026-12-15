@@ -2,7 +2,7 @@
 
 > **14 December 2026, merchant pilot.** See the [current review](2026-12-14-merchants/REPORT.md), [hands-on guide](2026-12-14-merchants/RUNBOOK.md), [settlement contract](2026-12-14-merchants/SETTLEMENT.md), [accounting exercise and unresolved work](2026-12-14-merchants/NATIVE.md) and [remaining acceptance work](2026-12-14-continuation/ACCEPTANCE.md). The [previous review](2026-12-14-continuation/REPORT.md) and October milestones retain their original scope. The default checkout and C1 stay on hold.
 
-Owner mandate: 2026-10-23, implementation with routine technical decisions delegated. Preserve the existing BORVAT product and commercial design. The first benchmark is an operational multi-seller marketplace comparable in core customer/seller workflows to bol, not a claim to bol's scale, traffic or logistics network. The broader SaaS/auction/loyalty blueprint remains a later roadmap, not silently removed.
+The owner approved [V1.1](../engineering/BORVAT-Mandate-V1.1-AR.txt) on 15 December 2026. Continue the existing multi-seller product under the [current controls](../../AGENTS.md). Benchmark specific buyer and merchant tasks against relevant services such as bol. Measure the benefits and the risks of original improvements. Validate the European retail pilot before expanding to wholesale, auctions or additional services.
 
 ## Ordered milestones and acceptance
 
