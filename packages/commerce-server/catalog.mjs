@@ -6,6 +6,12 @@ import { CommerceError } from "./commerce-errors.mjs";
 import { visibleRates } from "./delivery-review.mjs";
 import { publishedReviews } from "./product-reviews.mjs";
 
+// The same publication rules protect both shopping and help before checkout.
+export const publicOffers = `FROM offers o JOIN sellers s ON s.id=o.seller
+        JOIN product_sheets p ON p.product=o.product
+        LEFT JOIN product_recalls r ON r.product=o.product
+        WHERE o.state='published' AND s.state='approved' AND p.issue IS NULL AND p.public_info IS NOT NULL AND r.product IS NULL`;
+
 const workers = 8;
 async function readAvailability(store) {
   const queue = store.catalogCompanies();

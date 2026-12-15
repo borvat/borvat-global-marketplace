@@ -85,6 +85,8 @@ import {
 } from "./price-sheets.mjs";
 import { supportTables, casesForOrder } from "./support.mjs";
 import { merchantSupportTables } from "./merchant-support.mjs";
+import { questionTables } from "./questions.mjs";
+import { publicOffers } from "./catalog.mjs";
 import {
   buyerFields,
   checkoutTag,
@@ -129,10 +131,6 @@ const integer = (value, min, max) =>
     : fail("INVALID_NUMBER");
 const secret = () => randomBytes(32).toString("base64url");
 const parse = (text) => JSON.parse(text);
-const publicOffers = `FROM offers o JOIN sellers s ON s.id=o.seller
-        JOIN product_sheets p ON p.product=o.product
-        LEFT JOIN product_recalls r ON r.product=o.product
-        WHERE o.state='published' AND s.state='approved' AND p.issue IS NULL AND p.public_info IS NOT NULL AND r.product IS NULL`;
 
 /** Only an explicitly compatible test document receiver can carry a whole-order delivery fee.
  * Mixed-seller allocation and receivers without an explicit binding stay blocked. */
@@ -220,6 +218,7 @@ export class CommerceStore {
       ${feedbackTables}
       ${supportTables}
       ${merchantSupportTables}
+      ${questionTables}
       ${priceTables}
       ${shipmentTables}
       ${this.testMailbox ? withdrawalTables : ""}

@@ -26,6 +26,28 @@ const outcomes = Object.freeze({
 export function actionOptions(thread, role, now = Date.now()) {
   if (!thread) return role === "buyer" ? ["open"] : [];
   const version = thread.version ?? thread.events.length;
+  if (thread.kind === "question") {
+    // A question before checkout has no claim, settlement or dispute. Keep
+    // a final answer and a buyer close available even at the message limit.
+    if (thread.state === "closed") return [];
+    if (role === "buyer")
+      return thread.state === "waitingBuyer" && version < 39
+        ? ["reply", "close"]
+        : ["close"];
+    if (role === "seller" && thread.state === "waitingSeller" && version < 39)
+      return ["reply"];
+    if (
+      role === "admin" &&
+      ["waitingPlatform", "waitingSeller"].includes(thread.state) &&
+      version < 40
+    )
+      return thread.state === "waitingPlatform" &&
+        version < 38 &&
+        !thread.sellerUnavailable
+        ? ["reply", "consult"]
+        : ["reply"];
+    return [];
+  }
   const exchange = version < 40 ? ["reply"] : [];
   switch (thread.state) {
     case "waitingPlatform":
@@ -65,18 +87,24 @@ export function isReferral(event) {
 
 // Keep the full revision so a hidden reply makes an old draft stale.
 // Filtering must run on the server for list, get AND mutation responses.
-export function caseForRole(thread, role) {
-  if (role === "admin") return thread;
+export function eventsForRole(history, role) {
+  if (role === "admin") return history;
   const staff = role === "seller";
-  if (staff && !thread.events.some(isReferral)) return null;
+  if (staff && !history.some(isReferral)) return null;
   if (!staff && role !== "buyer") return null;
-  const events = thread.events.filter(
+  return history.filter(
     (e) =>
       e.role === role ||
       (e.role === "admin" &&
         e.action !== "escalate" &&
         isReferral(e) === staff),
   );
+}
+export function caseForRole(thread, role) {
+  if (role === "admin") return thread;
+  const staff = role === "seller";
+  const events = eventsForRole(thread.events, role);
+  if (!events) return null;
   const latestDecision = thread.events.findLast(
     (e) =>
       e.role === "admin" &&

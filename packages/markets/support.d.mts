@@ -28,6 +28,7 @@ export type CaseEvent = {
   at: string;
 };
 export type Conversation = {
+  kind?: "question";
   version?: number;
   sellerUnavailable?: true;
   topic: Topic;
@@ -55,6 +56,10 @@ export function caseForRole(
   role: Participant,
 ): SupportCase | null;
 export function isReferral(event: CaseEvent): boolean;
+export function eventsForRole(
+  events: CaseEvent[],
+  role: Participant,
+): CaseEvent[] | null;
 export type CaseInput = {
   version: number;
   action: Action;
