@@ -19,3 +19,23 @@ export function invoiceWeeks(input: {
   asOf: number;
   issued: { id: string; order: string; issuedAt: number }[];
 }): InvoiceUsage;
+export type RegisterEntry = {
+  order: string;
+  created: number;
+  route: "delegated" | "seller";
+  invoice?: { id: string };
+  issuedAt?: number;
+};
+export type InvoiceReviewWeek = InvoiceWeek & {
+  originals: {
+    id: string;
+    order: string;
+    position: number;
+    rateCents: number;
+  }[];
+};
+export function reviewInvoiceWeeks(
+  usage: InvoiceUsage,
+  orders: RegisterEntry[],
+): InvoiceReviewWeek[] | null;
+export function invoicePreviewCsv(week: InvoiceReviewWeek): string | null;

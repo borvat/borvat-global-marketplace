@@ -223,12 +223,19 @@ export function installInvoiceRoutes(store) {
       verifiedOrders.add(order);
       issued.push({ order, id: doc.reference, issuedAt: doc.testIssuedAt });
     }
-    return invoiceWeeks({
+    const preview = invoiceWeeks({
       company: row.company,
       seller: row.id,
       asOf: store.now(),
       issued,
     });
+    // Decorate only the authenticated seller's document register, after
+    // verifying the entire set. Keep the aggregate, buyer and admin responses
+    // free of the supporting row data. No command, order or fixture is edited.
+    if (preview.state === "ready")
+      for (const { order, issuedAt } of issued)
+        expected.get(order).issuedAt = issuedAt;
+    return preview;
   }
   function list(token) {
     return store.tx(() => {

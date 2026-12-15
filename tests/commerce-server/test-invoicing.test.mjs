@@ -147,12 +147,17 @@ test("Only a proven delegated original consumes the weekly allowance. Reading an
   assert.equal(count(), 0);
   await act(own, "invoice");
   const usage = book.list(a).usage;
+  const entries = book.list(a).orders;
+  const stamp = entries.find((x) => x.order === own).issuedAt;
+  assert.ok(Number.isSafeInteger(stamp));
+  assert.equal(entries.find((x) => x.order === external).issuedAt, undefined);
   assert.equal(usage.scope, "invoice-fee-preview-v1");
   assert.equal(usage.state, "ready");
   assert.equal(count(), 1);
   assert.equal(usage.weeks[0].feeCents, 0);
   for (const token of [a, admin, buyer]) {
     assert.equal(get(own, token).usage, undefined);
+    assert.equal(get(own, token).issuedAt, undefined);
     assert.ok(get(own, token).invoice);
   }
   assert.equal(book.list(b).usage.weeks[0].quantity, 0);
@@ -166,6 +171,10 @@ test("Only a proven delegated original consumes the weekly allowance. Reading an
   await act(own, "return", { lineId: "pot-single", quantity: 1 });
   await act(own, "credit");
   assert.equal(get(own).credits.length, 1);
+  assert.equal(
+    book.list(a).orders.find((x) => x.order === own).issuedAt,
+    stamp,
+  );
   assert.deepEqual(book.list(a).usage, usage);
   const serialized = JSON.stringify(usage);
   for (const item of [
@@ -208,6 +217,7 @@ test("A Sunday order invoiced Monday uses Monday. A lost invoice reply needs ver
   assert.equal(retry.command.state, "completed");
   assert.equal(retry.command.result.native.testIssuedAt, issued);
   assert.equal(dispatched, 1);
+  assert.equal(book.list(a).orders[0].issuedAt, issued);
   assert.deepEqual(book.list(a).usage.weeks, [
     { from: "2026-12-07", through: "2026-12-13", quantity: 1, feeCents: 0 },
   ]);
@@ -225,6 +235,7 @@ test("An original with missing, conflicting or unaudited issue evidence stays re
   const hold = () => {
     const reg = book.list(a);
     assert.ok(reg.orders[0].invoice);
+    assert.equal(reg.orders[0].issuedAt, undefined);
     assert.deepEqual(reg.usage, {
       scope: "invoice-fee-preview-v1",
       state: "review",
@@ -266,7 +277,9 @@ test("The weekly document register projects only issuer records. It never needs 
   const { s, a, book, input, create, act } = fixture(t);
   book.configure(a, input);
   const id = await create("private-register");
-  await act(id, "invoice");
+  const submitted = await act(id, "invoice");
+  const issuedAt = submitted.command.result.native.testIssuedAt;
+  assert.ok(Number.isSafeInteger(issuedAt));
   const order = s.order(a, id);
   const expected = order.portions[0].testDocuments;
   s.order = () => {
@@ -274,7 +287,7 @@ test("The weekly document register projects only issuer records. It never needs 
   };
   const r = book.list(a);
   assert.deepEqual(r.orders, [
-    { order: id, created: Date.parse(order.createdAt), ...expected },
+    { order: id, created: Date.parse(order.createdAt), ...expected, issuedAt },
   ]);
   assert.equal(r.usage.weeks[0].quantity, 1);
   const body = s.db.prepare("SELECT body FROM orders WHERE id=?").get(id).body;

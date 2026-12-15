@@ -4,6 +4,10 @@ import assert from "node:assert/strict";
 import { start } from "../../tests/commerce-server/_lab-support.mjs";
 import { installInvoiceRoutes } from "../../packages/commerce-server/test-invoicing.mjs";
 import { testCapture } from "../../packages/commerce-server/refunds.mjs";
+import {
+  reviewInvoiceWeeks,
+  invoicePreviewCsv,
+} from "../../packages/markets/invoice-usage.mjs";
 
 const cleanup = [];
 const expected = new Map([
@@ -87,6 +91,29 @@ try {
   const after = book.list(a);
   assert.equal(after.orders.flatMap((row) => row.credits ?? []).length, 1);
   assert.deepEqual(after.usage, last.usage);
+  const [lines] = reviewInvoiceWeeks(after.usage, after.orders);
+  const file = invoicePreviewCsv(lines);
+  assert.equal(
+    file,
+    invoicePreviewCsv(reviewInvoiceWeeks(last.usage, last.orders)[0]),
+  );
+  const csv = file.trim().split("\r\n").slice(1);
+  assert.equal(csv.length, 1001);
+  assert.equal(lines.originals.at(-1).order, latest);
+  assert.equal(
+    csv.reduce((sum, value) => sum + Number(value.split(",")[5]), 0),
+    3357,
+  );
+  assert.equal(new Set(csv.map((value) => value.split(",")[4])).size, 1001);
+  assert.doesNotMatch(
+    file,
+    /BVT-TEST-|email|buyer|address|@|CREDIT|-CR-|demo-b/iu,
+  );
+  result.exported = {
+    rows: csv.length,
+    cents: lines.feeCents,
+    unchangedAfterCredit: true,
+  };
   result.creditCount = 1;
   result.afterCreditCents = after.usage.weeks[0].feeCents;
   const audited = () => s.db.prepare("SELECT count(*) n FROM audit").get().n;

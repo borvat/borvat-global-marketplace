@@ -14,6 +14,10 @@ import {
   refundCredit,
 } from "../../packages/commerce-server/refunds.mjs";
 import { installInvoiceRoutes } from "../../packages/commerce-server/test-invoicing.mjs";
+import {
+  reviewInvoiceWeeks,
+  invoicePreviewCsv,
+} from "../../packages/markets/invoice-usage.mjs";
 import { simulateParcel } from "../../packages/commerce-server/test-shipments.mjs";
 import { localCourier } from "./lab/carrier.mjs";
 import { sellerOverview } from "../../packages/commerce-server/seller-settlement.mjs";
@@ -429,9 +433,18 @@ export async function nativeMerchantChecks({ receivers, report, save }) {
     // a synthetic order timeline. Never move an invoice into the receipt week.
     clock = Math.max(clock, Date.now());
     freshLogin();
-    const own = store.testInvoicing.list(staff[b]).usage;
-    const delegated = store.testInvoicing.list(staff[a]).usage;
+    const selfRegister = store.testInvoicing.list(staff[b]);
+    const own = selfRegister.usage;
+    const delegatedRegister = store.testInvoicing.list(staff[a]);
+    const delegated = delegatedRegister.usage;
     assert.equal(own.state, "ready");
+    const ownWeeks = reviewInvoiceWeeks(own, selfRegister.orders);
+    assert.ok(
+      ownWeeks &&
+        ownWeeks.every(
+          (w) => !w.originals.length && invoicePreviewCsv(w) === null,
+        ),
+    );
     assert.equal(
       own.weeks.reduce((n, w) => n + w.quantity, 0),
       0,
@@ -444,7 +457,24 @@ export async function nativeMerchantChecks({ receivers, report, save }) {
     });
     const misaligned = scope.some((r) => r.at < r.order || r.at > clock);
     assert.equal(delegated.state, misaligned ? "review" : "ready");
+    const checked = reviewInvoiceWeeks(delegated, delegatedRegister.orders);
+    if (misaligned) assert.equal(checked, null);
     if (!misaligned) {
+      const verified = checked.flatMap((w) => w.originals);
+      assert.equal(verified.length, 2);
+      assert.deepEqual(
+        new Set(verified.map((x) => x.order)),
+        new Set([old.id, sun.id]),
+      );
+      for (const row of checked.filter((w) => w.quantity)) {
+        const csv = invoicePreviewCsv(row);
+        assert.ok(csv);
+        assert.equal(csv.trim().split("\r\n").length, row.quantity + 1);
+        assert.doesNotMatch(
+          csv,
+          /BVT-TEST-|email|buyer|address|@|CREDIT|demo-b/iu,
+        );
+      }
       assert.equal(
         delegated.weeks.reduce((n, w) => n + w.quantity, 0),
         2,
@@ -458,6 +488,8 @@ export async function nativeMerchantChecks({ receivers, report, save }) {
       scope:
         "Submission times observed on the two synthetic ERPNext sites. Preview only.",
       issuerTimes: scope.map((r) => r.at),
+      reconciledReferences:
+        checked?.reduce((count, w) => count + w.originals.length, 0) ?? null,
       delegated,
       own,
     };
