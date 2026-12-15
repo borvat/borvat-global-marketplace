@@ -1,7 +1,7 @@
 /** The same bytes must preserve each audience across the market switcher,
  * step navigation, direction changes and menu shortcuts. */
 import assert from "node:assert/strict";
-import { preview } from "./offline-preview.mjs";
+import { preview, observeFirstMarket } from "./offline-preview.mjs";
 const { open, shot, pass, verify, close } = await preview({
   file: "BORVAT-Conversations",
   ready: "conversation-preview",
@@ -99,6 +99,25 @@ try {
   await el("jump-3").click();
   await visible("buyer", [0, 3]);
   await shot(page, "ar-NL-buyer-desktop", true);
+  const firstMessages = await observeFirstMarket(page, "conversation-preview");
+  for (const lang of [
+    "nl-BE",
+    "fr-BE",
+    "de-DE",
+    "fr-FR",
+    "en-NL",
+    "ar-NL",
+    "nl-NL",
+  ]) {
+    await page.evaluate((locale) => {
+      location.hash = "#" + locale;
+    }, lang);
+    await page.reload();
+    await firstMessages(lang === "ar-NL" ? "ar" : lang);
+  }
+  pass(
+    "Every market shortcut has its own language and direction when the first conversation appears.",
+  );
   const ar = await open(true);
   assert.equal(await ar.locator("html").getAttribute("dir"), "rtl");
   assert.equal(await ar.getByTestId("market").inputValue(), "6");

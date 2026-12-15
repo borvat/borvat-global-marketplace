@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { scanPacks } from "./pack-check-browser.mjs";
-import { preview } from "./offline-preview.mjs";
+import { preview, observeFirstMarket } from "./offline-preview.mjs";
 import { inspectInvoiceWeek } from "./invoice-pricing-browser.mjs";
 const { open, shot, pass, chromium, verify, close } = await preview({
   file: "BORVAT-Merchants",
@@ -379,6 +379,7 @@ try {
     );
     await amount("payout-next", 5000);
   }
+  const firstInvoice = await observeFirstMarket(p, "invoice-count");
   for (const [hash, lang] of [
     ["#nl-NL/invoices", "nl-NL"],
     ["#nl-BE/invoices", "nl-BE"],
@@ -393,6 +394,7 @@ try {
     }, hash);
     await p.reload();
     await el("invoice-count").waitFor();
+    await firstInvoice(lang);
     assert.equal(await p.locator("html").getAttribute("lang"), lang);
     assert.equal(await el("invoice-count").innerText(), "20");
     assert.equal(await el("issuer-save").count(), 0);

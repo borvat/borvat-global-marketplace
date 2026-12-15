@@ -6,6 +6,28 @@ import { createHash } from "node:crypto";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import { pathToFileURL } from "node:url";
+
+// Capture the language at the first DOM commit that contains the result.
+// Waiting for the language to change can hide a frame announced in the wrong locale.
+export async function observeFirstMarket(page, ready) {
+  await page.addInitScript((id) => {
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector(`[data-testid="${id}"]`)) return;
+      const { lang, dir } = document.documentElement;
+      window.firstVisibleMarket = { lang, dir };
+      observer.disconnect();
+    });
+    observer.observe(document, { subtree: true, childList: true });
+  }, ready);
+  return async (lang) => {
+    await page.getByTestId(ready).waitFor();
+    assert.deepEqual(await page.evaluate(() => window.firstVisibleMarket), {
+      lang,
+      dir: lang === "ar" ? "rtl" : "ltr",
+    });
+  };
+}
+
 export async function preview({ file, scope, ready }) {
   const engine = process.env.BORVAT_TEST_BROWSER ?? "chromium";
   assert.ok(["chromium", "firefox", "webkit"].includes(engine));

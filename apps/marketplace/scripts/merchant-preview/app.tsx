@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronRight, Globe2, ShoppingBag, Store, X } from "lucide-react";
 import { BorvatMark } from "../../src/components/commercial/shop/brand";
 import {
@@ -366,7 +366,8 @@ export function App() {
     return index < 0 ? (document.documentElement.lang === "ar" ? 6 : 0) : index;
   });
   const [language, country] = modes[mode];
-  useEffect(() => {
+  // Keep the first visible result and the document locale in the same commit.
+  useLayoutEffect(() => {
     document.documentElement.lang = language === "ar" ? "ar" : language + "-" + country;
     document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
     document.title = "BORVAT · " + words(language)("try");

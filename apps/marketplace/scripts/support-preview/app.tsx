@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -57,7 +57,7 @@ export function Demo() {
   const Forward = backwards ? ArrowLeft : ArrowRight,
     Back = backwards ? ArrowRight : ArrowLeft;
   const statusId = "cv-message-count";
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.lang = language === "ar" ? "ar" : language + "-" + country;
     document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
     document.title = "BORVAT · " + title;
