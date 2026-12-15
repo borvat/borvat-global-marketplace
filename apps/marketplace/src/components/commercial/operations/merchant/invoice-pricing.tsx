@@ -11,7 +11,8 @@ import {
   reviewInvoiceWeeks,
 } from "../../../../../../../packages/markets/invoice-usage.mjs";
 import { useMerchant } from "./format";
-import { InvoicePager, useInvoiceWindow, useWeekDownload, type PageReader } from "./invoice-pages";
+import { InvoicePager } from "./invoice-pages";
+import { useInvoiceWindow, useWeekDownload, type PageReader } from "./invoice-window";
 
 export function InvoicePricing({
   usage,
@@ -223,10 +224,16 @@ function InvoiceChecks({
             (!term || x.id.toLowerCase().includes(term) || x.order.toLowerCase().includes(term)),
         )
       : (slice?.rows ?? []);
-  const { download, progress } = useWeekDownload(week, reader);
+  const { download, progress, cancel } = useWeekDownload(week, reader);
   const available = reader ? reader.page.exportWeeks.includes(week.from) && !!slice : !!csv;
   return (
-    <details data-testid="invoice-checks" onToggle={(e) => toggle(e.currentTarget.open)}>
+    <details
+      data-testid="invoice-checks"
+      onToggle={(e) => {
+        toggle(e.currentTarget.open);
+        if (!e.currentTarget.open && progress !== null) cancel();
+      }}
+    >
       <summary>
         <ChevronDown size={18} aria-hidden />
         {t("pricingVerify")}
@@ -266,6 +273,16 @@ function InvoiceChecks({
                 </bdi>
               </span>
             )}
+          </button>
+        )}
+        {progress !== null && (
+          <button
+            type="button"
+            className="md-outline"
+            data-testid="invoice-check-stop"
+            onClick={cancel}
+          >
+            {t("invoiceStop")}
           </button>
         )}
       </div>

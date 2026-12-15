@@ -1,4 +1,11 @@
 export const invoiceWords = {
+  invoiceStop: [
+    "Export stoppen",
+    "Export abbrechen",
+    "Annuler l’export",
+    "Cancel export",
+    "إيقاف التصدير",
+  ],
   invoicePage: ["Pagina", "Seite", "Page", "Page", "الصفحة"],
   invoiceGo: ["Ga", "Los", "Aller", "Go", "انتقل"],
   invoiceShortSearch: [

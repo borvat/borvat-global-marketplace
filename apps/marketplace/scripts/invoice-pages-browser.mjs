@@ -76,6 +76,9 @@ try {
     p.on("pageerror", (err) => errors.push(err.message));
     p.on("download", (d) => downloads.push(d));
     let swap = false;
+    let pause = false;
+    const waiting = Promise.withResolvers(),
+      resume = Promise.withResolvers();
     await p.route("**/*", async (route) => {
       const req = route.request(),
         u = new URL(req.url());
@@ -105,6 +108,11 @@ try {
       }
       const body = isPage ? req.postDataJSON() : undefined;
       const token = swap && body?.action === "csv" && body.offset === 250 ? b : a;
+      if (pause && body?.action === "csv" && body.offset === 250) {
+        waiting.resolve();
+        await resume.promise;
+        return route.abort();
+      }
       const result = await read(token, body);
       assert.equal(result.status, token === b ? 409 : 200);
       steps.push([body?.action ?? "initial", body?.offset ?? 0, result.status]);
@@ -201,6 +209,21 @@ try {
       assert((await el("invoice-row").innerText()).includes(first.invoice.id));
       await el("invoice-filter").fill("");
       await count("invoice-row", 50);
+      pause = true;
+      await click("invoice-check-csv");
+      await Promise.race([
+        waiting.promise,
+        new Promise((_, reject) =>
+          AbortSignal.timeout(6000).addEventListener("abort", () =>
+            reject(Error("No second page")),
+          ),
+        ),
+      ]);
+      await click("invoice-check-stop");
+      pause = false;
+      resume.resolve();
+      await count("invoice-check-stop", 0);
+      await el("invoice-check-csv").waitFor();
       swap = true;
       await click("invoice-check-csv");
       await p.getByRole("alert").waitFor();
@@ -210,6 +233,7 @@ try {
         [
           ["csv", 0, 200],
           ["csv", 250, 200],
+          ["csv", 0, 200],
           ["csv", 0, 200],
           ["csv", 250, 409],
         ],
@@ -228,6 +252,7 @@ try {
         csvOriginals: 263,
         cents: 1144,
         interrupted: true,
+        cancelled: true,
         downloads: 1,
         audit: !!audit,
       });

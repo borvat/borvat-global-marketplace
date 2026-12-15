@@ -215,7 +215,11 @@ export class CommerceApiError extends Error {
     this.code = code;
   }
 }
-export async function commerceApi<T>(path: string, body?: unknown): Promise<T> {
+export async function commerceApi<T>(
+  path: string,
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
   const view = workspaceView?.request();
   const retired = () => new CommerceApiError("STALE_TEST_WORKSPACE", "Open de werkplek opnieuw.");
   if (view?.closed) throw retired();
@@ -225,6 +229,7 @@ export async function commerceApi<T>(path: string, body?: unknown): Promise<T> {
       "De testdienst is tijdelijk niet beschikbaar. Er is geen nieuwe bevestiging ontvangen. Controleer je bestelling voordat je opnieuw probeert.",
     );
   const r = await fetch(`/api/commerce/${path}`, {
+    signal,
     method: body === undefined ? "GET" : "POST",
     credentials: "same-origin",
     redirect: "error",

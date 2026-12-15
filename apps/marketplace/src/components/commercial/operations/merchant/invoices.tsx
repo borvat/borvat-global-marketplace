@@ -12,7 +12,8 @@ import type {
   InvoiceUsage,
   InvoicePageInfo,
 } from "../../../../../../../packages/markets/invoice-usage.mjs";
-import { InvoicePager, checkOverview, useInvoiceWindow, type PageReader } from "./invoice-pages";
+import { InvoicePager } from "./invoice-pages";
+import { checkOverview, useInvoiceWindow, type PageReader } from "./invoice-window";
 
 type Route = DocumentView["route"];
 export type Register = {
@@ -217,7 +218,8 @@ export function InvoiceRegister({
     </div>
   );
 }
-const readPage: PageReader["read"] = (input) => commerceApi("merchant-invoice-pages", input);
+const readPage: PageReader["read"] = (input, signal) =>
+  commerceApi("merchant-invoice-pages", input, signal);
 export function ConnectedInvoices({
   seller,
   company,
