@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { LANGUAGES, type MarketLanguage } from "../../../../../../../packages/markets/index.mjs";
 import { caseMessage } from "../../../../../../../packages/markets/support.mjs";
+import { gtinKey } from "../../../../../../../packages/markets/gtin.mjs";
 import { commerceApi, CommerceApiError } from "../../../../lib/commercial/server-adapter";
 import { useShopCopy, languageNames } from "../../shop/i18n";
 import { useMerchant, type MerchantWord } from "./format";
@@ -49,14 +50,14 @@ type Row = {
   updatedAt: number;
   state: Status;
 };
-type Thread = Row & { accountOnly: boolean; events: Message[] };
+type Thread = Row & { accountOnly: boolean; events: Message[]; gtin?: string };
 type Counts = { pending: number; total: number };
 type Inbox = Counts & { page: number; pages: number; accountOnly: boolean; rows: Row[] };
 type Screen = "none" | "list" | "new" | "detail";
 type LoadTarget = { screen: "none" | "list"; page?: number } | { screen: "detail"; thread: string };
 type Draft = { message: string; language: MarketLanguage };
 type Command =
-  | ({ action: "open"; ref: string; topic: Topic; version: 0 } & Draft)
+  | ({ action: "open"; ref: string; topic: Topic; version: 0; gtin?: string } & Draft)
   | ({ action: "reply"; thread: string; version: number } & Draft)
   | { action: "close"; thread: string; version: number };
 const endpoint = "merchant-support";
@@ -77,6 +78,8 @@ export function MerchantSupport({ role }: { role: Role }) {
   const [list, setList] = useState<Inbox | null>(null);
   const [detail, setDetail] = useState<Thread | null>(null);
   const [topic, chooseTopic] = useState<Topic>("account");
+  const [code, scan] = useState("");
+  const allowCode = screen === "new" && (topic === "catalog" || topic === "stock");
   const [body, edit] = useState("");
   const [lang, chooseLanguage] = useState<MarketLanguage>(language);
   const [busy, working] = useState(false);
@@ -161,7 +164,7 @@ export function MerchantSupport({ role }: { role: Role }) {
   };
   const go = (target: LoadTarget) => {
     if (guarded) return;
-    if (body.trim()) {
+    if (body.trim() || (allowCode && code)) {
       leave(target);
       return;
     }
@@ -170,6 +173,7 @@ export function MerchantSupport({ role }: { role: Role }) {
   const openNew = () => {
     ++sequence.current;
     chooseTopic(list?.accountOnly ? "account" : "catalog");
+    scan("");
     chooseLanguage(language);
     edit("");
     setRetry(null);
@@ -224,10 +228,22 @@ export function MerchantSupport({ role }: { role: Role }) {
   // A different message needs a fresh action by the operator.
   const post = () => {
     if (guarded || !composing) return;
+    if (allowCode && code && !gtinKey(code)) {
+      warn("helpCheckCode");
+      return;
+    }
     const draft = { message: body, language: lang };
     if (detail)
       void send({ ...draft, thread: detail.thread, version: detail.version, action: "reply" });
-    else void send({ ...draft, ref: nonce.current, topic, version: 0, action: "open" });
+    else
+      void send({
+        ...draft,
+        ref: nonce.current,
+        topic,
+        version: 0,
+        action: "open",
+        ...(allowCode && code && { gtin: code }),
+      });
   };
   const currentId = detail?.thread,
     version = detail?.version;
@@ -456,6 +472,14 @@ export function MerchantSupport({ role }: { role: Role }) {
                   <bdi>{copy(detail.shopName)}</bdi>
                   <span>{t(stateWords[detail.state])}</span>
                 </p>
+                {detail.gtin && (
+                  <p className="rounded-lg bg-blue-50 p-3 text-blue-950">
+                    {t("helpContext")} ·{" "}
+                    <bdi dir="ltr" data-testid="shop-help-gtin" className="font-bold tabular-nums">
+                      {detail.gtin}
+                    </bdi>
+                  </p>
+                )}
                 <ol
                   className="max-h-80 space-y-3 overflow-y-auto pe-1"
                   tabIndex={0}
@@ -512,7 +536,11 @@ export function MerchantSupport({ role }: { role: Role }) {
                       className={control}
                       disabled={guarded || restricted}
                       value={topic}
-                      onChange={(e) => chooseTopic(e.target.value as Topic)}
+                      onChange={(e) => {
+                        chooseTopic(e.target.value as Topic);
+                        scan("");
+                        if (error === "helpCheckCode") warn(null);
+                      }}
                     >
                       {(Object.keys(subject) as Topic[]).map((k) => (
                         <option key={k} value={k}>
@@ -520,6 +548,29 @@ export function MerchantSupport({ role }: { role: Role }) {
                         </option>
                       ))}
                     </select>
+                  </label>
+                )}
+                {allowCode && (
+                  <label className="block font-bold">
+                    {t("helpCode")}
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      dir="ltr"
+                      data-testid="shop-help-code"
+                      className={control}
+                      disabled={guarded}
+                      autoComplete="off"
+                      value={code}
+                      aria-invalid={error === "helpCheckCode"}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") e.preventDefault();
+                      }}
+                      onChange={(e) => {
+                        scan(e.target.value.trim());
+                        if (error === "helpCheckCode") warn(null);
+                      }}
+                    />
                   </label>
                 )}
                 <label className="block font-bold">

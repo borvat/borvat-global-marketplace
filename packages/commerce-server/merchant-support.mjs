@@ -4,6 +4,7 @@
  */
 import { createHash } from "node:crypto";
 import { isLanguage } from "../markets/index.mjs";
+import { gtinKey } from "../markets/gtin.mjs";
 import { caseMessage } from "../markets/support.mjs";
 import { fail } from "./commerce-errors.mjs";
 
@@ -13,6 +14,10 @@ export const merchantSupportTables = `
    topic TEXT NOT NULL
  );
  CREATE INDEX IF NOT EXISTS merchant_threads_by_shop ON merchant_threads(seller,company);
+ CREATE TABLE IF NOT EXISTS merchant_topic_codes(
+   thread TEXT PRIMARY KEY REFERENCES merchant_threads(id),
+   entered TEXT NOT NULL
+ );
  CREATE TABLE IF NOT EXISTS merchant_messages(
    thread TEXT NOT NULL REFERENCES merchant_threads(id),
    version INTEGER NOT NULL CHECK(version BETWEEN 1 AND 41),
@@ -78,7 +83,17 @@ function detail(db, scope, id) {
       "SELECT role,action,message,language,at FROM merchant_messages WHERE thread=? ORDER BY version",
     )
     .all(id);
-  return { ...row, accountOnly: scope.accountOnly, events };
+  // Keep the merchant's exact scan, including any leading zero. This is
+  // syntax-checked context, never a catalogue lookup or proof of ownership.
+  const gtin = db
+    .prepare("SELECT entered FROM merchant_topic_codes WHERE thread=?")
+    .get(id)?.entered;
+  return {
+    ...row,
+    accountOnly: scope.accountOnly,
+    events,
+    ...(gtin && { gtin }),
+  };
 }
 export function readMerchantSupport(store, token, url) {
   const scope = audience(store, token);
@@ -120,6 +135,7 @@ function parse(input) {
     "action",
     "version",
     ...(open ? ["ref", "topic"] : ["thread"]),
+    ...(open && ["catalog", "stock"].includes(topic) ? ["gtin"] : []),
     ...(close ? [] : ["message", "language"]),
   ];
   if (
@@ -133,6 +149,7 @@ function parse(input) {
   if (open) {
     if (
       version !== 0 ||
+      (Object.hasOwn(input, "gtin") && !gtinKey(input.gtin)) ||
       !topics.includes(topic) ||
       typeof ref !== "string" ||
       !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(ref)
@@ -184,7 +201,9 @@ export function postMerchantSupport(store, token, input) {
         original.action === action &&
         original.language === language &&
         original.message === message &&
-        (!open || topic === input.topic)
+        (!open ||
+          (topic === input.topic &&
+            gtinKey(input.gtin) === gtinKey(current.gtin)))
       )
         return current;
       stale();
@@ -193,6 +212,10 @@ export function postMerchantSupport(store, token, input) {
       db.prepare(
         "INSERT INTO merchant_threads(id,seller,company,topic) VALUES(?,?,?,?)",
       ).run(id, shop.id, shop.company, topic);
+      if (input.gtin)
+        db.prepare(
+          "INSERT INTO merchant_topic_codes(thread,entered) VALUES(?,?)",
+        ).run(id, input.gtin);
     } else if (
       !current ||
       version !== current.version ||

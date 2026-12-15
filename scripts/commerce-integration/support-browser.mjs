@@ -231,6 +231,35 @@ export async function merchantSupportJourney({
   pass(
     "Changing shop from another tab retires the old conversation view and clears the unsent draft before the next shop opens.",
   );
+  await field(second, "topic").selectOption("stock");
+  await field(second, "message").fill(
+    "Kunnen jullie de verpakkingseenheid van dit product controleren?",
+  );
+  await field(second, "code").fill("2098406000028");
+  await field(second, "send").click();
+  await field(second, "error").waitFor();
+  assert.match(await field(second, "error").innerText(), /controlecijfer/i);
+  const gtin = "02098406000029";
+  await field(second, "code").fill(gtin);
+  await field(second, "code").press("Enter");
+  assert.equal(await field(second, "code").inputValue(), gtin);
+  assert.equal(await field(second, "event").count(), 0);
+  await center(second);
+  await shot(second, "nl-NL-help-gtin");
+  await field(second, "send").click();
+  await state(second, "waitingPlatform");
+  assert.equal(await field(second, "gtin").innerText(), gtin);
+  watch(admin);
+  await admin.bringToFront();
+  await field(admin, "back").click();
+  await pending(admin, 2);
+  await field(admin, "row").filter({ hasText: "Voorraad" }).click();
+  await state(admin, "waitingPlatform");
+  assert.equal(await field(admin, "gtin").innerText(), gtin);
+  assert.equal(await field(admin, "event").count(), 1);
+  pass(
+    "GTIN is separate from prose. A bad check digit is refused, Enter from the scanner never posts and a leading zero survives in both private views.",
+  );
   return {
     lostResponses: dropped,
     firstQuestionWrites: submitted.filter((x) => x.action === "open").length,

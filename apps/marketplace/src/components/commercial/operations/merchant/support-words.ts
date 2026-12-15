@@ -1,5 +1,26 @@
 // Public-facing test shop copy, in the same order as the rest of the desk.
 export const supportWords = {
+  helpCode: [
+    "GTIN of EAN (optioneel)",
+    "GTIN oder EAN (optional)",
+    "GTIN ou EAN (facultatif)",
+    "GTIN or EAN (optional)",
+    "رمز GTIN أو EAN (اختياري)",
+  ],
+  helpCheckCode: [
+    "Controleer de lengte en het controlecijfer van de GTIN.",
+    "Prüfe Länge und Prüfziffer der GTIN.",
+    "Vérifiez la longueur et la clé de contrôle du GTIN.",
+    "Check the GTIN length and check digit.",
+    "تحقّق من طول الرمز ورقم التدقيق.",
+  ],
+  helpContext: [
+    "Productcode uit deze vraag",
+    "Artikelnummer der Anfrage",
+    "Code produit de la demande",
+    "Product code in this question",
+    "رمز المنتج الوارد في السؤال",
+  ],
   helpSeller: [
     "Hulp van BORVAT",
     "Hilfe von BORVAT",

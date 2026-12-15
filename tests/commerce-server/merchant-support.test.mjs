@@ -299,3 +299,39 @@ test("A missing audit write rolls back the full question. Retrying an old acknow
   assert.equal(done.events.length, 41);
   assert.equal(done.state, "closed");
 });
+test("Only a shop can attach a validated GTIN when asking about products or stock. Contacts stay blocked and no product or cross-shop lookup is implied", async (t) => {
+  const { s, seller, b, admin, guest, rpc } = fixture(t);
+  const scope = opening("catalog"),
+    gtin = "2098406000029";
+  const before = JSON.stringify(s.catalog());
+  for (const bad of [
+    "2098406000028",
+    "00000000",
+    "0612345678",
+    "text@example.test",
+    2098406000029,
+    "",
+    null,
+  ])
+    await rpc(seller, { ...scope, gtin: bad }, 422);
+  await rpc(seller, { ...opening("account"), gtin }, 422);
+  await rpc(seller, { ...scope, message: "Code in vrije tekst " + gtin }, 422);
+  await rpc(guest, { ...scope, gtin }, 403);
+  const item = await rpc(seller, { ...scope, gtin });
+  assert.equal(item.gtin, gtin);
+  assert.equal((await rpc(admin, "?thread=" + item.thread)).gtin, gtin);
+  assert.ok(!JSON.stringify(await rpc(admin, "")).includes(gtin));
+  assert.deepEqual(
+    await rpc(seller, { ...scope, gtin: "02098406000029" }),
+    item,
+  );
+  await rpc(seller, scope, 409);
+  await rpc(seller, { ...scope, gtin: "96385074" }, 409);
+  await rpc(b, "?thread=" + item.thread, 404);
+  await rpc(admin, { ...reply(item.thread), gtin }, 422);
+  assert.equal((await rpc(admin, reply(item.thread))).gtin, gtin);
+  for (const id of ["96385074", "036000291452", "02098406000029"])
+    assert.equal((await rpc(b, { ...opening("stock"), gtin: id })).gtin, id);
+  assert.ok(!JSON.stringify(s.admin(admin).audit).includes(gtin));
+  assert.equal(JSON.stringify(s.catalog()), before);
+});
