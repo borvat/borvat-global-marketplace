@@ -6,6 +6,7 @@ import {
   publicFeedback,
 } from "../markets/reviews.mjs";
 import { fail } from "./commerce-errors.mjs";
+import { parcelHistory } from "./test-shipments.mjs";
 export const feedbackTables = `
  CREATE TABLE IF NOT EXISTS product_reviews(
   id TEXT PRIMARY KEY,order_id TEXT NOT NULL REFERENCES orders(id),offer_id TEXT NOT NULL,
@@ -20,9 +21,9 @@ export const feedbackTables = `
   sequence INTEGER NOT NULL, parcels INTEGER NOT NULL CHECK(sequence BETWEEN 1 AND parcels),
   FOREIGN KEY(parcel,version) REFERENCES parcel_events(parcel,version));
 `;
-const records = `SELECT r.*,a.sequence,a.parcels,e.recorded_at AS delivered
+const records = `SELECT r.*,a.sequence,a.parcels,e.occurred_at AS delivered
   FROM product_reviews r LEFT JOIN review_arrivals a ON a.review_id=r.id
-  LEFT JOIN parcel_events e ON e.parcel=a.parcel AND e.version=a.version
+  LEFT JOIN ${parcelHistory} e ON e.parcel=a.parcel AND e.version=a.version
     AND e.order_id=r.order_id AND e.seller=r.seller AND e.stage='delivered'`;
 function record(row) {
   if (row.sequence != null && row.delivered == null)
@@ -75,7 +76,7 @@ export function buyerFeedback(db, orderId, lines, portions, payment) {
     arrivals = new Map();
   const scans = db
     .prepare(
-      "SELECT seller,parcel,stage,recorded_at FROM parcel_events WHERE order_id=? ORDER BY version",
+      "SELECT seller,parcel,stage FROM parcel_events WHERE order_id=? ORDER BY version",
     )
     .all(orderId);
   for (const part of portions) {
@@ -106,7 +107,7 @@ export function buyerFeedback(db, orderId, lines, portions, payment) {
           arrivals.set(offerId, {
             parcel: box.parcel ?? 1,
             parcels: box.parcels ?? 1,
-            deliveredAt: new Date(row.recorded_at).toISOString(),
+            deliveredAt: box.events.at(-1).at,
           });
           eligible.add(offerId);
           break;
@@ -128,8 +129,8 @@ function bindArrival(db, id, order, line, arrival) {
   const result = db
     .prepare(
       `INSERT INTO review_arrivals
-    SELECT ?,parcel,version,?,? FROM parcel_events
-    WHERE order_id=? AND seller=? AND parcel=? AND stage='delivered' AND recorded_at=?`,
+    SELECT ?,parcel,version,?,? FROM ${parcelHistory}
+    WHERE order_id=? AND seller=? AND parcel=? AND stage='delivered' AND occurred_at=?`,
     )
     .run(
       id,

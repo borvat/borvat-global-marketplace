@@ -12,6 +12,10 @@ import {
   refundCredit,
 } from "../../packages/commerce-server/refunds.mjs";
 import { withdraw } from "../../packages/commerce-server/withdrawal.mjs";
+import {
+  writeReview,
+  reviewQueue,
+} from "../../packages/commerce-server/product-reviews.mjs";
 
 async function sample(t, quantity = 1) {
   const f = start(t, 1001, 8);
@@ -179,6 +183,17 @@ test("Sunday handover reported on Monday remains in Sunday's payout week. A retr
   const log = f.s.order(f.buyer, f.id).portions[0].shipment.events.at(-1);
   assert.equal(log.at, new Date(handover).toISOString());
   assert.equal(log.reportedAt, new Date(f.s.now()).toISOString());
+  const proof = f.s.order(f.buyer, f.id).feedback.arrivals[f.offerId];
+  assert.equal(proof.deliveredAt, log.at);
+  const review = writeReview(f.s, f.buyer, f.id, {
+    received: true,
+    stars: 4,
+    language: "nl",
+    comment: "Goed verpakt en zondag opgehaald bij het afhaalpunt.",
+    offerId: f.offerId,
+  });
+  assert.deepEqual(review.arrival, proof);
+  assert.deepEqual(reviewQueue(f.s.db, 1).items[0].arrival, proof);
   observe(handover);
   assert.throws(() => observe(handover + 1), /STALE_PARCEL/);
   assert.deepEqual(f.read(), statement);

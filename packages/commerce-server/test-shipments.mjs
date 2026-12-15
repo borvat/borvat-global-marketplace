@@ -30,6 +30,14 @@ const next = {
 };
 export const SHIPMENT_CONTRACT = "test-parcel-events-v1";
 
+// Every consumer, including previously submitted reviews, must read the
+// physical event from the same evidence. The log version spans all parcels.
+export const parcelHistory = `(
+  SELECT p.*,h.parcel AS proof,h.handed_at,
+         COALESCE(h.handed_at,p.recorded_at) AS occurred_at
+    FROM parcel_events p LEFT JOIN test_late_handovers h USING(order_id,seller,version)
+)`;
+
 function tracking(orderId, sellerId, reference) {
   return (
     "TEST-" +
@@ -74,8 +82,7 @@ export function shipmentView(store, orderId, part, admin, lines) {
     return {};
   const rows = store.db
     .prepare(
-      `SELECT p.parcel,p.stage,p.version,p.units,p.recorded_at,h.handed_at,h.parcel AS proof
-       FROM parcel_events p LEFT JOIN test_late_handovers h USING(order_id,seller,version)
+      `SELECT p.* FROM ${parcelHistory} p
        WHERE p.order_id=? AND p.seller=? ORDER BY p.version`,
     )
     .all(orderId, part.sellerId);
@@ -138,7 +145,7 @@ export function shipmentView(store, orderId, part, admin, lines) {
       }),
       events: events.map((r) => ({
         stage: r.stage,
-        at: new Date(r.handed_at ?? r.recorded_at).toISOString(),
+        at: new Date(r.occurred_at).toISOString(),
         ...(r.handed_at !== null && {
           reportedAt: new Date(r.recorded_at).toISOString(),
         }),
