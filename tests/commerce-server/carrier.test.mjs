@@ -1,7 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHmac, randomBytes } from "node:crypto";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { backup } from "node:sqlite";
 import { sample } from "./_settlement-support.mjs";
+import { sellerOverview } from "../../packages/commerce-server/seller-settlement.mjs";
 import { testCarrier } from "../../packages/commerce-server/test-carrier.mjs";
 import {
   captureNotice,
@@ -656,4 +661,70 @@ test("Releasing the merchant hold never closes buyer notices while another parce
   assert.equal(read().heldCents, 500);
   assert.equal(read().expiredCents, 0);
   assert.deepEqual(proof(), original);
+});
+
+test("SQLite backup preserves pending evidence without exporting signing keys. Replaying a decision on an isolated copy yields the same statement", async (t) => {
+  const { s, a, b, admin, submit, sign, message, api, read, set } =
+    await setup(t);
+  submit(message("ready", ready));
+  const pickup = message("collection", sunday);
+  submit(pickup);
+  set("2026-12-14T11:00Z");
+  const correction = message("correction", monday, 0, pickup.event);
+  submit(correction);
+  const original = read(),
+    other = read(b);
+  const decision = {
+    verdict: "approve",
+    scan: api.pending(admin).items[0].scan,
+  };
+  const directory = await mkdtemp(join(tmpdir(), "borvat-test-receipt-"));
+  const file = join(directory, "restore.sqlite");
+  let copy;
+  try {
+    await writeFile(join(directory, ".borvat-synthetic-only"), "", {
+      flag: "wx",
+      mode: 0o600,
+    });
+    await backup(s.db, file);
+    api.decide(admin, decision);
+    assert.equal(read().laterCents, 1396);
+    copy = new CommerceStore({
+      path: file,
+      receivers: s.receivers,
+      checkoutPolicy: s.checkoutPolicy,
+      testMailbox: s.testMailbox,
+      testFees: s.testFees,
+      now: s.now,
+    });
+    assert.equal(
+      copy.db.prepare("PRAGMA integrity_check").get().integrity_check,
+      "ok",
+    );
+    assert.deepEqual(copy.db.prepare("PRAGMA foreign_key_check").all(), []);
+    const key = courier("a");
+    const restored = testCarrier(copy, [key]);
+    assert.deepEqual(sellerOverview(copy, a).summary, original);
+    assert.equal(restored.pending(admin).items[0].scan, decision.scan);
+    assert.throws(
+      () => submit(correction, restored),
+      /INVALID_CARRIER_SIGNATURE/,
+    );
+    const fresh = sign(correction, key);
+    assert.deepEqual(restored.receive(fresh.raw, fresh.signature), {
+      state: "review",
+      replay: true,
+    });
+    assert.equal(restored.decide(admin, decision).replay, false);
+    assert.equal(restored.decide(admin, decision).replay, true);
+    assert.deepEqual(sellerOverview(copy, a).summary, read());
+    assert.deepEqual(sellerOverview(copy, b).summary, other);
+    assert.equal(
+      copy.db.prepare("SELECT count(*) n FROM test_carrier_decisions").get().n,
+      1,
+    );
+  } finally {
+    copy?.close();
+    await rm(directory, { recursive: true, force: true });
+  }
 });
