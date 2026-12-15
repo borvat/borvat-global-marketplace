@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "borvat-shopping",
+  "version": "0.2.0",
+  "description": "Search the BORVAT test shop, compare exact packs with delivery and find complementary products in NL, DE, BE and FR.",
+  "author": { "name": "BORVAT" },
+  "keywords": ["shopping", "borvat", "delivery", "comparison"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "BORVAT Kompas",
+        "shortDescription": "Compare test offers with delivery included.",
+        "defaultPrompt": [
+          "Vergelijk de koptelefoons bij BORVAT voor België, tot €75 inclusief bezorging.",
+          "Welche Thermosflaschen gibt es bei BORVAT für bis zu 25 € inkl. Versand nach Deutschland?",
+          "Quels pots de fleurs BORVAT coûtent au plus 40 € avec livraison en France ?"
+        ]
+      }
+    }
+  }
+}

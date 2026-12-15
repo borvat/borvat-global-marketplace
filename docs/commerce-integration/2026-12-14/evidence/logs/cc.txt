@@ -1,0 +1,30 @@
+
+> commerce:test:connected
+> node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/connected-browser.mjs
+
+PASS Two synthetic sellers approved through the compiled admin page
+PASS An unbound simulated payment can be assigned and escalated only in administration. No provider means no verification action.
+PASS Seller edits, unsupported price rejection, review and publication of a compatible draft
+PASS The product page displays the French test dossier with model, manufacturer and EU contact
+PASS Unexpected new shipping quote requires fresh consent and produces zero order posts
+PASS Shipping changes request a new quote before consent without submitting contact details
+
+Stopping server gracefully (5s)... Press Ctrl+C again to force close.
+Server closed successfully.
+PASS Lost placement response followed by a Nitro restart and browser reload recovers exactly one order with two reservations
+PASS Merchant sees only own subtotal. Fulfilment waits for simulated payment
+PASS The buyer acknowledges receipt. A different browser sees only an approved product review. Removal withdraws the rating and preserves the original in the order.
+PASS The buyer can filter order history by number and conversation. Staff views stay in their workbench.
+PASS A private case crosses buyer, seller, first decision and an appeal requiring a different administrator without any financial or warehouse instruction.
+PASS Buyer notice persists through reload. Only the matching seller acknowledges it. No inventory or payment command is sent.
+PASS Two seller portions processed independently. Return one unit of the second SKU, credit and test refund reference
+PASS Guest cancels a held unpaid order and the release is recorded once
+PASS One failed seller reservation compensates the other without a payment
+
+Stopping server gracefully (5s)... Press Ctrl+C again to force close.
+Server closed successfully.
+PASS Separate checkout enforces one seller per order and preserves the second store in the basket across a policy restart
+PASS One product recall across two sellers, one buyer acknowledgment after reload, zero notices on cancelled orders and the other product remains on sale
+
+Stopping server gracefully (5s)... Press Ctrl+C again to force close.
+Server closed successfully.

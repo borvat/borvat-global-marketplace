@@ -1,0 +1,348 @@
+@font-face {
+  font-family: BV;
+  src: url("/fonts/borvat/manrope.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: BV-Arabic;
+  src: url("/fonts/borvat/noto-sans-arabic.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  --bv-blue: #101bb1;
+  --bv-spark: #ffdd49;
+  color: #141d36;
+  background: #f4f6fb;
+  font:
+    15px/1.55 BV,
+    BV-Arabic,
+    sans-serif;
+  font-synthesis: none;
+}
+:lang(ar) {
+  letter-spacing: normal;
+}
+:where(*, ::after, ::before) {
+  box-sizing: border-box;
+}
+:where(h1, h2, h3, p, dd, dl, ol, ul, body, fieldset, dialog, summary) {
+  margin: 0;
+  padding: 0;
+}
+:where(button, input, select, dialog, fieldset) {
+  font: inherit;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  padding: 0;
+}
+:where(button:not(:disabled), select, summary) {
+  cursor: pointer;
+}
+:where(button:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+:where(button, a, summary, input, select):focus-visible {
+  outline: 3px solid #213bcc;
+  outline-offset: 3px;
+}
+:where(b, strong) {
+  font-weight: 800;
+}
+:where(button) {
+  transition: background 0.16s ease;
+}
+.sr-only,
+.pv-skip:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+  padding: 0;
+}
+.pv-skip:focus {
+  display: block;
+  color: var(--bv-blue);
+  text-align: center;
+  min-height: 44px;
+  background: white;
+  padding: 10px;
+}
+.pv-wrap {
+  width: min(1152px, calc(100% - 64px));
+  margin-inline: auto;
+}
+.pv-top {
+  background: white;
+  border-bottom: 1px solid #dfe4ef;
+}
+.pv-top .pv-wrap,
+.pv-route,
+.pv-brand,
+.pv-control,
+.pv-tools {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.pv-top .pv-wrap,
+.pv-route {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.pv-top .pv-wrap {
+  min-height: 74px;
+  padding-block: 12px;
+}
+.pv-brand {
+  color: var(--bv-blue);
+  gap: 20px;
+}
+.pv-brand svg {
+  display: block;
+  width: 130px;
+  height: auto;
+}
+.pv-brand span + span {
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.55;
+  color: #056047;
+  background: #e4f9ef;
+  padding: 5px 12px;
+  border-radius: 20px;
+}
+.pv-tools,
+.pv-control {
+  color: #122175;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 750;
+}
+.pv-control {
+  gap: 4px;
+  line-height: 1.5;
+}
+.pv-control select {
+  max-width: 100%;
+  min-height: 44px;
+  padding: 4px 8px;
+}
+.pv-shop {
+  background: white;
+  border: 1px solid #cad3e2;
+  border-radius: 12px;
+  padding-inline: 14px 6px;
+}
+.pv-ar {
+  min-height: 44px;
+  color: #1525af;
+  font-weight: 800;
+  padding: 4px 12px;
+}
+.pv-ar:hover {
+  text-decoration: underline;
+}
+.pv-route {
+  padding-block: 26px 20px;
+}
+.pv h1 {
+  font-size: clamp(22px, 2.4vw, 30px);
+  letter-spacing: -0.03em;
+  color: #142298;
+  line-height: 1.35;
+  font-weight: 800;
+}
+.pv h1:lang(ar) {
+  letter-spacing: 0;
+}
+.pv h1:focus,
+main:focus {
+  outline: none;
+}
+.pv-safe,
+.pv-foot {
+  color: #515b75;
+  font-size: 13px;
+  font-weight: 600;
+}
+.pv-safe {
+  margin-top: 5px;
+}
+.pv-view {
+  margin-top: 22px;
+}
+.pv-foot {
+  margin: 20px auto 10px;
+}
+.pv [role="alert"] {
+  color: #a4141a;
+  font-weight: 700;
+}
+.pv-dialog {
+  border-radius: 22px;
+  max-width: min(94vw, 565px);
+  margin: auto;
+  box-shadow: 0 12px 64px #01083740;
+  max-height: 88dvh;
+}
+.pv-dialog::backdrop {
+  background: #090f3069;
+  backdrop-filter: blur(3px);
+}
+.pv-dialog .md-receipt {
+  margin-top: 20px;
+}
+.pv-orders .md-entries {
+  margin-top: 20px;
+}
+.pv-orders .md-entries button {
+  width: 100%;
+}
+.pv .md-receipt p {
+  margin-block: 8px;
+}
+.pv .md-nav button {
+  padding-inline: 13px;
+}
+.licenses {
+  max-width: 1152px;
+  margin: 6px auto 32px;
+  width: calc(100% - 64px);
+  font-size: 12px;
+  color: #515b75;
+}
+.licenses pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 681px) and (max-width: 1040px) {
+  .pv .md-nav {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(min-content, 1fr));
+    gap: 4px;
+  }
+  .pv .md-nav button {
+    flex-direction: column;
+    justify-content: start;
+    overflow-wrap: normal;
+    padding: 9px 3px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 890px) {
+  .pv-wrap,
+  .licenses {
+    width: calc(100% - 32px);
+  }
+}
+@media (max-width: 680px) {
+  .pv .md-nav button {
+    padding-inline: 2px;
+  }
+  .pv-top .pv-wrap,
+  .pv-tools {
+    gap: 3px 6px;
+  }
+  .pv-top .pv-wrap {
+    padding-block: 8px;
+    min-height: 60px;
+  }
+  .pv-control {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .pv-tools select {
+    font-size: 13px;
+    max-width: 146px;
+    padding-inline: 2px;
+  }
+  .pv-brand svg {
+    width: 100px;
+  }
+  .pv-brand span + span {
+    display: none;
+  }
+  .pv-ar {
+    padding-inline: 4px;
+  }
+  .pv-route {
+    gap: 9px;
+    padding-block: 16px 12px;
+  }
+  .pv-route > div {
+    display: contents;
+  }
+  .pv-route h1 {
+    font-size: 19px;
+  }
+  .pv-safe {
+    order: 3;
+    flex: 0 0 100%;
+    font-size: 12px;
+    margin: 0;
+  }
+  .pv-shop {
+    padding-inline: 8px 4px;
+    gap: 0;
+  }
+  .pv-shop select {
+    padding-inline: 4px;
+    min-height: 40px;
+    font-size: 13px;
+  }
+  .pv-view {
+    margin-top: 14px;
+  }
+}
+@media (max-width: 390px) {
+  .pv-wrap,
+  .licenses {
+    width: calc(100% - 24px);
+  }
+  .pv-top .pv-control svg,
+  .pv-shop > svg {
+    display: none;
+  }
+  .pv-brand svg {
+    width: 90px;
+  }
+  .pv .md-paper {
+    padding: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+@media print {
+  .pv-tools,
+  .md-nav,
+  .md-contrast,
+  .pv-skip,
+  .licenses,
+  .md-outline,
+  .md-link {
+    display: none !important;
+  }
+  .pv-wrap {
+    width: 100%;
+  }
+  .pv {
+    print-color-adjust: exact;
+  }
+  .md-paper,
+  .md-hero {
+    break-inside: avoid;
+  }
+  .md-paper {
+    box-shadow: none;
+  }
+}

@@ -1,0 +1,672 @@
+
+> source:require-complete
+> node scripts/foundation/source-parity.mjs --require-assets
+
+{
+  "verified_text": 334,
+  "total_text": 499,
+  "unresolved_binary": 69,
+  "excluded_secret_configs": 1,
+  "mismatches": [
+    {
+      "source": ".prettierrc",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "docs/BORVAT_CURRENT_STATE_V1.md",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "docs/BORVAT_DECISION_LOG_V1.md",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "package.json",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "scripts/buyer-account.test.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "scripts/phase1-tenancy-tests.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "scripts/phase2-mig1-tests.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "scripts/phase2-mig2-tests.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "scripts/phase2-mig3-tests.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "scripts/phase2-mig4-isolated.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "scripts/phase2-mig4-tests.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "scripts/phase3-m1-tests.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "scripts/phase3-m2-tests.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "scripts/phase3-m3-tests.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "scripts/phase4-m1-tests.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "scripts/phase4-m2-tests.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "scripts/phase4-m3-tests.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "scripts/phase4-m4-adapter-tests.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "scripts/phase4-m4-bol-demo-smoke.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "scripts/phase4-m4-checkpoint-tests.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "scripts/phase4-m4-post-m5-compat-tests.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "scripts/phase4-m4-tests.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "scripts/phase4-m5-tests.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "scripts/phase5-acl-gate/approved-routines.json",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "scripts/phase5-m0/generate-gate-report.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "scripts/phase5-m0/scan-artifacts-for-secrets.sh",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "scripts/redaction-tests.ts",
+      "error": "missing"
+    },
+    {
+      "source": "scripts/security-tests.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "scripts/seed-buyer-catalog.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/components/demo/inbox.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/components/demo/shell.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/components/product-card.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/components/product-form.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/components/review/seller-applications-panel.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/components/site-header.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/components/ui/alert-dialog.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/components/ui/badge.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/components/ui/button.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/components/ui/calendar.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/components/ui/form.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/components/ui/navigation-menu.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/components/ui/pagination.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/components/ui/sidebar.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/components/ui/toggle-group.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/components/ui/toggle.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/demo/messages.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/demo/ops.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/demo/products.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/demo/quotes.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/demo/shipping.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/hooks/useSellerApplication.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/integrations/lovable/index.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/integrations/supabase/auth-attacher.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/integrations/supabase/auth-middleware.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/integrations/supabase/client.server.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/integrations/supabase/client.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/integrations/supabase/previewAuthStorage.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/integrations/supabase/types.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/admin/ui.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/buyer-account.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/email-templates/_brand.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/email-templates/_layout.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/email-templates/email-change.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/email-templates/invite.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/email-templates/magic-link.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/email-templates/order-delivered.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/email-templates/order-processing.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/email-templates/order-shipped.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/email-templates/reauthentication.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/email-templates/recovery.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/email-templates/registry.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/email-templates/send-email.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/email-templates/signup.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/mcp/context.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/mcp/supabase.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/mcp/tools/analyze_catalog.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/mcp/tools/analyze_sales.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/mcp/tools/bol_import_products.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/mcp/tools/compare_products.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/mcp/tools/create_product.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/mcp/tools/detect_listing_problems.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/mcp/tools/forget_memory.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/mcp/tools/get_recommendations.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/mcp/tools/get_shop_information.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/mcp/tools/list_my_orders.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/mcp/tools/list_seller_orders.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/mcp/tools/monitor_marketplace_quality.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/mcp/tools/recommend_price.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/mcp/tools/search_products.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/mcp/tools/suggest_product_content.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/mcp/tools/update_order_status.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/order-status.functions.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/order-status.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/outbox/bol-adapter.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/outbox/bol-worker.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/outbox/mock-adapter.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/store-profile.functions.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routeTree.gen.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/[.]lovable.oauth.consent.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/__root.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/account.support.$conversationId.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/account.support.index.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/admin/audit.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/admin/channels.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/admin/companies.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/admin/dashboard.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/admin/health.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/admin/listings.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/admin/orders.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/admin/products.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/admin/quotes.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/admin/route.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/admin/security.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/admin/shipping.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/admin/stores.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/admin/support.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/admin/users.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/checkout.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/orders.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/owner-review.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/review/route.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/seller.advertising.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/seller.analysis.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/seller.catalog.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/seller.dashboard.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/seller.finances.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/seller.inventory.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/seller.listings.$listingId.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/seller.manager.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/seller.messages.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/seller.onboarding.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/seller.order-desk.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/seller.orders.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/seller.performance.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/seller.promotions.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/seller.questions.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/seller.quotes.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/seller.reviews.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/seller.settings.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/seller.shipping.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/seller.store.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/seller.stores.$storeId.listings.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/seller.stores.$storeId.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/seller.stores.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/seller.suggestions.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/support.cases.$caseId.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/support.inbox.customers.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/support.inbox.merchants.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/support.queue.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/_authenticated/wishlist.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/account.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/auth.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/cart.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/index.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/lovable/email/auth/preview.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/lovable/email/auth/webhook.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/lovable/email/transactional/preview.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/product.$id.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/search.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/seller.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/store.$slug.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/server.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/styles.css",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "supabase/migrations/20260724210701_b6184936-e4a0-410d-8047-f67a2d026319.sql",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "supabase/migrations/20260801002900_e4713db2-62c8-471b-b069-bf4dabb3f676.sql",
+      "error": "hash mismatch"
+    }
+  ]
+}

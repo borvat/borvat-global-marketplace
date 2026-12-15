@@ -1,0 +1,91 @@
+{
+  "scope": "Extracted local lab. Test provider reports a charge on an expired and cancelled order after both units have sold to another buyer.",
+  "sha256": "ba9880f229aafe83f2d8f12eaaf3e02c9ca6abff128ba38d7f69ed180dbeb605",
+  "checks": [
+    "A late EUR 89 payment notice is separate from the cancelled reservation. The Belgian sale of both units stays paid at EUR 178 and the seller cannot recover the charge.",
+    "The investigating administrator cannot refund. A different administrator can see release before payment, the original amount and a separate confirmation across the four destinations.",
+    "The late payment refund persists across reload and seller review. The old order remains cancelled and the new sale retains both units without another sale or goods return."
+  ],
+  "accessibility": [
+    {
+      "name": "nl-NL-expired-before",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-expired-held",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-expired-assigned",
+      "issues": []
+    },
+    {
+      "name": "de-DE-expired-review",
+      "issues": []
+    },
+    {
+      "name": "fr-FR-expired-review",
+      "issues": []
+    },
+    {
+      "name": "nl-BE-expired-review",
+      "issues": []
+    },
+    {
+      "name": "en-NL-expired-review",
+      "issues": []
+    },
+    {
+      "name": "ar-NL-expired-review",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-expired-approve",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-expired-refund",
+      "issues": []
+    },
+    {
+      "name": "de-DE-expired-cancelled",
+      "issues": []
+    }
+  ],
+  "errors": [],
+  "outbound": [],
+  "late": {
+    "views": [
+      [
+        "DE",
+        "de",
+        320
+      ],
+      [
+        "FR",
+        "fr",
+        390
+      ],
+      [
+        "BE",
+        "nl",
+        768
+      ],
+      [
+        "NL",
+        "en",
+        390
+      ],
+      [
+        "NL",
+        "ar",
+        320
+      ]
+    ],
+    "notice": 8900,
+    "secondSale": 17800,
+    "remaining": 0,
+    "releaseBeforeNotice": true
+  },
+  "status": "PASS"
+}

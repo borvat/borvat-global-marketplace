@@ -1,0 +1,334 @@
+{
+  "scope": "Separate, synthetic 1,001-original runs on the same host under changing load. Five reads per run. See command IDs for each source and the shared checkpoints. Use as a diagnostic only.",
+  "runs": {
+    "volume-first": {
+      "scope": "One synthetic seller, one week. Local test receiver, simulated capture, no legal issue, service deduction or transfer.",
+      "checkpoints": [
+        {
+          "count": 1,
+          "cents": 0
+        },
+        {
+          "count": 10,
+          "cents": 0
+        },
+        {
+          "count": 11,
+          "cents": 7
+        },
+        {
+          "count": 20,
+          "cents": 70
+        },
+        {
+          "count": 25,
+          "cents": 105
+        },
+        {
+          "count": 26,
+          "cents": 110
+        },
+        {
+          "count": 125,
+          "cents": 605
+        },
+        {
+          "count": 126,
+          "cents": 609
+        },
+        {
+          "count": 250,
+          "cents": 1105
+        },
+        {
+          "count": 251,
+          "cents": 1108
+        },
+        {
+          "count": 1000,
+          "cents": 3355
+        },
+        {
+          "count": 1001,
+          "cents": 3357
+        }
+      ],
+      "reads": [
+        997,
+        857.95,
+        923.22,
+        876.83,
+        915.35
+      ],
+      "duplicates": 0,
+      "otherCompany": 0,
+      "creditCount": 1,
+      "afterCreditCents": 3357,
+      "medianReadMs": 915.35,
+      "readEffects": 0,
+      "afterMidnight": [
+        {
+          "from": "2026-12-07",
+          "through": "2026-12-13",
+          "quantity": 0,
+          "feeCents": 0
+        },
+        {
+          "from": "2026-11-30",
+          "through": "2026-12-06",
+          "quantity": 1001,
+          "feeCents": 3357
+        }
+      ],
+      "status": "PASS"
+    },
+    "volume-slim": {
+      "scope": "One synthetic seller, one week. Local test receiver, simulated capture, no legal issue, service deduction or transfer.",
+      "checkpoints": [
+        {
+          "count": 1,
+          "cents": 0
+        },
+        {
+          "count": 10,
+          "cents": 0
+        },
+        {
+          "count": 11,
+          "cents": 7
+        },
+        {
+          "count": 20,
+          "cents": 70
+        },
+        {
+          "count": 25,
+          "cents": 105
+        },
+        {
+          "count": 26,
+          "cents": 110
+        },
+        {
+          "count": 125,
+          "cents": 605
+        },
+        {
+          "count": 126,
+          "cents": 609
+        },
+        {
+          "count": 250,
+          "cents": 1105
+        },
+        {
+          "count": 251,
+          "cents": 1108
+        },
+        {
+          "count": 1000,
+          "cents": 3355
+        },
+        {
+          "count": 1001,
+          "cents": 3357
+        }
+      ],
+      "reads": [
+        83.92,
+        72.18,
+        91.02,
+        134.75,
+        122.26
+      ],
+      "duplicates": 0,
+      "otherCompany": 0,
+      "creditCount": 1,
+      "afterCreditCents": 3357,
+      "medianReadMs": 91.02,
+      "readEffects": 0,
+      "afterMidnight": [
+        {
+          "from": "2026-12-07",
+          "through": "2026-12-13",
+          "quantity": 0,
+          "feeCents": 0
+        },
+        {
+          "from": "2026-11-30",
+          "through": "2026-12-06",
+          "quantity": 1001,
+          "feeCents": 3357
+        }
+      ],
+      "status": "PASS"
+    },
+    "v3-volume": {
+      "scope": "One synthetic seller, one week. Local test receiver, simulated capture, no legal issue, service deduction or transfer.",
+      "checkpoints": [
+        {
+          "count": 1,
+          "cents": 0
+        },
+        {
+          "count": 10,
+          "cents": 0
+        },
+        {
+          "count": 11,
+          "cents": 7
+        },
+        {
+          "count": 20,
+          "cents": 70
+        },
+        {
+          "count": 25,
+          "cents": 105
+        },
+        {
+          "count": 26,
+          "cents": 110
+        },
+        {
+          "count": 125,
+          "cents": 605
+        },
+        {
+          "count": 126,
+          "cents": 609
+        },
+        {
+          "count": 250,
+          "cents": 1105
+        },
+        {
+          "count": 251,
+          "cents": 1108
+        },
+        {
+          "count": 1000,
+          "cents": 3355
+        },
+        {
+          "count": 1001,
+          "cents": 3357
+        }
+      ],
+      "reads": [
+        131.92,
+        118.48,
+        119.8,
+        115.04,
+        121.8
+      ],
+      "duplicates": 0,
+      "otherCompany": 0,
+      "creditCount": 1,
+      "afterCreditCents": 3357,
+      "medianReadMs": 119.8,
+      "readEffects": 0,
+      "afterMidnight": [
+        {
+          "from": "2026-12-07",
+          "through": "2026-12-13",
+          "quantity": 0,
+          "feeCents": 0
+        },
+        {
+          "from": "2026-11-30",
+          "through": "2026-12-06",
+          "quantity": 1001,
+          "feeCents": 3357
+        }
+      ],
+      "status": "PASS"
+    },
+    "v5-volume": {
+      "scope": "One synthetic seller, one week. Local test receiver, simulated capture, no legal issue, service deduction or transfer.",
+      "checkpoints": [
+        {
+          "count": 1,
+          "cents": 0
+        },
+        {
+          "count": 10,
+          "cents": 0
+        },
+        {
+          "count": 11,
+          "cents": 7
+        },
+        {
+          "count": 20,
+          "cents": 70
+        },
+        {
+          "count": 25,
+          "cents": 105
+        },
+        {
+          "count": 26,
+          "cents": 110
+        },
+        {
+          "count": 125,
+          "cents": 605
+        },
+        {
+          "count": 126,
+          "cents": 609
+        },
+        {
+          "count": 250,
+          "cents": 1105
+        },
+        {
+          "count": 251,
+          "cents": 1108
+        },
+        {
+          "count": 1000,
+          "cents": 3355
+        },
+        {
+          "count": 1001,
+          "cents": 3357
+        }
+      ],
+      "reads": [
+        126.7,
+        111.27,
+        139.87,
+        198.38,
+        264.09
+      ],
+      "duplicates": 0,
+      "otherCompany": 0,
+      "exported": {
+        "rows": 1001,
+        "cents": 3357,
+        "unchangedAfterCredit": true
+      },
+      "creditCount": 1,
+      "afterCreditCents": 3357,
+      "medianReadMs": 139.87,
+      "readEffects": 0,
+      "afterMidnight": [
+        {
+          "from": "2026-12-07",
+          "through": "2026-12-13",
+          "quantity": 0,
+          "feeCents": 0
+        },
+        {
+          "from": "2026-11-30",
+          "through": "2026-12-06",
+          "quantity": 1001,
+          "feeCents": 3357
+        }
+      ],
+      "status": "PASS"
+    }
+  }
+}

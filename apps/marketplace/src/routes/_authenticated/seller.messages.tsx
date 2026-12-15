@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ManagerShell, SELLER_NAV } from "@/components/demo/shell";
+import { ManagerShell } from "@/components/demo/shell";
+import { SELLER_NAV } from "@/components/demo/shell-data";
 import { ChannelInbox } from "@/components/demo/inbox";
 
 export const Route = createFileRoute("/_authenticated/seller/messages")({
@@ -7,7 +8,10 @@ export const Route = createFileRoute("/_authenticated/seller/messages")({
   head: () => ({
     meta: [
       { title: "Messages with Borvat — Seller Manager" },
-      { name: "description", content: "Three-pane merchant inbox for conversations between your shop and Borvat." },
+      {
+        name: "description",
+        content: "Three-pane merchant inbox for conversations between your shop and Borvat.",
+      },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "Messages with Borvat — Seller Manager" },
       { property: "og:description", content: "Merchant \u2194 Borvat conversations." },

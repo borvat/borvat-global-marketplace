@@ -884,3 +884,64 @@ backed by an approved `seller_applications` row. No grandfathering exception was
 - Other changes: request-scoped lazy email SDK construction to avoid import-time provider-secret failure; SDK verification/dispatch remains delegated to the same SDK when configured and invoked outside isolated mode. An isolated request is rejected before dispatching write/API handlers.
 - Validation and scope: see `docs/commerce-integration/REPORT.md` for exact commands/results and open limitations. No migration, production DB, real seller decision, main merge, deployment, live payment, payout, email or paid service is authorized by this bounded milestone.
 - Rollback: abandon the unmerged branch or revert the bounded implementation commit. No data migration exists.
+
+## BOR-DEC-162 — Four-country BORVAT review experience (2026-12-14)
+
+- The owner delegated implementation and specified the Netherlands, Germany, Belgium and France. The store draws on bol.com shopping structure with original BORVAT branding, campaign art, copy and behaviour. The root experience is Dutch. German and French have first-class market defaults. Belgium supports Dutch and French. English and Arabic are optional.
+- Keep the imported app and the commerce server. Reuse central product records, distinct seller offers, stock commands and accounting evidence. The connected runtime defaults to one seller per confirmed order. The combined order remains a controlled test profile. No production tariff, tax, fee, legal seller or engine decision follows from fixture values.
+- Accept these changes for isolated review only. [Evidence and limits](../../../docs/commerce-integration/2026-12-14/REPORT.md) belong to the named executable snapshot. Preserve the recovery manifest, release gates, existing main and published branch history. No cloud migrations, verified company decisions, real money or active channel integrations.
+- Rollback uses the recorded Git parent and disposal of test data, with no production data operation.
+
+## BOR-DEC-163 — Confirm the exact offer and reconcile each effect (2026-12-14)
+
+- Keep a product distinct from a size, pack and seller offer. Select real fixture variants from the four BORVAT Studio illustrations. Separate a one-pack delivered price from a basket price. Apply a seller change only after comparison, revalidation and the shopper's decision. Product status changes can invalidate saved and historical links.
+- Preserve buyer choice when stock, destination, pricing or arrival terms change. The team lab quotes by shop. Whole-line combinations have a search limit. Use a checked single change where an exhaustive comparison is outside the limit.
+- Tie credits to physical delivery rows even if the SKU repeats across parcels. Reconcile unresolved effects using original command and company evidence. Keep separate actors for reviews, corrections and closing. Do not consume a new buyer's inventory to recover a late capture.
+- [Verification](../../../docs/commerce-integration/2026-12-14-continuation/REPORT.md) and [open decisions](../../../docs/commerce-integration/2026-12-14-continuation/ACCEPTANCE.md) are scoped to the recorded builds. Keep the launch hold. Stop and discard isolated test data to exit the exercise. Preserve existing remote history and earlier checkpoints.
+
+## BOR-DEC-164 — Schedule each parcel from customer receipt (2026-12-14)
+
+- The owner clarified that the customer must take possession. Use the actual handover week, Monday through Sunday, and the second Wednesday after its end. Receipt on 6 December 2026 gives 16 December. Receipt on 7 December gives 23 December. A later report preserves the original handover time. Leaving a parcel at a collection point is insufficient.
+- Reserve a new return immediately against the same seller's outstanding earnings, even for an older sale already paid out. If nothing is returned within 20 days, the unused hold becomes available again. A confirmed refund replaces its hold once.
+- Pilot choices pending operational review include Amsterdam civil time, a 20-calendar-day anniversary, oldest proceeds first, charging freight on final handover, keeping evidenced returns in transit or dispute protected and blocking inconsistent statements. Show the original Wednesday and prior payment evidence separately. See the [exact rules and review boundaries](../../../docs/commerce-integration/2026-12-14-merchants/SETTLEMENT.md).
+- Support seller-managed accounting or an explicitly delegated issuer acting for that legal seller. Freeze the choice on accepting the order and retain it on credits. The shop exposes status and retrieves the document. The issuer controls numbering and tax content. Fixture acknowledgements are for testing only.
+- Exercise direct retail and partner shops with independent stock and offers, a shared physical location, quick picking, spreadsheet price comparisons and a buyer choice of basket priorities. Prioritise this core marketplace before wholesale or auctions. The [pilot](../../../docs/commerce-integration/2026-12-14-merchants/REPORT.md) leaves production connections, charges, actual invoicing, transfers and release approvals open.
+- Roll back the isolated work by selecting the prior reviewed source and discarding the disposable profiles. No production data change is part of this decision.
+
+## BOR-DEC-165 — Separate customer receipt from reporting and correction (2026-12-15)
+
+- A late report could give the buyer's saved review a different date from the merchant's statement. Under the [adopted mandate](../../../docs/engineering/BORVAT-Mandate-V1.1-AR.txt) use one effective event for the buyer, merchant and operator. Retain the observation, transport timing semantics and decision history. A pickup-ready notice earns nothing.
+- Require an independent choice between two signed fixture events instead of an editable date. Pause the affected merchant's estimate during review. Keep earlier transfers, credit attribution and the 20-day expiry of the same ticket. Consumer withdrawal evidence survives release of a merchant hold. This conservative local pause requires owner and provider review for actual funds.
+- The [merchant task](../../../docs/engineering/INNOVATION.md) begins at the forecast and offers a direct path to the parcel. The hypothetical Monday calculation is isolated from the real order and appears only in the exercise.
+- [Tests and open gates](../../../docs/commerce-integration/2026-12-15-receipts/REPORT.md) distinguish the packaged simulator, the pinned native sites and the failing default warehouse control. The diagnostic index is temporary. Keep the upstream applications, legacy authentication, original migrations and release hold intact.
+- [Rollback](../../../docs/commerce-integration/2026-12-15-receipts/RUNBOOK.md) uses a separate prior checkout and fresh synthetic data. Preserve the review and evidence records.
+
+## BOR-DEC-166 — Keep buyer service with BORVAT and separate merchant conversations (2026-12-15)
+
+- The owner requires platform-first answers, optional escalation to the responsible merchant, private merchant assistance and protection of buyer email. The earlier order case exposed the original question to the merchant. Even a masked mailbox would leave a contact route.
+- Accept the [mediated design](../../../docs/commerce-integration/2026-12-15-receipts/SUPPORT.md) for connected fictional sessions. A shop receives a separately written request, only when BORVAT needs help. A general question stays with BORVAT. Product help is pinned to one offer. Merchant topics can identify stock or catalogue items by a valid GTIN. Message versions and alternate-reviewer checks stay server-side.
+- New synthetic email and phone values use a per-order authenticated envelope. Preserve historical synthetic rows without rewriting them. Constrain legacy order tools and carrier links. The [checks](../../../docs/commerce-integration/2026-12-15-receipts/REPORT.md) use a local mock for authenticated order integrations. Live permission policy, notification transport, operational key rotation, retention and deletion still require separate review.
+- Keep the disabled default, current legal seller disclosures and existing control files. [Rollback](../../../docs/commerce-integration/2026-12-15-receipts/RUNBOOK.md) uses a separate checkout and an empty disposable store. Do not mix the new records with an older client. Never restore direct customer contact merely to keep the pilot running.
+
+## BOR-DEC-167 — Quote the voluntary invoice service one week at a time (2026-12-15)
+
+- The owner proposed ten free originals per week and lower prices at 25, 125, 250 and 1,000. In the [trial](../../../docs/commerce-integration/2026-12-15-receipts/INVOICES.md), the first ten are inside the first 25. Charge only the incremental count in each band at 7, 5, 4, 3 or 2 EUR cents. Repricing prior documents at every threshold would reduce the amount when one more invoice is issued.
+- Count a successfully issued, distinct delegated original at its observed issue time, per legal merchant, Monday through Sunday in Amsterdam. A credit, correction, download, retry, re-send or self-managed document cannot add to usage. Keep the agreed route on the original. If the evidence is incomplete, withhold the figure. The connected pilot admits one active shop per company. The separate cost study also models multi-shop pooling.
+- This is a read-only illustration at `605bfdb`, with direct localized entry and bidirectional number formatting at `5d02d53`. Reconcile every fee to its original in the merchant register. Keep buyer data and order keys out of a whole-week download. Keep the chronology of customer receipt, commissions, returns, statement and payout amounts unchanged. A future charge needs separate owner approval, merchant acceptance, legal and provider checks, measured costs, reliable issuance evidence and invoice-level reconciliation.
+- [Rollback](../../../docs/commerce-integration/2026-12-15-receipts/RUNBOOK.md) uses the prior isolated checkout with new fixtures. No posting, fund movement or external invoice needs reversal.
+
+## BOR-DEC-168 — Retain an exact shopping choice when the buyer uses an assistant (2026-12-15)
+
+- The owner asked whether a buyer could sign in and consult BORVAT from a favourite AI tool. The [experiment](../../../docs/commerce-integration/2026-12-15-shopping/ASSISTANTS.md) separates anonymous shopping, deliberate connection, distribution and account access. Do not expose the original mixed-permission MCP surface to a shopping assistant.
+- Preserve the precise seller, pack, market, total including delivery and any buyer constraints through the card and store. A public code helps retrieve the choice. A changed offer needs review. When a current price cannot be obtained, stop and offer a retry. The buyer remains responsible for checkout.
+- Give the initial private product document the same visible offer. Use only in-memory fixtures for [publication formats](../../../docs/commerce-integration/2026-12-15-shopping/DISCOVERY.md). Keep real channel submission, data access, account linking, provider costs, public endpoints and production closed. [Revert the private review as one kit](../../../docs/commerce-integration/2026-12-15-shopping/REPLAY.md) if a seller selection, privacy or language check fails.
+
+## BOR-DEC-169 — One verified invoice week across a paged register (2026-12-15)
+
+- The old pilot read returned a conflict at 2,001 portions. Keep prior issuance rules. Page the verified register, recheck scope on each page and bind the complete CSV to the same seller revision. Reject incomplete evidence and interrupt an export if the statement changes.
+- The [5,000-original trial](../../../docs/commerce-integration/2026-12-15-shopping/REGISTER.md) measures a private HTTP handler with simulated documents. The full journal is still required on cold reads. No charge, payment or legal invoice has been authorized. Use a matched prior server and client on fresh test data for rollback.
+
+## BOR-DEC-170 — Measure shipment flags outside the warehouse cycle (2026-12-15)
+
+- Keep the original browser control and temporary-index result distinct. The [read comparison](../../../docs/commerce-integration/2026-12-15-shopping/NATIVE.md) uses two isolated sites only after the browser and the removal of its diagnostic index. No upstream implementation, timeout or query was replaced.
+- Compare the answer for every order and a contended row before drawing conclusions about query counts. A lower elapsed time for one query family proves neither equal lock behaviour nor warehouse capacity. Keep the operating-system identity check and the original profile open. Omitting these opt-in flags leaves the default control intact.

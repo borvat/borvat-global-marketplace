@@ -1,0 +1,26 @@
+
+> test:core-money
+> node --test experiments/core-engine-v1/tests/03-money-pricing.test.ts
+
+▶ money arithmetic
+  ✔ currency precision follows ISO 4217 (1.060682ms)
+  ✔ decimal parsing respects currency precision (0.326841ms)
+  ✔ formatting is stable (0.230135ms)
+  ✔ division rounds half away from zero (0.134472ms)
+  ✔ tax is extracted from a tax inclusive price (0.169634ms)
+  ✔ commission is a basis point share of the vendor base (0.111547ms)
+✔ money arithmetic (4.274965ms)
+▶ pricing engine
+  ✔ two vendors produce two groups and one shipping charge each (0.46031ms)
+  ✔ one vendor shipping one parcel charges the highest line shipping once (0.292229ms)
+  ✔ a free shipping threshold removes the vendor shipping charge (0.203095ms)
+  ✔ an empty basket cannot be priced (0.348834ms)
+✔ pricing engine (1.618799ms)
+ℹ tests 10
+ℹ suites 2
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 153.147291

@@ -1,0 +1,146 @@
+{
+  "artifact": "BORVAT-Local-Shop.zip",
+  "sha256": "1af6c1adffff6b83b255c471a02a0985b48b6229fed04dd7d51d3ef29e6fea30",
+  "scope": "original application, synthetic local checkout; no native WMS/Accounting/payment/carrier",
+  "results": [
+    {
+      "case": "actual HTTP SSR and isolation",
+      "status": "PASS",
+      "protocol": [
+        {
+          "method": "HEAD",
+          "path": "/discover",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/afrekenen",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/bestelling/TEST-NONE",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/account",
+          "status": 404
+        },
+        {
+          "method": "GET",
+          "path": "/.mcp/list-tools",
+          "status": 404
+        },
+        {
+          "method": "GET",
+          "path": "/checkout",
+          "status": 404
+        },
+        {
+          "method": "POST",
+          "path": "/lovable/email/auth/webhook",
+          "status": 405
+        },
+        {
+          "method": "POST",
+          "path": "/discover",
+          "status": 405
+        },
+        {
+          "method": "POST",
+          "path": "/afrekenen",
+          "status": 405
+        }
+      ]
+    },
+    {
+      "case": "SSR without JavaScript",
+      "status": "PASS"
+    },
+    {
+      "width": 1440,
+      "status": "PASS",
+      "pageErrors": [],
+      "hydrationErrors": [],
+      "externalRequests": [],
+      "failedRequests": []
+    },
+    {
+      "width": 390,
+      "status": "PASS",
+      "pageErrors": [],
+      "hydrationErrors": [],
+      "externalRequests": [],
+      "failedRequests": []
+    },
+    {
+      "width": 320,
+      "status": "PASS",
+      "pageErrors": [],
+      "hydrationErrors": [],
+      "externalRequests": [],
+      "failedRequests": []
+    },
+    {
+      "case": "Cold Chromium page loads through network idle on loopback. Sum of shifts without recent input. Paint timings are observations only.",
+      "status": "PASS",
+      "samples": [
+        {
+          "path": "/",
+          "shiftSum": 0.005969565455354114,
+          "paintMs": 656,
+          "lang": "nl-NL",
+          "width": 390,
+          "overflow": 0,
+          "resourceBytes": 2949617
+        },
+        {
+          "path": "/discover?country=DE",
+          "shiftSum": 0,
+          "paintMs": 196,
+          "lang": "de-DE",
+          "width": 390,
+          "overflow": 0,
+          "resourceBytes": 2433553
+        },
+        {
+          "path": "/product/prd_001?country=FR",
+          "shiftSum": 0.00024252714632938993,
+          "paintMs": 372,
+          "lang": "fr-FR",
+          "width": 390,
+          "overflow": 0,
+          "resourceBytes": 1674750
+        },
+        {
+          "path": "/",
+          "shiftSum": 0.0009287862560549554,
+          "paintMs": 300,
+          "lang": "nl-NL",
+          "width": 1440,
+          "overflow": 0,
+          "resourceBytes": 2593701
+        },
+        {
+          "path": "/discover?country=DE",
+          "shiftSum": 0.00011725076222779494,
+          "paintMs": 580,
+          "lang": "de-DE",
+          "width": 1440,
+          "overflow": 0,
+          "resourceBytes": 2433553
+        },
+        {
+          "path": "/product/prd_001?country=FR",
+          "shiftSum": 0.0004314579716435185,
+          "paintMs": 280,
+          "lang": "fr-FR",
+          "width": 1440,
+          "overflow": 0,
+          "resourceBytes": 2094823
+        }
+      ]
+    }
+  ]
+}

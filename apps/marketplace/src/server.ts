@@ -83,34 +83,34 @@ function withSecurityHeaders(response: Response): Response {
 }
 
 async function handle(request: Request, env: unknown, ctx: unknown): Promise<Response> {
-    if (CONNECTED_TEST_COMMERCE && new URL(request.url).pathname.startsWith("/api/commerce/")) {
-      try {
-        const { connectedTestHandler } =
-          await import("../../../packages/commerce-server/runtime.mjs");
-        return (await connectedTestHandler(request)) ?? new Response("Not found", { status: 404 });
-      } catch {
-        return Response.json({ error: "CONNECTED_TEST_UNAVAILABLE" }, { status: 503 });
-      }
-    }
-    if (ISOLATED_COMMERCE) {
-      const status = isolatedCommerceRequestStatus(request.method, new URL(request.url).pathname);
-      if (status !== 200)
-        return new Response(status === 405 ? "Method not allowed" : "Not found", {
-          status,
-          headers: status === 405 ? { Allow: "GET, HEAD" } : undefined,
-        });
-    }
+  if (CONNECTED_TEST_COMMERCE && new URL(request.url).pathname.startsWith("/api/commerce/")) {
     try {
-      const handler = await getServerEntry();
-      const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
-    } catch (error) {
-      console.error(error);
-      return new Response(renderErrorPage(), {
-        status: 500,
-        headers: { "content-type": "text/html; charset=utf-8" },
-      });
+      const { connectedTestHandler } =
+        await import("../../../packages/commerce-server/runtime.mjs");
+      return (await connectedTestHandler(request)) ?? new Response("Not found", { status: 404 });
+    } catch {
+      return Response.json({ error: "CONNECTED_TEST_UNAVAILABLE" }, { status: 503 });
     }
+  }
+  if (ISOLATED_COMMERCE) {
+    const status = isolatedCommerceRequestStatus(request.method, new URL(request.url).pathname);
+    if (status !== 200)
+      return new Response(status === 405 ? "Method not allowed" : "Not found", {
+        status,
+        headers: status === 405 ? { Allow: "GET, HEAD" } : undefined,
+      });
+  }
+  try {
+    const handler = await getServerEntry();
+    const response = await handler.fetch(request, env, ctx);
+    return await normalizeCatastrophicSsrResponse(response);
+  } catch (error) {
+    console.error(error);
+    return new Response(renderErrorPage(), {
+      status: 500,
+      headers: { "content-type": "text/html; charset=utf-8" },
+    });
+  }
 }
 
 export default {

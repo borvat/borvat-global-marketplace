@@ -1,0 +1,10 @@
+
+> commerce:test:day-check
+> node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/lab-browser.mjs --day-check
+
+PASS Across four markets a 25-hour exercise contains two different 02:30 payments, six movements and a direct link to the matching order. Two opposite cent errors keep the day open despite a zero total difference.
+PASS Only the revised provider extract can resolve the offsetting entries. The other administrator's stale copy is rejected. The two-cent supplemental bank receipt remains a separate check.
+PASS A different administrator verifies the corrected EUR 128.80 total. The exported review keeps the original entries, correction history and independent bank receipts without a customer address, external identifier or payout.
+
+Stopping server gracefully (5s)... Press Ctrl+C again to force close.
+Server closed successfully.

@@ -1,0 +1,551 @@
+{
+  "scope": "Public documentation and product pages read on 15 December 2026 UTC. Hashes of the retrieved bytes, independent of later revisions. No account session, submission, terms acceptance, eligibility test or partner access.",
+  "pages": {
+    "bolPartner": {
+      "url": "https://partnerplatform.bol.com/nl/idp/koopblok",
+      "time": "2026-12-15T13:20:22+00:00",
+      "status": 200,
+      "sha256": "3a9371efb9f0fe003de705039e7cb08538a2431e7e35f243b0a417e0ef617e57",
+      "length": 323365
+    },
+    "coolAdvice": {
+      "url": "https://www.coolblue.nl/advies/koptelefoons.html",
+      "time": "2026-12-15T13:20:23+00:00",
+      "status": 200,
+      "sha256": "2a091d186f29486b4b74461b3bce480b443319ea48edad75283f49d0ecc49db6",
+      "length": 644317
+    },
+    "amazonAlexa": {
+      "url": "https://www.aboutamazon.com/news/retail/alexa-for-shopping-ai-assistant",
+      "time": "2026-12-15T13:21:03+00:00",
+      "status": 200,
+      "sha256": "7fb05c142fda7bc12e8ee65fab230ae6d95c359c348cf0a1e569723ee117f990",
+      "length": 239503
+    },
+    "shopAgent": {
+      "url": "https://help.shopify.com/en/manual/online-sales-channels/agentic-storefronts",
+      "time": "2026-12-15T13:20:23+00:00",
+      "status": 200,
+      "sha256": "bfe4de0632897df34a33c930b2eee13230bdc7c3e7b1e5134b990251eee6685b",
+      "length": 65086
+    },
+    "shopCatalog": {
+      "url": "https://shopify.dev/docs/agents/catalog",
+      "time": "2026-12-15T13:20:23+00:00",
+      "status": 200,
+      "sha256": "82c40cce5c73c23b1fd25a46b265ac718591a160cbf6c4f496c72c87041891d7",
+      "length": 364949
+    },
+    "egFramework": {
+      "url": "https://developers.google.com/merchant/ucp/guides/merchant-center/overview",
+      "time": "2026-12-15T13:20:24+00:00",
+      "status": 200,
+      "sha256": "554608d9c5559530a96bb7b856eb34c673d0095e1d97d5b6c08e2c5d17ef6c3f",
+      "length": 64754
+    },
+    "ucpMarket": {
+      "url": "https://ucp.dev/2026-08-25/specification/shopping/catalog/",
+      "time": "2026-12-15T13:21:52+00:00",
+      "status": 200,
+      "sha256": "3e9865d10ef5c91dd04c841bea5aab3c79b3d3ba6770908db51686bb5db83021",
+      "length": 188414
+    },
+    "ucpLook": {
+      "url": "https://ucp.dev/2026-08-25/specification/shopping/catalog/lookup/",
+      "time": "2026-12-15T13:21:52+00:00",
+      "status": 200,
+      "sha256": "27bfe5ff7dfff41ec8087204e903eb60dc4e31fbec9dae60b3cd31396f82d7cf",
+      "length": 104954
+    },
+    "ucpFind": {
+      "url": "https://ucp.dev/2026-08-25/specification/shopping/catalog/search/",
+      "time": "2026-12-15T13:21:52+00:00",
+      "status": 200,
+      "sha256": "19ed088dfc25c09120b55b80358c43e75f55f597caf8c31f3af92892c142a820",
+      "length": 90212
+    },
+    "ucpTools": {
+      "url": "https://ucp.dev/2026-08-25/specification/shopping/catalog/mcp/",
+      "time": "2026-12-15T13:21:52+00:00",
+      "status": 200,
+      "sha256": "9a69b185780d34205b3e18ff6cedc1fe80cd26648ca8da14508c699a8359ac84",
+      "length": 271731
+    },
+    "ucpMcpDoc": {
+      "url": "https://ucp.dev/2026-08-25/services/shopping/mcp.openrpc.json",
+      "time": "2026-12-15T13:22:28+00:00",
+      "status": 200,
+      "sha256": "f060d6710ec11908aa5c182da12132eca3439a7d614916afd496f4fb789c0d38",
+      "length": 12865
+    },
+    "ucpProductSchema": {
+      "url": "https://ucp.dev/2026-08-25/schemas/shopping/types/product.json",
+      "time": "2026-12-15T13:21:52+00:00",
+      "status": 200,
+      "sha256": "9c9ebf6664e8d1105a37f69a951e1af3b666404cac3f4599b176f5efa31d4924",
+      "length": 2857
+    },
+    "register": {
+      "url": "https://chatgpt.com/merchants/",
+      "time": "2026-12-15T11:22:30+00:00",
+      "status": 200,
+      "sha256": "62e388189f83d36976c1e41b30ab7ab42e3a450cb46bb4d6f59e8460b10e565d",
+      "length": 165803
+    },
+    "shopping": {
+      "url": "https://help.openai.com/en/articles/11128490-shopping-with-chatgpt-search",
+      "time": "2026-12-15T11:21:55+00:00",
+      "status": 200,
+      "sha256": "64c5dd5ce3212450d74b9c88db48d05ccf1c5e79ad1e2e06cd0259023af29a13",
+      "length": 75251
+    },
+    "connect": {
+      "url": "https://developers.openai.com/commerce/guides/integrate-sign-in-with-chatgpt",
+      "time": "2026-12-15T11:22:29+00:00",
+      "status": 200,
+      "sha256": "cefc17df0b8efa12d1b585e646552c071b6613df09208bd95b1834b068753faa",
+      "length": 382547
+    },
+    "identityReview": {
+      "url": "https://developers.openai.com/siwc/request-client-id",
+      "time": "2026-12-15T11:23:00+00:00",
+      "status": 200,
+      "sha256": "11ee97bcb5cea0c3df10ccb07b56d6ba702cd3c0da93384adc83639f2c381913",
+      "length": 387847
+    },
+    "identityWeb": {
+      "url": "https://developers.openai.com/siwc/website",
+      "time": "2026-12-15T11:23:00+00:00",
+      "status": 200,
+      "sha256": "34369e9958a8801b80931b34f1423abe2b467ee8bbabb4ef5b909a8b53959e4c",
+      "length": 974084
+    },
+    "identityPlugin": {
+      "url": "https://developers.openai.com/siwc/chatgpt-plugin",
+      "time": "2026-12-15T11:23:00+00:00",
+      "status": 200,
+      "sha256": "235eb80bd08d4c0605f705c94805562a683af1ed0320643e540c4124ba23ef0f",
+      "length": 684492
+    },
+    "identityDisplay": {
+      "url": "https://developers.openai.com/siwc/ui-ux-guidelines",
+      "time": "2026-12-15T11:23:00+00:00",
+      "status": 200,
+      "sha256": "dda955cbb3cff12067561b706f51228539dd754e3e9be63370c4f58d3a110f10",
+      "length": 478870
+    },
+    "plugins": {
+      "url": "https://developers.openai.com/plugins/quickstart",
+      "time": "2026-12-15T11:22:30+00:00",
+      "status": 200,
+      "sha256": "d86e68303e2e17ee967e2ffcb9e26019a3d4a6d7bb3b2b7b66a72a9673060b9f",
+      "length": 388943
+    },
+    "pluginskills": {
+      "url": "https://developers.openai.com/plugins/build/skills",
+      "time": "2026-12-15T11:23:00+00:00",
+      "status": 200,
+      "sha256": "198d28c37ff5239a0018b5944f8c201ec168eb8c53fb68728a059e1a1aa0af64",
+      "length": 416917
+    },
+    "pluginsguide": {
+      "url": "https://developers.openai.com/plugins/plugin-guidelines",
+      "time": "2026-12-15T11:23:00+00:00",
+      "status": 200,
+      "sha256": "27c946e85d9e910bc5e62cbf9590b51e4ff3a70725c78355b24b916645fdfd6d",
+      "length": 471864
+    },
+    "app": {
+      "url": "https://developers.openai.com/plugins/build/mcp-server",
+      "time": "2026-12-15T11:21:55+00:00",
+      "status": 200,
+      "sha256": "8d355c90fa2073b3c8adff69cd79986a733ec414b8f13da623cc3828d2fe3be3",
+      "length": 657653
+    },
+    "auth": {
+      "url": "https://developers.openai.com/plugins/build/auth",
+      "time": "2026-12-15T11:21:55+00:00",
+      "status": 200,
+      "sha256": "b16c5a19e0e43834a55b33816b4a2320bfb041889a0c7b3a310d20648d9c9fae",
+      "length": 747100
+    },
+    "safety": {
+      "url": "https://developers.openai.com/plugins/guides/security-privacy",
+      "time": "2026-12-15T11:21:57+00:00",
+      "status": 200,
+      "sha256": "ec9d97a19f62c4ba9f743378e7223f1a1357a712b574c414f3bcaa49db13b6fc",
+      "length": 403602
+    },
+    "submission": {
+      "url": "https://developers.openai.com/plugins/deploy/submission",
+      "time": "2026-12-15T11:21:55+00:00",
+      "status": 200,
+      "sha256": "c9a72ffe9e25a9c02764678f088302a61cd41eea00e5667dfa0f8ad2d341e5ae",
+      "length": 542498
+    },
+    "discovery": {
+      "url": "https://developers.openai.com/plugins/guides/optimize-metadata",
+      "time": "2026-12-15T11:21:55+00:00",
+      "status": 200,
+      "sha256": "297233912071f59a3727d62163edbf0e4bd87e1494e409bcc368fca53662f8cd",
+      "length": 392469
+    },
+    "shoppingapps": {
+      "url": "https://help.openai.com/en/articles/11487775-connected-apps-in-chatgpt",
+      "time": "2026-12-15T11:21:58+00:00",
+      "status": 200,
+      "sha256": "6b135fa932610c54949532661976f259cae61847d54973f1e65c91d0b6d8476b",
+      "length": 102850
+    },
+    "agentskills": {
+      "url": "https://agentskills.io/specification",
+      "time": "2026-12-15T11:21:55+00:00",
+      "status": 200,
+      "sha256": "d0175a19dc9bade97391e6b0a1ea8e7b0ab96df5132aaff05a117f019a9f31df",
+      "length": 249452
+    },
+    "mcptools": {
+      "url": "https://modelcontextprotocol.io/specification/2026-07-28/server/tools",
+      "time": "2026-12-15T11:21:56+00:00",
+      "status": 200,
+      "sha256": "57b707ee80714012b21aea590551e8e3371ca43bf32296dac15ac00917142d0b",
+      "length": 513237
+    },
+    "life": {
+      "url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning",
+      "time": "2026-12-15T11:22:30+00:00",
+      "status": 200,
+      "sha256": "a95beb4d0c56a94ca4e00ca49f1b892a2111042ae9ed4f9c9eb4d8dbac7a780a",
+      "length": 196514
+    },
+    "stdio": {
+      "url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio",
+      "time": "2026-12-15T11:22:30+00:00",
+      "status": 200,
+      "sha256": "4c497994067254c1394bd27e78323ca239ebd299fa73c5f7203e7792342bbada",
+      "length": 166274
+    },
+    "http": {
+      "url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http",
+      "time": "2026-12-15T11:22:30+00:00",
+      "status": 200,
+      "sha256": "1ccacb793c4a65f90d84338c3d294217a8d103fa99e0814c4dea95bc369d4cad",
+      "length": 338891
+    },
+    "mcpschema": {
+      "url": "https://modelcontextprotocol.io/specification/2026-07-28/schema",
+      "time": "2026-12-15T11:23:01+00:00",
+      "status": 200,
+      "sha256": "3043f48e913f3ee17f8b67026336db3d6b62e10e53b1deb05205dadb7baae1b5",
+      "length": 1918895
+    },
+    "oldmcp": {
+      "url": "https://modelcontextprotocol.io/specification/2025-11-25/basic/transports",
+      "time": "2026-12-15T11:22:30+00:00",
+      "status": 200,
+      "sha256": "552f311c22e4aec3018b9758f73c8718769e7600503971dbb0ab1f9664a47c58",
+      "length": 190325
+    },
+    "legacy": {
+      "url": "https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle",
+      "time": "2026-12-15T11:22:30+00:00",
+      "status": 200,
+      "sha256": "07648b619b21f5cec867f84b598384858c860dbb545a09725bccfb429670db99",
+      "length": 234313
+    },
+    "openprocess": {
+      "url": "https://openid.net/specs/openid-connect-core-1_0.html",
+      "time": "2026-12-15T11:23:01+00:00",
+      "status": 200,
+      "sha256": "4d016752a645e8a3c259baa4173b5a90cb6c82898ce868fc8444adde262a5aed",
+      "length": 437508
+    },
+    "oauth": {
+      "url": "https://www.rfc-editor.org/rfc/rfc9700.html",
+      "time": "2026-12-15T11:23:01+00:00",
+      "status": 200,
+      "sha256": "c00e2234fcd79581bc29669c60d693afaa42f67d9205bddee848f757ae975419",
+      "length": 261599
+    },
+    "product": {
+      "url": "https://developers.google.com/search/docs/appearance/structured-data/product",
+      "time": "2026-12-15T11:21:57+00:00",
+      "status": 200,
+      "sha256": "038624f71cba50ff76f14b5661a6aed8a095cda525b90d62f817c30efacd121a",
+      "length": 184420
+    },
+    "merchant": {
+      "url": "https://developers.google.com/search/docs/appearance/structured-data/merchant-listing",
+      "time": "2026-12-15T11:21:58+00:00",
+      "status": 200,
+      "sha256": "277d27947947be4e150e8b929fdfe0370b10b40314981e8f60eacee5552ba863",
+      "length": 422746
+    },
+    "variants": {
+      "url": "https://developers.google.com/search/docs/appearance/structured-data/product-variants",
+      "time": "2026-12-15T11:21:56+00:00",
+      "status": 200,
+      "sha256": "505fb800f3e241a8300036d0ce94e97ac76544a30e851e2670197aaf7be6ae7e",
+      "length": 246181
+    },
+    "googleai": {
+      "url": "https://developers.google.com/search/docs/fundamentals/ai-optimization-guide",
+      "time": "2026-12-15T11:21:58+00:00",
+      "status": 200,
+      "sha256": "22f4e6ab2843a43f6d9215f07fa138e2d223250379ea40f34a2c4f0427adb9ea",
+      "length": 201520
+    },
+    "submitfeed": {
+      "url": "https://developers.openai.com/commerce/guides/submit-product-feeds",
+      "time": "2026-12-15T11:22:29+00:00",
+      "status": 200,
+      "sha256": "9fd3d9626339741adc4f51330476146cdccd6d5c81b98b7d2435e9f33e67ce54",
+      "length": 373154
+    },
+    "spec": {
+      "url": "https://developers.openai.com/commerce/specs/file-upload/products",
+      "time": "2026-12-15T11:22:30+00:00",
+      "status": 200,
+      "sha256": "5b038544a46b3f32afe13837a558e03a7443e96d1a227d11c69c1bf8ad3a7617",
+      "length": 457718
+    },
+    "access": {
+      "url": "https://developers.openai.com/commerce/agent-access",
+      "time": "2026-12-15T11:22:30+00:00",
+      "status": 200,
+      "sha256": "3b50fb711c0cf176027b7a0118618749366fc99e6769f42383cc94244ca201db",
+      "length": 390649
+    },
+    "pluginSchema": {
+      "url": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+      "time": "2026-12-15T11:43:48+00:00",
+      "status": 200,
+      "sha256": "0a4aad95ce337878ad38802ebf0daa3fde76abe3f65400c86bcbb1ec0b3ab883",
+      "length": 1805
+    },
+    "mcpSchema": {
+      "url": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+      "time": "2026-12-15T11:43:48+00:00",
+      "status": 200,
+      "sha256": "6539175bfcdf43085855183e86da40ea94b166547a72b47ae9a0a390516d3acb",
+      "length": 3408
+    },
+    "pluginSpec": {
+      "url": "https://agent-plugins.org/specification",
+      "time": "2026-12-15T11:43:48+00:00",
+      "status": 200,
+      "sha256": "6085dc3a612b878ab17f382f7777e5fc5c70b3970fed3b8a441db3ddb34e2052",
+      "length": 426026
+    },
+    "mcpCurrent": {
+      "url": "https://modelcontextprotocol.io/specification/2026-07-28",
+      "time": "2026-12-15T11:43:48+00:00",
+      "status": 200,
+      "sha256": "7b11e4600725ce9088f02b8d0a99b4feef49fbbb2c26a9426bae88e103e1edbd",
+      "length": 168926
+    },
+    "bots": {
+      "url": "https://developers.openai.com/api/docs/bots",
+      "time": "2026-12-15T12:04:13+00:00",
+      "status": 200,
+      "sha256": "53d59b4ce35bbed88e7f5971ece92e37804d6ac3eaf64a2fdf687901b2434290",
+      "length": 388799
+    },
+    "googleMerchant": {
+      "url": "https://support.google.com/merchants/answer/7052112?hl=en",
+      "time": "2026-12-15T12:04:13+00:00",
+      "status": 200,
+      "sha256": "c624880e83ab9eb4bece1ada0a4423b748748aa979298228644b0737e6091c09",
+      "length": 1885974
+    },
+    "schemaProduct": {
+      "url": "https://schema.org/Product",
+      "time": "2026-12-15T12:04:13+00:00",
+      "status": 200,
+      "sha256": "eb6a226f3f343f0a01017ac680f24dbbf681128482988b72e6d54d34408cf986",
+      "length": 43509
+    },
+    "schemaOffer": {
+      "url": "https://schema.org/Offer",
+      "time": "2026-12-15T12:04:13+00:00",
+      "status": 200,
+      "sha256": "ab240e1902bd9f4b64d40735c1f037a3bfd091898ea0e8ee82c8ae3815a9b990",
+      "length": 51167
+    },
+    "countries": {
+      "url": "https://support.google.com/merchants/answer/160637?hl=en",
+      "time": "2026-12-15T12:04:13+00:00",
+      "status": 200,
+      "sha256": "acd274ef3997ad0c4f1f88339f989fd33b9be9cebde865964fb761286a17714b",
+      "length": 1707950
+    },
+    "gfeed": {
+      "url": "https://support.google.com/merchants/answer/6324461?hl=en",
+      "time": "2026-12-15T12:04:14+00:00",
+      "status": 200,
+      "sha256": "365b7c4828377dd9fe92db540dce12f88f9b6eaa38d1353c5df0f24bdb98a963",
+      "length": 1710286
+    },
+    "appUi": {
+      "url": "https://developers.openai.com/plugins/build/chatgpt-ui",
+      "time": "2026-12-15T12:30:22+00:00",
+      "status": 200,
+      "sha256": "91e21d28dc2900ce71d48152383d0d24b59721043e03147f197e658d7fdcbf65",
+      "length": 890324
+    },
+    "appRef": {
+      "url": "https://developers.openai.com/plugins/reference",
+      "time": "2026-12-15T12:30:22+00:00",
+      "status": 200,
+      "sha256": "fb93295d022f61220ac0624abae9de24719924ab6e163859a76d00af3ff08b5b",
+      "length": 1018958
+    },
+    "appOrigin": {
+      "url": "https://developers.openai.com/plugins/guides/widget-origin-migration",
+      "time": "2026-12-15T12:30:22+00:00",
+      "status": 200,
+      "sha256": "ea3ede4899dcc194721afe94440b7099272fe353494bf3b785963bd49ccf0db2",
+      "length": 444112
+    },
+    "mcpapps": {
+      "url": "https://modelcontextprotocol.io/extensions/apps/overview",
+      "time": "2026-12-15T12:30:22+00:00",
+      "status": 200,
+      "sha256": "61119598d32e5eb8093cf0e6aa2e586f88ff854c26c1349963f66cb1e08b9b77",
+      "length": 179983
+    },
+    "appSpec": {
+      "url": "https://raw.githubusercontent.com/modelcontextprotocol/ext-apps/main/specification/2026-01-26/apps.mdx",
+      "time": "2026-12-15T12:30:23+00:00",
+      "status": 200,
+      "sha256": "ee452a7d1b9b7fb900acfeb4d6932d3963375b0f3f37d196a4b93eb80312af0e",
+      "length": 59181
+    },
+    "mcpres": {
+      "url": "https://modelcontextprotocol.io/specification/2026-07-28/server/resources",
+      "time": "2026-12-15T12:30:22+00:00",
+      "status": 200,
+      "sha256": "321ce6abeee11a1eab9b715413519c102bf5958d532c11449aaf75f6c78e8a90",
+      "length": 338303
+    },
+    "mcpoldres": {
+      "url": "https://modelcontextprotocol.io/specification/2025-11-25/server/resources",
+      "time": "2026-12-15T12:30:23+00:00",
+      "status": 200,
+      "sha256": "606fd92443f99cb132787c78a56e018374ccab64d7d2ecdbaffbd820543209be",
+      "length": 332879
+    },
+    "appSdk": {
+      "url": "https://apps.extensions.modelcontextprotocol.io/api/",
+      "time": "2026-12-15T12:30:23+00:00",
+      "status": 200,
+      "sha256": "58406500500a322bd421c54055f451d74eb848f946bf3d0ae91534867d771d0a",
+      "length": 40203
+    },
+    "anthropicui": {
+      "url": "https://claude.com/resources/articles/interactive-tools-in-claude",
+      "time": "2026-12-15T12:30:23+00:00",
+      "status": 200,
+      "sha256": "afc011bec224c138416d78a6a4ca2924277d668f607278fab3d64ecca395f928",
+      "length": 494344
+    },
+    "webmcp": {
+      "url": "https://developer.chrome.com/docs/ai/webmcp",
+      "time": "2026-12-15T12:30:23+00:00",
+      "status": 200,
+      "sha256": "d781a0fa2de0e964b2f5d9f5a9a06c0393f8242f704ec9a93bedd2342e115747",
+      "length": 156452
+    },
+    "webmcpexp": {
+      "url": "https://learn.chatgpt.com/docs/webmcp",
+      "time": "2026-12-15T12:30:23+00:00",
+      "status": 200,
+      "sha256": "2a6d14948461cac316cdbe507369f2c23a8ca0f95f472dc94df6aa6a5928fc84",
+      "length": 428276
+    },
+    "wmSpec": {
+      "url": "https://webmachinelearning.github.io/webmcp/",
+      "time": "2026-12-15T12:30:51+00:00",
+      "status": 200,
+      "sha256": "814bf3ed90f7064565738c8a5349049f992f1f1bf596dfcfd0dc65888bb16f44",
+      "length": 631614
+    },
+    "wmChrome": {
+      "url": "https://developer.chrome.com/docs/ai/webmcp/imperative-api",
+      "time": "2026-12-15T12:30:52+00:00",
+      "status": 200,
+      "sha256": "bc31725cbd77c6d82bc518f7d256c08f2279939e99880f1c285976f6264ec8d1",
+      "length": 203023
+    },
+    "wmSecurity": {
+      "url": "https://developer.chrome.com/docs/ai/webmcp/secure-tools",
+      "time": "2026-12-15T12:30:52+00:00",
+      "status": 200,
+      "sha256": "6cdd12e94f86a775f4b9710dd0b8657c0a81cfaffaf496d7ef728fcfd2a623c6",
+      "length": 140852
+    },
+    "wmBest": {
+      "url": "https://developer.chrome.com/docs/ai/webmcp/best-practices",
+      "time": "2026-12-15T12:30:52+00:00",
+      "status": 200,
+      "sha256": "88da2e539f2a1bab6f3a571224e84b872c840b99cfce21718792e0224ded77b2",
+      "length": 145899
+    },
+    "claudeDesk": {
+      "url": "https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop",
+      "time": "2026-12-15T13:06:47+00:00",
+      "status": 200,
+      "sha256": "f6fd48decfe108cd3e2c14e35386fcb2fd19417660498a09e1dcb32208a76cc2",
+      "length": 241900
+    },
+    "claudeDesktop": {
+      "url": "https://www.anthropic.com/research/desktop-extensions",
+      "time": "2026-12-15T13:06:46+00:00",
+      "status": 200,
+      "sha256": "f1cdb451a3779d8b751ae9286da03d54210939512f4b9b4599432ca2457b45c9",
+      "length": 241457
+    },
+    "mcpbmanifest": {
+      "url": "https://raw.githubusercontent.com/modelcontextprotocol/mcpb/main/MANIFEST.md",
+      "time": "2026-12-15T13:06:46+00:00",
+      "status": 200,
+      "sha256": "cac6cf56412f2d136da2fc886cc3417acbcbfd73b260024388159562b2abe466",
+      "length": 24618
+    },
+    "regions": {
+      "url": "https://developers.google.com/search/docs/specialty/international/localized-versions",
+      "time": "2026-12-15T13:46:58+00:00",
+      "status": 200,
+      "sha256": "6f6bd14d7f60363b18bf6b22242ca3750952ae8c5e2d166c39fd846d47df44a5",
+      "length": 204050
+    },
+    "structure": {
+      "url": "https://developers.google.com/search/docs/specialty/ecommerce/designing-a-url-structure-for-ecommerce-sites",
+      "time": "2026-12-15T13:46:58+00:00",
+      "status": 200,
+      "sha256": "bcf65ebef4e6d805a85aee611001611b50fe7eb3fc8c317a9518303587f7e115",
+      "length": 189223
+    },
+    "canonical": {
+      "url": "https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls",
+      "time": "2026-12-15T13:46:59+00:00",
+      "status": 200,
+      "sha256": "fac42bb696bccf8e7a8c20bbf35011bd0568e01f9ae06afa2530e568900c0eba",
+      "length": 199892
+    },
+    "smallmap": {
+      "url": "https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap",
+      "time": "2026-12-15T13:46:58+00:00",
+      "status": 200,
+      "sha256": "24514bd1d2ec90646b7150b0ef627eca526c75e6cccb7dcab2dc4e9c5bb74477",
+      "length": 197669
+    },
+    "pageAccess": {
+      "url": "https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag",
+      "time": "2026-12-15T13:46:59+00:00",
+      "status": 200,
+      "sha256": "d3cfe4714b79b7055d6349ae8edd8e385d802f6b1d048d1721847d7ef07e449a",
+      "length": 212990
+    }
+  }
+}

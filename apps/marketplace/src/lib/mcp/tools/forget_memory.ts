@@ -6,12 +6,18 @@ import { supabaseAdmin } from "../supabase";
 export default defineTool({
   name: "forget_memory",
   title: "Vergeet opgeslagen voorkeur",
-  description: "Verwijdert opgeslagen agent-geheugen voor de ingelogde gebruiker binnen een scope, optioneel een specifieke key.",
+  description:
+    "Verwijdert opgeslagen agent-geheugen voor de ingelogde gebruiker binnen een scope, optioneel een specifieke key.",
   inputSchema: {
     scope: z.string().min(1),
     key: z.string().optional(),
   },
-  annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+  annotations: {
+    readOnlyHint: false,
+    destructiveHint: true,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
   handler: async ({ scope, key }, ctx) => {
     if (!ctx.isAuthenticated()) return err("Niet ingelogd");
     const admin = await supabaseAdmin();

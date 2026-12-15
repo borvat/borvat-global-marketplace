@@ -35,7 +35,7 @@ function record(name: string, ok: boolean, detail?: string) {
 async function tableExists(c: Client, schema: string, table: string) {
   const r = await c.query(
     `select count(*)::int n from pg_tables where schemaname=$1 and tablename=$2`,
-    [schema, table]
+    [schema, table],
   );
   return r.rows[0].n === 1;
 }
@@ -45,7 +45,7 @@ async function columnExists(c: Client, schema: string, table: string, column: st
   const r = await c.query(
     `select count(*)::int n from information_schema.columns
      where table_schema=$1 and table_name=$2 and column_name=$3`,
-    [schema, table, column]
+    [schema, table, column],
   );
   return r.rows[0].n === 1;
 }
@@ -74,47 +74,62 @@ async function main() {
     // Minimal fixtures — resolve company/channel IDs from any existing rows if
     // the schema requires FK integrity, else insert bare rows.
     // We use a synthetic company row.
-    const companyId = await c.query(
-      `insert into public.companies (name, slug)
+    const companyId = await c
+      .query(
+        `insert into public.companies (name, slug)
        values ('m4-compat-'||gen_random_uuid()::text, 'm4-compat-'||substr(md5(random()::text),1,8))
-       returning id`
-    ).then(r => r.rows[0].id).catch(() => null);
+       returning id`,
+      )
+      .then((r) => r.rows[0].id)
+      .catch(() => null);
     record("fixture: synthetic company inserted", !!companyId);
 
     if (!companyId) throw new Error("could not create fixture company");
 
     // Two Bol channel_connections on the same company. One authorized, one not.
-    const unauth = await c.query(
-      `insert into public.channel_connections
+    const unauth = await c
+      .query(
+        `insert into public.channel_connections
          (company_id, channel, external_account_ref, mode, kill_switch_reason, live_authorized_at)
        values ($1, 'bol', 'unauth-'||substr(md5(random()::text),1,8), 'live', NULL, NULL)
        returning id`,
-      [companyId]
-    ).then(r => r.rows[0].id).catch(() => null);
+        [companyId],
+      )
+      .then((r) => r.rows[0].id)
+      .catch(() => null);
 
-    const authed = await c.query(
-      `insert into public.channel_connections
+    const authed = await c
+      .query(
+        `insert into public.channel_connections
          (company_id, channel, external_account_ref, mode, kill_switch_reason, live_authorized_at)
        values ($1, 'bol', 'authed-'||substr(md5(random()::text),1,8), 'live', NULL, now())
        returning id`,
-      [companyId]
-    ).then(r => r.rows[0].id).catch(() => null);
+        [companyId],
+      )
+      .then((r) => r.rows[0].id)
+      .catch(() => null);
 
-    const killed = await c.query(
-      `insert into public.channel_connections
+    const killed = await c
+      .query(
+        `insert into public.channel_connections
          (company_id, channel, external_account_ref, mode, kill_switch_reason, live_authorized_at)
        values ($1, 'bol', 'killed-'||substr(md5(random()::text),1,8), 'live', 'test-killswitch', now())
        returning id`,
-      [companyId]
-    ).then(r => r.rows[0].id).catch(() => null);
+        [companyId],
+      )
+      .then((r) => r.rows[0].id)
+      .catch(() => null);
 
-    const shadow = await c.query(
-      `insert into public.channel_connections
+    const shadow = await c
+      .query(
+        `insert into public.channel_connections
          (company_id, channel, external_account_ref, mode, kill_switch_reason, live_authorized_at)
        values ($1, 'bol', 'shadow-'||substr(md5(random()::text),1,8), 'shadow', NULL, NULL)
        returning id`,
-      [companyId]
-    ).then(r => r.rows[0].id).catch(() => null);
+        [companyId],
+      )
+      .then((r) => r.rows[0].id)
+      .catch(() => null);
 
     record("fixture: unauthorized live channel", !!unauth);
     record("fixture: authorized live channel", !!authed);
@@ -134,42 +149,58 @@ async function main() {
              else 'authorized'
            end as decision
          from public.channel_connections where id = $1`,
-        [id]
+        [id],
       );
       return r.rows[0]?.decision ?? null;
     }
 
-    record("1. unauth -> deferred_not_authorized",
-      (await decideFor(unauth!)) === "deferred_not_authorized");
-    record("2. authorized -> authorized",
-      (await decideFor(authed!)) === "authorized");
-    record("3. kill switch precedence over authorization",
-      (await decideFor(killed!)) === "kill_switch");
-    record("4. shadow-mode unaffected by M5 lock",
-      (await decideFor(shadow!)) === "not_live");
-    record("5. sibling isolation: authorizing 'authed' did not authorize 'unauth'",
-      (await decideFor(unauth!)) === "deferred_not_authorized");
+    record(
+      "1. unauth -> deferred_not_authorized",
+      (await decideFor(unauth!)) === "deferred_not_authorized",
+    );
+    record("2. authorized -> authorized", (await decideFor(authed!)) === "authorized");
+    record(
+      "3. kill switch precedence over authorization",
+      (await decideFor(killed!)) === "kill_switch",
+    );
+    record("4. shadow-mode unaffected by M5 lock", (await decideFor(shadow!)) === "not_live");
+    record(
+      "5. sibling isolation: authorizing 'authed' did not authorize 'unauth'",
+      (await decideFor(unauth!)) === "deferred_not_authorized",
+    );
 
     // 6. Idempotency: attempt to insert the same outbox_event twice by
     //    business key and confirm only one row survives.
     const eventKey = `m4compat-${Math.random().toString(36).slice(2)}`;
     for (let i = 0; i < 2; i++) {
-      await c.query(
-        `insert into public.outbox_events (company_id, channel_connection_id, event_type, business_key, payload)
+      await c
+        .query(
+          `insert into public.outbox_events (company_id, channel_connection_id, event_type, business_key, payload)
          values ($1, $2, 'test.compat', $3, '{"probe":true}'::jsonb)
          on conflict (business_key) do nothing`,
-        [companyId, unauth, eventKey]
-      ).catch(() => { /* schema may reject; tested below */ });
+          [companyId, unauth, eventKey],
+        )
+        .catch(() => {
+          /* schema may reject; tested below */
+        });
     }
     const dup = await c.query(
       `select count(*)::int n from public.outbox_events where business_key=$1`,
-      [eventKey]
+      [eventKey],
     );
-    record("6. idempotency: duplicate business_key not double-inserted", dup.rows[0].n <= 1, `rows=${dup.rows[0].n}`);
+    record(
+      "6. idempotency: duplicate business_key not double-inserted",
+      dup.rows[0].n <= 1,
+      `rows=${dup.rows[0].n}`,
+    );
 
     await c.query("ROLLBACK TO SAVEPOINT s1");
-  } catch (e: any) {
-    record("suite: unexpected error", false, String(e?.message ?? e));
+  } catch (e: unknown) {
+    record(
+      "suite: unexpected error",
+      false,
+      String((e as { message?: unknown } | null)?.message ?? e),
+    );
   } finally {
     await c.query("ROLLBACK");
     await c.end();
@@ -181,4 +212,7 @@ async function main() {
   if (passed !== results.length) process.exit(1);
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

@@ -1,0 +1,63 @@
+
+> commerce:test:capacity
+> node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/capacity.mjs --flat
+
+{
+  "scope": "Disposable in-process test, separate inventory and payment simulations. Elapsed milliseconds under this machine's load, no network.",
+  "sellers": 100,
+  "products": 1000,
+  "offers": 10000,
+  "buyers": 50,
+  "minimumInventoryDelayMs": 1,
+  "profile": "flat",
+  "setupMs": 717.8,
+  "firstCatalogMs": 380.68,
+  "bytes": 11989573,
+  "firstCatalogReads": 100,
+  "gzipBytes": 264614,
+  "catalog": {
+    "calls": 3,
+    "p50Ms": 185.32,
+    "p95Ms": 192.43,
+    "maxMs": 192.43,
+    "groupMs": 192.83
+  },
+  "burstReads": 100,
+  "burstParallelism": 8,
+  "quote": {
+    "calls": 50,
+    "p50Ms": 98.7,
+    "p95Ms": 121.24,
+    "maxMs": 124,
+    "groupMs": 155.51
+  },
+  "placeAndReserve": {
+    "calls": 50,
+    "p50Ms": 560.34,
+    "p95Ms": 656.57,
+    "maxMs": 665.66,
+    "groupMs": 665.76
+  },
+  "testCapture": {
+    "calls": 50,
+    "p50Ms": 264.34,
+    "p95Ms": 296.62,
+    "maxMs": 300.34,
+    "groupMs": 300.57
+  },
+  "backupMs": 58.14,
+  "reopenWithChecksMs": 28.63,
+  "replay": {
+    "calls": 50,
+    "p50Ms": 43.02,
+    "p95Ms": 68.79,
+    "maxMs": 71.97,
+    "groupMs": 72.8
+  },
+  "ordersAfterReplay": 50,
+  "reservations": 50,
+  "intents": 50,
+  "testReceiptCents": 125975,
+  "maxRssMiB": 297.57,
+  "status": "PASS"
+}

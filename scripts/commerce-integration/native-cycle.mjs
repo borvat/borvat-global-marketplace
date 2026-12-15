@@ -1,4 +1,7 @@
 /** Actual fresh ERPNext HTTP acceptance. Contains no fake stock/financial receiver. */
+import { nativeExports } from "./native-exports.mjs";
+import { fileURLToPath } from "node:url";
+import { demoProduct } from "../../packages/markets/demo-product.mjs";
 import { createServer } from "node:http";
 import { mkdtempSync, writeFileSync, rmSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -66,6 +69,7 @@ let clock = Date.now(),
   store = new CommerceStore({ path, receivers, now: () => clock });
 const password = "synthetic-only-" + crypto.randomUUID();
 store.bootstrap({
+  products: ["native-product", "native-last-unit"].map(demoProduct),
   sellers: [
     { id: "seller-a", company: "TEST-A", name: "Synthetic seller A" },
     { id: "seller-b", company: "TEST-B", name: "Synthetic seller B" },
@@ -140,15 +144,53 @@ const server = createServer(async (req, res) => {
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 origin = "http://127.0.0.1:" + server.address().port;
 handler = createCommerceHandler({ store, origin });
-const root = new URL("../../", import.meta.url).pathname;
+const root = fileURLToPath(new URL("../../", import.meta.url));
 const sourceFiles = [
   "packages/commerce-server/store.mjs",
   "packages/commerce-server/http.mjs",
   "packages/commerce-server/native-receiver.mjs",
+  "packages/commerce-server/return-series.mjs",
+  "packages/commerce-server/dispatch.mjs",
+  "packages/commerce-server/test-shipments.mjs",
+  "packages/commerce-server/carrier-evidence.mjs",
+  "packages/commerce-server/test-carrier.mjs",
+  "packages/commerce-server/product-reviews.mjs",
+  "scripts/commerce-integration/lab/carrier.mjs",
+  "integrations/native-test/borvat_native_test/hooks.py",
+  "integrations/native-test/borvat_native_test/read_probe.py",
+  "integrations/native-test/borvat_native_test/read_index.py",
+  "integrations/native-test/borvat_native_test/stock_retry.py",
+  "integrations/native-test/borvat_native_test/batch_reads.py",
+  "packages/markets/test-credit.mjs",
+  "packages/markets/settlement.mjs",
+  "packages/commerce-server/test-invoicing.mjs",
+  "packages/commerce-server/invoice-pages.mjs",
+  "packages/markets/invoice-usage.mjs",
+  "packages/commerce-server/seller-settlement.mjs",
+  "packages/commerce-server/seller-statement.mjs",
+  "integrations/native-test/borvat_native_test/issuer.py",
+  "scripts/commerce-integration/native-merchant.mjs",
+  "scripts/commerce-integration/lab/lab-sale.mjs",
+  "packages/markets/delivery-rates.mjs",
   "packages/loyalty-authority/journal.mjs",
   "integrations/native-test/borvat_native_test/api.py",
+  "integrations/native-test/borvat_native_test/delivery.py",
+  "integrations/native-test/borvat_native_test/parcels.py",
+  "integrations/native-test/borvat_native_test/split_native.py",
+  "scripts/commerce-integration/native-parcels.mjs",
+  "scripts/commerce-integration/native-delivery.mjs",
+  "scripts/commerce-integration/native-basket.mjs",
   "scripts/commerce-integration/native-cycle.mjs",
+  "scripts/commerce-integration/native-exports.mjs",
+  "scripts/commerce-integration/lab/bank.mjs",
+  "packages/commerce-server/payment-provider.mjs",
+  "packages/commerce-server/refunds.mjs",
+  "packages/commerce-server/seller-report.mjs",
+  "packages/commerce-server/command-review.mjs",
   "scripts/commerce-integration/native-installer.py",
+  "scripts/commerce-integration/compiled-native-http.mjs",
+  "scripts/commerce-integration/native-browser.mjs",
+  "scripts/commerce-integration/native-bootstrap.py",
 ];
 const rows = [],
   summary = {
@@ -639,6 +681,10 @@ try {
         realLeaseWaitMilliseconds: 31000,
       };
     },
+  );
+  await step(
+    "accounting-link-interruption-invoice-and-receipt-reconciliation",
+    () => nativeExports(receivers["TEST-B"], checkout),
   );
   summary.status = "PASS";
   save();

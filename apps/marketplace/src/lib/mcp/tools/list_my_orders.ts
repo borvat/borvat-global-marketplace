@@ -1,5 +1,6 @@
 import { defineTool } from "@lovable.dev/mcp-js";
 import { supabaseForUser, ok, err } from "../supabase";
+import { readOwnOrders } from "../../order-privacy";
 
 export default defineTool({
   name: "list_my_orders",
@@ -10,13 +11,10 @@ export default defineTool({
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async (_input, ctx) => {
     if (!ctx.isAuthenticated()) return err("Niet ingelogd");
-    const sb = supabaseForUser(ctx);
-    const { data: orders, error } = await sb
-      .from("orders")
-      .select("id,created_at,total_cents,order_items(id,title,quantity,price_cents,status,tracking_carrier,tracking_code,tracking_url)")
-      .eq("buyer_id", ctx.getUserId())
-      .order("created_at", { ascending: false });
-    if (error) return err(error.message);
+    const userId = ctx.getUserId();
+    if (!userId?.trim()) return err("Niet ingelogd");
+    const orders = await readOwnOrders(supabaseForUser(ctx), userId);
+    if (!orders) return err("Bestellingen konden niet worden geladen.");
     return ok(`${orders.length} bestelling(en)`, { orders });
   },
 });

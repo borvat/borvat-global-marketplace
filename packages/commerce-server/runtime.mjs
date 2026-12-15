@@ -31,7 +31,10 @@ export function connectedTestHandler(request) {
     );
     const store = new CommerceStore({
       path: join(dataDir, "orders.sqlite"),
+      // The connected test shop starts with one seller per order. Combined tests opt in.
+      checkoutPolicy: process.env.BORVAT_TEST_CART_POLICY ?? "separate",
       receivers,
+      ...(!hosted && { testMailbox: { capture: "local-only" } }),
     });
     handler = createCommerceHandler({ store, origin });
   }

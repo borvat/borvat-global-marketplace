@@ -1,0 +1,31 @@
+{
+  "type": "borvat.test-calculation.v1",
+  "testOnly": true,
+  "payout": false,
+  "order": "BVT-TEST-d398b7d5-0ca9-41da-8cfa-b917a6304d95",
+  "seller": "demo-b",
+  "state": "matched",
+  "version": "LAB-EUR-01",
+  "itemsBps": 1000,
+  "currency": "EUR",
+  "itemsCents": 2995,
+  "shippingCents": 495,
+  "invoice": "SIM-INVOICE-c5186fbbd8e539b253926c29676b0c4582125a4f99283d32fc1a2dfddd484937",
+  "invoiceCents": 3490,
+  "credit": null,
+  "creditCents": 0,
+  "creditShippingCents": 0,
+  "grossFeeCents": 300,
+  "reversedFeeCents": 0,
+  "netFeeCents": 300,
+  "residualCents": 3190,
+  "shares": [
+    {
+      "offerId": "demo-offer-6-medium",
+      "skuId": "sku-prd_006-medium",
+      "amountCents": 2995,
+      "feeCents": 300,
+      "reversedCents": 0
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+
+> commerce:test:delivery
+> python3 -B -m unittest discover -s tests/commerce-native -v
+
+test_bad_fee_rejected (test_delivery.Delivery.test_bad_fee_rejected) ... ok
+test_credit_selects_only_returned_goods_and_full_standard_delivery (test_delivery.Delivery.test_credit_selects_only_returned_goods_and_full_standard_delivery) ... ok
+test_exact_fee_split_at_boundary (test_delivery.Delivery.test_exact_fee_split_at_boundary) ... ok
+test_reject_document_if_native_total_changed (test_delivery.Delivery.test_reject_document_if_native_total_changed) ... ok
+test_reject_duplicate_and_stock_service_lines (test_delivery.Delivery.test_reject_duplicate_and_stock_service_lines) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK

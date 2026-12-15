@@ -1,0 +1,88 @@
+
+> source:require-complete
+> node scripts/foundation/source-parity.mjs --require-assets
+
+{
+  "verified_text": 480,
+  "total_text": 499,
+  "unresolved_binary": 69,
+  "excluded_secret_configs": 1,
+  "mismatches": [
+    {
+      "source": "docs/BORVAT_CURRENT_STATE_V1.md",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "docs/BORVAT_DECISION_LOG_V1.md",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "package.json",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "scripts/phase5-acl-gate/approved-routines.json",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "scripts/phase5-m0/scan-artifacts-for-secrets.sh",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "scripts/redaction-tests.ts",
+      "error": "missing"
+    },
+    {
+      "source": "src/components/site-header.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/lib/buyer-account.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routeTree.gen.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/__root.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/account.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/cart.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/index.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/lovable/email/auth/webhook.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/routes/product.$id.tsx",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/server.ts",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "src/styles.css",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "supabase/migrations/20260724210701_b6184936-e4a0-410d-8047-f67a2d026319.sql",
+      "error": "hash mismatch"
+    },
+    {
+      "source": "supabase/migrations/20260801002900_e4713db2-62c8-471b-b069-bf4dabb3f676.sql",
+      "error": "hash mismatch"
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "scope": "Extracted lab ZIP. Fixed annual goods examples and corrections for numeric checks only. Nothing is submitted.",
+  "sha256": "ba9880f229aafe83f2d8f12eaaf3e02c9ca6abff128ba38d7f69ed180dbeb605",
+  "checks": [
+    "A shop with two fictional outlets downloads its original and the linked one-cent replacement. Only quarter four changes. Its 29 sales are counted once.",
+    "A different shop sees only the 30 sales totalling EUR 1, with no correction. The invited seller has no annual example.",
+    "A correction from EUR 2,000.01 to EUR 2,000 reverses the annual result for one activity. A separately stipulated exclusion does not change either numeric test.",
+    "A reload produces the identical scoped replacement. Staff can review quarterly details in all four destinations, both Belgian languages, English and optional Arabic."
+  ],
+  "accessibility": [
+    {
+      "name": "nl-NL-year-first",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-year-split",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-year-second",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-year-other",
+      "issues": []
+    },
+    {
+      "name": "de-DE-year-correction",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-year-correction",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-year-quarters",
+      "issues": []
+    },
+    {
+      "name": "nl-BE-year-correction",
+      "issues": []
+    },
+    {
+      "name": "fr-FR-year-correction",
+      "issues": []
+    },
+    {
+      "name": "en-NL-year-correction",
+      "issues": []
+    },
+    {
+      "name": "ar-NL-year-correction",
+      "issues": []
+    }
+  ],
+  "errors": [],
+  "outbound": [],
+  "year": {
+    "views": [
+      {
+        "country": "DE",
+        "lang": "de",
+        "width": 320
+      },
+      {
+        "country": "BE",
+        "lang": "fr",
+        "width": 418
+      },
+      {
+        "country": "BE",
+        "lang": "nl",
+        "width": 768
+      },
+      {
+        "country": "FR",
+        "lang": "fr",
+        "width": 1280
+      },
+      {
+        "country": "NL",
+        "lang": "en",
+        "width": 390
+      },
+      {
+        "country": "NL",
+        "lang": "ar",
+        "width": 320
+      }
+    ],
+    "original": "8bb4348f36cc03738f6e020de021717ba63fce3419d95f159dcbde96182be6ba",
+    "correction": "ae364d816821a863617245b011fe7ff18f4b5c1e1581940cff5f24d17c394023"
+  },
+  "status": "PASS"
+}

@@ -1,8 +1,18 @@
+import { LocalLink } from "./local-link";
 import { useShopCopy, useShopMoney } from "./i18n";
-import { useShopText } from "./i18n";
+import { useShopText, countryNames, usePaymentCopy } from "./i18n";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Loader2, Lock } from "lucide-react";
-import { formatEur } from "../../../lib/format";
+import { COUNTRIES, MARKETS } from "../../../../../../packages/markets/index.mjs";
+import { useCheckoutQuote } from "./use-checkout-quote";
+import {
+  deliveryProfile,
+  deliveryPrice,
+} from "../../../../../../packages/markets/delivery-rates.mjs";
+import { deliveryWindow } from "../../../../../../packages/markets/delivery-calendar.mjs";
+import { useDeliveryClock } from "./delivery-date";
+import { Arrival } from "./delivery-info";
+import { QuoteNotice } from "./checkout-quote";
 import {
   validateCheckout,
   type CheckoutErrors,
@@ -11,17 +21,19 @@ import {
 } from "../../../lib/commercial/checkout-validation";
 import {
   SHIPPING_METHODS,
-  shippingCents,
   orderTotals,
   type ShippingMethodId,
-  type TestPaymentMethod,
+  marketPayments,
 } from "../../../lib/commercial/shop-pricing";
-import { LocalLink, useShop } from "./shop-context";
-import { cartLines, RestoringState } from "./cart-view";
+import { useShop } from "./shop-context";
+import { RestoringState } from "./cart-view";
 import { TestNotice, TotalsBlock, primaryButton } from "./shop-parts";
-import { nl } from "./nl";
-
-const SUBMIT_DELAY_MS = 600;
+const sampleAddresses = {
+  NL: { street: "Teststraat", postalCode: "1234 AB", city: "Utrecht", phone: "+31 6 12345678" },
+  BE: { street: "Teststraat", postalCode: "1000", city: "Brussel", phone: "+32 470 123456" },
+  DE: { street: "Teststraße", postalCode: "10115", city: "Berlin", phone: "+49 30 1234567" },
+  FR: { street: "rue Test", postalCode: "75001", city: "Paris", phone: "+33 1 23 45 67 89" },
+};
 const FIELD_ORDER: CheckoutField[] = [
   "firstName",
   "lastName",
@@ -77,7 +89,9 @@ export function CheckoutView() {
   const formatEur = useShopMoney();
   const nl = useShopText();
   const { adapter, snapshot, route, link, navigate } = useShop();
-  const [form, setForm] = useState<CheckoutInput>({
+  const paymentCopy = usePaymentCopy();
+  const methods = marketPayments(route.country);
+  const [values, setForm] = useState<CheckoutInput>({
     firstName: "",
     lastName: "",
     email: "",
@@ -89,15 +103,62 @@ export function CheckoutView() {
     city: "",
     country: route.country,
     shippingMethod: "standaard",
-    paymentMethod: "test-ideal",
+    paymentMethod: methods[0],
     acceptTest: false,
   });
+  const [sampleUsed, setSampleUsed] = useState(false);
+  const [consent, setConsent] = useState("");
+  const offer = useCheckoutQuote(values.shippingMethod);
+  const clock = useDeliveryClock();
+  const card = deliveryProfile(offer.rate);
+  const anchor = offer.quote?.deliveryWindow?.quotedAt ?? clock;
+  const estimate =
+    anchor === null ? null : deliveryWindow(anchor, route.country, offer.service, offer.rate);
+  const priceKey = JSON.stringify([
+    estimate?.dispatch,
+    estimate?.from,
+    estimate?.to,
+    offer.rate,
+    offer.quote?.id,
+    route.country,
+    route.checkoutSeller,
+    offer.service,
+    values.paymentMethod,
+    snapshot.cart,
+    snapshot.offers.map((o) => [o.id, o.priceCents]),
+  ]);
+  const form: CheckoutInput = {
+    ...values,
+    country: route.country,
+    shippingMethod: offer.service,
+    paymentMethod: methods.includes(values.paymentMethod) ? values.paymentMethod : methods[0],
+    acceptTest: values.acceptTest && consent === priceKey,
+  };
   const [errors, setErrors] = useState<CheckoutErrors>({});
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [placedId, setPlacedId] = useState("");
   const busy = useRef(false);
   const key = useRef<string | null>(null);
+  const newCountry = values.country !== route.country;
+  const methodUnavailable = values.shippingMethod !== offer.service;
+  if (newCountry || methodUnavailable) {
+    // Switching destination can also remove express. Commit a single form transition so
+    // the service fallback never overwrites the new sample address or payment method.
+    setForm({
+      ...form,
+      ...(newCountry && sampleUsed ? sampleAddresses[route.country] : {}),
+      paymentMethod: newCountry ? methods[0] : form.paymentMethod,
+      acceptTest: false,
+    });
+    setConsent("");
+    setErrors({});
+    setSubmitError(
+      methodUnavailable
+        ? "De snelle bezorging is voor dit aanbod niet beschikbaar. Controleer je keuze."
+        : "",
+    );
+  }
   if (!snapshot.restored) return <RestoringState />;
   if (placedId)
     return (
@@ -105,18 +166,34 @@ export function CheckoutView() {
         {nl.placing}
       </p>
     );
-  const lines = cartLines(snapshot);
+  const { lines, split, blocked } = offer;
+  if (split)
+    return (
+      <div className="space-y-3 py-10" data-testid="checkout-separate">
+        <h1 tabIndex={-1} className="text-2xl font-bold">
+          {copy("Reken in deze testwinkel per verkoper af.")}
+        </h1>
+        <LocalLink href={link("/cart")} className="bv-link">
+          {copy("Naar mandje")}
+        </LocalLink>
+      </div>
+    );
   if (!lines.length)
     return (
       <div data-testid="checkout-empty" className="space-y-3 py-10 text-center">
         <h1 tabIndex={-1} className="text-2xl font-bold">
-          {nl.emptyCart}
+          {route.checkoutSeller
+            ? copy("Deze winkel heeft geen artikelen meer in je mandje.")
+            : nl.emptyCart}
         </h1>
-        <LocalLink href={link("/discover")}>{nl.backToShop}</LocalLink>
+        <LocalLink href={link("/cart")}>{copy("Retour naar mandje")}</LocalLink>
       </div>
     );
-  const blocked = lines.some((l) => l.issue);
+  const unavailable = blocked || offer.waiting || !estimate;
   const set = <K extends CheckoutField>(field: K, value: CheckoutInput[K]) => {
+    if (field === "acceptTest") setConsent(value ? priceKey : "");
+    if (field === "paymentMethod" || field === "shippingMethod") setConsent("");
+    if (field in sampleAddresses[route.country]) setSampleUsed(false);
     setForm((f) => ({ ...f, [field]: value }));
     if (errors[field]) setErrors((e) => ({ ...e, [field]: undefined }));
   };
@@ -145,11 +222,13 @@ export function CheckoutView() {
       />
     </Field>
   );
-  const submit = (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (busy.current) return;
+    if (busy.current || unavailable) return;
     setSubmitError("");
     const found = validateCheckout(form);
+    if (adapter.placeServerOrder && !form.email.trim().toLowerCase().endsWith(".test"))
+      found.email = "Gebruik een fictief adres met een e-mailadres dat eindigt op .test.";
     setErrors(found);
     const first = FIELD_ORDER.find((f) => found[f]);
     if (first) {
@@ -160,23 +239,25 @@ export function CheckoutView() {
     busy.current = true;
     key.current ??= globalThis.crypto.randomUUID();
     setSubmitting(true);
-    setTimeout(async () => {
-      try {
-        const id = adapter.placeServerOrder
-          ? await adapter.placeServerOrder(form, key.current!)
-          : adapter.placeTestOrder(form, key.current!);
-        setPlacedId(id);
-        navigate(link(`/bestelling/${encodeURIComponent(id)}`));
-      } catch (cause) {
-        setSubmitError(
-          cause instanceof Error ? cause.message : "De testbestelling kon niet worden geplaatst.",
-        );
-        busy.current = false;
-        setSubmitting(false);
-      }
-    }, SUBMIT_DELAY_MS);
+    try {
+      const id = adapter.placeServerOrder
+        ? await adapter.placeServerOrder(form, key.current!, route.checkoutSeller, offer.quote)
+        : adapter.placeTestOrder(form, key.current!, route.checkoutSeller, {
+            rate: offer.rate,
+            estimate,
+          });
+      setPlacedId(id);
+      navigate(link(`/bestelling/${encodeURIComponent(id)}`));
+    } catch (cause) {
+      setSubmitError(
+        cause instanceof Error ? cause.message : "De testbestelling kon niet worden geplaatst.",
+      );
+      setConsent("");
+      busy.current = false;
+      setSubmitting(false);
+    }
   };
-  const subtotal = orderTotals(lines, "standaard").subtotalCents;
+  const subtotal = orderTotals(lines, "standaard", form.country).subtotalCents;
   const radio =
     "flex cursor-pointer items-start gap-3 rounded-lg border border-border p-4 has-[:checked]:border-accent has-[:checked]:ring-1 has-[:checked]:ring-accent";
   return (
@@ -191,10 +272,53 @@ export function CheckoutView() {
         {nl.checkoutTitle}
       </h1>
       <TestNotice />
+      {route.checkoutSeller && (
+        <div className="bv-subset" data-testid="checkout-subset">
+          <b>
+            {nl.soldBy} · {copy(lines[0].offer?.sellerName ?? "")}
+          </b>
+          <span>
+            {copy(
+              "De overige artikelen blijven in je mandje. Verzendkosten gelden per bestelling.",
+            )}
+          </span>
+          <LocalLink className="bv-link" href={link("/cart")}>
+            {copy("Retour naar mandje")}
+          </LocalLink>
+        </div>
+      )}
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_24rem]">
-        <div className="space-y-6">
+        <fieldset className="space-y-6 min-w-0" disabled={submitting}>
           <fieldset className="space-y-4 rounded-xl border border-border bg-card p-5">
             <legend className="px-1 text-lg font-bold">{nl.yourDetails}</legend>
+            <button
+              type="button"
+              className="bv-link"
+              data-testid="fill-example"
+              onClick={() => {
+                setForm((v) => ({
+                  ...v,
+                  ...sampleAddresses[form.country],
+                  firstName: "Alex",
+                  lastName: "Test",
+                  houseNumber: "12",
+                  addition: "",
+                  email: "alex@example.test",
+                  acceptTest: false,
+                }));
+                setSampleUsed(true);
+                setErrors({});
+                setSubmitError("");
+                setConsent("");
+              }}
+            >
+              {copy("Gegevens voor deze test invullen")}
+            </button>
+            {sampleUsed && (
+              <span role="status" className="sr-only">
+                {copy("Voorbeeldgegevens gebruikt")}
+              </span>
+            )}
             <div className="grid gap-4 sm:grid-cols-2">
               {text("firstName", copy("Voornaam"), { autoComplete: "given-name" })}
               {text("lastName", copy("Achternaam"), { autoComplete: "family-name" })}
@@ -209,9 +333,20 @@ export function CheckoutView() {
                 inputMode: "tel",
               })}
             </div>
+            {adapter.placeServerOrder && (
+              <p
+                className="flex items-start gap-2 rounded-lg bg-blue-50 p-3 text-sm text-blue-950"
+                data-testid="checkout-contact-privacy"
+              >
+                <Lock aria-hidden size={16} className="mt-0.5 shrink-0" />
+                {copy(
+                  "Je verkoper krijgt je naam en bezorgadres. BORVAT houdt je e-mailadres en telefoonnummer privé. Vragen gaan via BORVAT.",
+                )}
+              </p>
+            )}
             <p className="text-xs text-muted-foreground">
               {copy(
-                "Vul gerust fictieve gegevens in. Er wordt geen e-mail of bericht verstuurd.",
+                "Gebruik alleen fictieve gegevens. Er wordt geen e-mail of bericht verstuurd.",
               )}{" "}
             </p>
           </fieldset>
@@ -222,11 +357,16 @@ export function CheckoutView() {
                 id="checkout-country"
                 data-testid="checkout-country"
                 value={form.country}
-                onChange={(e) => set("country", e.target.value as "NL" | "BE")}
+                onChange={(e) => {
+                  navigate(link("/afrekenen", { country: e.target.value }), true);
+                }}
                 className={inputClass(errors.country)}
               >
-                <option value="NL">{nl.nl}</option>
-                <option value="BE">{nl.be}</option>
+                {COUNTRIES.map((key) => (
+                  <option key={key} value={key}>
+                    {copy(countryNames[key])}
+                  </option>
+                ))}
               </select>
             </Field>
             <div className="grid gap-4 sm:grid-cols-[1fr_7rem_10.5rem]">
@@ -237,7 +377,7 @@ export function CheckoutView() {
             <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
               {text("postalCode", copy("Postcode"), {
                 autoComplete: "postal-code",
-                placeholder: form.country === "NL" ? "1234 AB" : "1000",
+                placeholder: MARKETS[form.country].postalExample,
               })}
               {text("city", copy("Plaats"), { autoComplete: "address-level2" })}
             </div>
@@ -248,7 +388,9 @@ export function CheckoutView() {
           >
             <legend className="px-1 text-lg font-bold">{nl.shippingMethod}</legend>
             {(Object.keys(SHIPPING_METHODS) as ShippingMethodId[]).map((m) => {
-              const cost = shippingCents(m, subtotal);
+              const service = card[m];
+              if (!service) return null;
+              const cost = deliveryPrice(m, subtotal, offer.rate);
               return (
                 <label key={m} className={radio}>
                   <input
@@ -267,41 +409,46 @@ export function CheckoutView() {
                       <span>{cost === 0 ? nl.free : formatEur(cost)}</span>
                     </span>
                     <span className="block text-sm text-muted-foreground">
-                      {copy("Levering binnen")} {copy(SHIPPING_METHODS[m].deliveryDays)}
-                      {m === "standaard"
-                        ? ` · ${nl.freeFrom} ${formatEur(SHIPPING_METHODS.standaard.freeFromCents)}`
+                      {copy("Verwachte bezorging")} ·{" "}
+                      <Arrival rate={offer.rate} service={m} at={anchor} />
+                      {m === "standaard" && service.freeFromCents !== null
+                        ? ` · ${nl.freeFrom} ${formatEur(service.freeFromCents)}`
                         : ""}
                     </span>
                   </span>
                 </label>
               );
             })}
+            <p className="text-sm text-muted-foreground">
+              {!card.express && <strong>{copy("Alleen standaardbezorging")} · </strong>}
+              {copy(
+                "Testindicatie voor de bezorgdatum. Weekenden en enkele feestdagen tellen niet mee.",
+              )}
+            </p>
           </fieldset>
           <fieldset className="space-y-3 rounded-xl border border-border bg-card p-5">
             <legend className="px-1 text-lg font-bold">{nl.paymentMethod}</legend>
-            {(
-              [
-                ["test-ideal", nl.testIdeal, nl.testIdealHint],
-                ["test-card", nl.testCard, nl.testCardHint],
-              ] as [TestPaymentMethod, string, string][]
-            ).map(([m, label, hint]) => (
-              <label key={m} className={radio}>
-                <input
-                  type="radio"
-                  name="payment"
-                  data-testid={`payment-${m}`}
-                  checked={form.paymentMethod === m}
-                  onChange={() => set("paymentMethod", m)}
-                  className="mt-1 h-4 w-4 accent-[var(--accent)]"
-                />
-                <span>
-                  <span className="block font-semibold">{label}</span>
-                  <span className="block text-sm text-muted-foreground">{hint}</span>
-                </span>
-              </label>
-            ))}
+            {methods.map((m) => {
+              const [label, hint] = paymentCopy[m];
+              return (
+                <label key={m} className={radio}>
+                  <input
+                    type="radio"
+                    name="payment"
+                    data-testid={`payment-${m}`}
+                    checked={form.paymentMethod === m}
+                    onChange={() => set("paymentMethod", m)}
+                    className="mt-1 h-4 w-4 accent-[var(--accent)]"
+                  />
+                  <span>
+                    <span className="block font-semibold">{label}</span>
+                    <span className="block text-sm text-muted-foreground">{hint}</span>
+                  </span>
+                </label>
+              );
+            })}
           </fieldset>
-        </div>
+        </fieldset>
         <aside
           aria-label={nl.overview}
           className="space-y-4 rounded-xl border border-border bg-card p-5 lg:sticky lg:top-24"
@@ -311,9 +458,12 @@ export function CheckoutView() {
             {lines.map((l) => (
               <li key={l.offerId} className="flex justify-between gap-3">
                 <span className="min-w-0">
-                  {l.quantity} × {l.product?.title}
+                  {l.quantity} × {copy(l.product?.title ?? copy("Onbekend artikel"))}
                   <span className="block text-xs text-muted-foreground">
-                    {l.offer?.variant} · {l.offer?.sellerName}
+                    {l.offer?.variant &&
+                      l.offer.variant !== "Voorbeeldvariant" &&
+                      copy(l.offer.variant) + " · "}
+                    {nl.perPack(l.offer?.packQuantity ?? 1)} · {copy(l.offer?.sellerName ?? "")}
                   </span>
                 </span>
                 <span className="shrink-0 font-medium">{formatEur(l.lineTotal)}</span>
@@ -321,13 +471,20 @@ export function CheckoutView() {
             ))}
           </ul>
           <div className="border-t border-border pt-3">
-            <TotalsBlock lines={lines} method={form.shippingMethod} prefix="checkout" />
+            <TotalsBlock
+              country={form.country}
+              lines={lines}
+              method={form.shippingMethod}
+              prefix="checkout"
+            />
           </div>
+          <QuoteNotice offer={offer} />
           <label className="flex cursor-pointer items-start gap-3 text-sm">
             <input
               type="checkbox"
               id="checkout-acceptTest"
               data-testid="checkout-acceptTest"
+              disabled={submitting || unavailable}
               checked={form.acceptTest}
               aria-invalid={!!errors.acceptTest}
               aria-describedby={errors.acceptTest ? "checkout-acceptTest-error" : undefined}
@@ -351,7 +508,12 @@ export function CheckoutView() {
               data-testid="checkout-submit-error"
               className="rounded-lg border border-destructive p-3 text-sm text-destructive"
             >
-              {copy(submitError)}
+              {copy(submitError)}{" "}
+              {adapter.placeServerOrder && submitError !== nl.fixErrors && (
+                <LocalLink href={link("/requests")}>
+                  {copy("Controleer eerst je bestellingen voordat je opnieuw probeert.")}
+                </LocalLink>
+              )}
             </p>
           )}
           {blocked && (
@@ -364,8 +526,8 @@ export function CheckoutView() {
             type="submit"
             data-testid="place-order-button"
             className={`${primaryButton} w-full`}
-            disabled={submitting || blocked}
-            aria-disabled={submitting || blocked}
+            disabled={submitting || unavailable}
+            aria-disabled={submitting || unavailable}
           >
             {submitting ? (
               <>

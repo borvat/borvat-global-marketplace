@@ -6,7 +6,8 @@ import { requireRole, readMemory, logAudit } from "../context";
 export default defineTool({
   name: "get_recommendations",
   title: "Aanbevelingen (koper)",
-  description: "Persoonlijke productaanbevelingen op basis van eerdere bestellingen en opgeslagen voorkeuren.",
+  description:
+    "Persoonlijke productaanbevelingen op basis van eerdere bestellingen en opgeslagen voorkeuren.",
   inputSchema: { limit: z.number().int().min(1).max(20).optional() },
   annotations: { readOnlyHint: true, idempotentHint: false, openWorldHint: false },
   handler: async ({ limit }, ctx) => {
@@ -30,9 +31,15 @@ export default defineTool({
       }
     }
 
-    let q = sb.from("products").select("id,title,price_cents,rating").eq("is_active", true).eq("is_draft", false);
+    let q = sb
+      .from("products")
+      .select("id,title,price_cents,rating")
+      .eq("is_active", true)
+      .eq("is_draft", false);
     if (seenCats.length) q = q.in("category_id", seenCats);
-    const { data, error } = await q.order("rating", { ascending: false, nullsFirst: false }).limit(limit ?? 10);
+    const { data, error } = await q
+      .order("rating", { ascending: false, nullsFirst: false })
+      .limit(limit ?? 10);
     if (error) return err(error.message);
 
     await logAudit(ctx, "get_recommendations", "success", { role, output: { count: data.length } });

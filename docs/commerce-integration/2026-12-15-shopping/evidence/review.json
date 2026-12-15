@@ -1,0 +1,168 @@
+{
+  "scope": "Private review V3.1. Member hashes from the assembled ZIP checked against the extracted files. All 20 files covered by SHA256SUMS matched. The team server and public assets matched the isolated build. Both start modes passed after a separate port conflict. The release tree built the store, assistant, discovery, login and test server. The cards tree rebuilt the six merchant and support files and packaged the collection.",
+  "mainBuild": "qb-fresh",
+  "pack": "qc-pack",
+  "verified": [
+    "qc-transfer",
+    "qc-reboot",
+    "qc-mcp-schema",
+    "qc-plugin"
+  ],
+  "archive": {
+    "name": "BORVAT-Review-V3.1.zip",
+    "entries": 21,
+    "bytes": 43986515,
+    "sha256": "c139effbeb948a98ab84301153ff6ed3170cac97add7ed4383dd2ca4f68db6d0",
+    "contents": {
+      "START.html": "5354b4bb62d32f1221040b5b0d3cf39d53f331f338c6404bed9f887cef7f03de",
+      "START-AR.html": "dcf0f464e8aba2f4678e07df4c737891b1a74bdf2569671cb57b4746229e19ff",
+      "START.txt": "3c560b00a3533f4cda4fdb2793e6a3c6620e978303fbfe620cccb51c12d35056",
+      "manrope.LICENSE.txt": "638bcd49dc65d44e9b7c427147ace7929dce7f1b51ea36c841c00c1fd500df21",
+      "noto-sans-arabic.LICENSE.txt": "91053c23e8a0fe5fc9b5fdbe5ff74ceffd66f6f996c123f1a6ca4c23487c1fff",
+      "BORVAT-Chat-Demo.html": "eeddd5e5a9ae3bca41e9751e0e13d231e3f83b6b11c5ac38799344606af33398",
+      "BORVAT-Chat-Demo-AR.html": "21803eaf711ee0678f6788bded192572a2b56ecff0a0ce521a148f91d3fb4bb3",
+      "BORVAT-Kompas.html": "7384137497c90b0998e5fccf955121d74bfb793fd5b59d9846eb9b3ef3f5e28b",
+      "BORVAT-Kompas-AR.html": "93208ddbfd19ea01a5762f8c4ccf19140f797748eb6f60f3f73dd6e0b825bf6e",
+      "BORVAT-Conversations.html": "c25413a4d11864c07404eeba6b60dc214a7ecce63c0c09df212f3a3e0f049810",
+      "BORVAT-Conversations-AR.html": "a739eae8db4aaf2f72b39d6327179f0ddddd4a7745a328b84c7fd73affd84920",
+      "BORVAT-Merchants.html": "da998097e790aa0ad4efb02ab6bacb42e37a69cd49bb0277bca0971715ecd5ca",
+      "BORVAT-Merchants-AR.html": "579de653b203206b527693e3962f50e86a881ff6724cf253d5fa87d28da2793b",
+      "BORVAT-Receipts.html": "4cb5caccd623d703b82c4d850c1e0cc92a1658aea5e3f10360073d690b67064e",
+      "BORVAT-Receipts-AR.html": "a3369a62d93e7b440a56fed4bc50010be2add49f93de145f6ab83fbe1410d2f6",
+      "BORVAT-Discovery-AR.html": "4cc6f8025012dbe2f19f0c5f3548fb7ef0961b1a28c8afb8a8f41e595c00e6e6",
+      "BORVAT-Login.zip": "a2e2b78db45b9da16018e7c42d9a4363abdd2daa0dca986c2b0190ea1c6a67d0",
+      "BORVAT-Kompas.mcpb": "d7ac36f6bc7a4f5e8ebae3811f46f7e5a019516d02bbcef02f3a8254eea8489c",
+      "BORVAT-Shopping.zip": "d0fc6a488d9d9a49253d8c7d9a3705e562624621542921388650280cb3faae2c",
+      "BORVAT-Team-Lab.zip": "13767ac0e234e71070035cfa8e899f24e241de3245a31e056881faf2e0cc83b0",
+      "SHA256SUMS": "00f278be15da4ac03d51d39de7ebabd76a5e65d34da300223265238720968052"
+    }
+  },
+  "index": {
+    "chromium": [
+      {
+        "engine": "chromium",
+        "direct": false,
+        "lang": "nl",
+        "width": 1440,
+        "links": 13,
+        "visits": 13,
+        "audit": true,
+        "errors": 0
+      },
+      {
+        "engine": "chromium",
+        "direct": false,
+        "lang": "ar",
+        "width": 390,
+        "links": 13,
+        "visits": 13,
+        "audit": true,
+        "errors": 0
+      },
+      {
+        "engine": "chromium",
+        "direct": false,
+        "lang": "nl",
+        "width": 320,
+        "links": 13,
+        "visits": 0,
+        "audit": true,
+        "errors": 0
+      },
+      {
+        "engine": "chromium",
+        "direct": false,
+        "lang": "ar",
+        "width": 1366,
+        "links": 13,
+        "visits": 0,
+        "audit": true,
+        "errors": 0
+      }
+    ],
+    "firefox": [
+      {
+        "engine": "firefox",
+        "direct": true,
+        "lang": "nl",
+        "width": 1440,
+        "links": 13,
+        "visits": 13,
+        "audit": false,
+        "errors": 0
+      },
+      {
+        "engine": "firefox",
+        "direct": true,
+        "lang": "ar",
+        "width": 390,
+        "links": 13,
+        "visits": 13,
+        "audit": false,
+        "errors": 0
+      },
+      {
+        "engine": "firefox",
+        "direct": true,
+        "lang": "nl",
+        "width": 320,
+        "links": 13,
+        "visits": 0,
+        "audit": false,
+        "errors": 0
+      },
+      {
+        "engine": "firefox",
+        "direct": true,
+        "lang": "ar",
+        "width": 1366,
+        "links": 13,
+        "visits": 0,
+        "audit": false,
+        "errors": 0
+      }
+    ],
+    "webkit": [
+      {
+        "engine": "webkit",
+        "direct": true,
+        "lang": "nl",
+        "width": 1440,
+        "links": 13,
+        "visits": 13,
+        "audit": false,
+        "errors": 0
+      },
+      {
+        "engine": "webkit",
+        "direct": true,
+        "lang": "ar",
+        "width": 390,
+        "links": 13,
+        "visits": 13,
+        "audit": false,
+        "errors": 0
+      },
+      {
+        "engine": "webkit",
+        "direct": true,
+        "lang": "nl",
+        "width": 320,
+        "links": 13,
+        "visits": 0,
+        "audit": false,
+        "errors": 0
+      },
+      {
+        "engine": "webkit",
+        "direct": true,
+        "lang": "ar",
+        "width": 1366,
+        "links": 13,
+        "visits": 0,
+        "audit": false,
+        "errors": 0
+      }
+    ]
+  }
+}

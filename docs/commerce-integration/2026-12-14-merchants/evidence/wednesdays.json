@@ -1,0 +1,118 @@
+{
+  "settlement": "272fd0639eb904b61370c8012fe5f0e6b117921143c8a3292c4ff6d0dc10711c",
+  "reports": [
+    {
+      "lang": "ar",
+      "case": "base",
+      "day": "2026-12-16",
+      "expected": [
+        5000,
+        0,
+        5000,
+        0
+      ]
+    },
+    {
+      "lang": "ar",
+      "case": "late",
+      "day": "2026-12-23",
+      "expected": [
+        0,
+        10000,
+        5000,
+        5000
+      ]
+    },
+    {
+      "lang": "ar",
+      "case": "release",
+      "day": "2027-01-06",
+      "expected": [
+        0,
+        10000,
+        0,
+        0
+      ]
+    },
+    {
+      "lang": "ar",
+      "case": "over",
+      "day": "2026-12-16",
+      "expected": [
+        0,
+        0,
+        12500,
+        2500
+      ]
+    },
+    {
+      "lang": "nl",
+      "case": "base",
+      "day": "2026-12-16",
+      "expected": [
+        5000,
+        0,
+        5000,
+        0
+      ]
+    },
+    {
+      "lang": "nl",
+      "case": "late",
+      "day": "2026-12-23",
+      "expected": [
+        0,
+        10000,
+        5000,
+        5000
+      ]
+    },
+    {
+      "lang": "nl",
+      "case": "release",
+      "day": "2027-01-06",
+      "expected": [
+        0,
+        10000,
+        0,
+        0
+      ]
+    },
+    {
+      "lang": "nl",
+      "case": "over",
+      "day": "2026-12-16",
+      "expected": [
+        0,
+        0,
+        12500,
+        2500
+      ]
+    }
+  ],
+  "ar": {
+    "name": "BORVAT-Finance-AR.html",
+    "bytes": 328561,
+    "sha256": "82f887a8a017363ae4a3079400460bcfc139802d1778af55e19e68583059d879",
+    "pdf": {
+      "name": "BORVAT-Finance-AR.pdf",
+      "bytes": 1967560,
+      "sha256": "f04d2b5a90c536ea2a2738cb593c97af2acf408d9417f31428ace49f22e1f683",
+      "pages": 4
+    }
+  },
+  "nl": {
+    "name": "BORVAT-Finance.html",
+    "bytes": 328561,
+    "sha256": "6bda865e349e0e9ee2b318604ed764909433640aee194cd77c821b4eb559b53d",
+    "pdf": {
+      "name": "BORVAT-Finance-NL.pdf",
+      "bytes": 1445944,
+      "sha256": "e3fa9bc07cf7bdc093d6c20a06147d60a49b0540a87f9b364bdf7929212e64ed",
+      "pages": 4
+    }
+  },
+  "version": "156.0.8078.79",
+  "status": "PASS",
+  "scope": "Independent private finance exercise supplied outside the merchant archive. Each HTML entry displays the requested default language. The only difference is the initial HTML language and reading direction. The four print cases are shown in each language. The amounts in expected are the current payout, earlier payouts in the four-week illustration, amount on hold and uncovered amount in EUR cents."
+}

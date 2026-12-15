@@ -1,3 +1,4 @@
+import { COUNTRIES } from "../../../../../packages/markets/index.mjs";
 import { z } from "zod";
 const id = z
   .string()
@@ -70,10 +71,7 @@ const schema = z
             storeId: id,
             priceCents: z.number().int().min(1).max(100_000_000),
             currency: z.literal("EUR"),
-            countries: z
-              .array(z.enum(["NL", "BE"]))
-              .min(1)
-              .max(2),
+            countries: z.array(z.enum(COUNTRIES)).min(1).max(COUNTRIES.length),
             state: z.enum(["published", "draft", "review"]),
             delivery: label,
             availabilityExample: z.number().int().min(0).max(1_000_000),
@@ -231,7 +229,7 @@ export function previewCanonicalCatalogImport(
 }
 const querySchema = z
   .object({
-    country: z.enum(["NL", "BE"]),
+    country: z.enum(COUNTRIES),
     query: z.string().max(200).default(""),
     category: z.string().max(500).optional(),
     sort: z.enum(["title", "price"]).default("title"),

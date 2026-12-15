@@ -17,7 +17,10 @@ export default defineTool({
       .select("id,title,price_cents,stock,rating,review_count,seller_id,description")
       .in("id", ids);
     if (error) return err(error.message);
-    await logAudit(ctx, "compare_products", "success", { input: { ids }, output: { count: data.length } });
+    await logAudit(ctx, "compare_products", "success", {
+      input: { ids },
+      output: { count: data.length },
+    });
     return ok(`${data.length} product(en) vergeleken`, { products: data });
   },
 });

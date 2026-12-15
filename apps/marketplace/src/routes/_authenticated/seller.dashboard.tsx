@@ -28,10 +28,7 @@ function Dashboard() {
           .from("products")
           .select("*", { count: "exact", head: true })
           .eq("seller_id", u.user.id),
-        supabase
-          .from("order_items")
-          .select("price_cents,quantity")
-          .eq("seller_id", u.user.id),
+        supabase.from("order_items").select("price_cents,quantity").eq("seller_id", u.user.id),
       ]);
       const revenue = (oi ?? []).reduce((s, r) => s + r.price_cents * r.quantity, 0);
       setStats({ products: pc ?? 0, orders: oi?.length ?? 0, revenue });

@@ -168,3 +168,77 @@ test("remote native transport is explicit TLS synthetic-only and preserves local
     nativeReceiver({ ...binding, actor: "real@business.com" }),
   );
 });
+
+test("delivery service items are opt-in only on a provisioned disposable native site", () => {
+  assert.equal(nativeReceiver(binding).shippingContract, undefined);
+  assert.equal(
+    nativeReceiver({ ...binding, deliveryContract: "legacy" }).shippingContract,
+    undefined,
+  );
+  const local = { ...binding, deliveryContract: "borvat-local-invoice-v1" };
+  assert.equal(nativeReceiver(local).shippingContract, "single-seller-test-v1");
+  assert.equal(
+    nativeReceiver(local).creditContract,
+    "borvat-demo-credit-eur-v1",
+  );
+  const hosted = nativeReceiver({
+    ...local,
+    hosted: true,
+    url: "https://surooh-native-test-a.onrender.com/",
+  });
+  assert.equal(hosted.shippingContract, undefined);
+  assert.equal(hosted.creditContract, undefined);
+});
+
+test("repeat returns need an explicit version on an isolated local native receiver", () => {
+  const descriptor = {
+    ...binding,
+    deliveryContract: "borvat-local-invoice-v1",
+  };
+  const enabled = {
+    ...descriptor,
+    returnContract: "borvat-demo-returns-eur-v2",
+  };
+  assert.equal(nativeReceiver(enabled).returnSeries, enabled.returnContract);
+  for (const disabled of [
+    descriptor,
+    { ...descriptor, returnContract: "unsupported" },
+    { ...binding, returnContract: enabled.returnContract },
+    {
+      ...enabled,
+      hosted: true,
+      url: "https://surooh-native-test-a.onrender.com/",
+    },
+  ])
+    assert.equal(nativeReceiver(disabled).returnSeries, undefined);
+});
+
+test("split shipping and local carrier exercises require a versioned local warehouse with consolidated invoicing and repeat returns", () => {
+  const descriptor = {
+    ...binding,
+    deliveryContract: "borvat-local-invoice-v1",
+    returnContract: "borvat-demo-returns-eur-v2",
+    dispatchContract: "borvat-proportional-parcels-v1",
+  };
+  assert.equal(
+    nativeReceiver(descriptor).dispatchContract,
+    descriptor.dispatchContract,
+  );
+  assert.equal(
+    nativeReceiver(descriptor).shipmentContract,
+    "test-parcel-events-v1",
+  );
+  for (const disabled of [
+    { ...descriptor, deliveryContract: undefined },
+    { ...descriptor, returnContract: undefined },
+    { ...descriptor, dispatchContract: "other" },
+    {
+      ...descriptor,
+      hosted: true,
+      url: "https://surooh-native-test-a.onrender.com/",
+    },
+  ]) {
+    assert.equal(nativeReceiver(disabled).dispatchContract, undefined);
+    assert.equal(nativeReceiver(disabled).shipmentContract, undefined);
+  }
+});

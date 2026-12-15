@@ -1,0 +1,28 @@
+
+> commerce:test:combinations
+> node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/basket-replay.mjs
+
+{
+  "status": "PASS",
+  "countries": [
+    "NL",
+    "BE",
+    "DE",
+    "FR"
+  ],
+  "perMarketAndPolicy": 2500,
+  "seed": "62727674",
+  "metrics": {
+    "baskets": 20000,
+    "assignments": 916352,
+    "unchanged": 3186,
+    "single": 6503,
+    "multiple": 10311,
+    "higherGoods": 40,
+    "merged": 7595,
+    "shopCountChanged": 7440,
+    "overCapacity": 78438,
+    "stale": 150
+  },
+  "scope": "Synthetic baskets. Whole-line changes within the combination bound. No payment, stock or carrier calls."
+}

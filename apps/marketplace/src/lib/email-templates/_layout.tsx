@@ -1,68 +1,86 @@
-import * as React from 'react'
-import { Body, Container, Head, Html, Img, Preview, Section, Hr, Text } from '@react-email/components'
-import { brandLogoUrl } from './_brand'
+import * as React from "react";
+import { Body, Container, Head, Html, Link, Preview, Section, Text } from "@react-email/components";
+import type { MarketLanguage } from "../../../../../packages/markets/index.mjs";
+import { BRAND } from "./_brand";
 
 interface Props {
-  siteName: string
-  siteUrl: string
-  previewText: string
-  children: React.ReactNode
+  siteName: string;
+  siteUrl: string;
+  previewText: string;
+  children: React.ReactNode;
+  language?: MarketLanguage;
 }
 
-export const BrandedEmail = ({ siteName, siteUrl, previewText, children }: Props) => (
-  <Html lang="nl" dir="ltr">
+export const BrandedEmail = ({
+  siteName,
+  siteUrl,
+  previewText,
+  children,
+  language = "nl",
+}: Props) => (
+  <Html lang={language} dir={language === "ar" ? "rtl" : "ltr"}>
     <Head />
     <Preview>{previewText}</Preview>
-    <Body style={main}>
-      <Container style={container}>
-        <Section style={header}>
-          <Img src={brandLogoUrl(siteUrl)} alt={siteName} width="140" style={{ display: 'block' }} />
+    <Body
+      style={{
+        backgroundColor: "#f5f6fb",
+        margin: 0,
+        fontFamily: "Arial, Helvetica, sans-serif",
+        color: BRAND.ink,
+      }}
+    >
+      <Container style={{ maxWidth: "560px", margin: "0 auto", padding: "18px 12px" }}>
+        <Section
+          style={{
+            borderRadius: "16px 16px 0 0",
+            backgroundColor: BRAND.primary,
+            padding: "18px 24px",
+          }}
+        >
+          <Link
+            dir="ltr"
+            href={siteUrl}
+            style={{
+              display: "inline-block",
+              color: "#ffffff",
+              fontSize: "30px",
+              fontWeight: 900,
+              letterSpacing: "-1.6px",
+              textDecoration: "none",
+              lineHeight: "1.15",
+            }}
+          >
+            {siteName}
+            <span
+              aria-hidden="true"
+              style={{ color: BRAND.accent, fontSize: "19px", verticalAlign: "top" }}
+            >
+              {" "}
+              ✦
+            </span>
+          </Link>
         </Section>
-        <Section style={card}>{children}</Section>
-        <Hr style={hr} />
-        <Text style={footer}>
-          © {new Date().getFullYear()} Borvat® — Smart living, made affordable.
+        <Section
+          style={{
+            borderRadius: "0 0 16px 16px",
+            backgroundColor: "#ffffff",
+            padding: "22px 24px 28px",
+            overflowWrap: "anywhere",
+          }}
+        >
+          {children}
+        </Section>
+        <Text
+          style={{
+            fontSize: "13px",
+            color: BRAND.secondary,
+            textAlign: "center",
+            margin: "18px 0",
+          }}
+        >
+          © {new Date().getFullYear()} Borvat
         </Text>
       </Container>
     </Body>
   </Html>
-)
-
-const main = { backgroundColor: '#ffffff', fontFamily: 'Arial, Helvetica, sans-serif', margin: 0, padding: '24px 0' }
-const container = { maxWidth: '560px', margin: '0 auto', padding: '0 16px' }
-const header = { padding: '8px 4px 20px' }
-const card = {
-  border: '1px solid #eeeeee',
-  borderRadius: '10px',
-  padding: '28px 28px 24px',
-  backgroundColor: '#ffffff',
-}
-const hr = { borderColor: '#eeeeee', margin: '24px 0 12px' }
-const footer = { fontSize: '11px', color: '#8a8a8a', textAlign: 'center' as const, margin: 0 }
-
-export const emailStyles = {
-  h1: { fontSize: '22px', fontWeight: 'bold' as const, color: '#0a0a0a', margin: '0 0 16px' },
-  text: { fontSize: '14px', color: '#3f3f46', lineHeight: '1.6', margin: '0 0 18px' },
-  button: {
-    backgroundColor: '#dc2626',
-    color: '#ffffff',
-    fontSize: '14px',
-    fontWeight: 'bold' as const,
-    borderRadius: '6px',
-    padding: '12px 22px',
-    textDecoration: 'none',
-    display: 'inline-block',
-  },
-  small: { fontSize: '12px', color: '#71717a', margin: '20px 0 0', lineHeight: '1.5' },
-  link: { color: '#dc2626', textDecoration: 'underline' },
-  code: {
-    display: 'inline-block',
-    padding: '10px 18px',
-    fontSize: '20px',
-    letterSpacing: '4px',
-    fontWeight: 'bold' as const,
-    backgroundColor: '#f4f4f5',
-    borderRadius: '6px',
-    color: '#0a0a0a',
-  },
-}
+);

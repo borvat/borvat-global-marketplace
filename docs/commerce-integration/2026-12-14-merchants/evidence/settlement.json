@@ -1,0 +1,18 @@
+{
+  "profile": "synthetic EUR forecasts only",
+  "seed": "20261216",
+  "timeZone": "Europe/Amsterdam",
+  "stats": {
+    "days": 36525,
+    "calendarBoundaries": 73050,
+    "deadlines": 73050,
+    "statements": 5000,
+    "parcels": 65248,
+    "awaiting": 5482,
+    "held": 14097,
+    "released": 5189,
+    "credited": 2581,
+    "shortfalls": 1187
+  },
+  "status": "PASS"
+}

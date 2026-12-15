@@ -37,7 +37,11 @@ function SearchPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    supabase.from("categories").select("id,slug,name").order("sort_order").then(({ data }) => setCats(data ?? []));
+    supabase
+      .from("categories")
+      .select("id,slug,name")
+      .order("sort_order")
+      .then(({ data }) => setCats(data ?? []));
   }, []);
 
   useEffect(() => {

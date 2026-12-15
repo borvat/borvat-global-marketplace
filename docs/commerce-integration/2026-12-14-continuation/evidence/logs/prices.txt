@@ -1,0 +1,11 @@
+
+> commerce:test:lab
+> node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/lab-browser.mjs --prices
+
+PASS A seller withdraws one proposal and sees a row-specific stale template warning. The administrator returns the next proposal for a pack check. The three public offers stay at their original prices.
+PASS CSV proposals include only the shop's own active offers. One bad row prevents the entire preview. A correct pair can be reviewed and submitted without affecting the public 50.90 basket.
+PASS Two offer prices change together only after the independent review. Staff see both rows across four markets, both Belgian languages, English and Arabic.
+PASS A 2.00 price decrease costs the buyer 2.95 more after standard shipping. Explicit reacceptance and the fresh server quote agree on 53.85. Stock did not change.
+
+Stopping server gracefully (5s)... Press Ctrl+C again to force close.
+Server closed successfully.

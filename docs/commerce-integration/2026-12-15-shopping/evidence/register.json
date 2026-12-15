@@ -1,0 +1,823 @@
+{
+  "scope": "Synthetic merchant, single delegated route, one Amsterdam issue week. The earlier unpaged read stops on attempt 2,001. Elapsed times in milliseconds include test data and machine effects. The paged HTTP handler runs in-process, without a network round trip. Byte counts are raw encoded body sizes, not a cost estimate.",
+  "before": {
+    "retained": "original path",
+    "other": 0,
+    "data": [
+      {
+        "n": 1,
+        "observations": [
+          {
+            "status": 200,
+            "ms": 6.7,
+            "bytes": 501,
+            "rows": 1,
+            "cents": 0
+          },
+          {
+            "status": 200,
+            "ms": 1.66,
+            "bytes": 501,
+            "rows": 1,
+            "cents": 0
+          },
+          {
+            "status": 200,
+            "ms": 1.38,
+            "bytes": 501,
+            "rows": 1,
+            "cents": 0
+          }
+        ]
+      },
+      {
+        "n": 1001,
+        "observations": [
+          {
+            "status": 200,
+            "ms": 122.15,
+            "bytes": 278507,
+            "rows": 1001,
+            "cents": 3357
+          },
+          {
+            "status": 200,
+            "ms": 120.07,
+            "bytes": 278507,
+            "rows": 1001,
+            "cents": 3357
+          },
+          {
+            "status": 200,
+            "ms": 109.1,
+            "bytes": 278507,
+            "rows": 1001,
+            "cents": 3357
+          }
+        ]
+      },
+      {
+        "n": 1999,
+        "observations": [
+          {
+            "status": 200,
+            "ms": 216.74,
+            "bytes": 555951,
+            "rows": 1999,
+            "cents": 5353
+          },
+          {
+            "status": 200,
+            "ms": 335.82,
+            "bytes": 555951,
+            "rows": 1999,
+            "cents": 5353
+          },
+          {
+            "status": 200,
+            "ms": 236.71,
+            "bytes": 555951,
+            "rows": 1999,
+            "cents": 5353
+          }
+        ]
+      },
+      {
+        "n": 2000,
+        "observations": [
+          {
+            "status": 200,
+            "ms": 250.48,
+            "bytes": 556229,
+            "rows": 2000,
+            "cents": 5355
+          },
+          {
+            "status": 200,
+            "ms": 179.41,
+            "bytes": 556229,
+            "rows": 2000,
+            "cents": 5355
+          },
+          {
+            "status": 200,
+            "ms": 166.51,
+            "bytes": 556229,
+            "rows": 2000,
+            "cents": 5355
+          }
+        ]
+      },
+      {
+        "n": 2001,
+        "observations": [
+          {
+            "status": 409,
+            "ms": 38.31,
+            "bytes": 34,
+            "error": "INVOICE_ROUTE_REQUIRED"
+          },
+          {
+            "status": 409,
+            "ms": 36.85,
+            "bytes": 34,
+            "error": "INVOICE_ROUTE_REQUIRED"
+          },
+          {
+            "status": 409,
+            "ms": 44.94,
+            "bytes": 34,
+            "error": "INVOICE_ROUTE_REQUIRED"
+          }
+        ]
+      }
+    ]
+  },
+  "separateTierExercise": {
+    "scope": "One synthetic seller, one week. Local test receiver, simulated capture, no legal issue, service deduction or transfer.",
+    "checkpoints": [
+      {
+        "count": 1,
+        "cents": 0
+      },
+      {
+        "count": 10,
+        "cents": 0
+      },
+      {
+        "count": 11,
+        "cents": 7
+      },
+      {
+        "count": 20,
+        "cents": 70
+      },
+      {
+        "count": 25,
+        "cents": 105
+      },
+      {
+        "count": 26,
+        "cents": 110
+      },
+      {
+        "count": 125,
+        "cents": 605
+      },
+      {
+        "count": 126,
+        "cents": 609
+      },
+      {
+        "count": 250,
+        "cents": 1105
+      },
+      {
+        "count": 251,
+        "cents": 1108
+      },
+      {
+        "count": 1000,
+        "cents": 3355
+      },
+      {
+        "count": 1001,
+        "cents": 3357
+      }
+    ],
+    "reads": [
+      114.35,
+      108.43,
+      91.28,
+      105.95,
+      86.62
+    ],
+    "duplicates": 0,
+    "otherCompany": 0,
+    "exported": {
+      "rows": 1001,
+      "cents": 3357,
+      "unchangedAfterCredit": true
+    },
+    "creditCount": 1,
+    "afterCreditCents": 3357,
+    "medianReadMs": 105.95,
+    "readEffects": 0,
+    "afterMidnight": [
+      {
+        "from": "2026-12-07",
+        "through": "2026-12-13",
+        "quantity": 0,
+        "feeCents": 0
+      },
+      {
+        "from": "2026-11-30",
+        "through": "2026-12-06",
+        "quantity": 1001,
+        "feeCents": 3357
+      }
+    ],
+    "status": "PASS"
+  },
+  "after": {
+    "first": {
+      "checkpoints": [
+        {
+          "n": 1,
+          "observations": [
+            {
+              "ms": 10.11,
+              "bytes": 501,
+              "rows": 1,
+              "cents": 0
+            },
+            {
+              "ms": 1.08,
+              "bytes": 501,
+              "rows": 1,
+              "cents": 0
+            },
+            {
+              "ms": 0.8,
+              "bytes": 501,
+              "rows": 1,
+              "cents": 0
+            }
+          ]
+        },
+        {
+          "n": 50,
+          "observations": [
+            {
+              "ms": 6.89,
+              "bytes": 14126,
+              "rows": 50,
+              "cents": 230
+            },
+            {
+              "ms": 0.9,
+              "bytes": 14126,
+              "rows": 50,
+              "cents": 230
+            },
+            {
+              "ms": 0.59,
+              "bytes": 14126,
+              "rows": 50,
+              "cents": 230
+            }
+          ]
+        },
+        {
+          "n": 51,
+          "observations": [
+            {
+              "ms": 6.52,
+              "bytes": 14289,
+              "rows": 50,
+              "cents": 235
+            },
+            {
+              "ms": 0.65,
+              "bytes": 14289,
+              "rows": 50,
+              "cents": 235
+            },
+            {
+              "ms": 0.9,
+              "bytes": 14289,
+              "rows": 50,
+              "cents": 235
+            }
+          ]
+        },
+        {
+          "n": 1001,
+          "observations": [
+            {
+              "ms": 126.28,
+              "bytes": 14294,
+              "rows": 50,
+              "cents": 3357
+            },
+            {
+              "ms": 0.87,
+              "bytes": 14294,
+              "rows": 50,
+              "cents": 3357
+            },
+            {
+              "ms": 0.45,
+              "bytes": 14294,
+              "rows": 50,
+              "cents": 3357
+            }
+          ]
+        },
+        {
+          "n": 1999,
+          "observations": [
+            {
+              "ms": 270.39,
+              "bytes": 14294,
+              "rows": 50,
+              "cents": 5353
+            },
+            {
+              "ms": 1.64,
+              "bytes": 14294,
+              "rows": 50,
+              "cents": 5353
+            },
+            {
+              "ms": 0.97,
+              "bytes": 14294,
+              "rows": 50,
+              "cents": 5353
+            }
+          ]
+        },
+        {
+          "n": 2000,
+          "observations": [
+            {
+              "ms": 244.9,
+              "bytes": 14294,
+              "rows": 50,
+              "cents": 5355
+            },
+            {
+              "ms": 0.58,
+              "bytes": 14294,
+              "rows": 50,
+              "cents": 5355
+            },
+            {
+              "ms": 0.49,
+              "bytes": 14294,
+              "rows": 50,
+              "cents": 5355
+            }
+          ]
+        },
+        {
+          "n": 2001,
+          "observations": [
+            {
+              "ms": 188.54,
+              "bytes": 14294,
+              "rows": 50,
+              "cents": 5357
+            },
+            {
+              "ms": 0.77,
+              "bytes": 14294,
+              "rows": 50,
+              "cents": 5357
+            },
+            {
+              "ms": 0.5,
+              "bytes": 14294,
+              "rows": 50,
+              "cents": 5357
+            }
+          ]
+        },
+        {
+          "n": 5000,
+          "observations": [
+            {
+              "ms": 530.85,
+              "bytes": 14295,
+              "rows": 50,
+              "cents": 11355
+            },
+            {
+              "ms": 0.63,
+              "bytes": 14295,
+              "rows": 50,
+              "cents": 11355
+            },
+            {
+              "ms": 0.38,
+              "bytes": 14295,
+              "rows": 50,
+              "cents": 11355
+            }
+          ]
+        }
+      ],
+      "export": {
+        "documents": 5000,
+        "pages": 100,
+        "documentsMs": 58.74,
+        "otherSeller": 0,
+        "paid": 4990,
+        "cents": 11355,
+        "lookup": 1,
+        "csvRows": 5000,
+        "csvPages": 20,
+        "csvBytes": 653978,
+        "csvMs": 24.05
+      }
+    },
+    "repeat": {
+      "checkpoints": [
+        {
+          "n": 1,
+          "observations": [
+            {
+              "ms": 12.01,
+              "bytes": 501,
+              "rows": 1,
+              "cents": 0
+            },
+            {
+              "ms": 4.9,
+              "bytes": 501,
+              "rows": 1,
+              "cents": 0
+            },
+            {
+              "ms": 1.12,
+              "bytes": 501,
+              "rows": 1,
+              "cents": 0
+            }
+          ]
+        },
+        {
+          "n": 50,
+          "observations": [
+            {
+              "ms": 10.2,
+              "bytes": 14126,
+              "rows": 50,
+              "cents": 230
+            },
+            {
+              "ms": 1.02,
+              "bytes": 14126,
+              "rows": 50,
+              "cents": 230
+            },
+            {
+              "ms": 0.93,
+              "bytes": 14126,
+              "rows": 50,
+              "cents": 230
+            }
+          ]
+        },
+        {
+          "n": 51,
+          "observations": [
+            {
+              "ms": 11.04,
+              "bytes": 14289,
+              "rows": 50,
+              "cents": 235
+            },
+            {
+              "ms": 3.59,
+              "bytes": 14289,
+              "rows": 50,
+              "cents": 235
+            },
+            {
+              "ms": 1.1,
+              "bytes": 14289,
+              "rows": 50,
+              "cents": 235
+            }
+          ]
+        },
+        {
+          "n": 1001,
+          "observations": [
+            {
+              "ms": 115.35,
+              "bytes": 14294,
+              "rows": 50,
+              "cents": 3357
+            },
+            {
+              "ms": 0.81,
+              "bytes": 14294,
+              "rows": 50,
+              "cents": 3357
+            },
+            {
+              "ms": 0.51,
+              "bytes": 14294,
+              "rows": 50,
+              "cents": 3357
+            }
+          ]
+        },
+        {
+          "n": 1999,
+          "observations": [
+            {
+              "ms": 526.09,
+              "bytes": 14294,
+              "rows": 50,
+              "cents": 5353
+            },
+            {
+              "ms": 3.05,
+              "bytes": 14294,
+              "rows": 50,
+              "cents": 5353
+            },
+            {
+              "ms": 0.77,
+              "bytes": 14294,
+              "rows": 50,
+              "cents": 5353
+            }
+          ]
+        },
+        {
+          "n": 2000,
+          "observations": [
+            {
+              "ms": 300.53,
+              "bytes": 14294,
+              "rows": 50,
+              "cents": 5355
+            },
+            {
+              "ms": 1.02,
+              "bytes": 14294,
+              "rows": 50,
+              "cents": 5355
+            },
+            {
+              "ms": 0.82,
+              "bytes": 14294,
+              "rows": 50,
+              "cents": 5355
+            }
+          ]
+        },
+        {
+          "n": 2001,
+          "observations": [
+            {
+              "ms": 411.98,
+              "bytes": 14294,
+              "rows": 50,
+              "cents": 5357
+            },
+            {
+              "ms": 3.22,
+              "bytes": 14294,
+              "rows": 50,
+              "cents": 5357
+            },
+            {
+              "ms": 0.7,
+              "bytes": 14294,
+              "rows": 50,
+              "cents": 5357
+            }
+          ]
+        },
+        {
+          "n": 5000,
+          "observations": [
+            {
+              "ms": 525.35,
+              "bytes": 14295,
+              "rows": 50,
+              "cents": 11355
+            },
+            {
+              "ms": 0.96,
+              "bytes": 14295,
+              "rows": 50,
+              "cents": 11355
+            },
+            {
+              "ms": 0.73,
+              "bytes": 14295,
+              "rows": 50,
+              "cents": 11355
+            }
+          ]
+        }
+      ],
+      "export": {
+        "documents": 5000,
+        "pages": 100,
+        "documentsMs": 58.76,
+        "otherSeller": 0,
+        "paid": 4990,
+        "cents": 11355,
+        "lookup": 1,
+        "csvRows": 5000,
+        "csvPages": 20,
+        "csvBytes": 653978,
+        "csvMs": 33.43
+      }
+    }
+  },
+  "browsers": {
+    "chromium": {
+      "engine": "chromium",
+      "data": [
+        {
+          "lang": "nl",
+          "width": 1366,
+          "steps": 18,
+          "firstAndLast": "1-263",
+          "csvOriginals": 263,
+          "cents": 1144,
+          "interrupted": true,
+          "cancelled": true,
+          "downloads": 1,
+          "audit": true
+        },
+        {
+          "lang": "de",
+          "width": 320,
+          "steps": 18,
+          "firstAndLast": "1-263",
+          "csvOriginals": 263,
+          "cents": 1144,
+          "interrupted": true,
+          "cancelled": true,
+          "downloads": 1,
+          "audit": true
+        },
+        {
+          "lang": "fr",
+          "width": 390,
+          "steps": 18,
+          "firstAndLast": "1-263",
+          "csvOriginals": 263,
+          "cents": 1144,
+          "interrupted": true,
+          "cancelled": true,
+          "downloads": 1,
+          "audit": true
+        },
+        {
+          "lang": "en",
+          "width": 768,
+          "steps": 18,
+          "firstAndLast": "1-263",
+          "csvOriginals": 263,
+          "cents": 1144,
+          "interrupted": true,
+          "cancelled": true,
+          "downloads": 1,
+          "audit": true
+        },
+        {
+          "lang": "ar",
+          "width": 390,
+          "steps": 18,
+          "firstAndLast": "1-263",
+          "csvOriginals": 263,
+          "cents": 1144,
+          "interrupted": true,
+          "cancelled": true,
+          "downloads": 1,
+          "audit": true
+        }
+      ]
+    },
+    "firefox": {
+      "engine": "firefox",
+      "data": [
+        {
+          "lang": "nl",
+          "width": 1366,
+          "steps": 18,
+          "firstAndLast": "1-263",
+          "csvOriginals": 263,
+          "cents": 1144,
+          "interrupted": true,
+          "cancelled": true,
+          "downloads": 1,
+          "audit": false
+        },
+        {
+          "lang": "de",
+          "width": 320,
+          "steps": 18,
+          "firstAndLast": "1-263",
+          "csvOriginals": 263,
+          "cents": 1144,
+          "interrupted": true,
+          "cancelled": true,
+          "downloads": 1,
+          "audit": false
+        },
+        {
+          "lang": "fr",
+          "width": 390,
+          "steps": 18,
+          "firstAndLast": "1-263",
+          "csvOriginals": 263,
+          "cents": 1144,
+          "interrupted": true,
+          "cancelled": true,
+          "downloads": 1,
+          "audit": false
+        },
+        {
+          "lang": "en",
+          "width": 768,
+          "steps": 18,
+          "firstAndLast": "1-263",
+          "csvOriginals": 263,
+          "cents": 1144,
+          "interrupted": true,
+          "cancelled": true,
+          "downloads": 1,
+          "audit": false
+        },
+        {
+          "lang": "ar",
+          "width": 390,
+          "steps": 18,
+          "firstAndLast": "1-263",
+          "csvOriginals": 263,
+          "cents": 1144,
+          "interrupted": true,
+          "cancelled": true,
+          "downloads": 1,
+          "audit": false
+        }
+      ]
+    },
+    "webkit": {
+      "engine": "webkit",
+      "data": [
+        {
+          "lang": "nl",
+          "width": 1366,
+          "steps": 18,
+          "firstAndLast": "1-263",
+          "csvOriginals": 263,
+          "cents": 1144,
+          "interrupted": true,
+          "cancelled": true,
+          "downloads": 1,
+          "audit": false
+        },
+        {
+          "lang": "de",
+          "width": 320,
+          "steps": 18,
+          "firstAndLast": "1-263",
+          "csvOriginals": 263,
+          "cents": 1144,
+          "interrupted": true,
+          "cancelled": true,
+          "downloads": 1,
+          "audit": false
+        },
+        {
+          "lang": "fr",
+          "width": 390,
+          "steps": 19,
+          "firstAndLast": "1-263",
+          "csvOriginals": 263,
+          "cents": 1144,
+          "interrupted": true,
+          "cancelled": true,
+          "downloads": 1,
+          "audit": false
+        },
+        {
+          "lang": "en",
+          "width": 768,
+          "steps": 18,
+          "firstAndLast": "1-263",
+          "csvOriginals": 263,
+          "cents": 1144,
+          "interrupted": true,
+          "cancelled": true,
+          "downloads": 1,
+          "audit": false
+        },
+        {
+          "lang": "ar",
+          "width": 390,
+          "steps": 18,
+          "firstAndLast": "1-263",
+          "csvOriginals": 263,
+          "cents": 1144,
+          "interrupted": true,
+          "cancelled": true,
+          "downloads": 1,
+          "audit": false
+        }
+      ]
+    }
+  }
+}

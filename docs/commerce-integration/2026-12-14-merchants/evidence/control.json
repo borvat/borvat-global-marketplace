@@ -1,0 +1,114 @@
+{
+  "source_after": {
+    "wms_sha": "582469d37d4ff3f920e009bdd9cfe9ce5a5fe2f0",
+    "accounting_sha": "a2ba7f813561147ef6ea61c4cf3dc93e70ce0714",
+    "wms_dirty": false,
+    "accounting_dirty": false
+  },
+  "os_identity_isolation": "BLOCKED",
+  "started_at_utc": "2026-12-14T20:02:32.767815+00:00",
+  "finished_at_utc": "2026-12-14T20:17:00.138426+00:00",
+  "status": "BLOCKED",
+  "fresh_database": true,
+  "fresh_two_sites_installed": null,
+  "seed_restore_used": false,
+  "upstream_patched": false,
+  "native_summary": null,
+  "service_shutdown": [
+    {
+      "name": "redis",
+      "exit_code": 0
+    },
+    {
+      "name": "mariadb",
+      "exit_code": 0
+    }
+  ],
+  "private_runtime_removed": true,
+  "phase_complete": false,
+  "scope": "Unmodified upstream warehouse and accounting bootstrap with no BORVAT installer, extension, stock, orders or test cases. Same pinned checkouts, CPU list, disposable storage and local tools. This separate control does not certify the combined workload or assign a root cause.",
+  "exit": 2,
+  "storage": {
+    "files": 11,
+    "hashAndTimeChecked": true,
+    "mode": "tmpfs"
+  },
+  "cpuList": "0-4",
+  "caseEvidence": {
+    "counts": {
+      "PASS": 55,
+      "FAIL": 1
+    },
+    "browser": "FAIL",
+    "scenarioResults": [
+      {
+        "name": "interrupted_receipt_form_no_write",
+        "status": "PASS"
+      },
+      {
+        "name": "fractional_receipt_quantity_is_rejected_without_truncation",
+        "status": "PASS"
+      },
+      {
+        "name": "committed_receipt_lost_response_freezes_intent_and_retries_without_duplicate_stock_or_GL",
+        "status": "PASS"
+      },
+      {
+        "name": "create_quarantine_location_from_storage_screen",
+        "status": "PASS"
+      },
+      {
+        "name": "warehouse_role_reads_native_bundle_without_admin_edit_control",
+        "status": "PASS"
+      },
+      {
+        "name": "reload_retains_native_pick_and_next_action",
+        "status": "PASS"
+      },
+      {
+        "name": "quarantine_return_reload_shows_completed_document_without_duplicate_action",
+        "status": "PASS"
+      },
+      {
+        "name": "inspection_release_via_native_transfer_from_storage_screen",
+        "status": "PASS"
+      },
+      {
+        "name": "receive_bundle_order_pick_pack_ship_return_and_history",
+        "status": "PASS"
+      },
+      {
+        "name": "cancel_placed_reload_reservations_released",
+        "status": "PASS"
+      },
+      {
+        "name": "cancel_picked_reload_reservations_released",
+        "status": "PASS"
+      }
+    ],
+    "timeoutMs": 10000,
+    "pageErrors": 0,
+    "reason": "Timed out waiting for exact order text to become visible. The last completed scenario was cancellation after picking. The next scenario in the pinned sequence cancels a packed order and waits for its identifier after reload.",
+    "runner": "verification/native_integration/browser-cycle.mjs#L340"
+  },
+  "scriptSha256": "24e525b40d609cf7c5359e1f9dd0c2c29ce1cca74e50af2f7436b6d15219dfe5",
+  "evidenceSha256": {
+    "native-tests.json": "1d92966d90e2de159c6d4bfd57c4b9321b03e64d054afb3ce4029065658a27af",
+    "bootstrap-results.json": "8429f70c899802a9618a347c3f4a93e380b4dba56af1262af68c37fae4dfa317",
+    "frappe-http.log": "62a3ab38fa7da84de72eea35db61a995a4dfd297006f3e7480494c8d0fcbbd4f",
+    "mariadb.log": "3f481c6e8edde7111ef29ac6cdc651d1df351be785ed63ecdf0c52922c725c12"
+  },
+  "warehouseWindow": {
+    "afterC02": "2026-12-14T20:13:47.992+00:00",
+    "through": "2026-12-14T20:16:57.464+00:00",
+    "postCompletionsByStatus": {
+      "200": 140
+    },
+    "greatestGapBetweenCompletionSeconds": 6,
+    "windowSeconds": 189.472,
+    "secondsFromFirstCompletion": {
+      "50": 48,
+      "100": 114
+    }
+  }
+}

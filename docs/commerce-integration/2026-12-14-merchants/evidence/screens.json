@@ -1,0 +1,147 @@
+{
+  "nl-NL-desk.jpg": {
+    "source": "desk/nl-NL-desk.jpg",
+    "sha256": "5b1c6b9f36e802ea02472d913e2bd3373a30481d24d26ba69d19e72d62c5477d",
+    "bytes": 120038
+  },
+  "nl-NL-payout.jpg": {
+    "source": "desk/nl-NL-payout.jpg",
+    "sha256": "da0bc1ff2b2d255f3346e9dd9814342fbe746f3915bde00655b7303bbb4bae6c",
+    "bytes": 116651
+  },
+  "nl-NL-late-proof.jpg": {
+    "source": "desk/nl-NL-late-proof.jpg",
+    "sha256": "f4cb044fe26955917568ea7bdf9a062e5c7c414aa2bd706d8ac744d33efb546e",
+    "bytes": 113119
+  },
+  "nl-NL-claim-proof.jpg": {
+    "source": "desk/nl-NL-claim-proof.jpg",
+    "sha256": "45c72eb1d67799628dfe0186fb49170ecadc1578b61a3c22b5ab43851f7fb38c",
+    "bytes": 125794
+  },
+  "nl-NL-picking.jpg": {
+    "source": "desk/nl-NL-picking.jpg",
+    "sha256": "1415540133ba66eb0ebbcf11b9654ff4134f3264ac0c21a8d652d9389a3272fb",
+    "bytes": 114285
+  },
+  "nl-NL-price-paste.jpg": {
+    "source": "desk/nl-NL-price-paste.jpg",
+    "sha256": "6a7df2a304d55291efbb530442ff6d5383190398abed540e979bba3496cb686b",
+    "bytes": 115827
+  },
+  "nl-NL-invoice-choice.jpg": {
+    "source": "desk/nl-NL-invoice-choice.jpg",
+    "sha256": "19e24a6efe6af46926bf3f405e4d86e445c2ff4ed1ec856d8a027eda4c6d139d",
+    "bytes": 124809
+  },
+  "nl-NL-merchant-review.jpg": {
+    "source": "desk/nl-NL-merchant-review.jpg",
+    "sha256": "4bf70e9ca6d81cb86a7ac33459ee8006f42699e45e21c9aacdabbb8d8e3481ce",
+    "bytes": 127123
+  },
+  "nl-NL-after-collection.jpg": {
+    "source": "desk/nl-NL-after-collection.jpg",
+    "sha256": "0d83b33a8b8a764e27065d46045a127990564572d4641bd99a5fb6105efc3efb",
+    "bytes": 117463
+  },
+  "nl-NL-awaiting-collection.jpg": {
+    "source": "desk/nl-NL-awaiting-collection.jpg",
+    "sha256": "c450b2abd19f788ff32d4846f16b792f727bd75b2b2fbaa5b38f1d55d6f2a651",
+    "bytes": 110299
+  },
+  "nl-NL-stock.jpg": {
+    "source": "desk/nl-NL-stock.jpg",
+    "sha256": "02dcfb71afd75083a351241ff1afcdd7e358b57e0d496e0f89efa68e672a3cbc",
+    "bytes": 89818
+  },
+  "fr-BE-desk.jpg": {
+    "source": "desk/fr-BE-desk.jpg",
+    "sha256": "b8cc16e153864a4403afbe2f672be7fc81a22612c83904eb108c2e03be420ebb",
+    "bytes": 82866
+  },
+  "de-DE-pick.jpg": {
+    "source": "desk/de-DE-pick.jpg",
+    "sha256": "19fa1d192c89ec050ad62159dcd181d92abbb74481bf162a5c94588174f3a551",
+    "bytes": 58460
+  },
+  "fr-FR-weeks.jpg": {
+    "source": "desk/fr-FR-weeks.jpg",
+    "sha256": "ce52ec391d8bb8557dc1480eaf5e5011b1d892516a88f52ac476d34fe9b2a1f5",
+    "bytes": 55688
+  },
+  "nl-BE-practice.jpg": {
+    "source": "desk/nl-BE-practice.jpg",
+    "sha256": "426f04c86ec3212280a93f679e41a83be80351874fcf18842c1b12f334a58557",
+    "bytes": 67141
+  },
+  "ar-NL-practice.jpg": {
+    "source": "desk/ar-NL-practice.jpg",
+    "sha256": "ecd97708ed99b4c1509e834f8f96b38ca602f721b63ef3ac80294322384895f8",
+    "bytes": 58856
+  },
+  "nl-BE-comparison.jpg": {
+    "source": "desk/nl-BE-comparison.jpg",
+    "sha256": "b9092ada6d27c8f4481666220d9471f756ad56594918f588b184f17b8ea92a6a",
+    "bytes": 100812
+  },
+  "fr-BE-speed.jpg": {
+    "source": "desk/fr-BE-speed.jpg",
+    "sha256": "2db773e9de7f3950e81cd7308027a16ce32711b45f13beda92d3277056a9e7be",
+    "bytes": 49926
+  },
+  "nl-NL-wednesday.jpg": {
+    "source": "merchants-chromium/nl-NL-wednesday.jpg",
+    "sha256": "640c7837e1e5a2d8f25593c256176561354910fd19ac2e28616ae341a338b9fc",
+    "bytes": 184041
+  },
+  "nl-NL-monday.jpg": {
+    "source": "merchants-chromium/nl-NL-monday.jpg",
+    "sha256": "e7ae82a95591f52d47ccf69b11adc99b31eddedb5bed1c17594326cfeae5d811",
+    "bytes": 184295
+  },
+  "nl-NL-split.jpg": {
+    "source": "merchants-chromium/nl-NL-split.jpg",
+    "sha256": "f9ffd784432faf2f77222afa49eeefb7f3ac30d2a853d5beeec8b5c204768ce6",
+    "bytes": 217656
+  },
+  "nl-NL-release.jpg": {
+    "source": "merchants-chromium/nl-NL-release.jpg",
+    "sha256": "511fc47ee94c8108f1ff0282870d93a77dd5382f6510d42ff56ffcbb4237c85b",
+    "bytes": 175189
+  },
+  "ar-calculator.jpg": {
+    "source": "merchants-chromium/ar-calculator.jpg",
+    "sha256": "0eb718447b901174e8e75fb84c382bda44186b72de605148645f06069074b1b9",
+    "bytes": 128351
+  },
+  "nl-NL-basket.jpg": {
+    "source": "basket-chromium/nl-NL-basket.jpg",
+    "sha256": "c36b12f90ca86903c1c022712dba8bd05b83971b498396db781a8c71800510b9",
+    "bytes": 131258
+  },
+  "nl-NL-price.jpg": {
+    "source": "basket-chromium/nl-NL-price.jpg",
+    "sha256": "8921b6bd7196c3c92f57873c3ce15324d7176f650aad15487d51346ce45876a3",
+    "bytes": 108947
+  },
+  "nl-NL-faster.jpg": {
+    "source": "basket-chromium/nl-NL-faster.jpg",
+    "sha256": "2e17d1fb7c3007820b125070c2a5c7893051c442168180fd50ed383e162f9100",
+    "bytes": 115061
+  },
+  "fr-BE-basket.jpg": {
+    "source": "basket-chromium/fr-BE-basket.jpg",
+    "sha256": "f5fb94a6bd5d787b2beb31f711d2a2f8024decd10ae47e814b7b9ce68f611001",
+    "bytes": 57856
+  },
+  "de-DE-faster.jpg": {
+    "source": "basket-chromium/de-DE-faster.jpg",
+    "sha256": "3ac0cb939a369a642694d0264edb6573964e29902ac561d6507c2c2cfdf766a3",
+    "bytes": 72182
+  },
+  "fr-BE-lab-delivered.jpg": {
+    "source": "lab/fr-BE-lab-delivered.jpg",
+    "sha256": "9c44560936640764d2e61673c8b8089689e65c4fc0a3f066c5f61082a8aa50f3",
+    "bytes": 67162
+  }
+}

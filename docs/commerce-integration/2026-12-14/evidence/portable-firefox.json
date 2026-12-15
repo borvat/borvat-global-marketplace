@@ -1,0 +1,56 @@
+{
+  "scope": "Offline during interactions. Navigation fulfilled in memory with all other URLs blocked. Single HTML document fulfilled in memory at a loopback URL. file: permissions are browser specific.",
+  "engine": "firefox",
+  "version": "142.0.1",
+  "sha256": "caf79997a4f80d88d668206e7474dff6895366e8084ee55f998b4942a94ae317",
+  "results": [
+    {
+      "label": "nl-NL-1440",
+      "status": "PASS",
+      "errors": [],
+      "externalRequests": [],
+      "screens": [
+        "home",
+        "cart",
+        "order",
+        "admin"
+      ]
+    },
+    {
+      "label": "de-DE-390",
+      "status": "PASS",
+      "errors": [],
+      "externalRequests": [],
+      "screens": [
+        "home",
+        "cart",
+        "order",
+        "admin"
+      ]
+    },
+    {
+      "label": "fr-BE-320",
+      "status": "PASS",
+      "errors": [],
+      "externalRequests": [],
+      "screens": [
+        "home",
+        "cart",
+        "order",
+        "admin"
+      ]
+    },
+    {
+      "label": "fr-FR-390",
+      "status": "PASS",
+      "errors": [],
+      "externalRequests": [],
+      "screens": [
+        "home",
+        "cart",
+        "order",
+        "admin"
+      ]
+    }
+  ]
+}

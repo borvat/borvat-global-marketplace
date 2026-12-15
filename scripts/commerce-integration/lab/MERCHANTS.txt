@@ -1,0 +1,125 @@
+BORVAT   /   Verkoperscentrum   /   Six independent test shops
+NL   DE   BE   FR                                              EUR
+
+Netherlands               http://127.0.0.1:4175/
+Belgium in Dutch          http://127.0.0.1:4175/?country=BE
+Belgium in French         http://127.0.0.1:4175/?country=BE&lang=fr
+Deutschland               http://127.0.0.1:4175/?country=DE
+France                    http://127.0.0.1:4175/?country=FR
+Verkoper en beheer        http://127.0.0.1:4175/workbench
+مركز التاجر بالعربية       http://127.0.0.1:4175/workbench?country=NL&lang=ar
+
+NL
+Pak de volledige map uit op een privécomputer met Node.js 24.
+Gebruik Linux, macOS of WSL2. Open de terminal in de map BORVAT.
+Start één oefening tegelijk. Houd poorten 4175 en 4176 vrij.
+
+    node start-merchants.mjs
+
+Laat de terminal open. Je ziet negen tijdelijke accounts voor deze sessie.
+Gebruik voor elke rol een eigen browserprofiel. Houd de koper als gast.
+Vul uitsluitend de fictieve gegevens van de oefening in. Stop met Ctrl+C.
+Elke start maakt nieuwe lokale databases. Je browser kan je mandje onthouden.
+
+1  Open /workbench met demo-a. Er zijn 20 ontvangen bestellingen van € 5,00.
+   De week eindigt zondag 6 december. De tweede woensdag is 16 december.
+   Een retour van € 50,00 op een oudere bestelling verlaagt de raming tot € 50,00.
+   De extra € 10,00 voor een nog te versturen bestelling telt nog niet mee.
+2  Open Uitbetalingen. Zoek op een bestelnummer, pakket of retour.
+   Eén overdracht aan de klant op zondag is door de vervoerder op maandag gemeld.
+   De oorspronkelijke betaaldag blijft 16 december. Download de specificatie.
+3  Open Picklijst. Scan 2098406000050 en 02098406000050. De telling is 2 van 2.
+   Tellen bevestigt niets in het magazijn. Open de bestelling om verder te gaan.
+4  Zoek hetzelfde artikel in Artikelen. Bekijk de 28 beschikbare stuks.
+   Probeer bij de prijswijzigingen deze twee voorbeeldregels.
+
+       2098406000050;5,35
+       sku-prd_015;71,99
+
+   Beoordeel het voorstel in een tweede profiel als admin. Vernieuw bij demo-a.
+   Oude bestellingen blijven gelijk. Gebruik demo-b om een ander bedrijf te zien.
+5  Facturen toont het gekozen testsysteem. Wijzigingen gelden voor nieuwe orders.
+   Een bestaand document en een latere creditnota houden dezelfde bron.
+6  Open als admin het overzicht van de zes winkels. Volg de retour van demo-a.
+   Simuleer een afgifte aan de vervoerder. De reservering blijft staan.
+   In de losse rekenhulp BORVAT-Merchants.html kun je ook dag 19 en 20 kiezen.
+
+DE
+Entpacke alle Dateien. Nutze unter Linux, macOS oder WSL2 mit Node.js 24 den
+Startbefehl oben im Ordner BORVAT. Melde dich auf /workbench?country=DE
+als demo-a an. Verwende pro Rolle ein eigenes Browserprofil. Testdaten verwenden.
+Der Empfang beim Kunden zählt. Nach Sonntag, dem 6. Dezember, ist Mittwoch,
+der 16. Dezember, der Auszahlungstermin. Von 100 € bleiben nach dem Einbehalt
+50 €. Mit Strg+C beendest du die Sitzung und löschst die Testdatenbanken.
+
+FR
+Décompressez l’archive. Sous Linux, macOS ou WSL2 avec Node.js 24, exécutez
+la commande ci-dessus dans BORVAT. Utilisez un profil de navigateur par rôle.
+Ouvrez /workbench?country=BE&lang=fr avec demo-a. Données fictives uniquement.
+La date de réception par le client détermine la semaine. Pour la semaine
+se terminant le dimanche 6 décembre, le versement est prévu le mercredi 16.
+Une réserve de 50 € sur 100 € laisse 50 €. Ctrl+C supprime les bases de test.
+
+EN
+Run the command above in the extracted BORVAT folder using Node.js 24 on
+Linux, macOS or WSL2. The command is equivalent to node start.mjs --merchants.
+Read the temporary test accounts in the terminal. Use separate browser profiles
+for each role. Accounts demo-a to demo-f represent active fictional shops.
+The invitation belongs to demo-g. The two reviewers are admin and appeals.
+The simulated clock starts at noon in Amsterdam on 14 December 2026.
+Use Ctrl+C to stop the server and dispose of the temporary databases.
+
+العربية
+فكّ الضغط على جهاز خاص وافتح الطرفية داخل مجلد BORVAT. شغّل الأمر أعلاه
+باستخدام Node.js 24 على لينكس أو ماك أو WSL2 في ويندوز. اترك الطرفية مفتوحة.
+افتح رابط مركز التاجر بالعربية. استخدم حساب demo-a المؤقّت من الطرفية.
+افتح حساب الإدارة في ملف متصفح مستقل، واترك المشتري ضيفاً في ملف ثالث.
+من المستحقات، افتح أسبوع ٣٠ نوفمبر حتى ٦ ديسمبر. قيمة الطلبات المستلمة ١٠٠ يورو.
+الدفعة المتوقعة يوم الأربعاء ١٦ ديسمبر هي ٥٠ يورو بعد حجز قيمة مرتجع قديم.
+الطلب المدفوع بقيمة ١٠ يورو لم يستلمه الزبون بعد، فيبقى بلا موعد استحقاق.
+جرّب الرمزين الواردين في الخطوة الثالثة من الدليل الهولندي في قائمة التجهيز.
+من الفواتير يمكنك تغيير مصدر المستند للطلبات الجديدة فقط. عند الانتهاء أوقف التشغيل
+باستخدام Ctrl+C. لا تدخل معلومات حقيقية.
+
+This private exercise uses synthetic roles, payments, stock, carrier events,
+invoices, credits and transfer observations. It sends nothing to a real seller,
+warehouse, accountant, carrier or bank. Do not publish or expose this archive.
+
+NL · Open Facturen bij demo-a. Van 23 t/m 29 november zijn er 20 via
+BORVAT uitgereikt. De eerste 10 zijn gratis. Het voorbeeld is € 0,70.
+Probeer 1001 in de aparte rekentool. Het voorbeeld wordt € 33,57 en
+de uitbetaling verandert niet. Alleen originele uitgiften tellen mee.
+Stel als gast een vraag bij een artikel. BORVAT kan de winkel raadplegen.
+De winkel ziet een afzonderlijk verzoek. Gebruik nooit echte gegevens.
+
+DE · Im Bereich Rechnungen von demo-a kosten 20 Originalrechnungen
+in der Woche vom 23. bis 29. November im Beispiel 0,70 €. Die ersten
+10 sind kostenlos. Probiere 1001 für 33,57 €. Die Auszahlung ändert
+sich nicht. Produktfragen gehen zuerst an BORVAT. Der Shop erhält nur
+eine eigene Anfrage. Nur erfundene Daten verwenden.
+
+FR · Dans Factures de demo-a, la semaine du 23 au 29 novembre contient
+20 factures émises par BORVAT. Les 10 premières sont gratuites, soit
+0,70 € pour cette simulation. Essayez 1001 pour obtenir 33,57 €.
+Aucun prélèvement. Les questions sur un produit sont adressées à BORVAT.
+La boutique ne reçoit qu’une demande distincte. Données fictives uniquement.
+
+EN · Invoices for demo-a show 20 originals for 23–29 November. Ten are
+free and the example totals EUR 0.70. Try 1001 for EUR 33.57. No fee is
+deducted. Ask about a product as a guest. BORVAT may ask the selected
+shop a separate question. The merchant also has a private help desk.
+
+العربية · افتح الفواتير في متجر demo-a. يعرض أسبوع 23 إلى 29 نوفمبر 20 فاتورة.
+أول عشر فواتير مجانية في المثال، والمجموع 0.70 يورو. جرّب العدد 1001 في
+الحاسبة المستقلة لترى 33.57 يورو. لا يُخصم شيء من مستحقاتك. اسأل عن منتج
+كضيف. يمكن لفريق BORVAT استشارة المتجر بسؤال منفصل. وللتاجر قناة دعم خاصة.
+NL · Controleer het bedrag per factuur. Toon alleen facturen met kosten.
+De eerste regel is nr. 11. Wis de filters voor de hele week in CSV.
+DE · Betrag je Rechnung prüfen. Nur Rechnungen mit Gebühr anzeigen.
+Die erste ist Nr. 11. Für die CSV der ganzen Woche alle Filter löschen.
+FR · Vérifiez le montant par facture et sélectionnez les factures avec
+frais. La première est la nº 11. Effacez les filtres pour le CSV complet.
+EN · Check the amount per invoice. With fees only, the first is number
+11. Clear both filters for the week's CSV. Amounts are in euro cents.
+العربية · افتح مراجعة الرسم لكل فاتورة. اعرض الفواتير التي عليها رسم فقط.
+تبدأ القائمة بالرقم 11. ألغِ التصفية وامسح البحث لتنزيل الأسبوع بالسنت.

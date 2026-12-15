@@ -1,0 +1,100 @@
+{
+  "fileSha256": "ccb2f9e45ccdb227504c07e65e307fb3531ebb02cf04b923b60d74ba37e845a2",
+  "browser": "156.0.8078.79",
+  "labels": [
+    "customer receipt",
+    "closing Sunday",
+    "original Wednesday",
+    "payout window",
+    "held until",
+    "amount"
+  ],
+  "languages": [
+    "nl-NL",
+    "nl-BE",
+    "fr-BE",
+    "de-DE",
+    "fr-FR",
+    "en-NL",
+    "ar"
+  ],
+  "expected": [
+    {
+      "receipt": "2000-01-01",
+      "sunday": "2000-01-02",
+      "due": "2000-01-12"
+    },
+    {
+      "receipt": "2024-02-29",
+      "sunday": "2024-03-03",
+      "due": "2024-03-13"
+    },
+    {
+      "receipt": "2026-03-29",
+      "sunday": "2026-03-29",
+      "due": "2026-04-08"
+    },
+    {
+      "receipt": "2026-10-25",
+      "sunday": "2026-10-25",
+      "due": "2026-11-04"
+    },
+    {
+      "receipt": "2026-12-06",
+      "sunday": "2026-12-06",
+      "due": "2026-12-16"
+    },
+    {
+      "receipt": "2026-12-07",
+      "sunday": "2026-12-13",
+      "due": "2026-12-23"
+    },
+    {
+      "receipt": "2026-12-31",
+      "sunday": "2027-01-03",
+      "due": "2027-01-13"
+    },
+    {
+      "receipt": "2099-12-31",
+      "sunday": "2100-01-03",
+      "due": "2100-01-13"
+    }
+  ],
+  "devices": [
+    {
+      "timezoneId": "Europe/Amsterdam",
+      "offsets": [
+        -60,
+        -120
+      ],
+      "receiptViews": 56,
+      "amountCents": 5000,
+      "uncollectedZero": 7,
+      "visibleSha256": "8100ddbd506ed0240a6721a6e87c542ed5a811eb6596404e114bdacbdc18e0e0"
+    },
+    {
+      "timezoneId": "Pacific/Honolulu",
+      "offsets": [
+        600,
+        600
+      ],
+      "receiptViews": 56,
+      "amountCents": 5000,
+      "uncollectedZero": 7,
+      "visibleSha256": "8100ddbd506ed0240a6721a6e87c542ed5a811eb6596404e114bdacbdc18e0e0"
+    },
+    {
+      "timezoneId": "Pacific/Kiritimati",
+      "offsets": [
+        -840,
+        -840
+      ],
+      "receiptViews": 56,
+      "amountCents": 5000,
+      "uncollectedZero": 7,
+      "visibleSha256": "8100ddbd506ed0240a6721a6e87c542ed5a811eb6596404e114bdacbdc18e0e0"
+    }
+  ],
+  "errors": [],
+  "outbound": []
+}

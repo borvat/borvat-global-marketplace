@@ -6,10 +6,10 @@ import {
   Row,
   Cell,
   StatusBadge,
-  toneForStatus,
   SearchInput,
   Card,
 } from "@/components/demo/shell";
+import { toneForStatus } from "@/components/demo/shell-data";
 import { demoCompanies, demoStores } from "@/demo/companies";
 
 export const Route = createFileRoute("/_authenticated/admin/companies")({
@@ -39,7 +39,9 @@ function AdminCompanies() {
         <SearchInput value={q} onChange={setQ} placeholder="Search company or VAT…" />
       </div>
 
-      <DataTable columns={["Company", "Country", "VAT", "Chamber", "Verification", "Stores", "Onboarded"]}>
+      <DataTable
+        columns={["Company", "Country", "VAT", "Chamber", "Verification", "Stores", "Onboarded"]}
+      >
         {rows.map((c) => (
           <Row key={c.id}>
             <Cell className="font-medium">{c.name}</Cell>

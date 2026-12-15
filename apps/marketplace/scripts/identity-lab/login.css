@@ -1,0 +1,244 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  --ink: #13151c;
+  --blue: #101bb1;
+  --action: #142cff;
+  --star: #ffdd49;
+}
+body {
+  margin: 0;
+  color: var(--ink);
+  font:
+    500 16px/1.58 "BV Sans",
+    "BV Arabic",
+    Arial,
+    sans-serif;
+  background: #f4f7ff;
+  overflow-wrap: anywhere;
+}
+header {
+  background: var(--blue);
+  color: white;
+}
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  max-width: 1160px;
+  margin: auto;
+  padding: 17px 30px;
+}
+.top strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.top strong::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--star);
+}
+main {
+  max-width: 550px;
+  margin: clamp(20px, 5vh, 68px) auto;
+  padding: 0 20px;
+}
+article {
+  isolation: isolate;
+  position: relative;
+  background: white;
+  padding: 38px 44px 28px;
+  border: 1px solid #dce1fa;
+  border-radius: 22px;
+  box-shadow: 0 12px 30px #13255209;
+  overflow: hidden;
+}
+article::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -128px;
+  inset-inline-end: -82px;
+  width: 174px;
+  height: 174px;
+  border: 23px solid var(--star);
+  border-radius: 50%;
+  box-shadow: 0 0 0 14px #a6c8ff;
+}
+h1,
+h2,
+.kicker {
+  font-weight: 800;
+  line-height: 1.28;
+  margin: 0;
+}
+h1 {
+  font:
+    800 clamp(26px, 4vw, 34px)/1.3 "BV Slab",
+    "BV Arabic",
+    Georgia,
+    serif;
+  text-wrap: balance;
+  margin-block: 11px 15px;
+}
+h2 {
+  font-size: 17px;
+  margin-top: 24px;
+}
+p {
+  margin-block: 12px 21px;
+  color: #434c61;
+}
+.kicker,
+.status,
+.assurance {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--blue);
+}
+.kicker {
+  font-size: 15px;
+  max-width: 80%;
+}
+.kicker svg,
+.assurance svg {
+  flex: none;
+}
+.status {
+  background: #e8f4eb;
+  color: #07512b;
+  padding: 12px 15px;
+  border-radius: 8px;
+  margin-block: 8px 18px;
+  font-size: 15px;
+}
+.alert {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff3ce;
+  color: #67480b;
+  font-weight: 700;
+  font-size: 15px;
+}
+button,
+.back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  min-height: 50px;
+  width: 100%;
+  border: 1px solid #aeb8d9;
+  border-radius: 9px;
+  background: white;
+  color: var(--blue);
+  font:
+    800 16px/1.4 "BV Sans",
+    "BV Arabic",
+    Arial,
+    sans-serif;
+  padding: 12px 15px;
+  cursor: pointer;
+  margin-top: 12px;
+}
+button svg {
+  flex: none;
+}
+.primary {
+  background: var(--action);
+  color: white;
+  border-color: var(--action);
+}
+.special {
+  background: #e6efff;
+  border: 1px solid #b7cfff;
+}
+button:hover {
+  outline: 2px solid var(--blue);
+  outline-offset: 0;
+}
+.primary:hover {
+  background: var(--blue);
+}
+.quiet,
+.back {
+  border: none;
+  background: none;
+  min-height: 42px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.quiet {
+  font-weight: 600;
+  color: #434c61;
+}
+:is(button, a):focus-visible {
+  outline: 3px solid #142cff;
+  outline-offset: 4px;
+}
+footer {
+  font-size: 13px;
+  color: #505568;
+  line-height: 1.7;
+  border-top: 1px solid #dce1ea;
+  padding-top: 17px;
+  margin-top: 20px;
+}
+.assurance {
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: #284583;
+}
+.simulator {
+  --blue: #25485d;
+  --star: #a8e7d4;
+  background: #f1f7f7;
+}
+.simulator article {
+  border-color: #d0dfdf;
+}
+.simulator article::before {
+  box-shadow: 0 0 0 14px #e4f4f1;
+}
+.simulator .assurance {
+  color: #25485d;
+}
+@media (max-width: 530px) {
+  .top {
+    padding: 16px;
+  }
+  .top img {
+    width: 117px;
+    height: 31px;
+  }
+  .top strong {
+    font-size: 13px;
+  }
+  main {
+    padding: 0 13px;
+  }
+  article {
+    padding: 24px 20px 20px;
+  }
+  article::before {
+    top: -125px;
+    inset-inline-end: -96px;
+  }
+  body {
+    font-size: 15px;
+  }
+  button,
+  .back {
+    font-size: 15px;
+  }
+}

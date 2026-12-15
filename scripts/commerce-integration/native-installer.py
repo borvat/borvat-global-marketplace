@@ -1,7 +1,7 @@
 """Compose the pinned WMS fresh installer with an additional BORVAT integration case.
 
-No upstream file, assertion, guard, database or source archive is patched. The hook
-runs before the WMS browser case while its real native HTTP server is still alive.
+No upstream file, assertion, guard or source archive is patched. Optional
+observations and a temporary index are confined to the fresh synthetic site.
 """
 import importlib.util
 import json
@@ -13,13 +13,41 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 WMS = Path(os.environ["SUROOH_WMS_ROOT"])
 sys.path.insert(0, str(WMS / "verification/native_integration"))
-sys.path.insert(0, str(ROOT / "integrations/native-test"))
+if os.environ.get("WMS_TEST_ISOLATED") != "true" or os.environ.get("SUROOH_NATIVE_INTEGRATION") != "true":
+    raise RuntimeError("Run only through the disposable WMS native bootstrap")
+index_trial = "--trial-index" in sys.argv
+measure = "--measure-reads" in sys.argv
+stock_retry = "--verify-stock-retry" in sys.argv
+stock_verified = False
+batch_check = "--compare-batch-reads" in sys.argv
+batch_verified = False
+if batch_check:
+    sys.argv.remove("--compare-batch-reads")
+    if not measure:
+        raise RuntimeError("Batch comparison requires the diagnostic environment")
+if stock_retry:
+    sys.argv.remove("--verify-stock-retry")
+    if not measure:
+        raise RuntimeError("Stock verification requires the diagnostic environment")
+if index_trial:
+    sys.argv.remove("--trial-index")
+    if not measure:
+        raise RuntimeError("Index diagnostics require a measured run")
+if measure:
+    sys.argv.remove("--measure-reads")
+    os.environ["BORVAT_TEST_TIMING"] = "1"
+# Frappe's HTTP process and workers launch fresh Python interpreters. Keep the
+# existing Accounting/guard paths and supply the same exact local app there.
+test_app = str(ROOT / "integrations/native-test")
+sys.path.insert(0, test_app)
+os.environ["PYTHONPATH"] = os.pathsep.join(filter(None, [os.environ.get("PYTHONPATH"), test_app]))
 import native_cases
 
 original_browser = native_cases.run_browser
 
 
 def commerce_then_browser(browser_config, output):
+    global stock_verified, batch_verified
     import frappe
     from frappe.installer import install_app
     bindings = {}
@@ -57,6 +85,13 @@ def commerce_then_browser(browser_config, output):
         for code in ("TEST-C1","TEST-C2","BORVAT-LAST"):
             if not frappe.db.exists("Item",code):
                 frappe.get_doc(dict(doctype="Item",item_code=code,item_name=code,item_group="TEST-ITEMS",stock_uom="Nos",is_stock_item=1)).insert()
+        from borvat_native_test.delivery import SERVICES
+        for code in SERVICES:
+            if not frappe.db.exists("Item", code):
+                frappe.get_doc(dict(doctype="Item",item_code=code,item_name=code,item_group="TEST-ITEMS",
+                                    stock_uom="Nos",is_stock_item=0,is_sales_item=1)).insert()
+            if frappe.db.get_value("Item", code, "is_stock_item") != 0:
+                raise RuntimeError("Demo delivery must not use a stock item")
         frappe.defaults.set_global_default("company",company)
         frappe.defaults.set_global_default("currency","EUR")
         frappe.db.set_single_value("System Settings","setup_complete",1)
@@ -69,11 +104,18 @@ def commerce_then_browser(browser_config, output):
         # Fresh receipt through the approved WMS native writer, never direct Bin/SLE writes.
         from surooh_accounting.native_lab.api import _native
         _native("location_create",{"label":"BORVAT Return Quarantine","quarantine":True},company)
-        _native("receive",{"items":[{"item":"TEST-C1","qty":20,"rate":10},{"item":"BORVAT-LAST","qty":1,"rate":10}]},company)
+        # The two-site receipt exercise sells 1 + 5 units on A and 2 on B.
+        # These extra units also go through the ordinary native receive writer.
+        handover_units = 6 if company == "TEST-A" else 2
+        stock = [{"item": "TEST-C1", "qty": 20 + handover_units, "rate": 10}, {"item": "BORVAT-LAST", "qty": 1, "rate": 10}]
+        if company == "TEST-B":
+            stock.append({"item": "TEST-C2", "qty": 6, "rate": 10})
+        _native("receive", {"items": stock}, company)
         frappe.db.commit()
         frappe.clear_cache()
         cfg=json.loads(Path(site,"site_config.json").read_text())
-        bindings[company]={"url":"http://127.0.0.1:18080/","site":site,"company":company,"actor":actor,"signingKey":cfg["surooh_lab_jwt_key"]}
+        bindings[company]={"url":"http://127.0.0.1:18080/","site":site,"company":company,"actor":actor,"deliveryContract":"borvat-local-invoice-v1","rateContract":"borvat-test-seller-rates-v1",
+                           "returnContract":"borvat-demo-returns-eur-v2","dispatchContract":"borvat-proportional-parcels-v1","signingKey":cfg["surooh_lab_jwt_key"]}
         frappe.local.surooh_native_command = False
         frappe.destroy()
     result = subprocess.run(
@@ -87,12 +129,35 @@ def commerce_then_browser(browser_config, output):
         raise RuntimeError('BORVAT native cycle failed; see borvat-native-cycle.json')
     compiled = subprocess.run(
         [str(Path(os.environ['SUROOH_BROWSER_NODE'])),str(ROOT/'scripts/commerce-integration/compiled-native-http.mjs')],
-        input=json.dumps({"bindings":bindings,"output":str(output.parent/'borvat-compiled-http.json')}),
-        text=True,capture_output=True,timeout=120,
+        input=json.dumps({
+            "bindings":bindings,
+            "output":str(output.parent/'borvat-compiled-http.json'),
+            # Expose only explicit executable paths. The upstream browser fixture stays private.
+            "browser":{k: browser_config.get(k) for k in ("executable", "playwright")},
+        }),
+        text=True,capture_output=True,timeout=300,
     )
     if compiled.returncode:
         raise RuntimeError('BORVAT compiled HTTP acceptance failed; see borvat-compiled-http.json')
-    return original_browser(browser_config,output)
+    if not measure:
+        return original_browser(browser_config,output)
+    from borvat_native_test.read_probe import window
+    from borvat_native_test.read_index import trial
+    if index_trial:
+        with trial(output.parent), window(output.parent):
+            row = original_browser(browser_config, output)
+    else:
+        with window(output.parent):
+            row = original_browser(browser_config, output)
+    if stock_retry:
+        # Preserve the original browser result even if the added case fails.
+        from borvat_native_test.stock_retry import run
+        stock_verified = run(output.parent, browser_config["token"])
+    if batch_check:
+        # Both sessions are closed. No trial index remains at this point.
+        from borvat_native_test import batch_reads
+        batch_verified = batch_reads.run(output.parent)
+    return row
 
 
 native_cases.run_browser = commerce_then_browser
@@ -100,3 +165,7 @@ spec=importlib.util.spec_from_file_location("wms_original_installer",WMS/"verifi
 module=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 module.main()
+if stock_retry and not stock_verified:
+    raise RuntimeError("Last-unit verification failed. Review borvat-stock-retry.json")
+if batch_check and not batch_verified:
+    raise RuntimeError("Shipment read comparison failed. Review borvat-batch-reads.json")

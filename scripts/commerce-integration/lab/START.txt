@@ -1,0 +1,245 @@
+BORVAT  |  Teamtest  |  Testumgebung  |  Atelier de test  |  Local team lab
+
+Zes winkels · Sechs Shops · Six boutiques · Six shops · تجربة المتاجر الستة
+Open MERCHANTS.txt.   node start-merchants.mjs
+
+Andere oefeningen · Other exercises · التمارين الأخرى
+
+NL · Pak het bestand volledig uit. Open de map BORVAT op Linux, macOS of WSL2.
+Start met Node.js 24 via node start.mjs en open http://127.0.0.1:4175/.
+Gebruik per rol een apart browserprofiel. De tijdelijke accounts staan in de terminal.
+Probeer als demo-c een winkel te openen. Een beheerder beoordeelt eerst de aanvraag
+en later het aanbod. Gebruik alleen de testgegevens. Stop met Ctrl+C.
+
+DE · Entpacke die Datei unter Linux, macOS oder WSL2. Führe im Ordner BORVAT
+mit Node.js 24 den Befehl node start.mjs aus. Öffne http://127.0.0.1:4175/?country=DE.
+Verwende für jede Rolle ein eigenes Browserprofil. Die Testkonten stehen im Terminal.
+Beantrage mit demo-c einen Shop. Die Verwaltung prüft den Antrag und das Angebot
+getrennt. Nutze nur die Testdaten. Mit Strg+C beendest du die Sitzung.
+
+FR · Décompressez le fichier sous Linux, macOS ou WSL2. Dans le dossier BORVAT,
+lancez node start.mjs avec Node.js 24. Ouvrez http://127.0.0.1:4175/?country=FR.
+Utilisez un profil de navigateur distinct par rôle et les comptes temporaires du terminal.
+Avec demo-c, demandez l’ouverture d’une boutique. La validation de la boutique
+et celle de l’offre sont séparées. Utilisez les données fictives. Arrêtez avec Ctrl+C.
+
+
+Requirements
+Linux, macOS or WSL2. Use Node.js 24 and a private machine.
+Extract the archive. From the BORVAT folder run   node start.mjs
+Leave the terminal open. Stop with Ctrl+C to clear the temporary databases.
+The lab listens only on 127.0.0.1. Ports 4175 and 4176 must be free.
+Do not publish the package. Do not enter real names, addresses or passwords.
+
+Open a different browser profile for each participant. Tabs in the same profile share a session.
+Use the five temporary staff accounts printed in the terminal for this run.
+The buyer is a separate guest. Never sign in to a staff account from the buyer window.
+
+Buyer NL        http://127.0.0.1:4175/
+Deutschland     http://127.0.0.1:4175/?country=DE
+België          http://127.0.0.1:4175/?country=BE
+Belgique        http://127.0.0.1:4175/?country=BE&lang=fr
+France          http://127.0.0.1:4175/?country=FR
+Staff           http://127.0.0.1:4175/workbench
+DE Team         http://127.0.0.1:4175/workbench?country=DE
+Équipe FR       http://127.0.0.1:4175/workbench?country=FR
+Équipe BE       http://127.0.0.1:4175/workbench?country=BE&lang=fr
+English UI      http://127.0.0.1:4175/workbench?lang=en
+
+Try the ceramic plant pot in size M (30 cm). Use the sample address.
+Place one test order with shop B. Keep other products in your basket.
+The administrator can mark a simulated payment. Shop B can then pick, pack and ship.
+Use the refresh button in each window to see the last action. Try a product review after dispatch.
+After the seller records dispatch, an administrator can simulate collection, delay and delivery for each parcel.
+Use the buyer window to open the parcel timeline. No carrier service is involved.
+Return a single unit after completing the other test document steps.
+The warehouse initially quarantines the return. Test holding a damaged item or releasing an inspected unit.
+The inspection decision is final and independent of credit and simulated refund.
+Post a test credit. Refresh the administrator screen and confirm the exact simulated refund.
+Refresh the seller screen to post its accounting reference. The buyer can verify the returned amount.
+Only a complete return includes the standard shipping amount. Express upgrades remain separate in this example.
+Open a service request, reply as the seller, ask BORVAT for help and test an appeal.
+Only the other administrator can decide the appeal.
+An approved price edit affects future quotes. Historical order totals stay fixed.
+
+Try an independent seller application
+Open demo-c in a fresh profile. Confirm its simulated returns and service arrangements.
+Use admin to request a change, then resubmit from demo-c with the requested adjustment.
+An administrator accepts the new version after checking the exercise. No identity or legal
+status is verified. The shop still has no published product. Submit its draft headphones
+from demo-c. Publish from admin. Refresh the buyer page and compare the three shops.
+Only the new shop has three units at €68.50. The others keep their own stock and prices.
+
+All inventory, documents, payment status, product notices, buyer contacts and roles are synthetic.
+No real delivery, payment, financial record, email, supplier or published storefront exists here.
+The two approved sellers and one waiting offer are initial test fixtures. No identity check is implied.
+A new run starts a fresh store. A browser may remember its own basket and favorites.
+
+دليل سريع
+فكّ الضغط على جهاز خاص وشغّل node start.mjs من مجلد BORVAT باستخدام Node.js 24.
+على ويندوز استخدم WSL2 أو استعمل حزمة المتجر الفردي المنفصلة.
+افتح كل دور بملفّ شخصي مستقل بالمتصفّح. أبقِ المشتري ضيفاً واستعمل البيانات التجريبية الجاهزة فقط.
+تظهر حسابات البائعين والمدير ومراجع الاعتراض في نافذة التشغيل وتتبدّل مع كل تشغيل.
+راجع الطلب من الإدارة وسجّل الدفع التجريبي، ثم حدّث شاشة البائع ونفّذ خطوات التجهيز والتسليم.
+بعد تسجيل الشحن من البائع، اختر تحديثات الناقل التجريبية بحساب الإدارة. حدّث شاشة المشتري وافتح تفاصيل الطرد لمتابعة الأحداث.
+عند الإرجاع تبقى القطعة معزولة. من حساب البائع سجّل نتيجة الفحص إما بإبقاء القطعة معزولة أو بإتاحتها للبيع بعد الفحص.
+بعد تسجيل الإشعار الدائن، حدّث شاشة الإدارة وراجع المبلغ. نفّذ الاسترداد التجريبي، ثم حدّث شاشة البائع ليسجّل المرجع المحاسبي.
+افتح شكوى من شاشة المشتري وردّ عليها من حساب البائع. الاعتراض يتطلّب مراجعاً مختلفاً.
+لتجربة انضمام المتجر الثالث افتح حساب demo-c، وقدّم الطلب. بحساب الإدارة اطلب تعديل اللغة، ثم أعد التقديم من حساب المتجر.
+بعد قبول المتجر قدّم عرض السماعة للمراجعة. انشر العرض من حساب الإدارة وقارن الأسعار الثلاثة من نافذة المشتري.
+جميع الحركات محاكاة محلية. أوقف التشغيل باستخدام Ctrl+C لحذف قواعد الاختبار المؤقّتة.
+
+
+Prijsvoorstel · Preisvorschlag · Proposition de prix · Price proposal
+node start.mjs
+
+NL · Open een nieuwe sessie. Doe als demo-b een voorstel in /workbench. Verander de gele
+rugzak (sku-prd_026) van € 32,95 naar € 30,95. Gebruik het formulier of het CSV-sjabloon.
+Vul in het bestand alleen new_eur in. Beoordeel als admin in een ander profiel alle regels.
+Leg vóór goedkeuring de rugzak en de gele kiepwagen (sku-prd_022) in een Belgisch mandje.
+Vernieuw na goedkeuring. De artikelen kosten samen € 48,90 en de bezorging € 4,95.
+
+DE · Starte mit einem neuen Testshop. Ändere als demo-b unter /workbench?country=DE den
+Preis des gelben Rucksacks (sku-prd_026) auf 30,95 €. In der CSV-Vorlage nur new_eur ausfüllen.
+Prüfe die Preise als admin in einem anderen Profil. Der bisherige Preis gilt bis zur Freigabe.
+
+FR · Dans une nouvelle session, avec demo-b, ouvrez /workbench?country=FR. Proposez 30,95 €
+pour le sac à dos jaune (sku-prd_026). Dans le modèle CSV, remplissez seulement new_eur.
+Vérifiez toute la proposition avec admin dans un autre profil avant de la publier.
+
+EN · In a fresh lab use demo-b at /workbench?lang=en. Propose €30.95 for the yellow backpack
+(sku-prd_026). Edit only new_eur in the CSV template. Review all changes as admin in a separate
+profile. The original price remains visible until approval. A saved offline draft hides the offer.
+
+AR · افتح تجربة جديدة بحساب demo-b عبر /workbench?lang=ar. اقترح 30.95 يورو لحقيبة الظهر
+الصفراء (sku-prd_026). عدّل عمود new_eur فقط في قالب CSV. راجع كلّ الأسعار بحساب admin
+في متصفح منفصل. يبقى السعر السابق ظاهرًا حتى الموافقة.
+
+
+Artikelcontrole · Artikelprüfung · Rapprochement des articles · Item matching
+node start.mjs --catalog
+
+NL · Open /workbench als demo-a. Voor de middelgrote plantenpot gebruik je testcode 2098406000029
+en € 27,95. Kies eerst XL. Als admin kun je de afwijking terugsturen. Dien de pot opnieuw in met
+Medium, 1 stuk. Controleer als admin de etiketten. Open als demo-a het concept, dien het apart in
+en laat het beoordelen. Beide winkels verkopen nu dezelfde uitvoering met eigen voorraad.
+
+DE · Öffne /workbench?country=DE als demo-b. Gib für das Zweierpack 2098406000043 und 1450,00 €
+ein. Prüfe als admin die Zuordnung. Reiche den Entwurf als demo-b zur Veröffentlichung ein.
+Erst nach der zweiten Prüfung ist das Angebot sichtbar. Sechs Stück ergeben drei Zweierpacks.
+
+FR · Sur /workbench?country=FR, utilisez demo-a. Saisissez 2098406000029 pour le cache-pot moyen
+à 27,95 €. Essayez d’abord XL. Le compte admin doit renvoyer ce dossier. Corrigez la variante.
+Après validation, soumettez séparément le brouillon de l’offre pour publication.
+
+EN · Open /workbench?lang=en as demo-a. Enter 2098406000029 and €27.95 for the medium planter.
+Select XL first. Use admin in another profile to return it. Correct the variant. Link the verified
+item as admin. Submit the resulting draft as demo-a and review the publication separately.
+
+AR · افتح /workbench?lang=ar بحساب demo-a. أدخل الرمز 2098406000029 والسعر 27.95 يورو للأصيص
+المتوسط. جرّب اختيار الحجم الكبير أولًا. أعد الطلب بحساب admin وصحّح المقاس. بعد المطابقة،
+قدّم المسودة بحساب البائع للمراجعة الثانية قبل النشر. كل الأرقام والمخزونات تجريبية.
+
+Optional exercise · node start.mjs --recovery
+NL · Meld je bij /workbench aan als admin. Controleer de ontbrekende bevestigingen van een factuur,
+een tweede terugbetaling van € 29,95 en een retourcontrole. Je stuurt geen tweede opdracht.
+DE · Melde dich als admin unter /workbench?country=DE an. Prüfe die fehlenden Bestätigungen
+für eine Rechnung, die zweite Erstattung über 29,95 € und eine Retourenprüfung. Es wird kein neuer Auftrag gesendet.
+FR · Connectez-vous avec admin sur /workbench?country=FR. Vérifiez les confirmations manquantes
+d’une facture, du deuxième remboursement de 29,95 € et du contrôle d’un retour. Aucune opération n’est renvoyée.
+EN · Sign in as admin at /workbench?lang=en. Look up an invoice, the second €29.95 refund
+and a return inspection. This only checks existing receipts. No action will be sent again.
+After checking, open the second order as demo-b to record the final accounting reference.
+AR · افتح /workbench?lang=ar بحساب admin، وتحقق من الفاتورة والاسترداد الثاني بقيمة ٢٩٫٩٥ يورو ونتيجة فحص المرتجع.
+يسترجع النظام الإثبات الأصلي فقط. يمكنك بعدها إتمام التسجيل المحاسبي للاسترداد من حساب demo-b.
+
+node start.mjs --day-check
+
+NL · Dagcontrole van 25 oktober 2026. Open /workbench als admin. Vergelijk de twee afwijkingen
+van één cent en de aanvullende bankregel van € 0,02. Rond de controle met een tweede beheerder
+(appeals) af. Bewaar het testoverzicht voordat je afsluit. Er wordt geen geld overgemaakt.
+
+DE · Tagesabgleich für den 25. Oktober 2026. Öffne /workbench?country=DE als admin. Prüfe beide
+Cent-Abweichungen und die Nachbuchung über 0,02 €. Schließe die Prüfung mit dem zweiten Konto
+(appeals) ab. Speichere den Testbericht vor dem Beenden. Es wird kein Geld überwiesen.
+
+FR · Rapprochement du 25 octobre 2026. Ouvrez /workbench?country=FR avec admin. Vérifiez les deux
+écarts d’un centime et le versement complémentaire de 0,02 €. Finalisez avec le second compte
+(appeals). Conservez le bilan test avant de quitter. Aucun argent ne sera transféré.
+
+EN · For 25 October 2026 open /workbench?lang=en as admin. Check the two one-cent differences
+and the €0.02 supplemental bank record. Finish as a second administrator (appeals) and save the report.
+All sources are synthetic. No transfer is made.
+
+AR · يوم ٢٥ تشرين الأول ٢٠٢٦. افتح /workbench?lang=ar بحساب admin. راجع فرقي السنت والقيد المكمّل
+بقيمة سنتين. أكمل المراجعة بحساب appeals واحفظ التقرير قبل الإغلاق. التجربة لا تحوّل أي أموال.
+
+node start.mjs --shortfall
+
+NL · Open /workbench als admin. Winkel A heeft na een eerdere uitbetaling nog € 9,95 voor
+een terugbetaling van € 69,95. Lees beide testafschriften in. Laat appeals de saldocontrole
+bevestigen en op de bestelling de oorspronkelijke terugbetaling controleren. Winkel demo-a
+boekt daarna de terugbetaling. Winkel B houdt zijn eigen saldo. Geen echte overboekingen.
+
+DE · Öffne /workbench?country=DE als admin. Für eine Erstattung von 69,95 € sind nach einer
+Auszahlung noch 9,95 € verfügbar. Lies beide Testauszüge ein. Lass appeals den Saldo bestätigen
+und die Erstattung in der Bestellung prüfen. Danach verbucht demo-a die Erstattung.
+Das Guthaben von Shop B bleibt getrennt. Es wird kein Geld überwiesen.
+
+FR · Ouvrez /workbench?country=FR avec admin. Après un versement, il reste 9,95 € pour
+un remboursement de 69,95 €. Chargez les deux relevés test. Avec appeals, vérifiez le solde
+puis le remboursement sur la commande. Enregistrez ensuite le remboursement avec demo-a.
+Le solde de la boutique B reste distinct. Aucun transfert réel.
+
+EN · Open /workbench?lang=en as admin. After a prior payout, €9.95 remains for a €69.95 refund.
+Read the two test statement entries. Sign in separately as appeals to verify the balance and
+check the refund on the order. As demo-a record the accounting entry. Shop B’s balance
+is separate. No real funds move.
+
+AR · افتح /workbench?lang=ar بحساب admin. بقي في حساب البائع 9.95 يورو من أصل 69.95 يورو مطلوبة للاسترداد.
+اقرأ الكشف والملحق، ثم راجع الرصيد بحساب appeals وتحقّق من الاسترداد بالطلب.
+أكمل القيد المحاسبي بحساب demo-a. يبقى رصيد المتجر الثاني منفصلاً، ولا تُحوَّل أموال فعلية.
+
+node start.mjs --late-capture
+
+NL · Een betaalmelding van € 89 komt na de vrijgave van de voorraad. Een tweede klant heeft
+beide stuks al gekocht. Open /workbench als admin, wijs de melding aan jezelf toe en markeer
+die voor nader onderzoek. Controleer met appeals de vrijgave en de testterugbetaling.
+De eerste bestelling blijft geannuleerd. Geen echte betaling, terugbetaling of levering.
+
+DE · Nach Freigabe des Bestands geht eine Zahlungsmitteilung über 89 € ein. Eine andere
+Person hat beide Stück bereits gekauft. Öffne /workbench?country=DE als admin, übernimm
+die Meldung und markiere sie zur weiteren Prüfung. Bestätige mit appeals die Freigabe und
+die Testerstattung. Die erste Bestellung bleibt storniert. Kein echter Geldfluss.
+
+FR · Un avis de paiement de 89 € arrive après libération du stock. Une seconde personne a
+déjà acheté les deux articles. Dans /workbench?country=FR avec admin, attribuez-vous l’avis et
+signalez-le pour examen approfondi. Avec appeals, vérifiez la libération puis le remboursement
+test. La première commande reste annulée. Aucune opération réelle.
+
+EN · A payment notice for €89 arrives after stock was released and both units were sold.
+Open /workbench?lang=en as admin. Assign the notice to yourself and flag it for investigation.
+As appeals, check the original stock release and confirm the test refund. The first order
+stays cancelled. No real funds or goods move.
+
+AR · وصل إشعار دفع بقيمة 89 يورو بعد تحرير المخزون وبيع القطعتين لعميل آخر. افتح
+/workbench?lang=ar بحساب admin وتولَّ مراجعة الإشعار وحدّده لمزيد من التحقّق.
+راجِع تحرير المخزون بحساب appeals ثم أكّد الاسترداد التجريبي. يبقى الطلب الأول ملغى، ولا تتحرّك أموال فعلية.
+
+Annual goods example · node start.mjs --year-check
+Run this exercise on its own. Open /workbench as demo-a, demo-b or admin.
+Use the annual sales panel just above the ordinary sales report.
+NL · Open Jaaroverzicht van testverkopen. Vergelijk de twee versies en bekijk
+het vierde kwartaal. Het tweede bestand vervangt het eerste.
+DE · Öffne Jahresübersicht der Testverkäufe. Vergleiche die zwei Versionen und
+prüfe das vierte Quartal. Die zweite Datei ersetzt die erste.
+FR · Ouvrez Bilan annuel des ventes fictives. Comparez les deux versions et
+vérifiez le quatrième trimestre. Le second fichier remplace le premier.
+
+The 2025 figures are fictional. The first shop combines two example outlets.
+The independent cases sample-c and sample-d are visible to admin only.
+Compare both conditions for each example. The separate exception for sample-d
+is assumed and does not change the numeric checks. Download the original JSON
+and its linked replacement where available. Keep the documents separate.
+These files are local training examples. They contain no seller tax identity
+and are unsuitable for filing. Nothing is sent. Do not upload these files.

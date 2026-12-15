@@ -2,7 +2,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { ToolContext } from "@lovable.dev/mcp-js";
 
 function stripBearerFetch(supabaseKey: string): typeof fetch {
-  const isOpaque = supabaseKey.startsWith("sb_publishable_") || supabaseKey.startsWith("sb_secret_");
+  const isOpaque =
+    supabaseKey.startsWith("sb_publishable_") || supabaseKey.startsWith("sb_secret_");
   return (input, init) => {
     const headers = new Headers(
       typeof Request !== "undefined" && input instanceof Request ? input.headers : undefined,
@@ -40,7 +41,9 @@ export async function supabaseAdmin(): Promise<SupabaseClient> {
 export function ok(text: string, structured?: unknown) {
   return {
     content: [{ type: "text" as const, text }],
-    ...(structured !== undefined ? { structuredContent: structured as Record<string, unknown> } : {}),
+    ...(structured !== undefined
+      ? { structuredContent: structured as Record<string, unknown> }
+      : {}),
   };
 }
 

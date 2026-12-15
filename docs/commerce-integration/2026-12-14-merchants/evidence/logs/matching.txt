@@ -1,0 +1,11 @@
+
+> commerce:test:lab
+> node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/lab-browser.mjs --catalog
+
+PASS Only the intended shop sees its receipt. A bad check digit stays in the form. A valid GTIN with the wrong size and pack must be returned, with no new public offer.
+PASS A corrected pot and a second shop's two-piece pack are linked to their distinct master SKUs, with separate review across four markets. Both offers remain drafts.
+PASS Separate publication adds two offers, zero additional SKUs. Five medium pots belong to A and twenty to B. Six physical units mean three two-piece packs at shop B.
+PASS Buyers in Belgium and Germany compare the matched offers, reserve two pots or one pair, then cancel. Only the selected warehouse changes and both counts are restored.
+
+Stopping server gracefully (5s)... Press Ctrl+C again to force close.
+Server closed successfully.

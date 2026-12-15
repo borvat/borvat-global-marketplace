@@ -1,13 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  DemoBanner,
-  DataTable,
-  Row,
-  Cell,
-  StatusBadge,
-  toneForStatus,
-  Card,
-} from "@/components/demo/shell";
+import { DemoBanner, DataTable, Row, Cell, StatusBadge, Card } from "@/components/demo/shell";
+import { toneForStatus } from "@/components/demo/shell-data";
 import { demoQuoteRequests } from "@/demo/quotes";
 import { storeById } from "@/demo/companies";
 import { productById } from "@/demo/products";
@@ -18,7 +11,10 @@ export const Route = createFileRoute("/_authenticated/admin/quotes")({
   head: () => ({
     meta: [
       { title: "Manual quotes (demo) — Borvat Admin" },
-      { name: "description", content: "Demo cross-merchant view of manual shipping quote families." },
+      {
+        name: "description",
+        content: "Demo cross-merchant view of manual shipping quote families.",
+      },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "Manual quotes (demo) — Borvat Admin" },
       { property: "og:description", content: "Demo manual shipping quote oversight." },
@@ -32,7 +28,16 @@ function AdminQuotes() {
     <div className="space-y-4">
       <DemoBanner note="Demo quote families. Acceptance is serialized per family in production." />
       <DataTable
-        columns={["Request", "Family / rev", "Store", "Product", "Destination", "Status", "Offers", "Accepted"]}
+        columns={[
+          "Request",
+          "Family / rev",
+          "Store",
+          "Product",
+          "Destination",
+          "Status",
+          "Offers",
+          "Accepted",
+        ]}
       >
         {demoQuoteRequests.map((q) => (
           <Row key={q.id}>

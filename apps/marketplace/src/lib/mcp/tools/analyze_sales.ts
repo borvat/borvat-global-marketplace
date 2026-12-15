@@ -20,10 +20,18 @@ export default defineTool({
       .gte("created_at", since);
     if (error) return err(error.message);
     const totalItems = data.reduce((s, i) => s + i.quantity, 0);
-    const revenueCents = data.filter((i) => i.status !== "cancelled").reduce((s, i) => s + i.price_cents * i.quantity, 0);
+    const revenueCents = data
+      .filter((i) => i.status !== "cancelled")
+      .reduce((s, i) => s + i.price_cents * i.quantity, 0);
     const cancelled = data.filter((i) => i.status === "cancelled").length;
     const delivered = data.filter((i) => i.status === "delivered").length;
-    const summary = { period_days: days ?? 30, items_sold: totalItems, revenue_cents: revenueCents, delivered, cancelled };
+    const summary = {
+      period_days: days ?? 30,
+      items_sold: totalItems,
+      revenue_cents: revenueCents,
+      delivered,
+      cancelled,
+    };
     await logAudit(ctx, "analyze_sales", "success", { role, output: summary });
     return ok(`${totalItems} items, €${(revenueCents / 100).toFixed(2)} omzet`, summary);
   },

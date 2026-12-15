@@ -1,0 +1,10 @@
+
+> commerce:build:portable
+> node --import ./scripts/foundation/no-external-network.mjs apps/marketplace/scripts/build-portable.mjs apps/marketplace/dist/BORVAT-Demo.html
+
+vite v8.0.16 building client environment for portable...
+
+transforming...✓ 1869 modules transformed.
+rendering chunks...
+✓ built in 820ms
+{"profile":"portable-isolated","files":23,"bytes":4254075,"sha256":"caf79997a4f80d88d668206e7474dff6895366e8084ee55f998b4942a94ae317"}

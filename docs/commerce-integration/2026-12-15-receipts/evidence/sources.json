@@ -1,0 +1,306 @@
+{
+  "readUTC": "2026-12-15",
+  "scope": "Public responses read for this review. A web page can change. SHA-256 describes the retrieved response body only. Empty responses, challenges, 404 pages and unrelated supplier material are excluded.",
+  "pages": [
+    {
+      "label": "bol Partnerplatform · Verkoopfactuur",
+      "url": "https://partnerplatform.bol.com/nl/idp/verkoopfactuur",
+      "bytes": 331423,
+      "sha256": "a8cdfda99d102c09206d779411b017b9d99d8a7f5c0203a101ebfd3861e1b101"
+    },
+    {
+      "label": "Shopify Payments · View payout details",
+      "url": "https://help.shopify.com/en/manual/payments/shopify-payments/payouts/view-details",
+      "bytes": 151341,
+      "sha256": "b0831b658e91a6caec56e1f857b37183adc8bbc7e053d648f5f87fa934ff5d1c"
+    },
+    {
+      "label": "PostNL · Track & Trace",
+      "url": "https://developer.postnl.nl/integration-with-postnl/use-cases/track-and-trace/",
+      "bytes": 91324,
+      "sha256": "5d192253020d9cebe3afe6cfc717ec213f2920988f66f2d4a69207fa2affdc28"
+    },
+    {
+      "label": "PostNL · Shipping status",
+      "url": "https://developer.postnl.nl/integration-with-postnl/api-overview/send-and-track/shippingstatus-webservice/",
+      "bytes": 102729,
+      "sha256": "c2f24f80a2e280ff170f26349757ad09c8a61a7002c31eb3b2c18095a106ee79"
+    },
+    {
+      "label": "Shopify · Verify deliveries",
+      "url": "https://shopify.dev/docs/apps/build/webhooks/verify-deliveries",
+      "bytes": 502984,
+      "sha256": "f2ae38a8366f094ad2c18caf9d5e116f40c2d4d35fb03b5f0c5412254960b71d"
+    },
+    {
+      "label": "Shopify · Delivery structure",
+      "url": "https://shopify.dev/docs/apps/build/webhooks/delivery-structure",
+      "bytes": 500845,
+      "sha256": "90508ab533e962c3a43be2d415ab35b5e35f8c5fc8948785c23ecec8ca29489b"
+    },
+    {
+      "label": "MariaDB · Virtual column support in the optimizer",
+      "url": "https://mariadb.com/docs/server/ha-and-performance/optimization-and-tuning/query-optimizations/virtual-column-support-in-the-optimizer",
+      "bytes": 5014,
+      "sha256": "c26bf0db7501a32e35cd9eee7cad885b2bf05341457881076d232277c6afe065"
+    },
+    {
+      "label": "ACM ConsuWijzer · Bedenktijd",
+      "url": "https://consument.acm.nl/aankoop-dienst-annuleren/bedenktijd",
+      "bytes": 68931,
+      "sha256": "a8366d8679dbb96faf6b6bcb5a4c1133dc0510d36573c416fd43d8536544bd38"
+    },
+    {
+      "label": "ECC Belgium · Cancelling an internet purchase",
+      "url": "https://www.eccbe.eu/en/discover-your-rights/online-purchases/cancelling-an-online-purchase-or-subscription/changed-your-mind-about-an-internet-purchase/",
+      "bytes": 50125,
+      "sha256": "f18a505ff67419d85a327d44fcf1453f9fe2e0ad83e080329a967f35f2c56f4e"
+    },
+    {
+      "label": "BGB §355",
+      "url": "https://www.gesetze-im-internet.de/bgb/__355.html",
+      "bytes": 4647,
+      "sha256": "721c360b93b943491838c9ee1fcdf2261490421ccde72ad25ed3cab41f148e00"
+    },
+    {
+      "label": "BGB §356",
+      "url": "https://www.gesetze-im-internet.de/bgb/__356.html",
+      "bytes": 11185,
+      "sha256": "2561219dc16a02e424b067005c14c430f7431f3f1dace9f5572181b7392988de"
+    },
+    {
+      "label": "BGB §356a",
+      "url": "https://www.gesetze-im-internet.de/bgb/__356a.html",
+      "bytes": 6352,
+      "sha256": "6146f8154c04d6a25ef71e809713ae80ac4478e1a3840c366e4e86e00ddf256b"
+    },
+    {
+      "label": "Service Public · Achat à distance",
+      "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F10485",
+      "bytes": 148644,
+      "sha256": "0e943cd6e7a488399dc8221b47f76194a188ca27ec0a7c91268f12310cdfe374"
+    },
+    {
+      "label": "Your Europe · Distance selling",
+      "url": "https://europa.eu/youreurope/business/selling-in-eu/selling-goods-services/ecommerce-distance-selling/index_en.htm",
+      "bytes": 188186,
+      "sha256": "29f978e4cc3878b7bf1e7a33ca76a5d0ead81f9de80a19c822bb0b0b445a10de"
+    },
+    {
+      "label": "bol Partnerplatform · Gebruikers en rollen",
+      "url": "https://partnerplatform.bol.com/nl/idp/gebruikers-toevoegen",
+      "bytes": 307502,
+      "sha256": "93c602156bde51939c02d81485c809ef255c7fdbe7f5bd03d6bf5aa412b2ff36"
+    },
+    {
+      "label": "bol Partnerplatform · Veilig omgaan met je verkoopaccount",
+      "url": "https://partnerplatform.bol.com/nl/idp/veilig-omgaan-met-je-verkoopaccount",
+      "bytes": 296003,
+      "sha256": "d57df7ec466dc24ca0f3d3a1d7ea2774c7398fb08d3f23498ab50384c8ecd436"
+    },
+    {
+      "label": "bol Partnerplatform · Financiën tabblad en factuurspecificatie",
+      "url": "https://partnerplatform.bol.com/nl/idp/financien-pagina-verkoopaccount",
+      "bytes": 313781,
+      "sha256": "83f1b78c14cbdfb84e6db7ec63ff2fdd280bba637f4aecd8d93fc3b030af6958"
+    },
+    {
+      "label": "bol Partnerplatform · Telefonisch, mail en Direct Messaging",
+      "url": "https://partnerplatform.bol.com/nl/idp/telefonisch-en-mailcontact-met-klanten",
+      "bytes": 354319,
+      "sha256": "b1d04fe97a12e5115b7bf9d8143b4c7541cf33307a28cb70e5ee1fadabe5396e"
+    },
+    {
+      "label": "bol Partnerplatform · Klantvragen in je verkoopaccount",
+      "url": "https://partnerplatform.bol.com/nl/idp/klantvragen-in-je-verkoopaccount",
+      "bytes": 323914,
+      "sha256": "c9596f769d3776ebb35f8591587921a380e49bf8dd40fbf06a317e42369b5142"
+    },
+    {
+      "label": "bol Partnerplatform · Hulp bij een klantvraag",
+      "url": "https://partnerplatform.bol.com/nl/idp/hulp-bij-een-klantvraag",
+      "bytes": 308612,
+      "sha256": "b9e09dff74cd10de680e7a48eeee523db31a9cb83f2874326a58f4c6dfb9c1aa"
+    },
+    {
+      "label": "bol NL · Klantenservice",
+      "url": "https://www.bol.com/nl/nl/klantenservice/",
+      "bytes": 592651,
+      "sha256": "590f5733a91487abf861515873da594fa0f5f2bc653ad3e158aec1a478341d19"
+    },
+    {
+      "label": "eBay DE · Verkäufer kontaktieren",
+      "url": "https://www.ebay.de/help/buying/resolving-issues-sellers/verkufer-kontaktieren?id=4021",
+      "bytes": 91426,
+      "sha256": "f3eb101a1c4ad7be649ab9b7e40abb30f14d02d17c1ef5b4b50eb35a7394750a"
+    },
+    {
+      "label": "eBay US · Contacting a seller",
+      "url": "https://www.ebay.com/help/buying/resolving-issues-sellers/contacting-seller?id=4021",
+      "bytes": 90912,
+      "sha256": "2d67fe1f0f7033e603731af41b9d64512bca0ffee0b160b161c331672310bb9b"
+    },
+    {
+      "label": "eBay US · Member-to-member contact policy",
+      "url": "https://www.ebay.com/help/policies/member-behavior-policies/membertomember-contact-policy?id=4262",
+      "bytes": 108346,
+      "sha256": "d2af004df0d1118e4df9844e726586ba0acbe1419ea4f30788111696b2f91a6a"
+    },
+    {
+      "label": "Coolblue NL · Customer service",
+      "url": "https://www.coolblue.nl/en/customer-service",
+      "bytes": 634535,
+      "sha256": "ffc1db450e9770d6f12b009f8ffae95900bbde028a16d1b9c5e576d32d230533"
+    },
+    {
+      "label": "EDPB · Secure personal data",
+      "url": "https://www.edpb.europa.eu/sme/be-compliant/secure-personal-data_en",
+      "bytes": 54920,
+      "sha256": "e0658f3cb173057cac77f4f71af31b58c55cd2263a87fda03a25b90e93ded4cc"
+    },
+    {
+      "label": "EDPB · Data protection basics",
+      "url": "https://www.edpb.europa.eu/sme/learn-the-basics/data-protection-basics_en",
+      "bytes": 50598,
+      "sha256": "e4450cc5bc61e9bd4fef8817d20ef0d28aaceea92052d236eeda818aad93f8d7"
+    },
+    {
+      "label": "Your Europe · Data protection under GDPR",
+      "url": "https://europa.eu/youreurope/business/governance-and-sustainability/digital-and-data-compliance/data-protection-gdpr/index_en.htm",
+      "bytes": 165838,
+      "sha256": "329016fae36375c31f15c18d1ea9590372672018f45af01efcb6a066b2d9b5ab"
+    },
+    {
+      "label": "European Commission · The impact of the DSA on digital platforms",
+      "url": "https://digital-strategy.ec.europa.eu/en/policies/dsa-impact-platforms",
+      "bytes": 71185,
+      "sha256": "4b2857c17666809f27dea341f6f4fd47ab7c84db5777b5c83dfdcbe91f7a5c9c"
+    },
+    {
+      "label": "PostNL NL · Track & Trace",
+      "url": "https://tracking.postnl.nl/track-and-trace/--",
+      "bytes": 3630,
+      "sha256": "0da0669f5bed21a6e13f1be52df8da11ca2ee0eebbb87e5784e47e27d908286e"
+    },
+    {
+      "label": "DHL NL · Traceren",
+      "url": "https://www.dhl.com/nl-nl/home/traceren.html",
+      "bytes": 205067,
+      "sha256": "c85c2d9f09cff5909c3692f61fc1e51951ae1c2b942652f54b7a55889d1cf094"
+    },
+    {
+      "label": "DHL FR · Suivi",
+      "url": "https://www.dhl.com/fr-fr/home/suivi.html",
+      "bytes": 211283,
+      "sha256": "6666c0c6a64dcece70d7ad131f6c42f412f986b3f1ad987b6180bf981de43f7e"
+    },
+    {
+      "label": "DHL DE · Sendungsverfolgung",
+      "url": "https://www.dhl.com/de-de/home/sendungsverfolgung.html",
+      "bytes": 208658,
+      "sha256": "54312930bf14804ea72dc890da8d849d6f7c078b1ac9a06c233cb21324f8b49a"
+    },
+    {
+      "label": "DHL NL · Tracking",
+      "url": "https://www.dhl.com/nl-en/home/tracking.html?locale=true",
+      "bytes": 204188,
+      "sha256": "48b413065c42983427ec6697c781bcae4cd11171a7628a1ab0e10a4da23c8fb6"
+    },
+    {
+      "label": "DPD NL · Volgen",
+      "url": "https://www.dpd.com/nl/nl/ontvangen/volgen/",
+      "bytes": 162515,
+      "sha256": "73f88a8a48e9eb222f389b0b285fee7aa987c0782ed29fe3bdb6715f65192fd4"
+    },
+    {
+      "label": "DPD DE · Sendungsverfolgung",
+      "url": "https://www.dpd.com/de/de/empfangen/sendungsverfolgung-und-live-tracking/",
+      "bytes": 218767,
+      "sha256": "2d6477f26424078f2d042252f6badba970a09d853dd3876c811f6078546b79f1"
+    },
+    {
+      "label": "DPD BE · Suivre votre colis",
+      "url": "https://www.dpd.com/be/fr/recevoir-colis/suivre-votre-colis/",
+      "bytes": 188538,
+      "sha256": "60771d3dc4789d4371b1594977a122077618663bce00c2aa92d83ea4210cb192"
+    },
+    {
+      "label": "GLS NL · Tracking",
+      "url": "https://www.gls-info.nl/tracking",
+      "bytes": 52436,
+      "sha256": "4593f624035ad1a5002da2673e51615e892c729557d2bf3fbc7e8dd715de4df1"
+    },
+    {
+      "label": "bpost BE · Track & Trace",
+      "url": "https://track.bpost.cloud/btr/web/#/home",
+      "bytes": 4558,
+      "sha256": "8e2ed94834238a2329986724c42d893a4db851aca3bc054df8161d746281c2dd"
+    },
+    {
+      "label": "La Poste FR · Suivre vos envois",
+      "url": "https://www.laposte.fr/outils/suivre-vos-envois",
+      "bytes": 215938,
+      "sha256": "aff322f785afb3fc0e7221926ece95b6a018a65e9f99bc7854cc175e291795f5"
+    },
+    {
+      "label": "bol Partnerplatform · Factuur voor zakelijke klanten",
+      "url": "https://partnerplatform.bol.com/nl/idp/factuur-voor-zakelijke-klanten",
+      "bytes": 320787,
+      "sha256": "a3e0bb7de10a7014a3c5d28a26d6f7a3e95701390d0265c9713a6d0ccac8a1be"
+    },
+    {
+      "label": "European Commission · VAT invoicing rules",
+      "url": "https://taxation-customs.ec.europa.eu/taxation/vat/vat-businesses/invoicing_en",
+      "bytes": 102336,
+      "sha256": "df5e2a8d5bd8891fa00399a0beeac0291abeefff98f5065975d294068580e30e"
+    },
+    {
+      "label": "Business.gov.nl · Invoice requirements",
+      "url": "https://business.gov.nl/regulations/invoice-requirements/",
+      "bytes": 1593578,
+      "sha256": "3fbe82cea864ada61590ac858543cb0bcffce8a8dac7a74180c4e5d856e37d7c"
+    },
+    {
+      "label": "Belgium · eInvoice, scope of structured e-invoicing",
+      "url": "https://einvoice.belgium.be/en",
+      "bytes": 28324,
+      "sha256": "09ad7c176c6a957f3ce26db114c2d044de7ad467e2d5a9c551a0a41c592307db"
+    },
+    {
+      "label": "Bundesfinanzministerium · FAQ zur E-Rechnung",
+      "url": "https://www.bundesfinanzministerium.de/Content/DE/FAQ/e-rechnung.html",
+      "bytes": 261407,
+      "sha256": "f5ec21728a0768980d7c61f64fc06f27c6ee0cad73e1d990c79c6338ec9e8d29"
+    },
+    {
+      "label": "DGFiP · Je passe à la facturation électronique",
+      "url": "https://www.impots.gouv.fr/professionnel/je-passe-la-facturation-electronique",
+      "bytes": 67371,
+      "sha256": "9b96df46fa3911ed0e0e781c1f7bf8f70c5c779a467ce0165bd75ad562d4ae60"
+    },
+    {
+      "label": "Shopify App Store · Order Printer Pro",
+      "url": "https://apps.shopify.com/order-printer-pro",
+      "bytes": 282283,
+      "sha256": "81eaa04e16b5e335107d1f153add6e807ff534e71d6507b3b32cd7eab2171685"
+    },
+    {
+      "label": "Billit Belgium · Prijzen",
+      "url": "https://www.billit.eu/nl-be/prijzen/",
+      "bytes": 157915,
+      "sha256": "831ef917feea26396619c7fe750f5a3ca43a9f0680287e77373759c749cc2274"
+    },
+    {
+      "label": "Stripe NL · Invoicing pricing",
+      "url": "https://stripe.com/nl/invoicing/pricing",
+      "bytes": 116560,
+      "sha256": "47eeb185c823e8327bc0c10fbb236f8bd1198c976e3b49b9ddd1edc73cc6d4c3"
+    },
+    {
+      "label": "Moneybird NL · Prijzen",
+      "url": "https://www.moneybird.nl/prijzen/",
+      "bytes": 228006,
+      "sha256": "0fe76c94979d4f2a137bf58fc0c7586e8e489d5f1591db56b633495dcfd097c5"
+    }
+  ]
+}

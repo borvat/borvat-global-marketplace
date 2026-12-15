@@ -1,0 +1,110 @@
+{
+  "reviewArchive": {
+    "BORVAT-Review-V2.zip": {
+      "bytes": 16106404,
+      "sha256": "2ce958cd3edda6b5661382ec8163e7d16531cdb87eeb5f208c57a4bea3283a96"
+    }
+  },
+  "contents": {
+    "BORVAT-Auszahlungen.pdf": {
+      "bytes": 424540,
+      "sha256": "5026e619466f180a8879aea8157fa0b11d90a80a84373495dbcf9ade6627ea2a"
+    },
+    "BORVAT-Conversations-AR.html": {
+      "bytes": 499478,
+      "sha256": "9b752874508e2aecf5eeb4e32481d00118a881de01c9d61cee8bdf3ae5e0fa69"
+    },
+    "BORVAT-Conversations.html": {
+      "bytes": 499440,
+      "sha256": "9d6481d140e8bb981b82958681352b59bcc976835c5b3f2d11c02299a2fd24f8"
+    },
+    "BORVAT-Desk-AR.pdf": {
+      "bytes": 541698,
+      "sha256": "de86fbb49ce46670b75f278806eb8b457e049ca8886db0aaa2b216afe8bc2075"
+    },
+    "BORVAT-Desk-DE.pdf": {
+      "bytes": 345708,
+      "sha256": "11d3b9de7bc8e93880d6b8b3e4e089975dcd218b36e482a65837cf940e1c0bd6"
+    },
+    "BORVAT-Desk-FR.pdf": {
+      "bytes": 326463,
+      "sha256": "8af776efa274a11be2e82371f579b37f3f0adc1b9e4c71e3065d616f360c1738"
+    },
+    "BORVAT-Desk-NL.pdf": {
+      "bytes": 312877,
+      "sha256": "42fc2e7d4555b3be144a3e9932ae31427e90373b269d6b4aaa7be50c0c634106"
+    },
+    "BORVAT-Guide-AR.pdf": {
+      "bytes": 619000,
+      "sha256": "40710a15df3f3bc4abc524f08a685ae5fb387d63c52582d7b5c43b51ca027672"
+    },
+    "BORVAT-Invoices-AR.html": {
+      "bytes": 311330,
+      "sha256": "f11f2fbbe99177f9c8a3c7b33de30f5a7180f0a758cf8d7908d6eabacba96001"
+    },
+    "BORVAT-Invoices-AR.pdf": {
+      "bytes": 586869,
+      "sha256": "e0b93c8e1104226b8f4f20a006bbe1d9e34f1e027607b4c126d7c81d58cd64b8"
+    },
+    "BORVAT-Invoices-DE.pdf": {
+      "bytes": 324894,
+      "sha256": "05617f91dfe6304f4fa79ce10b797d2d94e68f6259b1fbf64cf5bd1bcbcc8466"
+    },
+    "BORVAT-Invoices-EN.pdf": {
+      "bytes": 289726,
+      "sha256": "2ebbaa4a8cde41ea6c515c1313777b14194861ad29a8f0c942b0e5dc697fc455"
+    },
+    "BORVAT-Invoices-FR.pdf": {
+      "bytes": 309768,
+      "sha256": "608152bb34b02f45c3a9651b79f98074791523f17e2e657041824ea9516804df"
+    },
+    "BORVAT-Invoices-NL.pdf": {
+      "bytes": 298082,
+      "sha256": "c4b12b0323d36e6f31f8298c38bfbaf7516256c6c3ebc2c0e7fc85f39e51942a"
+    },
+    "BORVAT-Invoices.html": {
+      "bytes": 311316,
+      "sha256": "209ba6a656a1abb45fb30ae3f97c560c262f12c6ce78c8a809a413800c6dbf51"
+    },
+    "BORVAT-Merchants-AR.html": {
+      "bytes": 1023880,
+      "sha256": "2759a4a722b1e3803dfb526ca23bb665641994902f7b91d572d9930d6f9e89f2"
+    },
+    "BORVAT-Merchants.html": {
+      "bytes": 1023852,
+      "sha256": "f8c0964e9a9a3c152f3641f0cc878b1bf197ccf8f38a430ebac6513a5d888489"
+    },
+    "BORVAT-Receipts-AR.html": {
+      "bytes": 1023894,
+      "sha256": "c7a027c682718cf508f5ff28d91e5b17cb06b9f8ac28b362fb808539ee071dc2"
+    },
+    "BORVAT-Receipts.html": {
+      "bytes": 1023863,
+      "sha256": "f3978347bb1e8bf07731f934b405f5a475d90cd4c912f6a015b39a4016f8105f"
+    },
+    "BORVAT-Team-Lab.zip": {
+      "bytes": 9168797,
+      "sha256": "2db5aa566739f0bd1894d75af036f4286c86f70c7db9a05aeab250cd82282944"
+    },
+    "BORVAT-Uitbetalingen.pdf": {
+      "bytes": 390810,
+      "sha256": "77f40ea3f90ca363eb37e67dcf8285b4fd42f3687f83afc66c6c3596cb3defd3"
+    },
+    "BORVAT-Versements.pdf": {
+      "bytes": 398857,
+      "sha256": "8156f3f5acfd528ccc437621ea9e93442dee47a6a9d2b5694f3e9a76b2f63773"
+    },
+    "START-AR.html": {
+      "bytes": 308557,
+      "sha256": "3a9b0db8bec0204c21ee2feda8c47af1a8569b419ab4a32f43538a41bdf79a0c"
+    },
+    "START.html": {
+      "bytes": 307870,
+      "sha256": "e38c8873e51d2a5146cd90ece00369bb557e7cea5c6473ffa6e5d080e723186d"
+    },
+    "SHA256SUMS": {
+      "bytes": 2103,
+      "sha256": "0b6c0d84dd8b215d9c4b30fb87cb76c02280142a2343bf75df659006eb7891c3"
+    }
+  }
+}

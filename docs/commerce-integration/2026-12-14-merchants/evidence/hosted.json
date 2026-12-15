@@ -1,0 +1,43 @@
+{
+  "branch": "feature/borvat-signature",
+  "source": "2c70e6186761d7ae4394c29da5dd2372685c5152",
+  "workflow": "BORVAT preparation evidence (no deploy)",
+  "id": 49370929134,
+  "url": "https://github.com/borvat/borvat-global-marketplace/actions/runs/49370929134",
+  "conclusion": "failure",
+  "jobs": [
+    {
+      "id": 151943209973,
+      "name": "foundation",
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": 0,
+      "annotations": 1
+    },
+    {
+      "id": 151943210315,
+      "name": "prototype-regressions",
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": 0,
+      "annotations": 1
+    },
+    {
+      "id": 151943210364,
+      "name": "recovery-completeness",
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": 0,
+      "annotations": 1
+    },
+    {
+      "id": 151943210466,
+      "name": "app-checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": 0,
+      "annotations": 1
+    }
+  ],
+  "reason": "The hosted account hold prevented all four jobs from starting. No test steps were executed."
+}

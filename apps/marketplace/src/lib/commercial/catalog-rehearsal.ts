@@ -1,3 +1,5 @@
+import type { RateMap } from "../../../../../packages/markets/delivery-rates.mjs";
+import { COUNTRIES } from "../../../../../packages/markets/index.mjs";
 import { parseCatalog, type CanonicalCatalog } from "./catalog-contract";
 import type { DemoSnapshot } from "./demo-adapter";
 let sequence = 0;
@@ -56,7 +58,7 @@ export function rehearsalCatalog(snapshot: DemoSnapshot): CanonicalCatalog {
       storeId: o.sellerId,
       priceCents: o.priceCents,
       currency: "EUR",
-      countries: ["NL", "BE"],
+      countries: o.countries ?? COUNTRIES,
       state: o.state,
       delivery: o.delivery,
       availabilityExample: o.availabilityExample,
@@ -64,7 +66,7 @@ export function rehearsalCatalog(snapshot: DemoSnapshot): CanonicalCatalog {
   });
 }
 /** Compatibility projection retains original cart commands and selected offer identities. */
-export function buyerCatalog(catalog: CanonicalCatalog) {
+export function buyerCatalog(catalog: CanonicalCatalog, delivery?: ReadonlyMap<string, RateMap>) {
   const skus = new Map(catalog.skus.map((s) => [s.id, s]));
   const stores = new Map(catalog.stores.map((s) => [s.id, s]));
   return {
@@ -92,6 +94,8 @@ export function buyerCatalog(catalog: CanonicalCatalog) {
         productId: sku.productId,
         sellerId: store.id,
         sellerName: store.name,
+        countries: o.countries,
+        ...(delivery?.has(store.id) && { rates: delivery.get(store.id) }),
         priceCents: o.priceCents,
         state: o.state,
         delivery: o.delivery,

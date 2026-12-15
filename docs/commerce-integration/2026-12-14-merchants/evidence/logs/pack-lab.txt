@@ -1,0 +1,13 @@
+
+> commerce:package:lab
+> python3 scripts/commerce-integration/package-local.py --lab
+
+BORVAT lab boot passed. Two active test shops and one invited shop, 35 published offers, 29 products.
+
+Stopping server gracefully (5s)... Press Ctrl+C again to force close.
+Server closed successfully.
+BORVAT six-shop rehearsal ready.
+
+Stopping server gracefully (5s)... Press Ctrl+C again to force close.
+Server closed successfully.
+BORVAT-Team-Lab.zip 9067245 ba9880f229aafe83f2d8f12eaaf3e02c9ca6abff128ba38d7f69ed180dbeb605

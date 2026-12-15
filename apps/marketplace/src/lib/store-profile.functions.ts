@@ -26,7 +26,9 @@ export type PublicStoreProfile = {
  */
 export const getPublicStoreProfile = createServerFn({ method: "GET" })
   .inputValidator((data: { slug: string }) => ({
-    slug: String(data?.slug ?? "").toLowerCase().slice(0, 64),
+    slug: String(data?.slug ?? "")
+      .toLowerCase()
+      .slice(0, 64),
   }))
   .handler(async ({ data }): Promise<PublicStoreProfile | null> => {
     const url = process.env.SUPABASE_URL;

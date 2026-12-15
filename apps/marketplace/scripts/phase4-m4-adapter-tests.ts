@@ -22,10 +22,7 @@ import {
   type HttpResponseLike,
   type HttpTransport,
 } from "../src/lib/outbox/bol-adapter";
-import {
-  makeExternalListingIdResolver,
-  runBolDispatchOnce,
-} from "../src/lib/outbox/bol-worker";
+import { makeExternalListingIdResolver, runBolDispatchOnce } from "../src/lib/outbox/bol-worker";
 
 const URL = process.env.SUPABASE_URL!;
 const ANON = process.env.SUPABASE_PUBLISHABLE_KEY!;
@@ -56,7 +53,11 @@ interface FakeCall {
 }
 type Responder = (call: FakeCall) => HttpResponseLike | Promise<HttpResponseLike>;
 
-function fakeResponse(status: number, body: any, headers: Record<string, string> = {}): HttpResponseLike {
+function fakeResponse(
+  status: number,
+  body: unknown,
+  headers: Record<string, string> = {},
+): HttpResponseLike {
   return {
     status,
     ok: status >= 200 && status < 300,
@@ -105,7 +106,10 @@ const BASE = "https://api.bol.com/retailer-demo";
 const TOKEN_URL = "https://login.bol.com/token";
 const OFFER_ID = "abc-offer-1";
 
-function makeAdapter(t: FakeTransport, overrides: any = {}) {
+function makeAdapter(
+  t: FakeTransport,
+  overrides: Partial<ConstructorParameters<typeof BolChannelAdapter>[0]> = {},
+) {
   return new BolChannelAdapter({
     baseUrl: BASE,
     tokenUrl: TOKEN_URL,
@@ -148,8 +152,8 @@ async function runUnit() {
       "U.01 stock plan url+body",
       stock.method === "PUT" &&
         stock.url === `${BASE}/offers/${OFFER_ID}/stock` &&
-        (stock.body as any).amount === 42 &&
-        (stock.body as any).managedByRetailer === true &&
+        stock.body.amount === 42 &&
+        stock.body.managedByRetailer === true &&
         stock.contentType === "application/vnd.retailer.v11+json",
       JSON.stringify(stock.body),
     );
@@ -164,7 +168,8 @@ async function runUnit() {
       payload: { price_cents: 1999, currency: "EUR" },
       listing_version: 1,
     });
-    const unit = (price.body as any).pricing?.bundlePrices?.[0]?.unitPrice;
+    const unit = (price.body.pricing as { bundlePrices?: { unitPrice: number }[] } | undefined)
+      ?.bundlePrices?.[0]?.unitPrice;
     check(
       "U.02 price plan unitPrice = cents/100",
       unit === 19.99 && price.url.endsWith("/price"),
@@ -218,7 +223,10 @@ async function runUnit() {
       payload: {},
       listing_version: 1,
     });
-    check("U.05 resync plan is PATCH /offers/{id}", p.method === "PATCH" && p.url === `${BASE}/offers/${OFFER_ID}`);
+    check(
+      "U.05 resync plan is PATCH /offers/{id}",
+      p.method === "PATCH" && p.url === `${BASE}/offers/${OFFER_ID}`,
+    );
   }
   {
     const a = makeAdapter(new FakeTransport());
@@ -233,7 +241,8 @@ async function runUnit() {
       "U.05a fulfilment plan is PATCH /offers/{id} with partial body",
       fulf.method === "PATCH" &&
         fulf.url === `${BASE}/offers/${OFFER_ID}` &&
-        (fulf.body as any).fulfilment?.method === "FBR" &&
+        (fulf.body.fulfilment as { method?: string; deliveryCode?: string } | undefined)?.method ===
+          "FBR" &&
         Object.keys(fulf.body).length === 1,
       JSON.stringify(fulf.body),
     );
@@ -250,7 +259,8 @@ async function runUnit() {
     check(
       "U.05b delivery_promise plan is PATCH /offers/{id} with partial body",
       dp.method === "PATCH" &&
-        (dp.body as any).fulfilment?.deliveryCode === "24uurs-23" &&
+        (dp.body.fulfilment as { method?: string; deliveryCode?: string } | undefined)
+          ?.deliveryCode === "24uurs-23" &&
         Object.keys(dp.body).length === 1,
       JSON.stringify(dp.body),
     );
@@ -316,7 +326,13 @@ async function runUnit() {
     );
     t.when(
       (c) => c.method === "GET" && c.url.includes("/process-status/ps1"),
-      () => fakeResponse(200, { processStatusId: "ps1", status: "SUCCESS", entityId: OFFER_ID, eventType: "STOCK_UPDATE" }),
+      () =>
+        fakeResponse(200, {
+          processStatusId: "ps1",
+          status: "SUCCESS",
+          entityId: OFFER_ID,
+          eventType: "STOCK_UPDATE",
+        }),
     );
     const a = makeAdapter(t);
     const res = await a.dispatchLive({
@@ -425,13 +441,26 @@ async function runUnit() {
   {
     const t = new FakeTransport();
     tokenHandler(t);
-    t.when((c) => c.method === "PUT", () => fakeResponse(503, {}));
+    t.when(
+      (c) => c.method === "PUT",
+      () => fakeResponse(503, {}),
+    );
     const a = makeAdapter(t);
     try {
-      await a.dispatchLive({ id: "e10", event_type: "bol.offer.stock.set", external_listing_id: OFFER_ID, payload: { quantity: 1 }, listing_version: 1 });
+      await a.dispatchLive({
+        id: "e10",
+        event_type: "bol.offer.stock.set",
+        external_listing_id: OFFER_ID,
+        payload: { quantity: 1 },
+        listing_version: 1,
+      });
       check("U.13 503 → transient", false);
     } catch (e) {
-      check("U.13 503 → transient", e instanceof BolAdapterError && e.kind === "transient", (e as Error).message);
+      check(
+        "U.13 503 → transient",
+        e instanceof BolAdapterError && e.kind === "transient",
+        (e as Error).message,
+      );
     }
   }
 
@@ -439,10 +468,19 @@ async function runUnit() {
   {
     const t = new FakeTransport();
     tokenHandler(t);
-    t.when((c) => c.method === "PUT", () => fakeResponse(400, { error: "bad" }));
+    t.when(
+      (c) => c.method === "PUT",
+      () => fakeResponse(400, { error: "bad" }),
+    );
     const a = makeAdapter(t);
     try {
-      await a.dispatchLive({ id: "e11", event_type: "bol.offer.stock.set", external_listing_id: OFFER_ID, payload: { quantity: 1 }, listing_version: 1 });
+      await a.dispatchLive({
+        id: "e11",
+        event_type: "bol.offer.stock.set",
+        external_listing_id: OFFER_ID,
+        payload: { quantity: 1 },
+        listing_version: 1,
+      });
       check("U.14 400 → permanent", false);
     } catch (e) {
       check("U.14 400 → permanent", e instanceof BolAdapterError && e.kind === "permanent");
@@ -453,10 +491,19 @@ async function runUnit() {
   {
     const t = new FakeTransport();
     tokenHandler(t);
-    t.when((c) => c.method === "PUT", () => fakeResponse(404, {}));
+    t.when(
+      (c) => c.method === "PUT",
+      () => fakeResponse(404, {}),
+    );
     const a = makeAdapter(t);
     try {
-      await a.dispatchLive({ id: "e12", event_type: "bol.offer.stock.set", external_listing_id: OFFER_ID, payload: { quantity: 1 }, listing_version: 1 });
+      await a.dispatchLive({
+        id: "e12",
+        event_type: "bol.offer.stock.set",
+        external_listing_id: OFFER_ID,
+        payload: { quantity: 1 },
+        listing_version: 1,
+      });
       check("U.15 404 → permanent", false);
     } catch (e) {
       check("U.15 404 → permanent", e instanceof BolAdapterError && e.kind === "permanent");
@@ -467,14 +514,23 @@ async function runUnit() {
   {
     const t = new FakeTransport();
     tokenHandler(t);
-    t.when((c) => c.method === "PUT", () => fakeResponse(202, { processStatusId: "psF" }));
+    t.when(
+      (c) => c.method === "PUT",
+      () => fakeResponse(202, { processStatusId: "psF" }),
+    );
     t.when(
       (c) => c.url.includes("/process-status/psF"),
       () => fakeResponse(200, { status: "FAILURE", errorMessage: "SKU_NOT_FOUND" }),
     );
     const a = makeAdapter(t);
     try {
-      await a.dispatchLive({ id: "e13", event_type: "bol.offer.stock.set", external_listing_id: OFFER_ID, payload: { quantity: 1 }, listing_version: 1 });
+      await a.dispatchLive({
+        id: "e13",
+        event_type: "bol.offer.stock.set",
+        external_listing_id: OFFER_ID,
+        payload: { quantity: 1 },
+        listing_version: 1,
+      });
       check("U.16 process FAILURE → transient", false);
     } catch (e) {
       check(
@@ -491,7 +547,10 @@ async function runUnit() {
   {
     const t = new FakeTransport();
     tokenHandler(t);
-    t.when((c) => c.method === "PUT", () => fakeResponse(202, { processStatusId: "psT" }));
+    t.when(
+      (c) => c.method === "PUT",
+      () => fakeResponse(202, { processStatusId: "psT" }),
+    );
     t.when(
       (c) => c.url.includes("/process-status/psT"),
       () => fakeResponse(200, { status: "PENDING" }),
@@ -506,7 +565,13 @@ async function runUnit() {
       pollTimeoutMs: 300,
     });
     try {
-      await a.dispatchLive({ id: "e14", event_type: "bol.offer.stock.set", external_listing_id: OFFER_ID, payload: { quantity: 1 }, listing_version: 1 });
+      await a.dispatchLive({
+        id: "e14",
+        event_type: "bol.offer.stock.set",
+        external_listing_id: OFFER_ID,
+        payload: { quantity: 1 },
+        listing_version: 1,
+      });
       check("U.17 poll timeout → transient", false);
     } catch (e) {
       check(
@@ -522,11 +587,20 @@ async function runUnit() {
     tokenHandler(t);
     t.when(
       (c) => c.method === "PUT",
-      () => new Promise<HttpResponseLike>(() => {/* never resolves */}),
+      () =>
+        new Promise<HttpResponseLike>(() => {
+          /* never resolves */
+        }),
     );
     const a = makeAdapter(t, { requestTimeoutMs: 50 });
     try {
-      await a.dispatchLive({ id: "e15", event_type: "bol.offer.stock.set", external_listing_id: OFFER_ID, payload: { quantity: 1 }, listing_version: 1 });
+      await a.dispatchLive({
+        id: "e15",
+        event_type: "bol.offer.stock.set",
+        external_listing_id: OFFER_ID,
+        payload: { quantity: 1 },
+        listing_version: 1,
+      });
       check("U.18 request timeout → transient", false);
     } catch (e) {
       check(
@@ -540,7 +614,10 @@ async function runUnit() {
   {
     const t = new FakeTransport();
     tokenHandler(t);
-    t.when((c) => c.method === "PUT", () => fakeResponse(202, { processStatusId: "psR" }));
+    t.when(
+      (c) => c.method === "PUT",
+      () => fakeResponse(202, { processStatusId: "psR" }),
+    );
     let pollN = 0;
     t.when(
       (c) => c.url.includes("/process-status/psR"),
@@ -552,7 +629,13 @@ async function runUnit() {
       },
     );
     const a = makeAdapter(t);
-    const res = await a.dispatchLive({ id: "e16", event_type: "bol.offer.stock.set", external_listing_id: OFFER_ID, payload: { quantity: 1 }, listing_version: 1 });
+    const res = await a.dispatchLive({
+      id: "e16",
+      event_type: "bol.offer.stock.set",
+      external_listing_id: OFFER_ID,
+      payload: { quantity: 1 },
+      listing_version: 1,
+    });
     check(
       "U.19 process-status 5xx recovers on retry",
       res.http_status === 200 && pollN >= 3,
@@ -566,7 +649,11 @@ async function runUnit() {
 // ---------------------------------------------------------------------------
 async function mkUser(email: string) {
   const pw = "Test1234!" + Math.random().toString(36).slice(2, 8);
-  const { data, error } = await admin.auth.admin.createUser({ email, password: pw, email_confirm: true });
+  const { data, error } = await admin.auth.admin.createUser({
+    email,
+    password: pw,
+    email_confirm: true,
+  });
   if (error) throw error;
   const uid = data.user!.id;
   const c = anonClient();
@@ -602,7 +689,12 @@ async function runIntegration() {
   });
   const { data: sku } = await admin
     .from("catalog_skus")
-    .insert({ company_id: company!.id, code: `ADP-${stamp}`, tracking_mode: "none", status: "active" })
+    .insert({
+      company_id: company!.id,
+      code: `ADP-${stamp}`,
+      tracking_mode: "none",
+      status: "active",
+    })
     .select()
     .single();
   const externalListingId = `BOL-OFFER-${stamp}`;
@@ -622,7 +714,10 @@ async function runIntegration() {
   const setMode = async (mode: string, live_sync_enabled?: boolean) => {
     const patch: Record<string, unknown> = { mode };
     if (live_sync_enabled !== undefined) patch.live_sync_enabled = live_sync_enabled;
-    const { error } = await admin.from("channel_connections").update(patch).eq("id", connId as string);
+    const { error } = await admin
+      .from("channel_connections")
+      .update(patch)
+      .eq("id", connId as string);
     if (error) throw error;
   };
   const killGlobal = async (writes_disabled: boolean) => {
@@ -635,7 +730,9 @@ async function runIntegration() {
     if (existing) {
       await admin.from("channel_kill_switches").update({ writes_disabled }).eq("id", existing.id);
     } else {
-      await admin.from("channel_kill_switches").insert({ scope: "global", connection_id: null, writes_disabled });
+      await admin
+        .from("channel_kill_switches")
+        .insert({ scope: "global", connection_id: null, writes_disabled });
     }
   };
 
@@ -646,7 +743,7 @@ async function runIntegration() {
       _reason: reason,
     });
     if (error) throw error;
-    return (data as any).event_id as string;
+    return (data as { event_id: string }).event_id;
   };
 
   const resolver = makeExternalListingIdResolver(admin);
@@ -658,12 +755,18 @@ async function runIntegration() {
     const evId = await enqueueStock(11, "shadow-test");
     const transport = new FakeTransport();
     tokenHandler(transport);
-    transport.when(() => true, () => fakeResponse(500, { error: "should not be called" }));
+    transport.when(
+      () => true,
+      () => fakeResponse(500, { error: "should not be called" }),
+    );
     const adapter = makeAdapter(transport);
     const out = await runBolDispatchOnce(admin, adapter, acct!.id, resolver);
     check(
       "I.01 shadow: claimed=1 shadow_recorded=1 http_calls=0",
-      out.claimed === 1 && out.shadow_recorded === 1 && out.http_calls === 0 && transport.callCount === 0,
+      out.claimed === 1 &&
+        out.shadow_recorded === 1 &&
+        out.http_calls === 0 &&
+        transport.callCount === 0,
       JSON.stringify(out),
     );
     const { data: shadow } = await admin
@@ -672,7 +775,11 @@ async function runIntegration() {
       .eq("event_id", evId)
       .maybeSingle();
     check("I.01b shadow row inserted", shadow?.event_type === "bol.offer.stock.set");
-    const { data: ev } = await admin.from("outbox_events").select("status, attempts").eq("id", evId).single();
+    const { data: ev } = await admin
+      .from("outbox_events")
+      .select("status, attempts")
+      .eq("id", evId)
+      .single();
     check("I.01c outbox event delivered", ev?.status === "delivered", `status=${ev?.status}`);
   }
 
@@ -689,7 +796,13 @@ async function runIntegration() {
     );
     transport.when(
       (c) => c.method === "GET" && c.url.includes("/process-status/psLIVE"),
-      () => fakeResponse(200, { processStatusId: "psLIVE", status: "SUCCESS", entityId: externalListingId, eventType: "STOCK_UPDATE" }),
+      () =>
+        fakeResponse(200, {
+          processStatusId: "psLIVE",
+          status: "SUCCESS",
+          entityId: externalListingId,
+          eventType: "STOCK_UPDATE",
+        }),
     );
     const adapter = makeAdapter(transport);
     const out = await runBolDispatchOnce(admin, adapter, acct!.id, resolver);
@@ -723,9 +836,12 @@ async function runIntegration() {
     const evId = await enqueueStock(13, "kill-test");
     const transport = new FakeTransport();
     tokenHandler(transport);
-    transport.when(() => true, () => {
-      throw new Error("adapter should not be reachable when writes are blocked");
-    });
+    transport.when(
+      () => true,
+      () => {
+        throw new Error("adapter should not be reachable when writes are blocked");
+      },
+    );
     const adapter = makeAdapter(transport);
     const out = await runBolDispatchOnce(admin, adapter, acct!.id, resolver);
     check(
@@ -753,7 +869,10 @@ async function runIntegration() {
     const evId = await enqueueStock(14, "transient-test");
     const transport = new FakeTransport();
     tokenHandler(transport);
-    transport.when((c) => c.method === "PUT", () => fakeResponse(503, {}));
+    transport.when(
+      (c) => c.method === "PUT",
+      () => fakeResponse(503, {}),
+    );
     const adapter = makeAdapter(transport);
     const out = await runBolDispatchOnce(admin, adapter, acct!.id, resolver);
     check(
@@ -768,11 +887,16 @@ async function runIntegration() {
       .single();
     check(
       "I.04b event moved to failed status, attempts=1, error captured",
-      ev?.status === "failed" && ev?.attempts === 1 && /transient/.test(String(ev?.last_error ?? "")),
+      ev?.status === "failed" &&
+        ev?.attempts === 1 &&
+        /transient/.test(String(ev?.last_error ?? "")),
       `status=${ev?.status} attempts=${ev?.attempts}`,
     );
     // reset next_attempt_at so DLQ test below can proceed quickly
-    await admin.from("outbox_events").update({ next_attempt_at: new Date(Date.now() - 60_000).toISOString() }).eq("id", evId);
+    await admin
+      .from("outbox_events")
+      .update({ next_attempt_at: new Date(Date.now() - 60_000).toISOString() })
+      .eq("id", evId);
   }
 
   // ── I.05 DLQ: repeat transient failures until dead_letter (max_attempts=8)
@@ -788,7 +912,10 @@ async function runIntegration() {
     for (let i = 0; i < 20; i++) {
       const transport = new FakeTransport();
       tokenHandler(transport);
-      transport.when((c) => c.method === "PUT", () => fakeResponse(500, {}));
+      transport.when(
+        (c) => c.method === "PUT",
+        () => fakeResponse(500, {}),
+      );
       const adapter = makeAdapter(transport);
       const out = await runBolDispatchOnce(admin, adapter, acct!.id, resolver);
       dispatched += out.claimed;
@@ -820,8 +947,16 @@ async function runIntegration() {
       dl?.event_id === evId && String(dl?.reason).includes("max_attempts"),
       JSON.stringify(dl),
     );
-    const { data: ev } = await admin.from("outbox_events").select("attempts").eq("id", evId).single();
-    check("I.05c attempts reached max_attempts (8)", ev?.attempts === 8, `attempts=${ev?.attempts}`);
+    const { data: ev } = await admin
+      .from("outbox_events")
+      .select("attempts")
+      .eq("id", evId)
+      .single();
+    check(
+      "I.05c attempts reached max_attempts (8)",
+      ev?.attempts === 8,
+      `attempts=${ev?.attempts}`,
+    );
   }
 
   await killGlobal(false);
@@ -832,7 +967,9 @@ async function main() {
   await runIntegration();
   const passed = results.filter((r) => r.ok).length;
   const failed = results.length - passed;
-  console.log(`\n===== Phase 4 M4 Adapter — ${passed}/${results.length} passed, ${failed} failed =====`);
+  console.log(
+    `\n===== Phase 4 M4 Adapter — ${passed}/${results.length} passed, ${failed} failed =====`,
+  );
   if (failed > 0) process.exit(1);
 }
 

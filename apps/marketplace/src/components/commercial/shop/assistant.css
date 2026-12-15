@@ -1,0 +1,633 @@
+/* Kompas is part of the buyer's store, scoped to the rehearsal layout. */
+.bv .bv-ask-compass,
+.bv-nav .bv-compass-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--bv-blue);
+  font-weight: 800;
+}
+.bv .bv-ask-compass {
+  font-size: 14px;
+  padding-block: 10px;
+  min-height: 44px;
+}
+.bv .bv-ask-compass:hover,
+.bv-nav .bv-compass-nav[aria-current] {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.bv-kompas {
+  overflow-wrap: anywhere;
+}
+.bv-kompas > header {
+  background: var(--bv-blue);
+  color: white;
+  padding: 24px 32px 20px;
+  border-radius: 18px;
+}
+.bv-kompas-head,
+.bv-kompas-head strong,
+.bv-kompas-head p,
+.bv-kompas form button,
+.bv-kompas-examples,
+.bv-kompas-status,
+.bv-kompas-status strong,
+.bv-kompas-range,
+.bv-kompas-sellers strong,
+.bv-kompas-note label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bv-kompas-head {
+  justify-content: space-between;
+  gap: 24px;
+}
+.bv-kompas-head strong {
+  font-size: 14px;
+  color: var(--bv-spark);
+}
+.bv-kompas h1,
+.bv-kompas h2 {
+  font-family: var(--bv-title);
+  font-weight: 800;
+  line-height: 1.24;
+  text-wrap: balance;
+}
+.bv-kompas h1 {
+  font-size: clamp(26px, 3vw, 39px);
+  margin-top: 5px;
+  color: white;
+  letter-spacing: -0.02em;
+}
+.bv-kompas h2 {
+  font-size: clamp(21px, 2vw, 26px);
+}
+.bv-kompas-head p {
+  font-size: 14px;
+  max-width: 32ch;
+  line-height: 1.5;
+}
+.bv-kompas-head p svg,
+.bv-kompas-range svg {
+  flex: none;
+}
+.bv-kompas form {
+  display: grid;
+  grid-template-columns: 1.65fr 1fr 1fr auto;
+  gap: 15px;
+  align-items: end;
+  margin-block: 20px 11px;
+}
+.bv-kompas label {
+  display: block;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+.bv-kompas input,
+.bv-kompas-note textarea {
+  appearance: none;
+  padding: 10px 13px;
+  background: white;
+  color: var(--bv-ink);
+  border-radius: 8px;
+  min-height: 46px;
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+  margin-top: 6px;
+  border: 1px solid #b1bbd6;
+  font-weight: 600;
+}
+.bv-kompas form button {
+  justify-content: center;
+  background: var(--bv-spark);
+  color: var(--bv-ink);
+  min-height: 46px;
+  border-radius: 8px;
+  padding: 10px 25px;
+  font-weight: 800;
+}
+.bv-kompas form button:hover {
+  background: #ffea89;
+}
+.bv-kompas > header :focus-visible {
+  outline: 3px solid white;
+  outline-offset: 3px;
+}
+.bv-kompas-examples {
+  gap: 8px 18px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.bv-kompas-examples button {
+  font-weight: 600;
+  padding-block: 7px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--bv-sky);
+}
+.bv-kompas-examples button:hover {
+  color: var(--bv-spark);
+}
+.bv-kompas-status {
+  justify-content: space-between;
+  margin-block: 24px 15px;
+  font-size: 14px;
+  flex-wrap: wrap;
+  font-weight: 600;
+}
+.bv-kompas-status strong,
+.bv-kompas-sellers strong {
+  color: #006339;
+  font-weight: 800;
+  gap: 5px;
+}
+.bv-kompas-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 28px;
+}
+.bv-kompas-match {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: 26px;
+}
+.bv-kompas-image {
+  background: #f4f4f8;
+  padding: 7%;
+  border-radius: 16px;
+  display: grid;
+  align-items: center;
+}
+.bv-kompas-image .bv-product-image {
+  max-width: 300px;
+  margin-inline: auto;
+}
+.bv-kompas-info {
+  padding-block: 4px;
+}
+.bv-kompas-info p {
+  color: #505569;
+  font-size: 14px;
+  line-height: 1.55;
+  margin-top: 6px;
+}
+.bv-kompas-info dl {
+  margin-block: 16px 8px;
+  font-size: 14px;
+}
+.bv-kompas-info dl div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.bv-kompas-info dl dd {
+  font-weight: 700;
+}
+.bv-kompas-info dl div + div {
+  margin-top: 5px;
+}
+.bv-kompas-info dl div:last-child {
+  padding-top: 8px;
+  border-top: 1px solid #dfe1e8;
+  font-weight: 800;
+  font-size: 16px;
+}
+.bv-kompas-info dl div:last-child dd {
+  font-weight: 800;
+  font-size: 21px;
+}
+.bv-kompas-info p.bv-kompas-range {
+  color: #006339;
+  font-weight: 700;
+  font-size: 13px;
+}
+.bv-kompas-info .brv-cta {
+  margin-top: 18px;
+  width: 100%;
+}
+.bv-kompas-handoff {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #e9f1ff;
+  color: #151f60;
+  padding: 26px;
+  border-radius: 16px;
+}
+.bv-kompas-handoff::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -78px;
+  inset-inline-end: -45px;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  border: 20px solid #ffdd49;
+  box-shadow: 0 0 0 13px #a6c8ff;
+}
+.bv-kompas-handoff h2 {
+  margin-block: 13px 10px;
+  font-size: 23px;
+  max-width: 18ch;
+}
+.bv-kompas-handoff p {
+  font-size: 15px;
+  line-height: 1.6;
+}
+.bv-kompas-handoff small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.bv-kompas-handoff .brv-cta-quiet {
+  margin-block: 18px;
+}
+.bv-kompas-note {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.bv-kompas-note textarea {
+  min-height: min(32dvh, 310px);
+  line-height: 1.6;
+  font-size: 14px;
+  resize: vertical;
+  font-weight: 500;
+}
+.bv-kompas-note label {
+  font-weight: 700;
+}
+.bv-kompas-note input {
+  inline-size: 18px;
+  block-size: 18px;
+}
+.bv-kompas-note [role="status"] {
+  min-height: 24px;
+}
+.bv-kompas-sellers {
+  margin-top: 22px;
+}
+.bv-kompas-sellers h3 {
+  font-weight: 800;
+  font-size: 17px;
+  margin-bottom: 9px;
+}
+.bv-kompas-sellers > div {
+  display: grid;
+  grid-template-columns: 1fr auto minmax(100px, auto);
+  gap: 18px;
+  font-weight: 700;
+  align-items: center;
+  border-top: 1px solid #dfe1e8;
+  padding-block: 12px;
+  font-size: 14px;
+}
+.bv-kompas-sellers small,
+.bv-kompas-plus small {
+  display: block;
+  font-weight: 500;
+  font-size: 13px;
+  color: #505569;
+}
+.bv-kompas-sellers .bv-link,
+.bv-kompas-sellers strong {
+  justify-self: end;
+}
+.bv-kompas-sellers .bv-link {
+  min-height: 42px;
+}
+.bv-kompas-estimate {
+  margin-top: 20px;
+  font-size: 13px;
+  color: #505569;
+}
+.bv-kompas-pairings,
+.bv-kompas-more {
+  margin-top: 30px;
+  border-top: 1px solid #dfe1e8;
+  padding-top: 26px;
+}
+.bv-kompas-pairings p {
+  font-size: 14px;
+  margin-block: 8px 20px;
+}
+.bv-kompas-pairings > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 20px;
+}
+.bv-kompas-plus {
+  display: grid;
+  grid-template-columns: 86px 1fr;
+  gap: 12px;
+  align-items: center;
+  border-radius: 12px;
+  background: #f7f8fb;
+  padding: 13px;
+}
+.bv-kompas-plus strong,
+.bv-kompas-plus b {
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+  margin-block: 4px;
+}
+.bv-kompas-plus b {
+  font-size: 14px;
+  color: var(--bv-blue);
+}
+.bv-kompas-more button {
+  display: flex;
+  align-items: center;
+  text-align: start;
+  gap: 12px;
+  font-size: 15px;
+  padding-block: 10px;
+}
+.bv-kompas-more .bv-product-image {
+  width: 56px;
+}
+.bv-kompas-more bdi {
+  font-weight: 800;
+}
+.bv-kompas-more button:hover,
+.bv-kompas-plus:hover strong {
+  text-decoration: underline;
+}
+@media (max-width: 1170px) {
+  .bv-nav .bv-compass-nav svg {
+    display: none;
+  }
+  .bv-nav .bv-compass-nav ~ .bv-sell {
+    display: none;
+  }
+  .bv-kompas-columns {
+    gap: 20px;
+  }
+  .bv-kompas-match {
+    gap: 18px;
+  }
+}
+@media (max-width: 1000px) {
+  .bv-nav .bv-compass-nav {
+    display: none;
+  }
+  .bv-kompas form {
+    grid-template-columns: 1.3fr 1fr 1fr;
+  }
+  .bv-kompas form button {
+    grid-column: 1 / -1;
+  }
+  .bv-kompas-columns {
+    grid-template-columns: 1fr;
+  }
+  .bv-kompas-handoff {
+    padding: 22px;
+  }
+  .bv-kompas-handoff h2 {
+    max-width: none;
+  }
+}
+@media (max-width: 650px) {
+  .bv-kompas > header {
+    padding: 19px 16px 14px;
+  }
+  .bv-kompas-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .bv-kompas-head p {
+    max-width: none;
+    font-size: 13px;
+  }
+  .bv-kompas-head p svg {
+    display: none;
+  }
+  .bv-kompas form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .bv-kompas form label:first-child {
+    grid-column: 1/-1;
+  }
+  .bv-kompas input {
+    padding: 7px;
+    min-height: 43px;
+  }
+  .bv-kompas label {
+    font-size: 12px;
+  }
+  .bv-kompas input[type="date"] {
+    font-size: 14px;
+  }
+  .bv-kompas-examples {
+    gap: 0 14px;
+    font-size: 12px;
+  }
+  .bv-kompas-examples b {
+    display: none;
+  }
+  .bv-kompas-status {
+    font-size: 13px;
+    margin-block: 18px 12px;
+  }
+  .bv-kompas-match {
+    grid-template-columns: 1fr;
+    position: relative;
+  }
+  .bv-kompas-image {
+    width: 88px;
+    height: 88px;
+    padding: 7px;
+    position: absolute;
+    top: 0;
+    inset-inline-start: 0;
+  }
+  .bv-kompas-info {
+    padding-block: 0;
+  }
+  .bv-kompas-info h2,
+  .bv-kompas-info h2 + p {
+    margin-inline-start: 102px;
+    font-size: 19px;
+    line-height: 1.35;
+  }
+  .bv-kompas-info h2 + p {
+    font-size: 13px;
+    min-height: 48px;
+  }
+  .bv-kompas-info dl {
+    margin-top: 22px;
+  }
+  .bv-kompas-sellers > div {
+    grid-template-columns: 1fr auto;
+    gap: 0 10px;
+  }
+  .bv-kompas-sellers > div > :last-child {
+    grid-column: 1/-1;
+    min-height: 35px;
+  }
+  .bv-kompas-note textarea {
+    font-size: 16px;
+  }
+}
+@media (max-width: 379px) {
+  .bv-kompas form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bv-kompas-plus {
+    grid-template-columns: 64px 1fr;
+  }
+}
+
+.bv .bv-site-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block-start: 10px;
+  gap: 12px;
+  padding: 10px 16px;
+  font-size: 14px;
+  line-height: 1.55;
+  border: 1px solid #dfe4f4;
+  border-radius: 16px;
+  color: #16264b;
+  background: #f7f9ff;
+}
+.bv-site-tools > div {
+  flex: 1;
+  min-width: 0;
+}
+.bv-site-tools p {
+  margin: 3px 0 0;
+  color: #435273;
+}
+.bv-site-tools[data-state="active"] strong {
+  color: #116544;
+}
+
+.bv-site-tools summary {
+  cursor: pointer;
+  font-size: 13px;
+  min-height: 24px;
+  color: var(--bv-blue);
+  font-weight: 650;
+  list-style: inside disclosure-closed;
+}
+.bv-site-tools details[open] summary {
+  list-style-type: disclosure-open;
+}
+.bv-site-tools p {
+  max-width: 60ch;
+}
+.bv-site-switch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-height: 44px;
+  width: 50px;
+  border-radius: 20px;
+}
+.bv-site-switch span {
+  width: 46px;
+  height: 26px;
+  border-radius: 20px;
+  background: #62718b;
+  display: flex;
+  align-items: center;
+  padding: 3px;
+}
+.bv-site-switch span::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+}
+.bv-site-switch[aria-checked="true"] span {
+  background: #087551;
+  justify-content: flex-end;
+}
+
+/* The same review is available from the global search and from Kompas. */
+.bv-offer-check {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: normal 500 15px/1.5 var(--bv-body, system-ui);
+  letter-spacing: normal;
+  color: var(--bv-ink);
+  text-align: start;
+}
+.bv-offer-story,
+.bv-offer-notice,
+.bv-offer-check dl > div,
+.bv-offer-check button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.bv-offer-notice {
+  background: #e2f7ef;
+  color: #075941;
+  border-radius: 14px;
+  padding: 13px;
+  font-weight: 750;
+}
+.bv-offer-notice svg {
+  flex-shrink: 0;
+}
+.bv-offer-check[data-state="changed"] .bv-offer-notice {
+  background: #fff1ca;
+  color: #684619;
+}
+.bv-offer-story > :first-child {
+  width: clamp(60px, 19vw, 100px);
+  flex-shrink: 0;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.bv-offer-story h3 {
+  font-weight: 800;
+  font-size: 17px;
+}
+.bv-offer-story p,
+.bv-offer-check small {
+  color: #505c78;
+  font-size: 14px;
+}
+.bv-offer-check dl {
+  display: grid;
+  gap: 7px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #dfe3ef;
+}
+.bv-offer-check dl > div {
+  justify-content: space-between;
+  align-items: baseline;
+}
+.bv-offer-check dd {
+  text-align: end;
+  font-weight: 700;
+}
+.bv-offer-check dl > div:last-child {
+  font-size: 17px;
+  font-weight: 750;
+}
+.bv-offer-check button {
+  justify-content: center;
+  min-height: 46px;
+}

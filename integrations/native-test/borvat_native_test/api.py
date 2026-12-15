@@ -3,13 +3,15 @@
 Uses the existing Surooh JWT/current-role guard and command metadata. Every stock,
 reservation, invoice and credit mutation goes through native ERPNext documents.
 No alternate stock/financial ledger is created. Test catalogue prices are EUR20,
-tax is zero, no shipping invoice mapping is silently invented.
+tax is zero. Only the local, explicitly provisioned service lines may carry delivery.
 """
 import hashlib
 import json
 import re
+import time
 
 import frappe
+from . import delivery as charges, split_native, issuer
 from surooh_accounting.native_lab import api as wms
 
 
@@ -55,6 +57,15 @@ def availability(company):
     return {"available": {x.item_code: max(0, float(x.actual_qty) - float(x.reserved_stock)) for x in bins}}
 
 
+def recorded_invoice(company, key):
+    rows = frappe.db.sql(
+        """SELECT result FROM `tabSurooh Native Command`
+           WHERE name=%s AND company=%s AND source='lab-manual' FOR UPDATE""",
+        (key, company),
+    )
+    return json.loads(rows[0][0]) if rows and rows[0][0] else None
+
+
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 def command(envelope):
     e, actor, digest, key = bind(envelope)
@@ -72,8 +83,15 @@ def command(envelope):
     frappe.db.savepoint("borvat_native_operation")
     try:
         try:
+            source = issuer.assignment(e, recorded_invoice)
             result = dispatch(e["operation"], e["payload"], e["company"])
-        except frappe.ValidationError:
+            if source:
+                result["testIssuer"] = source
+                if e["operation"] == "invoice":
+                    # The disposable issuer observed successful submission.
+                    # Persist it with the original reply, never on a lookup.
+                    result["testIssuedAt"] = time.time_ns() // 1_000_000
+        except (frappe.ValidationError, charges.DeliveryMismatch, issuer.IssuerMismatch):
             # Only transaction-local native validation: roll back every document/stock effect
             # before persisting a definite rejection. Transport/deadlock errors stay uncertain.
             frappe.db.rollback(save_point="borvat_native_operation")
@@ -86,6 +104,80 @@ def command(envelope):
         frappe.local.surooh_native_command = False
         frappe.local.surooh_actor = None
         frappe.set_user(old)
+
+
+def reservations(order):
+    return frappe.get_all(
+        "Stock Reservation Entry",
+        filters={"voucher_no": order.name, "docstatus": 1},
+        fields=["name", "company", "voucher_type", "voucher_no", "voucher_detail_no", "warehouse",
+                "item_code", "reserved_qty", "delivered_qty", "docstatus"],
+        order_by="name asc",
+    )
+
+
+def payment_rows(invoice, credits):
+    company = invoice.company
+    rows = frappe.db.sql(
+        """SELECT r.reference_name, r.allocated_amount, p.payment_type, p.paid_amount
+           FROM `tabPayment Entry` p JOIN `tabPayment Entry Reference` r ON r.parent=p.name
+           WHERE r.reference_doctype='Sales Invoice' AND r.reference_name IN %(names)s
+             AND p.company=%(company)s AND p.docstatus=1 FOR UPDATE""",
+        {"names": [invoice.name] + [d.name for d in credits], "company": company}, as_dict=True,
+    )
+    payments = {}
+    for row in rows:
+        payments.setdefault(row.reference_name, []).append(row)
+    return payments
+
+
+def cash_entry(target, payload):
+    from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
+    company = target.company
+    cash = frappe.db.get_value("Account", {"company": company, "account_type": "Cash", "is_group": 0}, "name")
+    if not cash:
+        frappe.throw("Synthetic cash clearing account required")
+    payment = get_payment_entry("Sales Invoice", target.name, bank_account=cash)
+    payment.reference_no = "BORVAT-SIMULATOR-" + payload["orderId"]
+    payment.reference_date = target.posting_date
+    payment.insert()
+    payment.submit()
+    target.reload()
+    if abs(target.outstanding_amount) > 0.001:
+        frappe.throw("Native payment did not reconcile the document")
+    return {"payment_entry": payment.name, "invoice": target.name, "amount_minor": int(round(abs(payment.paid_amount) * 100)), "provider": "SIMULATOR-NO-PROVIDER"}
+
+
+def prior_returns(payload, delivery, invoice, current=None):
+    """The original order, delivery and invoice are already locked by _document."""
+    company = delivery.company
+    quarantine = frappe.db.get_value(
+        "Warehouse",
+        {"company": company, "warehouse_name": "BORVAT Return Quarantine",
+         "is_rejected_warehouse": 1, "is_group": 0}, "name",
+    )
+    if not quarantine:
+        frappe.throw("Native quarantine binding required")
+    deliveries = frappe.db.sql(
+        """SELECT name FROM `tabDelivery Note`
+           WHERE return_against=%s AND company=%s AND docstatus=1
+           ORDER BY creation, name FOR UPDATE""", (delivery.name, company),
+    )
+    credit_notes = frappe.db.sql(
+        """SELECT name FROM `tabSales Invoice`
+           WHERE return_against=%s AND company=%s AND docstatus=1
+           ORDER BY creation, name FOR UPDATE""", (invoice.name, company),
+    )
+    if current:
+        if not deliveries or deliveries[-1][0] != current.name:
+            frappe.throw("Credit must settle the current return")
+        charges.check_quarantine(current, delivery, quarantine)
+        deliveries = deliveries[:-1]
+    received = [wms._document("Delivery Note", name, company) for name, in deliveries]
+    credits = [wms._document("Sales Invoice", name, company) for name, in credit_notes]
+    payments = payment_rows(invoice, credits)
+    link = charges.check_history(payload, delivery, invoice, quarantine, received, credits, payments)
+    return received, quarantine, link
 
 
 def dispatch(operation, payload, company):
@@ -101,84 +193,98 @@ def dispatch(operation, payload, company):
     refs = payload.get("references", {})
     if operation == "reserve":
         result = wms._native("order", {"lines": [{"product_id": x["skuId"], "quantity": x["quantity"]} for x in lines]}, company)
-        names = frappe.get_all("Stock Reservation Entry", filters={"voucher_no": result["order_id"], "docstatus": 1}, pluck="name")
-        if not names:
-            frappe.throw("Native reservations missing")
-        return {"sales_order": result["order_id"], "reservation": ",".join(names)}
+        order = wms._document("Sales Order", result["order_id"], company)
+        charges.check_order(order, lines, frappe.conf.surooh_lab_warehouse)
+        holds = reservations(order)
+        charges.check_reservations(order, holds)
+        return {"sales_order": order.name, "reservation": ",".join(x.name for x in holds)}
     order = wms._document("Sales Order", refs.get("reserve", {}).get("sales_order"), company)
+    charges.check_order(order, lines, frappe.conf.surooh_lab_warehouse)
+    if "batch" in payload:
+        if operation not in ("pick", "pack", "ship"):
+            frappe.throw("Unexpected batch")
+        return split_native.advance(operation, order, payload)
+    if "dispatch" in refs:
+        return split_native.settle(operation, order, payload, cash_entry, payment_rows)
     if operation in ("pick", "pack", "ship", "cancel"):
-        return wms._native(operation, {"order_id": order.name}, company)
+        if operation != "cancel":
+            charges.check_reservations(order, reservations(order))
+        result = wms._native(operation, {"order_id": order.name}, company)
+        if operation == "pick":
+            charges.check_reservations(order, reservations(order))
+        if operation == "ship":
+            sent = wms._document("Delivery Note", result["delivery_note"], company)
+            charges.check_delivery(order, sent)
+            result = {**result, 'reference': sent.name}
+        return result
     delivery = wms._document("Delivery Note", refs.get("ship", {}).get("delivery_note"), company)
-    if delivery.docstatus != 1 or delivery.is_return:
-        frappe.throw("Submitted original delivery required")
+    charges.check_delivery(order, delivery)
     if operation == "invoice":
         from erpnext.stock.doctype.delivery_note.delivery_note import make_sales_invoice
         doc = make_sales_invoice(delivery.name)
+        merchandise, services = charges.append_delivery(doc, lines, payload.get("deliveryCharge"))
         doc.insert()
         doc.submit()
-        if doc.update_stock:
-            frappe.throw("Delivery already owns stock movement")
-        return {"invoice": doc.name, "delivery_note": delivery.name, "gross_minor": int(round(doc.grand_total * 100))}
+        amounts = charges.document_amounts(doc, merchandise, services)
+        charges.check_invoice(delivery, doc)
+        charge = payload.get("deliveryCharge") or {}
+        if "shippingBasis" in charge:
+            amounts["shippingBasis"] = charge["shippingBasis"]
+        return {"invoice": doc.name, "delivery_note": delivery.name, **amounts}
     invoice = wms._document("Sales Invoice", refs.get("invoice", {}).get("invoice"), company)
-    if invoice.docstatus != 1 or invoice.is_return:
-        frappe.throw("Submitted original invoice required")
+    charges.check_invoice(delivery, invoice)
     if operation in ("receipt", "refund"):
-        from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
         target = invoice
         if operation == "refund":
             target = wms._document("Sales Invoice", refs.get("credit", {}).get("credit_note"), company)
             if not target.is_return or target.return_against != invoice.name or target.docstatus != 1:
                 frappe.throw("Submitted linked credit required")
-        cash = frappe.db.get_value("Account", {"company": company, "account_type": "Cash", "is_group": 0}, "name")
-        if not cash:
-            frappe.throw("Synthetic cash clearing account required")
-        payment = get_payment_entry("Sales Invoice", target.name, bank_account=cash)
-        payment.reference_no = "BORVAT-SIMULATOR-" + payload["orderId"]
-        payment.reference_date = target.posting_date
-        payment.insert()
-        payment.submit()
-        target.reload()
-        if abs(target.outstanding_amount) > 0.001:
-            frappe.throw("Native payment did not reconcile the document")
-        return {"payment_entry": payment.name, "invoice": target.name, "amount_minor": int(round(abs(payment.paid_amount) * 100)), "provider": "SIMULATOR-NO-PROVIDER"}
+            returned = wms._document("Delivery Note", refs["return"]["return_note"], company)
+            if returned.return_against != delivery.name or not returned.is_return:
+                frappe.throw("Original delivery and credit must be linked")
+            charges.check_invoice(returned, target)
+        return cash_entry(target, payload)
     if operation == "return":
         from erpnext.stock.doctype.delivery_note.delivery_note import make_sales_return
         qty, sku = payload.get("quantity"), payload.get("lineId")
         if type(qty) is not int or qty <= 0 or sku not in {x["skuId"] for x in lines}:
             frappe.throw("Explicit partial return line/quantity required")
-        # Locks the original delivery; native validation owns cumulative over-return prevention.
+        earlier, quarantine, _ = prior_returns(payload, delivery, invoice)
+        charges.received_totals(invoice, earlier, sku, qty)
+        # Native validation also enforces cumulative delivery limits.
         doc = make_sales_return(delivery.name)
         selected = [x for x in doc.items if x.item_code == sku]
         if len(selected) != 1 or qty > abs(selected[0].qty):
             frappe.throw("Return exceeds native remaining delivered quantity")
         doc.set("items", [selected[0]])
         doc.items[0].qty = -qty
-        quarantine = frappe.db.get_value("Warehouse", {"company": company, "warehouse_name": "BORVAT Return Quarantine", "is_rejected_warehouse": 1, "is_group": 0}, "name")
-        if not quarantine:
-            frappe.throw("Native quarantine binding required")
         wms._stock_locks([sku], quarantine)
         doc.items[0].warehouse = quarantine
         doc.remarks = "BORVAT synthetic partial return; quarantine pending inspection; actor: " + frappe.local.surooh_actor
         doc.insert()
         doc.submit()
-        return {"return_note": doc.name, "delivery_note": delivery.name, "warehouse": quarantine}
+        return {"return_note": doc.name, "delivery_note": delivery.name, "warehouse": quarantine,
+                "reference": doc.name, "lineId": sku, "quantity": qty, "disposition": "quarantine"}
     if operation == "credit":
         from erpnext.accounts.doctype.sales_invoice.sales_invoice import make_sales_return
         returned = wms._document("Delivery Note", refs.get("return", {}).get("return_note"), company)
-        if returned.return_against != delivery.name or returned.docstatus != 1:
+        if returned.return_against != delivery.name or returned.docstatus != 1 or not returned.is_return:
             frappe.throw("Native return evidence mismatch")
+        earlier, _, link = prior_returns(payload, delivery, invoice, returned)
         doc = make_sales_return(invoice.name)
-        quantities = {x.item_code: x.qty for x in returned.items}
-        selected = [x for x in doc.items if x.item_code in quantities]
-        for item in selected:
-            item.qty = quantities[item.item_code]
-            item.delivery_note = returned.name
-            item.dn_detail = next(x.name for x in returned.items if x.item_code == item.item_code)
-        doc.set("items", selected)
-        doc.update_stock = 0
+        merchandise, services = charges.credit_rows(
+            doc, invoice, returned, refs["invoice"].get("shippingBasis"), earlier
+        )
         doc.insert()
         doc.submit()
-        return {"credit_note": doc.name, "invoice": invoice.name, "return_note": returned.name, "gross_minor": int(round(abs(doc.grand_total) * 100))}
+        amounts = charges.document_amounts(doc, merchandise, services)
+        charges.check_invoice(returned, doc)
+        return {
+            "credit_note": doc.name, "invoice": invoice.name, "return_note": returned.name,
+            "invoiceReference": invoice.name, "returnReference": returned.name,
+            **link, "lineId": returned.items[0].item_code,
+            "quantity": int(-returned.items[0].qty), **amounts,
+        }
     frappe.throw("Unsupported native action")
 
 
@@ -209,10 +315,23 @@ def inspect_order(company, sales_order):
     if names:
         invoices = frappe.db.sql("SELECT DISTINCT s.name,s.is_return,s.return_against,s.grand_total,s.outstanding_amount FROM `tabSales Invoice` s JOIN `tabSales Invoice Item` i ON i.parent=s.name WHERE i.delivery_note IN %(names)s AND s.company=%(company)s AND s.docstatus=1",dict(names=names,company=company),as_dict=True)
     documents = [s.name for s in invoices]
+    holds = reservations(order)
+    goods = frappe.get_all(
+        "Sales Invoice Item",
+        filters={"parent": ["in", documents], "item_code": ["not in", charges.SERVICES]},
+        fields=["parent", "item_code", "qty", "amount", "delivery_note", "dn_detail"],
+    ) if documents else []
+    services = frappe.get_all(
+        "Sales Invoice Item",
+        filters={"parent": ["in", documents], "item_code": ["in", charges.SERVICES]},
+        fields=["parent", "item_code", "qty", "amount", "delivery_note"],
+    ) if documents else []
     payments = []
     if documents:
         payments = frappe.db.sql("SELECT DISTINCT p.name,p.payment_type,p.paid_amount FROM `tabPayment Entry` p JOIN `tabPayment Entry Reference` r ON r.parent=p.name WHERE r.reference_doctype='Sales Invoice' AND r.reference_name IN %(names)s AND p.company=%(company)s AND p.docstatus=1",dict(names=documents,company=company),as_dict=True)
     vouchers = names+documents+[p.name for p in payments]
     gl = frappe.get_all("GL Entry",filters={"company":company,"voucher_no":["in",vouchers],"is_cancelled":0},fields=["voucher_no","debit","credit"]) if vouchers else []
     stock = frappe.get_all("Stock Ledger Entry",filters={"company":company,"voucher_no":["in",names],"is_cancelled":0},fields=["voucher_no","item_code","warehouse","actual_qty"]) if names else []
-    return {"company":company,"sales_order":order.name,"reservations":frappe.get_all("Stock Reservation Entry",filters={"voucher_no":order.name,"docstatus":1},pluck="name"),"deliveries":[dict(x)for x in deliveries],"invoices":[dict(x)for x in invoices],"payments":[dict(x)for x in payments],"general_ledger":[dict(x)for x in gl],"stock_ledger":[dict(x)for x in stock],"source":"native ERPNext submitted documents, SRE, SLE, GL; no marketplace ledger"}
+    return {"company":company,"sales_order":order.name,"reservations":[x.name for x in holds],
+            "reservation_lines":[dict(x) for x in holds],"goods_lines":[dict(x) for x in goods],
+            "deliveries":[dict(x)for x in deliveries],"invoices":[dict(x)for x in invoices],"service_lines":[dict(x)for x in services],"payments":[dict(x)for x in payments],"general_ledger":[dict(x)for x in gl],"stock_ledger":[dict(x)for x in stock],"source":"native ERPNext submitted documents, SRE, SLE, GL; no marketplace ledger"}

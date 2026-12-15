@@ -1,3 +1,4 @@
+import { marketFromParams } from "../../../../packages/markets/index.mjs";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -10,6 +11,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 
+import signatureIcon from "../assets/borvat-signature.svg?inline";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteHeader, SiteFooter } from "@/components/site-header";
@@ -65,41 +67,49 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "BORVAT — ontdek en vergelijk aanbiedingen" },
-      {
-        name: "description",
-        content:
-          "Ontdek deals op boeken, elektronica, mode en meer. Snelle bezorging, veilig betalen.",
-      },
-      { property: "og:title", content: "BORVAT — ontdek en vergelijk aanbiedingen" },
-      {
-        property: "og:description",
-        content:
-          "Ontdek deals op boeken, elektronica, mode en meer. Snelle bezorging, veilig betalen.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "BORVAT — ontdek en vergelijk aanbiedingen" },
-      {
-        name: "twitter:description",
-        content:
-          "Ontdek deals op boeken, elektronica, mode en meer. Snelle bezorging, veilig betalen.",
-      },
-      {
-        property: "og:image",
-        content:
-          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/0d98e7f7-6cfe-41bd-954a-eb88b64ad76b/id-preview-a3cb0167--092a5ea2-1dc1-4ffd-a4b4-efe2d3237298.lovable.app-1784817611933.png",
-      },
-      {
-        name: "twitter:image",
-        content:
-          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/0d98e7f7-6cfe-41bd-954a-eb88b64ad76b/id-preview-a3cb0167--092a5ea2-1dc1-4ffd-a4b4-efe2d3237298.lovable.app-1784817611933.png",
-      },
+      ...(ISOLATED_COMMERCE
+        ? [
+            { title: "BORVAT · Marketplace" },
+            { name: "robots", content: "noindex,nofollow" },
+            { name: "theme-color", content: "#101bb1" },
+          ]
+        : [
+            { title: "BORVAT — ontdek en vergelijk aanbiedingen" },
+            {
+              name: "description",
+              content:
+                "Ontdek deals op boeken, elektronica, mode en meer. Snelle bezorging, veilig betalen.",
+            },
+            { property: "og:title", content: "BORVAT — ontdek en vergelijk aanbiedingen" },
+            {
+              property: "og:description",
+              content:
+                "Ontdek deals op boeken, elektronica, mode en meer. Snelle bezorging, veilig betalen.",
+            },
+            { property: "og:type", content: "website" },
+            { name: "twitter:card", content: "summary_large_image" },
+            { name: "twitter:title", content: "BORVAT — ontdek en vergelijk aanbiedingen" },
+            {
+              name: "twitter:description",
+              content:
+                "Ontdek deals op boeken, elektronica, mode en meer. Snelle bezorging, veilig betalen.",
+            },
+            {
+              property: "og:image",
+              content:
+                "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/0d98e7f7-6cfe-41bd-954a-eb88b64ad76b/id-preview-a3cb0167--092a5ea2-1dc1-4ffd-a4b4-efe2d3237298.lovable.app-1784817611933.png",
+            },
+            {
+              name: "twitter:image",
+              content:
+                "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/0d98e7f7-6cfe-41bd-954a-eb88b64ad76b/id-preview-a3cb0167--092a5ea2-1dc1-4ffd-a4b4-efe2d3237298.lovable.app-1784817611933.png",
+            },
+          ]),
     ],
     links: [
       { rel: "stylesheet", href: appCss },
       ...(ISOLATED_COMMERCE
-        ? []
+        ? [{ rel: "icon", type: "image/svg+xml", href: signatureIcon }]
         : [
             { rel: "preconnect", href: "https://fonts.googleapis.com" },
             {
@@ -122,16 +132,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
-  const country = useRouterState({ select: (s) => s.location.searchStr });
+  const search = useRouterState({ select: (s) => s.location.searchStr });
+  const market = marketFromParams(new URLSearchParams(search));
   return (
     <html
-      lang={
-        ISOLATED_COMMERCE
-          ? new URLSearchParams(country).get("country") === "BE"
-            ? "nl-BE"
-            : "nl-NL"
-          : "nl"
-      }
+      lang={ISOLATED_COMMERCE ? market.locale : "nl"}
+      dir={ISOLATED_COMMERCE ? (market.language === "ar" ? "rtl" : "ltr") : undefined}
     >
       <head>
         <HeadContent />

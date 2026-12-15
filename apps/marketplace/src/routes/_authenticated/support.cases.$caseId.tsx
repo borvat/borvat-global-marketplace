@@ -1,19 +1,7 @@
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
-import {
-  ManagerShell,
-  SUPPORT_NAV,
-  Card,
-  StatusBadge,
-  toneForStatus,
-  DemoAction,
-  EmptyState,
-} from "@/components/demo/shell";
-import {
-  caseById,
-  conversationById,
-  messagesFor,
-  demoCases,
-} from "@/demo/messages";
+import { ManagerShell, Card, StatusBadge, DemoAction, EmptyState } from "@/components/demo/shell";
+import { SUPPORT_NAV, toneForStatus } from "@/components/demo/shell-data";
+import { caseById, conversationById, messagesFor, demoCases } from "@/demo/messages";
 import { productById } from "@/demo/products";
 import { quoteById } from "@/demo/quotes";
 import { cn } from "@/lib/utils";
@@ -23,7 +11,10 @@ export const Route = createFileRoute("/_authenticated/support/cases/$caseId")({
   head: () => ({
     meta: [
       { title: "Case workspace (demo) — Borvat Customer Service" },
-      { name: "description", content: "Demo dual-channel case: customer side and merchant side bridged by Borvat staff." },
+      {
+        name: "description",
+        content: "Demo dual-channel case: customer side and merchant side bridged by Borvat staff.",
+      },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "Case workspace (demo) — Borvat" },
       { property: "og:description", content: "Demo dual-channel support case." },
@@ -96,7 +87,10 @@ function CaseWorkspace() {
   if (!c) {
     return (
       <ManagerShell navTitle="Customer Service" nav={SUPPORT_NAV} title="Case not found">
-        <EmptyState title="This demo case does not exist" hint="Pick a case from one of the inboxes." />
+        <EmptyState
+          title="This demo case does not exist"
+          hint="Pick a case from one of the inboxes."
+        />
       </ManagerShell>
     );
   }
@@ -137,7 +131,9 @@ function CaseWorkspace() {
             </div>
             <div className="flex justify-between gap-2">
               <span className="text-muted-foreground">Priority</span>
-              <StatusBadge tone={c.priority === "high" ? "bad" : c.priority === "normal" ? "warn" : "neutral"}>
+              <StatusBadge
+                tone={c.priority === "high" ? "bad" : c.priority === "normal" ? "warn" : "neutral"}
+              >
                 {c.priority}
               </StatusBadge>
             </div>
@@ -157,7 +153,8 @@ function CaseWorkspace() {
           <ul className="space-y-2 text-sm">
             {product ? (
               <li>
-                <span className="text-muted-foreground">Product:</span> {product.title} ({product.sku})
+                <span className="text-muted-foreground">Product:</span> {product.title} (
+                {product.sku})
               </li>
             ) : null}
             {quote ? (

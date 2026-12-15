@@ -1,0 +1,76 @@
+
+> commerce:test:unit
+> npm --prefix apps/marketplace run test:commerce
+
+
+> test:commerce
+> tsc --noEmit && node --import tsx --test scripts/commerce-integration.test.ts scripts/catalog-contract.test.ts scripts/shopping-flow.test.ts
+
+✔ buyer SKU selection stays on product routes and clears outside detail (2.244234ms)
+✔ canonical fixture separates products, SKU, companies, stores and competing offers (51.427439ms)
+✔ atomic parser rejects duplicate identities, dangling relations and invalid commercial values (35.6501ms)
+✔ owned media requires HTTPS and a rights reference; missing media is allowed (6.388116ms)
+✔ seventh company, second store and multiple packs need no special-case identifiers (12.528931ms)
+✔ pagination is deterministic, complete, country-safe and bound to revision and filters (32.059777ms)
+✔ buyer projection preserves offer identity and follows seller edits without mutating request history (5.643761ms)
+✔ canonical JSON export validates, round-trips and ignores source row order (5.790409ms)
+✔ catalog import preview is deterministic, validates both snapshots and reports entity changes without mutation (7.195646ms)
+✔ WMS availability mapping requires explicit company and SKU identities and never converts UOM (8.494292ms)
+✔ grouped data keeps variant, destination, seller, price and inventory together or rejects the batch (1.031015ms)
+✔ real router adapter rejects protocol, authority and browser-normalized authority escapes (5.618502ms)
+✔ isolated document surface permits buyer paths and rejects operational/API routes (0.295653ms)
+✔ isolated server never dispatches write methods, including email and server functions (0.123976ms)
+✔ narrow buyer reader preserves verified identity, limit and original result (0.185277ms)
+✔ creation is an order receipt, never evidence of payment (0.181101ms)
+✔ paid standard shipping below €50 and express are applied to TEST- orders (4.880025ms)
+✔ shipping rules: standard €4,95 free from €50, express €7,95, integer cents (1.066528ms)
+✔ search, price, availability filters and sorting (23.742068ms)
+✔ quantity limits reject unavailable stock, over-availability and over-maximum (0.961872ms)
+✔ checkout validation flags missing and malformed fields (0.463305ms)
+✔ TEST- order: idempotent, totals match cart, clears cart, survives reload via storage (8.177107ms)
+✔ corrupt or foreign storage is ignored safely (1.913228ms)
+✔ isolated surface serves checkout and confirmation paths only via GET/HEAD (0.30047ms)
+✔ complete persisted order validation drops malformed rows but retains valid siblings (7.608415ms)
+✔ failed storage never confirms an order or clears the cart; same-key retry saves once (0.76094ms)
+✔ unavailable storage and changed idempotent payload fail explicitly (0.73416ms)
+✔ order ID collision is bounded and never replaces a previous order (0.888802ms)
+✔ hydration boot snapshot remains empty and stable while browser storage is restored (0.660209ms)
+✔ twelve categories are round-trippable and partition all published products (2.567188ms)
+✔ qualifying offer determines the card price, detail selection and real seller count (18.079481ms)
+✔ search resolves Arabic diacritics, localised titles, aliases and specific variants (12.493057ms)
+✔ destination and language are independent across all four euro markets (0.96787ms)
+✔ isolated checkout persists the destination and included test tax, independent of display language (2.80901ms)
+✔ separate seller checkout charges shipping only for that order and retains the other cart (3.759476ms)
+✔ group by seller identity even when store labels coincide, and respect country changes (0.730194ms)
+✔ quoted totals, selected merchant, variant, packs and destination cannot change silently (0.530815ms)
+✔ all launch languages have product names and descriptions and actual market payment choices (0.389975ms)
+✔ seller edits survive a reload, require review and cause cart re-confirmation without changing receipts (4.597492ms)
+✔ offer history ignores foreign identities and out-of-order transitions without touching other data (0.592989ms)
+✔ a stale tab cannot overwrite another tab's receipt or catalog change (0.541572ms)
+✔ legacy Belgian test receipts stay readable and new checkouts use a local payment choice (0.311908ms)
+✔ seller projection contains only scoped line snapshots and counts pack units, without private or payment fields (1.691305ms)
+✔ cancel once before preparation, keep the receipt, exclude cancelled units and stop seller work (0.836644ms)
+✔ return notices follow the purchased seller, offer and physical pack units across reloads (1.611485ms)
+✔ regional product vocabulary, German transliteration and measurements retain the matching variant (59.625256ms)
+✔ feedback follows a prepared test line and preserves the decision and original comment (3.092095ms)
+✔ support keeps a scoped message history and cannot change order amounts or service events (3.821018ms)
+✔ browser order filters find older receipts and follow the current support participant (0.577426ms)
+✔ redacted statements retain the original amounts and omit buyer and operator data (0.320851ms)
+✔ buy again requires the same current supplier, SKU and pack in the selected destination (0.241862ms)
+✔ single shop switch can lower the final amount even when one item costs more (2.1348ms)
+✔ the basket never proposes a different product, SKU, pack size, variant, unavailable or ineligible offer (0.727761ms)
+✔ a switch merges existing lines within the quantity ceiling and checks the sum across stores (0.363124ms)
+✔ an explicit switch is one cart mutation and cannot overwrite a change from another tab (0.290516ms)
+✔ selected pack price follows the exact seller, without changing other variants (2.057715ms)
+✔ related products form useful sets, excluding withdrawn and unavailable stock across languages (5.328156ms)
+✔ explicit spelling suggestions retain local accents and the rest of the query (43.82316ms)
+✔ correction never changes filters, seller, pack counts, destination or publication status (3.265315ms)
+✔ German ae, oe, ue spelling aliases still find their exact items (5.030541ms)
+ℹ tests 60
+ℹ suites 0
+ℹ pass 60
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2121.243597

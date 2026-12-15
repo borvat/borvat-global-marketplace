@@ -1,6 +1,16 @@
 # BORVAT marketplace completion
 
-Owner mandate: 2026-10-23, implementation with routine technical decisions delegated. Preserve the existing BORVAT product and commercial design. The first benchmark is an operational multi-seller marketplace comparable in core customer/seller workflows to bol, not a claim to bol's scale, traffic or logistics network. The broader SaaS/auction/loyalty blueprint remains a later roadmap, not silently removed.
+> **15 December 2026 · choosing a seller from a conversation.** Start with [the private review kit](2026-12-15-shopping/REPORT.md), [its assistant boundary](2026-12-15-shopping/ASSISTANTS.md) and [public discovery requirements](2026-12-15-shopping/DISCOVERY.md). The initial offer document and assistant agree on the reviewed seller. A public code is a hint, never a purchase or sign-in credential. The [register](2026-12-15-shopping/REGISTER.md) and [warehouse trials](2026-12-15-shopping/NATIVE.md) have separate evidence. Preserve the earlier unindexed control, original media hold and all release restrictions.
+
+> **15 December 2026 · voluntary invoice service.** Review [the quote and its underlying originals](2026-12-15-receipts/INVOICES.md) before considering commercial terms. The owner supplied declining rates. The pilot measures additional issues in each band and preserves the ten free originals per legal seller each week. No billing authorization, VAT mapping for the service or cost agreement follows from this test.
+
+> **15 December 2026 · private service.** [Buyer questions, optional shop consultation and merchant help](2026-12-15-receipts/SUPPORT.md) use the connected test profile. Keep real account access, mail routing, key custody, deletion policy and real customer data outside the pilot. Review [the release conditions](2026-12-15-receipts/REPORT.md) before extending it.
+
+> **15 December 2026 · receipt evidence and stock.** Review [results](2026-12-15-receipts/REPORT.md), [replay](2026-12-15-receipts/RUNBOOK.md), [carrier contract](2026-12-15-receipts/CONTRACT.md), [warehouse investigation](2026-12-15-receipts/NATIVE.md) and [merchant task comparison](../engineering/INNOVATION.md). Keep a carrier sandbox, accountancy and legal mandates, payout reconciliation, native isolation and the unindexed B01 failure open.
+
+> **14 December 2026, merchant pilot.** See the [current review](2026-12-14-merchants/REPORT.md), [hands-on guide](2026-12-14-merchants/RUNBOOK.md), [settlement contract](2026-12-14-merchants/SETTLEMENT.md), [accounting exercise and unresolved work](2026-12-14-merchants/NATIVE.md) and [remaining acceptance work](2026-12-14-continuation/ACCEPTANCE.md). The [previous review](2026-12-14-continuation/REPORT.md) and October milestones retain their original scope. The default checkout and C1 stay on hold.
+
+The owner approved [V1.1](../engineering/BORVAT-Mandate-V1.1-AR.txt) on 15 December 2026. Continue the existing multi-seller product under the [current controls](../../AGENTS.md). Benchmark specific buyer and merchant tasks against relevant services such as bol. Measure the benefits and the risks of original improvements. Validate the European retail pilot before expanding to wholesale, auctions or additional services.
 
 ## Ordered milestones and acceptance
 
@@ -18,11 +28,19 @@ Owner mandate: 2026-10-23, implementation with routine technical decisions deleg
 
 Each milestone closes only with an exact source snapshot, commands and exits, raw logs and hashes, operating UI evidence, explicit open findings and a rollback. No percentage or schedule is inferred from file counts or test totals.
 
-## Immediate next implementation slice
+## Six-shop pilot
 
-M1 now includes a versioned canonical catalog contract, atomic JSON validation, stable serialization, read-only catalog diff preview and a pure WMS availability projection requiring an explicit company binding and company-scoped SKU reference. It preserves the WMS quantity unit and does not write stock. Both features are exercised with synthetic inputs only; no native WMS endpoint or production source is called. Buyer/seller rehearsal mapping, synthetic SKU/pack selection and SKU/pack visibility in seller/admin review views remain implemented. The next implementation gate is to bind catalog review and availability reads to an owner-controlled product master and an authenticated, least-privilege server adapter. Until that source contract and ownership authorization exist, keep imports synthetic and reads disconnected from live stock. Track actual source exports, native endpoint/runtime access, the financial foundation and provider/operator choices as dependencies; do not invent them or substitute a simulated acceptance result. Keep WMS and Accounting as their respective authorities. Track actual source exports, native endpoint/runtime access, the financial foundation and provider/operator choices as dependencies; do not invent them or substitute a simulated acceptance result.
+Run the [seller exercise](2026-12-14-merchants/RUNBOOK.md) with one fictitious company at a time. Verify customer handover, a return on a previously paid order and a parcel still at the collection point. Then time [four unaided tasks](2026-12-14-merchants/PILOT.md) with the same starting data for every participant. Check how often sellers can explain a payout, prepare a pick list, compare two prices and identify an invoice issuer. Record actual observations before setting targets.
 
-## Current boundaries
+Keep direct retail and independent shops in the same catalogue. Companies retain separate stock, payouts and issuer instructions even when they use one location. Choose an issuing system per accepted order. A credit must follow the original invoice. Accounting and warehouse systems keep their separate responsibilities. No live merchant mandate or tax document is created by the exercise.
+
+Prioritise the blockers in the [pilot findings](2026-12-14-merchants/REPORT.md#findings-and-boundaries) before release. Leave wholesale and returned-stock auctions for later work. Retain the previous four-market plan and formal acceptance cases.
+
+## Earlier catalog implementation notes
+
+M1 now includes a versioned canonical catalog contract, atomic JSON validation, stable serialization, read-only catalog diff preview and a pure WMS availability projection requiring an explicit company binding and company-scoped SKU reference. It preserves the WMS quantity unit and does not write stock. Both features are exercised with synthetic inputs only; no native WMS endpoint or production source is called. Buyer/seller rehearsal mapping, synthetic SKU/pack selection and SKU/pack visibility in seller/admin review views remain implemented. The next implementation gate is to bind catalog review and availability reads to an owner-controlled product master and an authenticated, least-privilege server adapter. Until that source contract and ownership authorization exist, keep imports synthetic and reads disconnected from live stock. Keep WMS and Accounting as their respective authorities. Track actual source exports, native endpoint/runtime access, the financial foundation and provider/operator choices as dependencies; do not invent them or substitute a simulated acceptance result.
+
+## Historical isolated-build boundaries
 
 The isolated build runs the original application with a synthetic adapter. After PR32, carts and TEST-/DEMO- orders use browser-local storage; offer edits remain tab-local. PR33 validates the stored schema and refuses checkout confirmation when storage fails. This is not server durability, authenticated account ownership or an engine integration. The default application still has its existing authentication/backend flows and disabled checkout. This stage neither installs Mercur into BORVAT nor changes WMS, Accounting, SAM, any production database or hosting. C0/C1 and professional/release reviews remain open; the new development mandate is not their acceptance.
 

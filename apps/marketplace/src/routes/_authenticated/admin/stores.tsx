@@ -1,15 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  Toolbar,
-  Pager,
-  StatusPill,
-  fmtDate,
-  friendlyError,
-  useCursorStack,
-  type StatusFilter,
-} from "@/lib/admin/ui";
+import { Toolbar, Pager, StatusPill } from "@/lib/admin/ui";
+import { fmtDate, friendlyError, useCursorStack, type StatusFilter } from "@/lib/admin/list";
 
 export const Route = createFileRoute("/_authenticated/admin/stores")({
   component: AdminStores,
@@ -42,13 +35,14 @@ function AdminStores() {
   const [applied, setApplied] = useState({ search: "", status: "" as StatusFilter });
 
   const cursor = useCursorStack();
+  const pageCursor = cursor.current;
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       setLoading(true);
       setError(null);
-      const c = cursor.current;
+      const c = pageCursor;
       const { data, error } = await supabase.rpc("admin_list_merchant_stores", {
         _page_size: PAGE_SIZE,
         _after_created_at: c?.created_at ?? undefined,
@@ -73,7 +67,7 @@ function AdminStores() {
     return () => {
       cancelled = true;
     };
-  }, [applied, cursor.current]);
+  }, [applied, pageCursor]);
 
   return (
     <div>

@@ -1,0 +1,8 @@
+{
+  "branch": "DETACHED",
+  "dirty_paths": [],
+  "source": {
+    "content_sha256": "dc32d7ff3324f61d20a0236e3abd63b51c9b37af6bffa0aa41ec1b22feb2db16",
+    "head": "1774b0bba5f8899f1e37df2a9ec05d379b214718"
+  }
+}

@@ -1,5 +1,7 @@
 # Payment Provider Port, webhook ingestion and reconciliation
 
+> The historical port below now has [review](../../packages/commerce-server/payment-review.mjs), [credit-linked test refunds](../../packages/commerce-server/refunds.mjs) and a separate [local bank simulator](../../scripts/commerce-integration/lab/bank.mjs). No external PSP, settlement or unattended scheduler is enabled. Read the [four-market report](2026-12-14/REPORT.md), [package runbook](2026-12-14/RUNBOOK.md) and [remaining acceptance evidence](2026-12-14/ACCEPTANCE.md) for the 14 December 2026 continuation.
+
 Status: implemented against a **simulated** adapter only. No real PSP was called, no money moved, and nothing here is PSP acceptance. Milestone: M3 in [DELIVERY-PLAN](DELIVERY-PLAN.md).
 
 ## What exists

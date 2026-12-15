@@ -1,0 +1,16 @@
+
+> commerce:test:markets
+> node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/markets-browser.mjs
+
+
+Stopping server gracefully (5s)... Press Ctrl+C again to force close.
+Server closed successfully.
+[
+  [ 'nl-NL-1440', 'PASS' ],
+  [ 'de-DE-390', 'PASS' ],
+  [ 'fr-FR-390', 'PASS' ],
+  [ 'fr-BE-320', 'PASS' ],
+  [ 'nl-BE-1440', 'PASS' ],
+  [ 'en-DE-800', 'PASS' ],
+  [ 'ar-NL-390', 'PASS' ]
+]

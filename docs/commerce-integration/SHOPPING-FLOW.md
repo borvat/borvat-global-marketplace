@@ -1,5 +1,7 @@
 # Isolated guest shopping flow (branch `emergent/borvat-shopping-flow`)
 
+> This describes the earlier shopping prototype. Read the [four-market report](2026-12-14/REPORT.md), [package runbook](2026-12-14/RUNBOOK.md) and [remaining acceptance evidence](2026-12-14/ACCEPTANCE.md) for the 14 December 2026 continuation. The current shop includes 12 departments, destination-aware offers, two checkout policies, support and returns.
+
 Base: PR #31 `implementation/sku-pack-selection-2026-10-24` @ `0b20a0b`. It contains PRs #29 and #30. `main` holds only documentation.
 
 ## Scope

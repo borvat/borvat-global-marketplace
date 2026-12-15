@@ -6,7 +6,10 @@ export const Route = createFileRoute("/_authenticated/admin/security")({
   head: () => ({
     meta: [
       { title: "Security & risks (demo) — Borvat Admin" },
-      { name: "description", content: "Demo summary of ACL gate status, governance gates and residual risks." },
+      {
+        name: "description",
+        content: "Demo summary of ACL gate status, governance gates and residual risks.",
+      },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "Security & risks (demo) — Borvat Admin" },
       { property: "og:description", content: "Demo governance and risk summary." },
@@ -17,17 +20,49 @@ export const Route = createFileRoute("/_authenticated/admin/security")({
 
 const gates = [
   { name: "ACL gate (critical routines & tables)", state: "PASS", detail: "58/58 assertions" },
-  { name: "place_order exposure", state: "PASS", detail: "Fail-closed — no application role grants" },
-  { name: "Bol live activation", state: "BLOCKED", detail: "Requires owner approval + canary + kill-switch drill" },
+  {
+    name: "place_order exposure",
+    state: "PASS",
+    detail: "Fail-closed — no application role grants",
+  },
+  {
+    name: "Bol live activation",
+    state: "BLOCKED",
+    detail: "Requires owner approval + canary + kill-switch drill",
+  },
   { name: "Stripe live / seller payouts", state: "BLOCKED", detail: "Not authorised in Phase 5" },
   { name: "Clean-room migration replay", state: "PASS", detail: "Zero structural delta" },
 ];
 
 const risks = [
-  { id: "R-T21", title: "Post-deploy ACL re-grant drift", severity: "high", status: "open", note: "Every deploy needs ACL normalization + final gate." },
-  { id: "R-Q1", title: "Advisory lock binds guard-path writers only", severity: "medium", status: "open", note: "Direct writes bypassing guards are not serialized." },
-  { id: "R-Q2", title: "Single-family write queuing", severity: "low", status: "open", note: "Concurrent writers on one family queue behind the lock." },
-  { id: "R-T9", title: "Manual quote expiry evaluated at read time", severity: "low", status: "accepted", note: "No cron authorised yet." },
+  {
+    id: "R-T21",
+    title: "Post-deploy ACL re-grant drift",
+    severity: "high",
+    status: "open",
+    note: "Every deploy needs ACL normalization + final gate.",
+  },
+  {
+    id: "R-Q1",
+    title: "Advisory lock binds guard-path writers only",
+    severity: "medium",
+    status: "open",
+    note: "Direct writes bypassing guards are not serialized.",
+  },
+  {
+    id: "R-Q2",
+    title: "Single-family write queuing",
+    severity: "low",
+    status: "open",
+    note: "Concurrent writers on one family queue behind the lock.",
+  },
+  {
+    id: "R-T9",
+    title: "Manual quote expiry evaluated at read time",
+    severity: "low",
+    status: "accepted",
+    note: "No cron authorised yet.",
+  },
 ];
 
 function tone(state: string) {
@@ -62,7 +97,11 @@ function AdminSecurity() {
               <Cell className="font-mono text-xs">{r.id}</Cell>
               <Cell className="font-medium">{r.title}</Cell>
               <Cell>
-                <StatusBadge tone={r.severity === "high" ? "bad" : r.severity === "medium" ? "warn" : "neutral"}>
+                <StatusBadge
+                  tone={
+                    r.severity === "high" ? "bad" : r.severity === "medium" ? "warn" : "neutral"
+                  }
+                >
                   {r.severity}
                 </StatusBadge>
               </Cell>
@@ -80,7 +119,10 @@ function AdminSecurity() {
           <li>Roles live in a dedicated role table; never on profiles.</li>
           <li>Inventory and money move through append-only ledgers only.</li>
           <li>Channel secrets are never stored in plaintext.</li>
-          <li>No hardcoding for the founding merchants — a seventh tenant onboards without code change.</li>
+          <li>
+            No hardcoding for the founding merchants — a seventh tenant onboards without code
+            change.
+          </li>
         </ul>
       </Card>
     </div>

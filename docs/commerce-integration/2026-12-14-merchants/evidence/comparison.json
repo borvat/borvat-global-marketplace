@@ -1,0 +1,205 @@
+{
+  "description": "Counts of HTTP command completions after the compiled BORVAT receipt and through the last warehouse result. Each elapsed value starts with the first observed completion in that window and ends at the specified count. Resolution is one second. A missing browser receipt ends the window at bootstrap shutdown. The interrupted workspace session has no closing receipt and is excluded.",
+  "limit": "No request bodies, identities, operation mapping or request latency. Completions may overlap and a count need not correspond to the same action. The earlier revision used other BORVAT data, had no additional merchant scenario and ran at a different time. CPU availability and concurrent work can differ. No causal or service-level conclusion.",
+  "priorReceiptSha256": "f000cd7bc3831ff9fec08d9491b15044aca050a5376e5e19264b7c71112a5440",
+  "upstream": {
+    "wms_sha": "582469d37d4ff3f920e009bdd9cfe9ce5a5fe2f0",
+    "accounting_sha": "a2ba7f813561147ef6ea61c4cf3dc93e70ce0714",
+    "wms_dirty": false,
+    "accounting_dirty": false
+  },
+  "rows": [
+    {
+      "series": "prior",
+      "run": 24,
+      "borvat": "f6655c2ba1a562e123725fe989a6098dc2b84d9d",
+      "sameMerchantTrial": false,
+      "logSha256": "d11cd1685ccddedaad32761c6239da6a2d99aa9d5bad183b5d31d7336405888c",
+      "count": 339,
+      "statusCounts": {
+        "200": 339
+      },
+      "elapsedFromFirstCompletionSeconds": {
+        "100": 60,
+        "150": 97,
+        "200": 137,
+        "240": 171,
+        "300": 268
+      },
+      "receiptWindowSeconds": 336.534,
+      "browser": "PASS",
+      "finishedScenarios": 20
+    },
+    {
+      "series": "prior",
+      "run": 25,
+      "borvat": "f6655c2ba1a562e123725fe989a6098dc2b84d9d",
+      "sameMerchantTrial": false,
+      "logSha256": "338caf1fcf0bbb82b0c706aa3b6af85b334b7a8fcfc0681eaaa9c9e96ae31979",
+      "count": 339,
+      "statusCounts": {
+        "200": 339
+      },
+      "elapsedFromFirstCompletionSeconds": {
+        "100": 53,
+        "150": 93,
+        "200": 131,
+        "240": 171,
+        "300": 270
+      },
+      "receiptWindowSeconds": 341.401,
+      "browser": "PASS",
+      "finishedScenarios": 20
+    },
+    {
+      "series": "prior",
+      "run": 26,
+      "borvat": "f6655c2ba1a562e123725fe989a6098dc2b84d9d",
+      "sameMerchantTrial": false,
+      "logSha256": "c2285d0cf084357dfe28795a8763a8446f233b4d61102e17ac3467784d5af634",
+      "count": 342,
+      "statusCounts": {
+        "200": 342
+      },
+      "elapsedFromFirstCompletionSeconds": {
+        "100": 55,
+        "150": 93,
+        "200": 129,
+        "240": 168,
+        "300": 255
+      },
+      "receiptWindowSeconds": 324.355,
+      "browser": "PASS",
+      "finishedScenarios": 20
+    },
+    {
+      "series": "pilot",
+      "run": 1,
+      "borvat": "5145ee698adc9afc883dcece403e0fc698830fc1",
+      "sameMerchantTrial": true,
+      "logSha256": "1d1504ceb2b3d82c99f740373fff3cb3f0221b02d7c17bc4d806c9e53083cef6",
+      "count": 243,
+      "statusCounts": {
+        "200": 243
+      },
+      "elapsedFromFirstCompletionSeconds": {
+        "100": 81,
+        "150": 129,
+        "200": 183,
+        "240": 243
+      },
+      "receiptWindowSeconds": 260.831,
+      "browser": "FAIL",
+      "finishedScenarios": 14
+    },
+    {
+      "series": "pilot",
+      "run": 2,
+      "borvat": "5145ee698adc9afc883dcece403e0fc698830fc1",
+      "sameMerchantTrial": true,
+      "logSha256": "05e873ccd19d30872c3a52e286813d3ed6c51ba4ef74312476d1ca163b2cde10",
+      "count": 165,
+      "statusCounts": {
+        "200": 165
+      },
+      "elapsedFromFirstCompletionSeconds": {
+        "100": 67,
+        "150": 118
+      },
+      "receiptWindowSeconds": 158.728,
+      "browser": "FAIL",
+      "finishedScenarios": 13
+    },
+    {
+      "series": "pilot",
+      "run": 3,
+      "borvat": "5145ee698adc9afc883dcece403e0fc698830fc1",
+      "sameMerchantTrial": true,
+      "logSha256": "b8a20a5c337e8b28dd94b1ac03045480c9db8ee3d06fb3d7c00cb671ff4f4379",
+      "count": 243,
+      "statusCounts": {
+        "200": 243
+      },
+      "elapsedFromFirstCompletionSeconds": {
+        "100": 86,
+        "150": 149,
+        "200": 215,
+        "240": 271
+      },
+      "receiptWindowSeconds": 292.633,
+      "browser": "FAIL",
+      "finishedScenarios": 14
+    },
+    {
+      "series": "pilot",
+      "run": 4,
+      "borvat": "5145ee698adc9afc883dcece403e0fc698830fc1",
+      "sameMerchantTrial": true,
+      "logSha256": "135e0a5ee42022ba9da13648ab9c716f261a53f3f12cabcccc393f1476c89977",
+      "count": 217,
+      "statusCounts": {
+        "200": 217
+      },
+      "elapsedFromFirstCompletionSeconds": {
+        "100": 74,
+        "150": 132,
+        "200": 187
+      },
+      "receiptWindowSeconds": 227.686,
+      "browser": "FAIL",
+      "finishedScenarios": 14
+    },
+    {
+      "series": "pilot",
+      "run": 6,
+      "borvat": "2c70e6186761d7ae4394c29da5dd2372685c5152",
+      "sameMerchantTrial": true,
+      "logSha256": "569905c57cd56f744369b223016b1ef79d76ae2da524d4bb2c37d4dd613afffc",
+      "count": 245,
+      "statusCounts": {
+        "200": 245
+      },
+      "elapsedFromFirstCompletionSeconds": {
+        "100": 101,
+        "150": 167,
+        "200": 230,
+        "240": 291
+      },
+      "receiptWindowSeconds": 315.806,
+      "browser": "NO_REPORT",
+      "finishedScenarios": null
+    },
+    {
+      "series": "pilot",
+      "run": 8,
+      "borvat": "2c70e6186761d7ae4394c29da5dd2372685c5152",
+      "sameMerchantTrial": true,
+      "logSha256": "fbfb6e0b2f074b48a68421c70441a2e9bff38d00cbec5e3057536584743bdd79",
+      "count": 106,
+      "statusCounts": {
+        "200": 106
+      },
+      "elapsedFromFirstCompletionSeconds": {
+        "100": 110
+      },
+      "receiptWindowSeconds": 136.848,
+      "browser": "FAIL",
+      "finishedScenarios": 10
+    },
+    {
+      "series": "pilot",
+      "run": 9,
+      "borvat": "2c70e6186761d7ae4394c29da5dd2372685c5152",
+      "sameMerchantTrial": true,
+      "logSha256": "6cff12d895e8da21ff732565b25ffb28d4b501cba6ce65b9d54399127df662d8",
+      "count": 59,
+      "statusCounts": {
+        "200": 59
+      },
+      "elapsedFromFirstCompletionSeconds": {},
+      "receiptWindowSeconds": 85.031,
+      "browser": "FAIL",
+      "finishedScenarios": 6
+    }
+  ]
+}

@@ -14,7 +14,12 @@ export default defineTool({
     suggested_value: z.string().min(3).max(4000),
     reasoning: z.string().max(500).optional(),
   },
-  annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  annotations: {
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: false,
+    openWorldHint: false,
+  },
   handler: async (input, ctx) => {
     const role = await requireRole(ctx, "seller", "admin");
     if (!role) return err("Alleen verkopers");
@@ -43,6 +48,8 @@ export default defineTool({
       .single();
     if (error) return err(error.message);
     await logAudit(ctx, "suggest_product_content", "success", { role, output: { id: data.id } });
-    return ok("Suggestie opgeslagen — de verkoper beslist via het dashboard.", { suggestion_id: data.id });
+    return ok("Suggestie opgeslagen — de verkoper beslist via het dashboard.", {
+      suggestion_id: data.id,
+    });
   },
 });

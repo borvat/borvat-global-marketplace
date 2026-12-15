@@ -1,0 +1,186 @@
+{
+  "scope": "Fictional 13-week exercise. Six outlets. No ledger or service connection.",
+  "engine": "LibreOfficeDev 26.8.0.0.alpha0 2c87e51eeaa2b413ff4ae097b2705eea1995d8e5",
+  "files": {
+    "BORVAT-13W-NL.xlsx": {
+      "sha256": "1b54ea10e2a591bb4accdeab4d257a4d1819fea476c8c7bf3c5b1667a6753f1a",
+      "bytes": 31098,
+      "inputs": 167,
+      "formulas": 1294
+    },
+    "BORVAT-13W-DE.xlsx": {
+      "sha256": "2b89c653938f41f56528c36415b5dae9f69ea9b01f6f53a005929f44779c9cd0",
+      "bytes": 31184,
+      "inputs": 167,
+      "formulas": 1294
+    },
+    "BORVAT-13W-FR.xlsx": {
+      "sha256": "ee39f8dbc39a938e516593e8d36697da2a2360eb64d872709ff652ce69d0aed1",
+      "bytes": 31153,
+      "inputs": 167,
+      "formulas": 1294
+    },
+    "BORVAT-13W-EN.xlsx": {
+      "sha256": "72d54fe35a4ad441c979b4d480f0271dbfe907e0832e0289045c307f6551b6c0",
+      "bytes": 31035,
+      "inputs": 167,
+      "formulas": 1294
+    },
+    "BORVAT-13W-AR.xlsx": {
+      "sha256": "e6929af987e967aadf11387dc0306fa98e554f31b667db45805921463f9bd14f",
+      "bytes": 32651,
+      "inputs": 167,
+      "formulas": 1294
+    }
+  },
+  "generatedCases": {
+    "NL": {
+      "originals": 19125,
+      "other": 1915,
+      "free": 708,
+      "feeCents": 68674,
+      "costCents": 28840,
+      "afterCents": 39834,
+      "atRiskCompanyWeeks": 0
+    },
+    "DE": {
+      "originals": 19125,
+      "other": 1915,
+      "free": 708,
+      "feeCents": 68674,
+      "costCents": 28840,
+      "afterCents": 39834,
+      "atRiskCompanyWeeks": 0
+    },
+    "FR": {
+      "originals": 19125,
+      "other": 1915,
+      "free": 708,
+      "feeCents": 68674,
+      "costCents": 28840,
+      "afterCents": 39834,
+      "atRiskCompanyWeeks": 0
+    },
+    "EN": {
+      "originals": 19125,
+      "other": 1915,
+      "free": 708,
+      "feeCents": 68674,
+      "costCents": 28840,
+      "afterCents": 39834,
+      "atRiskCompanyWeeks": 0
+    },
+    "AR": {
+      "originals": 19125,
+      "other": 1915,
+      "free": 708,
+      "feeCents": 68674,
+      "costCents": 28840,
+      "afterCents": 39834,
+      "atRiskCompanyWeeks": 0
+    },
+    "mergedOutlets": {
+      "originals": 19125,
+      "other": 1915,
+      "free": 650,
+      "feeCents": 69080,
+      "costCents": 27540,
+      "afterCents": 41540,
+      "atRiskCompanyWeeks": 0
+    },
+    "ownAndCombined": {
+      "originals": 18926,
+      "other": 1893,
+      "free": 260,
+      "feeCents": 63659,
+      "costCents": 14344,
+      "afterCents": 49315,
+      "atRiskCompanyWeeks": 0
+    },
+    "sellerManaged": {
+      "originals": 0,
+      "other": 0,
+      "free": 0,
+      "feeCents": 0,
+      "costCents": 975,
+      "afterCents": -975,
+      "atRiskCompanyWeeks": 0
+    },
+    "boundaries": {
+      "originals": 102826,
+      "other": 0,
+      "free": 111,
+      "feeCents": 211716,
+      "costCents": 51416,
+      "afterCents": 160300,
+      "atRiskCompanyWeeks": 0
+    },
+    "atRisk": {
+      "originals": 9360,
+      "other": 936,
+      "free": 780,
+      "feeCents": 45240,
+      "costCents": 26520,
+      "afterCents": 18720,
+      "atRiskCompanyWeeks": 78
+    },
+    "below": {
+      "originals": 9360,
+      "other": 936,
+      "free": 780,
+      "feeCents": 45240,
+      "costCents": 26442,
+      "afterCents": 18798,
+      "atRiskCompanyWeeks": 0
+    },
+    "maximum": {
+      "originals": 7800000,
+      "other": 7800000,
+      "free": 780,
+      "feeCents": 15705690,
+      "costCents": 8710000000,
+      "afterCents": -8694294310,
+      "atRiskCompanyWeeks": 78
+    },
+    "allCombined": {
+      "originals": 7800000,
+      "other": 7800000,
+      "free": 130,
+      "feeCents": 15617615,
+      "costCents": 15601300,
+      "afterCents": 16315,
+      "atRiskCompanyWeeks": 13
+    },
+    "extrasOnly": {
+      "originals": 0,
+      "other": 1915,
+      "free": 0,
+      "feeCents": 0,
+      "costCents": 10001,
+      "afterCents": -10001,
+      "atRiskCompanyWeeks": 0
+    }
+  },
+  "invalidSuppressed": [
+    "invalid-2-B9",
+    "invalid-2-G37",
+    "invalid-2-C7",
+    "invalid-2-G9",
+    "invalid-2-E25",
+    "invalid-2-F37",
+    "invalid-1-B10",
+    "invalid-1-B6",
+    "invalid-1-B7",
+    "invalid-1-B9"
+  ],
+  "initial": {
+    "originals": 19125,
+    "other": 1915,
+    "free": 708,
+    "feeCents": 68674,
+    "costCents": 28840,
+    "afterCents": 39834,
+    "atRiskCompanyWeeks": 0
+  },
+  "status": "PASS"
+}

@@ -1,0 +1,213 @@
+{
+  "sourceCommit": "1774b0bba5f8899f1e37df2a9ec05d379b214718",
+  "compiledEntrySHA256": "868ee80d47fdaf5038c0f122f0f167c2a841c37a57503aa217a5406a37f1346b",
+  "scope": "Compiled shop with native ERPNext documents. Synthetic data, test payment simulator, no PSP or carrier.",
+  "cases": [
+    {
+      "name": "compiled-server-guest-checkout-native-reservation-and-privacy",
+      "status": "PASS",
+      "order": "BVT-TEST-4c149c76-9a98-4259-9d70-06597531a6a7",
+      "native": {
+        "reservation": "MAT-SRE-2026-00180",
+        "sales_order": "SAL-ORD-2026-00039"
+      },
+      "totalCents": 6000
+    },
+    {
+      "name": "compiled-server-process-restart-keeps-order-cookie-and-native-reference",
+      "status": "PASS"
+    },
+    {
+      "name": "compiled-six-locales-SSR-and-operational-route-denial",
+      "status": "PASS"
+    },
+    {
+      "name": "native-delivery-BE-standaard",
+      "status": "PASS",
+      "stage": "complete",
+      "order": "BVT-TEST-5276acf3-338b-4a60-b778-4b33ab9c8da1",
+      "country": "BE",
+      "shippingMethod": "standaard",
+      "quantity": 1,
+      "totalCents": 2495,
+      "creditCents": 2495,
+      "salesOrder": "SAL-ORD-2026-00041",
+      "invoice": "ACC-SINV-2026-00005",
+      "creditNote": "ACC-SINV-2026-00006",
+      "payments": [
+        "ACC-PAY-2026-00005",
+        "ACC-PAY-2026-00006"
+      ],
+      "serviceLines": [
+        {
+          "parent": "ACC-SINV-2026-00006",
+          "item_code": "BORVAT-TEST-STANDARD",
+          "qty": -1,
+          "amount": -4.95,
+          "delivery_note": null
+        },
+        {
+          "parent": "ACC-SINV-2026-00005",
+          "item_code": "BORVAT-TEST-STANDARD",
+          "qty": 1,
+          "amount": 4.95,
+          "delivery_note": null
+        }
+      ],
+      "netStock": 0,
+      "balancedVouchers": 6,
+      "provider": "simulator-no-provider"
+    },
+    {
+      "name": "native-delivery-DE-express",
+      "status": "PASS",
+      "stage": "complete",
+      "order": "BVT-TEST-651c6559-e5d5-470f-8f25-4de0ef468bd3",
+      "country": "DE",
+      "shippingMethod": "express",
+      "quantity": 1,
+      "totalCents": 2795,
+      "creditCents": 2495,
+      "salesOrder": "SAL-ORD-2026-00042",
+      "invoice": "ACC-SINV-2026-00007",
+      "creditNote": "ACC-SINV-2026-00008",
+      "payments": [
+        "ACC-PAY-2026-00007",
+        "ACC-PAY-2026-00008"
+      ],
+      "serviceLines": [
+        {
+          "parent": "ACC-SINV-2026-00008",
+          "item_code": "BORVAT-TEST-STANDARD",
+          "qty": -1,
+          "amount": -4.95,
+          "delivery_note": null
+        },
+        {
+          "parent": "ACC-SINV-2026-00007",
+          "item_code": "BORVAT-TEST-EXPRESS",
+          "qty": 1,
+          "amount": 3,
+          "delivery_note": null
+        },
+        {
+          "parent": "ACC-SINV-2026-00007",
+          "item_code": "BORVAT-TEST-STANDARD",
+          "qty": 1,
+          "amount": 4.95,
+          "delivery_note": null
+        }
+      ],
+      "netStock": 0,
+      "balancedVouchers": 6,
+      "provider": "simulator-no-provider"
+    },
+    {
+      "name": "native-delivery-FR-standaard",
+      "status": "PASS",
+      "stage": "complete",
+      "order": "BVT-TEST-8844c457-b1a0-4182-b0fd-32ff5c269092",
+      "country": "FR",
+      "shippingMethod": "standaard",
+      "quantity": 2,
+      "totalCents": 4495,
+      "creditCents": 2000,
+      "salesOrder": "SAL-ORD-2026-00043",
+      "invoice": "ACC-SINV-2026-00009",
+      "creditNote": "ACC-SINV-2026-00010",
+      "payments": [
+        "ACC-PAY-2026-00009",
+        "ACC-PAY-2026-00010"
+      ],
+      "serviceLines": [
+        {
+          "parent": "ACC-SINV-2026-00009",
+          "item_code": "BORVAT-TEST-STANDARD",
+          "qty": 1,
+          "amount": 4.95,
+          "delivery_note": null
+        }
+      ],
+      "netStock": -1,
+      "balancedVouchers": 6,
+      "provider": "simulator-no-provider"
+    },
+    {
+      "name": "native-delivery-NL-express",
+      "status": "PASS",
+      "stage": "complete",
+      "order": "BVT-TEST-87c50b1b-00c6-4aa4-9d23-f003bf571f2e",
+      "country": "NL",
+      "shippingMethod": "express",
+      "quantity": 3,
+      "totalCents": 6795,
+      "creditCents": 2000,
+      "salesOrder": "SAL-ORD-2026-00044",
+      "invoice": "ACC-SINV-2026-00011",
+      "creditNote": "ACC-SINV-2026-00012",
+      "payments": [
+        "ACC-PAY-2026-00011",
+        "ACC-PAY-2026-00012"
+      ],
+      "serviceLines": [
+        {
+          "parent": "ACC-SINV-2026-00011",
+          "item_code": "BORVAT-TEST-EXPRESS",
+          "qty": 1,
+          "amount": 7.95,
+          "delivery_note": null
+        }
+      ],
+      "netStock": -2,
+      "balancedVouchers": 6,
+      "provider": "simulator-no-provider"
+    }
+  ],
+  "browser": {
+    "status": "PASS",
+    "scope": "Explicit local Chromium with guest, seller and administrator. Native warehouse and accounting, simulated payment.",
+    "engine": "156.0.8078.79",
+    "captures": [
+      "borvat-native-quote.jpg",
+      "borvat-native-reserved.jpg",
+      "borvat-native-shipment.jpg",
+      "borvat-native-partial-return.jpg",
+      "borvat-native-documents.jpg"
+    ],
+    "checks": [
+      "Three TEST-C1 units, EUR60. Exact reservation on the native site, no invoice before simulated payment.",
+      "Same browser, order and warehouse reference after restarting Nitro.",
+      "Seller picks, packs and books the delivery after test payment.",
+      "One native invoice and one reconciled test receipt.",
+      "Buyer and seller exchange a return notice without issuing a credit or moving stock.",
+      "One of three units returned to quarantine. EUR20 linked credit, accounting refund and individually balanced vouchers. No PSP.",
+      "The workbench displays the native reservation, invoice, credit and refund entry exactly."
+    ],
+    "stage": "complete",
+    "order": "BVT-TEST-2a805639-1927-438f-b8b7-ac3ae05e90e8",
+    "salesOrder": "SAL-ORD-2026-00040",
+    "reservation": "MAT-SRE-2026-00181",
+    "reconciliation": {
+      "invoice": "ACC-SINV-2026-00003",
+      "credit": "ACC-SINV-2026-00004",
+      "receipt": "ACC-PAY-2026-00003",
+      "refund": "ACC-PAY-2026-00004",
+      "delivery": "MAT-DN-2026-00030",
+      "physicalReturn": "MAT-DN-2026-00031",
+      "quarantine": "BORVAT Return Quarantine - TA",
+      "invoiceCents": 6000,
+      "creditCents": 2000,
+      "netUnits": -2,
+      "quarantineUnits": 1,
+      "balancedVouchers": [
+        "ACC-PAY-2026-00003",
+        "ACC-PAY-2026-00004",
+        "ACC-SINV-2026-00003",
+        "ACC-SINV-2026-00004",
+        "MAT-DN-2026-00030",
+        "MAT-DN-2026-00031"
+      ]
+    }
+  },
+  "status": "PASS"
+}

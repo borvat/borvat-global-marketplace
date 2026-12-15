@@ -1,0 +1,11 @@
+
+> commerce:test:lab
+> node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/lab-browser.mjs --year-check
+
+PASS A shop with two fictional outlets downloads its original and the linked one-cent replacement. Only quarter four changes. Its 29 sales are counted once.
+PASS A different shop sees only the 30 sales totalling EUR 1, with no correction. The invited seller has no annual example.
+PASS A correction from EUR 2,000.01 to EUR 2,000 reverses the annual result for one activity. A separately stipulated exclusion does not change either numeric test.
+PASS A reload produces the identical scoped replacement. Staff can review quarterly details in all four destinations, both Belgian languages, English and optional Arabic.
+
+Stopping server gracefully (5s)... Press Ctrl+C again to force close.
+Server closed successfully.

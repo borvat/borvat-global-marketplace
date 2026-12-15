@@ -1,0 +1,55 @@
+{
+  "engine": "MariaDB 11.8.9",
+  "profile": "Isolated socket-only database with an empty private data directory. Twelve misses and one hit per trial. Same transaction pattern for each. All equality checks passed. One synthetic session. No concurrent writers.",
+  "shape": {
+    "snapshotsOf56": 240,
+    "withBatchAndOrder": 24,
+    "other": 386
+  },
+  "engineResultCollation": "utf8mb4_bin",
+  "runnerSHA256": "a9a8e378ca6b92b5afe4963c945395a817b1d8b6b952ebe28c107453942ecf1e",
+  "logSHA256": "8eaa14586dca53bc465fe7d6f48c3092505e66f9b10ec747d9f36971d16cb7d4",
+  "source": {
+    "content_sha256": "d247013439bf0c90edb8d703d88ef8982d2e1dd34deed5f6a7d78838a2da5c04",
+    "head": "3bb6c2a8b948746e4eea8f8c6cfeacb44fee144f"
+  },
+  "lookup": "SELECT name FROM receipt WHERE company=%s AND source=%s AND JSON_UNQUOTE(JSON_EXTRACT(result,'$.order_id'))=%s AND JSON_EXTRACT(result,'$.shipment_batch')=true LIMIT 1 FOR UPDATE",
+  "results": [
+    {
+      "test": "before",
+      "access": "ALL",
+      "estimatedRows": 650,
+      "elapsedMs": 207.37
+    },
+    {
+      "test": "VARCHAR(140) COLLATE utf8mb4_bin",
+      "access": "ref",
+      "estimatedRows": 1,
+      "elapsedMs": 4.72
+    },
+    {
+      "test": "VARCHAR(140) COLLATE utf8mb4_unicode_ci",
+      "access": "ALL",
+      "estimatedRows": 644,
+      "elapsedMs": 187.32
+    },
+    {
+      "test": "VARCHAR(140) COLLATE utf8mb4_general_ci",
+      "access": "ALL",
+      "estimatedRows": 644,
+      "elapsedMs": 182.02
+    },
+    {
+      "test": "LONGTEXT COLLATE utf8mb4_bin",
+      "access": "ref",
+      "estimatedRows": 1,
+      "elapsedMs": 6.19
+    },
+    {
+      "test": "restored",
+      "access": "ALL",
+      "estimatedRows": 644,
+      "elapsedMs": 218.99
+    }
+  ]
+}

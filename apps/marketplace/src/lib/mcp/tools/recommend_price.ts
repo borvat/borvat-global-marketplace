@@ -15,8 +15,18 @@ export default defineTool({
     "Analyseert markt + kosten en stelt een prijs voor. Vereist purchase_cost_cents en minimum_margin_pct. Geeft `missing_cost_data` terug als kosten ontbreken. Wordt NIET toegepast — alleen als suggestie opgeslagen.",
   inputSchema: {
     product_id: z.string().uuid(),
-    purchase_cost_cents: z.number().int().min(0).optional().describe("Inkoopprijs per stuk in centen"),
-    shipping_cost_cents: z.number().int().min(0).optional().describe("Verzendkosten per stuk in centen"),
+    purchase_cost_cents: z
+      .number()
+      .int()
+      .min(0)
+      .optional()
+      .describe("Inkoopprijs per stuk in centen"),
+    shipping_cost_cents: z
+      .number()
+      .int()
+      .min(0)
+      .optional()
+      .describe("Verzendkosten per stuk in centen"),
     marketplace_fee_pct: z.number().min(0).max(50).optional().describe("Marketplace commissie (%)"),
     vat_pct: z.number().min(0).max(30).optional().describe("BTW-percentage; default 21 (NL)"),
     minimum_margin_pct: z.number().min(0).max(90).optional().describe("Gewenste netto marge (%)"),
@@ -34,10 +44,12 @@ export default defineTool({
     if (missing.length > 0) {
       await logAudit(ctx, "recommend_price", "denied", { role, input: { missing } });
       return {
-        content: [{
-          type: "text" as const,
-          text: `Kan geen prijs voorstellen: ${missing.join(", ")} ontbreekt. Zonder deze data zou het voorstel misleidend zijn.`,
-        }],
+        content: [
+          {
+            type: "text" as const,
+            text: `Kan geen prijs voorstellen: ${missing.join(", ")} ontbreekt. Zonder deze data zou het voorstel misleidend zijn.`,
+          },
+        ],
         structuredContent: { missing_cost_data: missing },
         isError: true,
       };
@@ -81,10 +93,12 @@ export default defineTool({
     const denom = 1 - feePct - marginPct;
     if (denom <= 0) {
       return {
-        content: [{
-          type: "text" as const,
-          text: "Marge + marketplace-fee ≥ 100%. Onmogelijk om winst te maken met deze inputs.",
-        }],
+        content: [
+          {
+            type: "text" as const,
+            text: "Marge + marketplace-fee ≥ 100%. Onmogelijk om winst te maken met deze inputs.",
+          },
+        ],
         isError: true,
       };
     }
@@ -92,15 +106,16 @@ export default defineTool({
     const priceFloor = Math.ceil(netExVatFloor * (1 + vatPct));
 
     // Final suggested price: max(floor, market_avg) if market data exists — never below floor.
-    const suggestedPrice = marketAvg && marketAvg > priceFloor
-      ? Math.round((priceFloor + marketAvg) / 2) // meet halfway with the market
-      : priceFloor;
+    const suggestedPrice =
+      marketAvg && marketAvg > priceFloor
+        ? Math.round((priceFloor + marketAvg) / 2) // meet halfway with the market
+        : priceFloor;
 
     const reasoning =
-      `Kostenstack: inkoop €${(cost/100).toFixed(2)} + verzending €${(shipping/100).toFixed(2)}, ` +
+      `Kostenstack: inkoop €${(cost / 100).toFixed(2)} + verzending €${(shipping / 100).toFixed(2)}, ` +
       `${input.marketplace_fee_pct ?? 0}% fee, ${input.vat_pct ?? 21}% BTW, ` +
-      `${input.minimum_margin_pct}% marge → floor €${(priceFloor/100).toFixed(2)}` +
-      (marketAvg ? `; markt-gem €${(marketAvg/100).toFixed(2)}` : "") +
+      `${input.minimum_margin_pct}% marge → floor €${(priceFloor / 100).toFixed(2)}` +
+      (marketAvg ? `; markt-gem €${(marketAvg / 100).toFixed(2)}` : "") +
       (input.reasoning ? `. ${input.reasoning}` : "");
 
     const { data, error } = await sb
@@ -123,8 +138,13 @@ export default defineTool({
     if (error) return err(error.message);
     await logAudit(ctx, "recommend_price", "success", { role });
     return ok(
-      `Prijsvoorstel €${(suggestedPrice/100).toFixed(2)} (floor €${(priceFloor/100).toFixed(2)}). Wacht op goedkeuring.`,
-      { suggestion_id: data.id, suggested_price_cents: suggestedPrice, price_floor_cents: priceFloor, market_avg_cents: marketAvg },
+      `Prijsvoorstel €${(suggestedPrice / 100).toFixed(2)} (floor €${(priceFloor / 100).toFixed(2)}). Wacht op goedkeuring.`,
+      {
+        suggestion_id: data.id,
+        suggested_price_cents: suggestedPrice,
+        price_floor_cents: priceFloor,
+        market_avg_cents: marketAvg,
+      },
     );
   },
 });

@@ -4,6 +4,7 @@ export interface BuyerNavigation {
   getSnapshot: () => string;
   getServerSnapshot: () => string;
   navigate: (href: string, replace?: boolean) => void;
+  anchorHref?: (href: string) => string;
 }
 export function createHostBuyerNavigation(host: {
   subscribe: BuyerNavigation["subscribe"];

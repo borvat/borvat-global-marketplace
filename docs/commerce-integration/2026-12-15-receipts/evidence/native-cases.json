@@ -1,0 +1,556 @@
+{
+  "attempt": 11,
+  "service": [
+    {
+      "name": "server-auth-seller-approval-native-quote-order",
+      "status": "PASS"
+    },
+    {
+      "name": "real-native-reservation-and-seller-isolation",
+      "status": "PASS"
+    },
+    {
+      "name": "simulated-payment-separate-native-pick-pack-delivery-invoice",
+      "status": "PASS"
+    },
+    {
+      "name": "single-loyalty-authority-native-invoices-across-two-channel-replays",
+      "status": "PASS"
+    },
+    {
+      "name": "native-partial-return-credit-invoice-replay",
+      "status": "PASS"
+    },
+    {
+      "name": "single-loyalty-authority-native-partial-credits-once",
+      "status": "PASS"
+    },
+    {
+      "name": "native-documents-stock-GL-receipt-and-partial-refund-reconcile",
+      "status": "PASS"
+    },
+    {
+      "name": "failed-payment-releases-native-hold-once-with-no-invoice-or-points",
+      "status": "PASS"
+    },
+    {
+      "name": "expiry-sweep-releases-real-native-hold-using-controlled-channel-clock",
+      "status": "PASS"
+    },
+    {
+      "name": "distinct-buyer-orders-compete-for-last-native-unit",
+      "status": "PASS"
+    },
+    {
+      "name": "SIGKILL-after-real-remote-commit-and-local-service-restart",
+      "status": "PASS"
+    },
+    {
+      "name": "accounting-link-interruption-invoice-and-receipt-reconciliation",
+      "status": "PASS"
+    }
+  ],
+  "compiled": [
+    {
+      "name": "compiled-server-guest-checkout-native-reservation-and-privacy",
+      "status": "PASS"
+    },
+    {
+      "name": "compiled-server-process-restart-keeps-order-cookie-and-native-reference",
+      "status": "PASS"
+    },
+    {
+      "name": "compiled-six-locales-SSR-and-operational-route-denial",
+      "status": "PASS"
+    },
+    {
+      "name": "native-delivery-BE-standaard",
+      "status": "PASS"
+    },
+    {
+      "name": "native-delivery-DE-express",
+      "status": "PASS"
+    },
+    {
+      "name": "native-delivery-FR-standaard",
+      "status": "PASS"
+    },
+    {
+      "name": "native-delivery-NL-express",
+      "status": "PASS"
+    },
+    {
+      "name": "native-delivery-BE-light-standaard",
+      "status": "PASS"
+    },
+    {
+      "name": "native-delivery-DE-regional-express",
+      "status": "PASS"
+    },
+    {
+      "name": "native-delivery-FR-included-express",
+      "status": "PASS"
+    },
+    {
+      "name": "native-mixed-SKU-DE-express-quarantine-credit",
+      "status": "PASS"
+    },
+    {
+      "name": "native-three-rounds-mixed-SKU-DE-express",
+      "status": "PASS"
+    },
+    {
+      "name": "native-two-parcels-BE-consolidated-invoice-cross-delivery-returns",
+      "status": "PASS"
+    }
+  ],
+  "marketplaceBrowser": {
+    "checks": [
+      "Three TEST-C1 units, EUR60. Exact reservation on the native site, no invoice before simulated payment.",
+      "Same browser, order and warehouse reference after restarting Nitro.",
+      "Seller picks, packs and books the delivery after test payment.",
+      "One native invoice and one reconciled test receipt.",
+      "Buyer and seller exchange a return notice without issuing a credit or moving stock.",
+      "One of three units returned to quarantine. EUR20 linked credit, accounting refund and individually balanced vouchers. No PSP.",
+      "The workbench displays the native reservation, invoice, credit and refund entry exactly."
+    ],
+    "invoiceCents": 6000,
+    "creditCents": 2000,
+    "netUnits": -2,
+    "quarantineUnits": 1,
+    "balancedVouchers": 6
+  },
+  "merchant": {
+    "scope": "Direct local marketplace service and two new ERPNext test sites. Simulated carrier, fees, provider and transfers. No tax certification or bank payment.",
+    "status": "PASS",
+    "settledIllustration": {
+      "delegated": {
+        "matchedCents": 12000,
+        "olderPayoutCents": 2000,
+        "creditedCents": 2000,
+        "remainingCents": 8000
+      },
+      "seller": {
+        "matchedCents": 3600,
+        "feeCents": 400,
+        "paidWhileHeldCents": 1600,
+        "releasedCents": 2000
+      }
+    },
+    "handover": {
+      "zone": "Europe/Amsterdam",
+      "source": "Signed local test reports, scoped to each synthetic shop",
+      "reportedAt": "2026-12-06T23:01:00.000Z",
+      "sunday": {
+        "at": "2026-12-06T22:59:30.000Z",
+        "due": "2026-12-16"
+      },
+      "monday": {
+        "at": "2026-12-06T23:01:00.000Z",
+        "due": "2026-12-23"
+      }
+    },
+    "documents": [
+      {
+        "company": "TEST-A",
+        "issuer": "delegated",
+        "amountCents": 2000,
+        "quantity": 1,
+        "creditCents": 2000,
+        "quarantineUnits": 1,
+        "balancedVouchers": 6,
+        "payments": 2
+      },
+      {
+        "company": "TEST-A",
+        "issuer": "delegated",
+        "amountCents": 10000,
+        "quantity": 5,
+        "creditCents": 0,
+        "balancedVouchers": 3,
+        "payments": 1
+      },
+      {
+        "company": "TEST-B",
+        "issuer": "seller",
+        "amountCents": 4000,
+        "quantity": 2,
+        "creditCents": 0,
+        "balancedVouchers": 3,
+        "payments": 1
+      }
+    ],
+    "transfers": [
+      {
+        "company": "TEST-A",
+        "amountCents": 2000,
+        "at": 1796209200000,
+        "currency": "EUR"
+      },
+      {
+        "company": "TEST-A",
+        "amountCents": 8000,
+        "at": 1797418800000,
+        "currency": "EUR"
+      },
+      {
+        "company": "TEST-B",
+        "amountCents": 1600,
+        "at": 1798023600000,
+        "currency": "EUR"
+      },
+      {
+        "company": "TEST-B",
+        "amountCents": 2000,
+        "at": 1798628400000,
+        "currency": "EUR"
+      }
+    ],
+    "invoiceService": {
+      "scope": "Submission times observed on the two synthetic ERPNext sites. Preview only.",
+      "issuerTimes": [
+        1797321701545,
+        1797321704252
+      ],
+      "reconciledReferences": 2,
+      "delegated": {
+        "scope": "invoice-fee-preview-v1",
+        "state": "ready",
+        "weeks": [
+          {
+            "from": "2026-12-28",
+            "through": "2027-01-03",
+            "quantity": 0,
+            "feeCents": 0
+          },
+          {
+            "from": "2026-12-14",
+            "through": "2026-12-20",
+            "quantity": 2,
+            "feeCents": 0
+          }
+        ]
+      },
+      "own": {
+        "scope": "invoice-fee-preview-v1",
+        "state": "ready",
+        "weeks": [
+          {
+            "from": "2026-12-28",
+            "through": "2027-01-03",
+            "quantity": 0,
+            "feeCents": 0
+          }
+        ]
+      }
+    }
+  },
+  "upstream": [
+    {
+      "id": "N01_native_company_items_bundle_and_app_setup",
+      "status": "PASS"
+    },
+    {
+      "id": "N01b_second_native_site_company_and_credentials",
+      "status": "PASS"
+    },
+    {
+      "id": "N02_HTTP_native_receipt_quantity_and_valuation",
+      "status": "PASS"
+    },
+    {
+      "id": "N03_existing_WMS_order_service_bundle_reservations_and_replay",
+      "status": "PASS"
+    },
+    {
+      "id": "N04_native_durable_payload_conflict",
+      "status": "PASS"
+    },
+    {
+      "id": "N05_full_pick_pack_handoff",
+      "status": "PASS"
+    },
+    {
+      "id": "N05a_native_pick_handoff_guard",
+      "status": "PASS"
+    },
+    {
+      "id": "N06_WMS_ship_native_DeliveryNote_COGS_GL",
+      "status": "PASS"
+    },
+    {
+      "id": "N07_native_return_replay_value_and_GL_reversal",
+      "status": "PASS"
+    },
+    {
+      "id": "N08_WMS_cancel_and_duplicate_event",
+      "status": "PASS"
+    },
+    {
+      "id": "N09_native_HTTP_verified_identity_company_and_role",
+      "status": "PASS"
+    },
+    {
+      "id": "N10_durable_token_revocation_before_replay",
+      "status": "PASS"
+    },
+    {
+      "id": "N11_raw_RPC_API_and_legacy_writer_denial",
+      "status": "PASS"
+    },
+    {
+      "id": "N12_fresh_DB_role_revocation_and_claim_escalation",
+      "status": "PASS"
+    },
+    {
+      "id": "N13_native_HTTP_concurrent_command_replay",
+      "status": "PASS"
+    },
+    {
+      "id": "N14_real_RQ_job_and_execution_time_revocation",
+      "status": "PASS"
+    },
+    {
+      "id": "N15_inflight_HTTP_permission_revocation_current_locking_reads",
+      "status": "PASS"
+    },
+    {
+      "id": "N16_HTTP_private_file_boundary",
+      "status": "PASS"
+    },
+    {
+      "id": "N17_native_lost_response_process_kill_restart_and_replay",
+      "status": "PASS"
+    },
+    {
+      "id": "N18_two_fresh_sites_DB_credentials_and_HTTP_identity",
+      "status": "PASS"
+    },
+    {
+      "id": "A01_atomic_handoff_replay_and_native_links",
+      "status": "PASS"
+    },
+    {
+      "id": "A02_concurrent_pick_same_command",
+      "status": "PASS"
+    },
+    {
+      "id": "A03_pick_cancel_race",
+      "status": "PASS"
+    },
+    {
+      "id": "A04_packed_ship_cancel_retry_race",
+      "status": "PASS"
+    },
+    {
+      "id": "A05_process_death_rolls_back_handoff",
+      "status": "PASS"
+    },
+    {
+      "id": "A06_handoff_vs_competing_shared_bundle",
+      "status": "PASS"
+    },
+    {
+      "id": "A07_actual_WMS_projection_service_over_HTTP",
+      "status": "PASS"
+    },
+    {
+      "id": "A08_packed_cancel_and_pack_replay",
+      "status": "PASS"
+    },
+    {
+      "id": "A09_actual_screen_mutation_services_native_full_cycle",
+      "status": "PASS"
+    },
+    {
+      "id": "O01_native_locations_and_WMS_projection",
+      "status": "PASS"
+    },
+    {
+      "id": "O02_native_transfer_replay_quantity_and_value_conservation",
+      "status": "PASS"
+    },
+    {
+      "id": "O03_warehouse_boundaries_and_quantity_validation",
+      "status": "PASS"
+    },
+    {
+      "id": "O04_reserved_stock_protected_from_transfer_and_count",
+      "status": "PASS"
+    },
+    {
+      "id": "O05_native_count_value_GL_replay_and_stale_count",
+      "status": "PASS"
+    },
+    {
+      "id": "O06_concurrent_last_unit_transfer_and_quarantine",
+      "status": "PASS"
+    },
+    {
+      "id": "O07_native_quarantine_return_replay_GL_and_inspection_release",
+      "status": "PASS"
+    },
+    {
+      "id": "O08_return_and_count_boundary_validation",
+      "status": "PASS"
+    },
+    {
+      "id": "O09_equal_quantity_does_not_hide_movements_during_count",
+      "status": "PASS"
+    },
+    {
+      "id": "S01_invalid_scans_do_not_create_pick_or_change_reservations",
+      "status": "PASS"
+    },
+    {
+      "id": "S02_actual_WMS_scanner_service_native_pick_audit_and_replay",
+      "status": "PASS"
+    },
+    {
+      "id": "S03_manual_pick_evidence_and_cancelled_order_are_not_rewritten",
+      "status": "PASS"
+    },
+    {
+      "id": "P01_three_WMS_batches_preserve_remainder_and_native_SLE_GL",
+      "status": "PASS"
+    },
+    {
+      "id": "P02_concurrent_batch_replay_conflict_and_stale_history",
+      "status": "PASS"
+    },
+    {
+      "id": "P03_batch_scope_guards_and_per_delivery_quarantine_return",
+      "status": "PASS"
+    },
+    {
+      "id": "P04_competing_new_batches_and_concurrent_ship_have_one_effect",
+      "status": "PASS"
+    },
+    {
+      "id": "P05_SIGKILL_after_first_batch_reservation_rolls_back_and_recovers",
+      "status": "PASS"
+    },
+    {
+      "id": "P06_packed_batch_cancel_restores_reservation_and_keeps_history",
+      "status": "PASS"
+    },
+    {
+      "id": "P07_old_DB_snapshot_cannot_hide_committed_batch_history",
+      "status": "PASS"
+    },
+    {
+      "id": "P08_old_DB_snapshot_pack_ship_cancel_keep_one_native_effect",
+      "status": "PASS"
+    },
+    {
+      "id": "P09_close_remainder_releases_only_unused_native_reservations",
+      "status": "PASS"
+    },
+    {
+      "id": "P10_close_refuses_active_batch_and_stale_intent",
+      "status": "PASS"
+    },
+    {
+      "id": "P11_old_snapshot_and_concurrent_close_keep_one_native_effect",
+      "status": "PASS"
+    },
+    {
+      "id": "P12_SIGKILL_between_reservation_release_and_close_rolls_back",
+      "status": "PASS"
+    },
+    {
+      "id": "C01_distinct_orders_compete_for_one_last_native_unit",
+      "status": "PASS"
+    },
+    {
+      "id": "C02_bundle_and_single_compete_for_the_same_last_component",
+      "status": "PASS"
+    },
+    {
+      "id": "B01_rendered_existing_React_full_native_cycle",
+      "status": "PASS"
+    }
+  ],
+  "warehouseBrowser": [
+    {
+      "name": "interrupted_receipt_form_no_write",
+      "status": "PASS"
+    },
+    {
+      "name": "fractional_receipt_quantity_is_rejected_without_truncation",
+      "status": "PASS"
+    },
+    {
+      "name": "committed_receipt_lost_response_freezes_intent_and_retries_without_duplicate_stock_or_GL",
+      "status": "PASS"
+    },
+    {
+      "name": "create_quarantine_location_from_storage_screen",
+      "status": "PASS"
+    },
+    {
+      "name": "warehouse_role_reads_native_bundle_without_admin_edit_control",
+      "status": "PASS"
+    },
+    {
+      "name": "reload_retains_native_pick_and_next_action",
+      "status": "PASS"
+    },
+    {
+      "name": "quarantine_return_reload_shows_completed_document_without_duplicate_action",
+      "status": "PASS"
+    },
+    {
+      "name": "inspection_release_via_native_transfer_from_storage_screen",
+      "status": "PASS"
+    },
+    {
+      "name": "receive_bundle_order_pick_pack_ship_return_and_history",
+      "status": "PASS"
+    },
+    {
+      "name": "cancel_placed_reload_reservations_released",
+      "status": "PASS"
+    },
+    {
+      "name": "cancel_picked_reload_reservations_released",
+      "status": "PASS"
+    },
+    {
+      "name": "cancel_packed_reload_reservations_released",
+      "status": "PASS"
+    },
+    {
+      "name": "scanner_unknown_code_undo_complete_native_pick_and_cancel",
+      "status": "PASS"
+    },
+    {
+      "name": "proportional_batches_packed_cancel_replacement_two_shipments_and_per_delivery_returns",
+      "status": "PASS"
+    },
+    {
+      "name": "close_remainder_releases_only_unused_reservations_filters_reload_and_return_after_close",
+      "status": "PASS"
+    },
+    {
+      "name": "committed_pick_lost_response_native_refresh_and_reload_recover_same_document",
+      "status": "PASS"
+    },
+    {
+      "name": "interrupted_pack_no_write_then_retry_and_cancel",
+      "status": "PASS"
+    },
+    {
+      "name": "stale_cancelled_order_rejected_error_visible_reload_recovers",
+      "status": "PASS"
+    },
+    {
+      "name": "rendered_location_transfer_count_adjustment_matches_native_bin_value_and_balanced_GL",
+      "status": "PASS"
+    },
+    {
+      "name": "desktop_and_phone_four_native_screens_no_document_overflow_or_unhandled_JS_errors",
+      "status": "PASS"
+    }
+  ]
+}

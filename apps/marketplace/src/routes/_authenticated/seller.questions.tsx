@@ -2,12 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import {
   ManagerShell,
-  SELLER_NAV,
   DataTable,
   Row,
   Cell,
   StatusBadge,
-  toneForStatus,
   SearchInput,
   Tabs,
   Toolbar,
@@ -15,6 +13,7 @@ import {
   Drawer,
   KeyValue,
 } from "@/components/demo/shell";
+import { SELLER_NAV, toneForStatus } from "@/components/demo/shell-data";
 import { demoActiveStoreId, storeById } from "@/demo/companies";
 import { questionsForStore, type DemoQuestion } from "@/demo/ops";
 
@@ -23,7 +22,10 @@ export const Route = createFileRoute("/_authenticated/seller/questions")({
   head: () => ({
     meta: [
       { title: "Customer questions — Borvat Seller Manager" },
-      { name: "description", content: "Answer routed customer questions within the Borvat service SLA." },
+      {
+        name: "description",
+        content: "Answer routed customer questions within the Borvat service SLA.",
+      },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "Customer questions — Borvat Seller Manager" },
       { property: "og:description", content: "Routed customer questions with SLA timers." },
@@ -55,8 +57,16 @@ function SellerQuestions() {
         <Tabs
           tabs={[
             { id: "open", label: "Open", count: all.filter((x) => x.status === "open").length },
-            { id: "waiting_customer", label: "Waiting for customer", count: all.filter((x) => x.status === "waiting_customer").length },
-            { id: "resolved", label: "Resolved", count: all.filter((x) => x.status === "resolved").length },
+            {
+              id: "waiting_customer",
+              label: "Waiting for customer",
+              count: all.filter((x) => x.status === "waiting_customer").length,
+            },
+            {
+              id: "resolved",
+              label: "Resolved",
+              count: all.filter((x) => x.status === "resolved").length,
+            },
             { id: "all", label: "All", count: all.length },
           ]}
           active={tab}
@@ -66,11 +76,22 @@ function SellerQuestions() {
     >
       <Toolbar>
         <SearchInput value={q} onChange={setQ} placeholder="Search subject or SKU…" />
-        <span className="ml-auto text-[12px] text-muted-foreground">SLA: reply within 24 hours</span>
+        <span className="ml-auto text-[12px] text-muted-foreground">
+          SLA: reply within 24 hours
+        </span>
       </Toolbar>
       <DataTable
         minWidth={900}
-        columns={["Received", "Subject", "Customer", "SKU", "Priority", "Due in", "Status", "Action"]}
+        columns={[
+          "Received",
+          "Subject",
+          "Customer",
+          "SKU",
+          "Priority",
+          "Due in",
+          "Status",
+          "Action",
+        ]}
       >
         {rows.map((x) => (
           <Row key={x.id} onClick={() => setDetail(x)}>
@@ -79,7 +100,9 @@ function SellerQuestions() {
             <Cell>{x.customerMasked}</Cell>
             <Cell className="font-mono text-[12px]">{x.productSku}</Cell>
             <Cell>
-              <StatusBadge tone={x.priority === "high" ? "bad" : x.priority === "normal" ? "warn" : "neutral"}>
+              <StatusBadge
+                tone={x.priority === "high" ? "bad" : x.priority === "normal" ? "warn" : "neutral"}
+              >
                 {x.priority}
               </StatusBadge>
             </Cell>
@@ -113,7 +136,10 @@ function SellerQuestions() {
                 ["Received", detail.receivedAt],
                 ["Priority", detail.priority],
                 ["Due in", detail.dueIn],
-                ["Status", <StatusBadge tone={toneForStatus(detail.status)}>{detail.status}</StatusBadge>],
+                [
+                  "Status",
+                  <StatusBadge tone={toneForStatus(detail.status)}>{detail.status}</StatusBadge>,
+                ],
               ]}
             />
             <textarea

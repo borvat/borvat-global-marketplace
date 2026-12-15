@@ -1,0 +1,414 @@
+.pv-lab {
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  align-items: start;
+}
+.pv-fields > .md-spread {
+  margin-top: -7px;
+}
+.pv-fields .md-heading {
+  font-size: 20px;
+}
+.pv-step {
+  padding-top: 20px;
+  border-top: 1px solid var(--md-edge);
+  margin-top: 20px;
+}
+.pv-step > label,
+.pv-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  font-size: 15px;
+}
+.pv-number {
+  border-radius: 50%;
+  background: #e8edff;
+  color: var(--md-blue);
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  font-size: 14px;
+}
+.pv-fields :is(input, select) {
+  background: white;
+  border: 1px solid #aeb9d1;
+  border-radius: 9px;
+  min-height: 44px;
+  min-width: 0;
+  width: 100%;
+  padding: 8px 12px;
+  margin-block: 8px;
+  font-size: 16px;
+  line-height: 1.45;
+  font-weight: 650;
+}
+.pv-step :is(input[type="date"], select) {
+  margin-top: 12px;
+}
+.pv-step small {
+  display: block;
+  color: var(--md-sub);
+  font-weight: 600;
+  line-height: 1.55;
+  font-size: 13px;
+}
+.pv-step .pv-claim {
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 700;
+}
+.pv-claim input {
+  width: 128px;
+}
+.pv-segments {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  gap: 6px;
+}
+.pv-segments button {
+  flex: 1 1 max-content;
+  min-height: 42px;
+  text-align: center;
+  border-radius: 10px;
+  border: 1px solid var(--md-edge);
+  font-size: 13px;
+  font-weight: 750;
+  padding: 8px 10px;
+  color: var(--md-blue);
+}
+.pv-segments button[aria-pressed="true"] {
+  color: white;
+  background: #162aae;
+  border-color: #162aae;
+}
+.pv-segments button:hover {
+  border-color: var(--bv-blue);
+}
+.pv-values {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1.35fr) 12px minmax(0, 1.25fr);
+  gap: 10px;
+  align-items: end;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--md-sub);
+  font-weight: 650;
+}
+.pv-values input {
+  display: block;
+  font-weight: 800;
+  margin-bottom: 0;
+  color: var(--md-dark);
+}
+.pv-values > span:not(.pv-subtotal) {
+  align-self: end;
+  padding-block: 10px;
+  font-size: 16px;
+}
+.pv-subtotal bdi {
+  display: flex;
+  align-items: center;
+  color: #142298;
+  font-weight: 800;
+  min-height: 44px;
+  margin-top: 8px;
+  font-size: 19px;
+  line-height: 1.3;
+}
+.pv-result {
+  display: grid;
+  gap: 18px;
+}
+.pv-result .md-hero {
+  padding-block: 24px;
+  min-height: unset;
+}
+.pv-result .md-amount {
+  font-size: clamp(35px, 3.8vw, 52px);
+  margin-top: 9px;
+}
+.pv-result .md-contrast {
+  margin-top: 17px;
+}
+.pv-sheet .md-totals > div {
+  padding-block: 8px;
+  line-height: 1.5;
+  font-size: 14px;
+}
+.pv-sheet .pv-share {
+  display: inline-block;
+  margin-inline-start: 8px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  color: #183696;
+  background: #eaf0ff;
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pv-sheet .md-totals > div:last-child {
+  font-size: 16px;
+}
+.pv-sheet .md-totals > div dd {
+  margin-inline: 0;
+  text-align: end;
+}
+.pv-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: #122682;
+  background: #eef2ff;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 14px 16px;
+  margin-block: 16px;
+}
+.pv-info.is-late {
+  color: #075938;
+  background: #e8f7ef;
+}
+@media (max-width: 890px) {
+  .pv .pv-lab {
+    grid-template-columns: 100%;
+  }
+  .pv-lab .pv-result .md-hero {
+    flex-flow: column;
+    min-height: 190px;
+  }
+  .pv-lab .pv-result .md-hero .md-contrast {
+    margin-top: 14px;
+  }
+  .pv-fields .md-heading {
+    font-size: 18px;
+  }
+}
+@media (max-width: 680px) {
+  .pv-fields .md-spread {
+    gap: 4px;
+  }
+  .pv-fields .md-heading {
+    font-size: 17px;
+  }
+  .pv-fields .md-link {
+    min-height: 36px;
+  }
+  .pv-step {
+    margin-top: 14px;
+    padding-top: 14px;
+  }
+  .pv-values {
+    grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1.5fr);
+    gap: 4px 8px;
+  }
+  .pv-values > span:nth-child(4) {
+    display: none;
+  }
+  .pv-subtotal {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    grid-column: 1/-1;
+    font-size: 14px;
+  }
+  .pv-subtotal bdi {
+    margin-top: 0;
+    font-size: 18px;
+    min-height: 36px;
+  }
+  .pv-segments button {
+    flex: 1 1 36%;
+    padding-inline: 5px;
+  }
+  .pv-fields select {
+    font-size: 14px;
+  }
+}
+@media (max-width: 390px) {
+  .pv .pv-fields .md-heading svg {
+    display: none;
+  }
+  .pv-fields .md-heading {
+    font-size: 16px;
+  }
+}
+.pv-date {
+  position: relative;
+  margin: 12px 0 8px;
+  isolation: isolate;
+}
+.pv-date > div {
+  min-height: 46px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  position: absolute;
+  inset: 0;
+  padding: 6px 12px;
+  border: 1px solid #aeb9d1;
+  border-radius: 9px;
+}
+.pv-fields .pv-date input {
+  display: block;
+  position: relative;
+  width: 100%;
+  margin: 0;
+  min-height: 46px;
+  cursor: pointer;
+}
+.pv-date input:not(:focus) {
+  opacity: 0;
+}
+.pv-date input:not(:focus)::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+@media (max-width: 890px) {
+  .pv-result {
+    display: contents;
+  }
+  .pv-lab .pv-result .md-hero {
+    grid-row: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(82px, max-content);
+    gap: 4px 8px;
+    align-items: center;
+    min-height: 0;
+    padding: 14px 18px;
+    box-shadow: 0 6px 18px #131a7714;
+  }
+  .pv-lab .pv-result .md-hero::after {
+    display: none;
+  }
+  .pv-lab .pv-result .md-contrast {
+    grid-column: 2;
+    grid-row: 1/4;
+    max-width: 136px;
+    text-align: center;
+    overflow-wrap: normal;
+    margin: 0 !important;
+    font-size: 13px;
+    font-weight: 750;
+    line-height: 1.4;
+    padding: 9px 11px;
+  }
+  .pv-lab .pv-result .md-kicker {
+    font-size: 12px;
+    max-width: 100%;
+  }
+  .pv-lab .pv-result .md-amount {
+    margin: 0;
+    font-size: 28px;
+    word-break: normal;
+    overflow-wrap: anywhere;
+  }
+  .pv-lab .pv-result .md-hero p {
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .pv-lab {
+    gap: 12px;
+  }
+}
+@media (max-width: 890px) and (min-height: 630px) {
+  .pv-lab .pv-result .md-hero {
+    position: sticky;
+    z-index: 5;
+    top: 0;
+  }
+  .pv-fields :is(input, select, button) {
+    scroll-margin-top: 160px;
+  }
+}
+@media (max-width: 390px) {
+  .pv-lab .pv-result .md-contrast {
+    max-width: 98px;
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+  .pv-result .md-contrast svg {
+    display: none;
+  }
+}
+.pv-split {
+  margin-bottom: -11px;
+}
+.pv-split label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 4px;
+  padding: 12px 14px 0;
+  background: #edf2ff;
+  color: #182578;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.pv-fields .pv-split input[type="range"] {
+  grid-column: 1/-1;
+  padding: 0;
+  margin: 0;
+  background: none;
+  border: none;
+  accent-color: #1738cb;
+  cursor: pointer;
+}
+.pv-practice {
+  scroll-margin-block-start: 94px;
+  max-width: 1152px;
+  margin-inline: auto;
+  padding-block: 4px 24px;
+}
+.pv-practice .pv-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin-bottom: 16px;
+  color: #594006;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #fff3cc;
+}
+.pv-practice .pv-bar p {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1 1 430px;
+}
+.pv-practice .pv-bar button {
+  min-height: 36px;
+}
+.pv-practice .pv-bar svg {
+  margin-block-start: 1px;
+}
+.pv-practice [role="alert"] {
+  color: #a4141a;
+  font-weight: 700;
+}
+[dir="rtl"] .pv-practice .lucide-arrow-left {
+  transform: scaleX(-1);
+}
+@media (max-width: 890px) and (min-height: 630px) {
+  .pv-practice .pv-lab .pv-result .md-hero {
+    top: 72px;
+  }
+  .pv-practice .pv-fields :is(input, select, button) {
+    scroll-margin-top: 240px;
+  }
+}

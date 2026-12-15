@@ -1,0 +1,11 @@
+
+> commerce:test:lab
+> node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/lab-browser.mjs --shortfall
+
+PASS A prior test payout leaves EUR 9.95 for a EUR 69.95 refund. Administration sees a EUR 60.00 deficit. The first seller cannot book it, the other seller sees only their own order.
+PASS A one-cent shortage remains blocked. An old statement cannot apply another entry and a fully restored balance alone does not confirm a refund.
+PASS A second administrator verifies both receipts and checks the original credit on its order. Provider confirmation alone does not finish the accounting step.
+PASS Only after the corresponding shop records its reference does the exercise close. The second seller retains EUR 89.85 throughout, including after reload.
+
+Stopping server gracefully (5s)... Press Ctrl+C again to force close.
+Server closed successfully.

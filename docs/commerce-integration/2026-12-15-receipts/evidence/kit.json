@@ -1,0 +1,46 @@
+{
+  "reviewArchive": {
+    "BORVAT-Review.zip": {
+      "bytes": 11602172,
+      "sha256": "8945e091ecaf0c08c19ea9da0139c0375126e2ad1a89f18e1666cb0e258f7c98"
+    }
+  },
+  "contents": {
+    "BORVAT-Auszahlungen.pdf": {
+      "bytes": 424540,
+      "sha256": "5026e619466f180a8879aea8157fa0b11d90a80a84373495dbcf9ade6627ea2a"
+    },
+    "BORVAT-Guide-AR.pdf": {
+      "bytes": 619000,
+      "sha256": "40710a15df3f3bc4abc524f08a685ae5fb387d63c52582d7b5c43b51ca027672"
+    },
+    "BORVAT-Receipts-AR.html": {
+      "bytes": 982711,
+      "sha256": "24b6a3b1f8b11f4f305485f7f2d7e595a0933a3bace2c6252985a4341513fc4e"
+    },
+    "BORVAT-Receipts.html": {
+      "bytes": 982680,
+      "sha256": "15ca66e3cb68219127f4f9eabdd64163e73f3907d4158e5d4ded660d0553d157"
+    },
+    "BORVAT-Team-Lab.zip": {
+      "bytes": 9088612,
+      "sha256": "388b2fcca340bd6f3d002855f5960e06b4131cbcf4710287d096f12b5f65e725"
+    },
+    "BORVAT-Uitbetalingen.pdf": {
+      "bytes": 390810,
+      "sha256": "77f40ea3f90ca363eb37e67dcf8285b4fd42f3687f83afc66c6c3596cb3defd3"
+    },
+    "BORVAT-Versements.pdf": {
+      "bytes": 398857,
+      "sha256": "8156f3f5acfd528ccc437621ea9e93442dee47a6a9d2b5694f3e9a76b2f63773"
+    },
+    "START.html": {
+      "bytes": 364714,
+      "sha256": "0286b7573c3bcbe894ea0e47ce417554f120902c467bf5150827f4314f26a8c6"
+    },
+    "SHA256SUMS": {
+      "bytes": 695,
+      "sha256": "9c792cde9e8ba0cbfae608696bfb1056f76b20ac5d3cdb2f534b22d37edcc708"
+    }
+  }
+}

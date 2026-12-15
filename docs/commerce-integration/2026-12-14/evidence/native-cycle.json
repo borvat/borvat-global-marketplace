@@ -1,0 +1,755 @@
+{
+  "mode": "actual-local-native; payment simulator only; no carrier",
+  "sourceCommit": "1774b0bba5f8899f1e37df2a9ec05d379b214718",
+  "sourceFiles": {
+    "packages/commerce-server/store.mjs": "bcd9b55081a6d7f08da331320c3972482113b9a70c6262293fde7bc6a73a6ed0",
+    "packages/commerce-server/http.mjs": "b816cabc54e15d800b707b46c148966342fa6ba38af7fc800fa11579bfda2529",
+    "packages/commerce-server/native-receiver.mjs": "2dfe31be4ea0369086f9ea7b0b01dd668c490c6c4f3d0af6deedcc909835ef93",
+    "packages/loyalty-authority/journal.mjs": "d554d6dbda8da6644d9ae348138f1c33e46428a631f1218d7008799dc63306ad",
+    "integrations/native-test/borvat_native_test/api.py": "ceb43ac3a2fde73b12d3b1c8ddb9fea6cc545726ed427893ba561158f3f1c8e3",
+    "integrations/native-test/borvat_native_test/delivery.py": "91b5751c9a26e72eb1fc5da7719fe4e847b3acba68dd65cfe724c6966e767e44",
+    "scripts/commerce-integration/native-delivery.mjs": "ee7225d32354424256a76f97e9f792e828734268985f7f7c8d467487fac15ea0",
+    "scripts/commerce-integration/native-cycle.mjs": "44e7e9ecc1affb379b6cc26304d3602cb766c2104c1d800bebd8c3a05e13090c",
+    "scripts/commerce-integration/native-installer.py": "d5992df5fb8bf261e8c0e2793a7e1fd257822589466e8d472f775f6279cce5a4",
+    "scripts/commerce-integration/compiled-native-http.mjs": "8b005c7ad2e2860e95a53da4c94d24cb00617d94c995dfb1bf329dae98732a97",
+    "scripts/commerce-integration/native-browser.mjs": "90dd1e7a18dd3f3847171618255bf60b6dcb58d5a0b02a3e34d7e1af57273cb2",
+    "scripts/commerce-integration/native-bootstrap.py": "232a8ddeb0e460d02fe794508ab6826a35bd2ac4a4de088304344384eaa5a39a"
+  },
+  "cases": [
+    {
+      "name": "server-auth-seller-approval-native-quote-order",
+      "status": "PASS",
+      "evidence": {
+        "order": "BVT-TEST-6c60473d-d44a-4c21-86a6-56b319ce0960",
+        "totalCents": 8000
+      }
+    },
+    {
+      "name": "real-native-reservation-and-seller-isolation",
+      "status": "PASS",
+      "evidence": {
+        "portions": [
+          {
+            "sellerId": "seller-a",
+            "company": "TEST-A",
+            "state": "reserved",
+            "references": {
+              "reserve": {
+                "reservation": "MAT-SRE-2026-00174",
+                "sales_order": "SAL-ORD-2026-00034"
+              }
+            },
+            "invoiceBlocked": false
+          },
+          {
+            "sellerId": "seller-b",
+            "company": "TEST-B",
+            "state": "reserved",
+            "references": {
+              "reserve": {
+                "reservation": "MAT-SRE-2026-00001",
+                "sales_order": "SAL-ORD-2026-00001"
+              }
+            },
+            "invoiceBlocked": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "simulated-payment-separate-native-pick-pack-delivery-invoice",
+      "status": "PASS",
+      "evidence": {
+        "payment": "SIMULATOR, no provider",
+        "portions": [
+          {
+            "sellerId": "seller-a",
+            "company": "TEST-A",
+            "state": "receipted",
+            "references": {
+              "invoice": {
+                "currency": "EUR",
+                "delivery_note": "MAT-DN-2026-00028",
+                "gross_minor": 4000,
+                "invoice": "ACC-SINV-2026-00001",
+                "itemsCents": 4000,
+                "reference": "ACC-SINV-2026-00001",
+                "shippingCents": 0,
+                "totalCents": 4000
+              },
+              "pack": {
+                "delivery_note": "MAT-DN-2026-00028",
+                "order_id": "SAL-ORD-2026-00034",
+                "packing_slip": "MAT-PAC-2026-00024"
+              },
+              "pick": {
+                "order_id": "SAL-ORD-2026-00034",
+                "pick_list": "STO-PICK-2026-00037"
+              },
+              "receipt": {
+                "amount_minor": 4000,
+                "invoice": "ACC-SINV-2026-00001",
+                "payment_entry": "ACC-PAY-2026-00001",
+                "provider": "SIMULATOR-NO-PROVIDER"
+              },
+              "reserve": {
+                "reservation": "MAT-SRE-2026-00174",
+                "sales_order": "SAL-ORD-2026-00034"
+              },
+              "ship": {
+                "delivery_note": "MAT-DN-2026-00028",
+                "order_id": "SAL-ORD-2026-00034"
+              }
+            },
+            "invoiceBlocked": false
+          },
+          {
+            "sellerId": "seller-b",
+            "company": "TEST-B",
+            "state": "receipted",
+            "references": {
+              "invoice": {
+                "currency": "EUR",
+                "delivery_note": "MAT-DN-2026-00001",
+                "gross_minor": 4000,
+                "invoice": "ACC-SINV-2026-00001",
+                "itemsCents": 4000,
+                "reference": "ACC-SINV-2026-00001",
+                "shippingCents": 0,
+                "totalCents": 4000
+              },
+              "pack": {
+                "delivery_note": "MAT-DN-2026-00001",
+                "order_id": "SAL-ORD-2026-00001",
+                "packing_slip": "MAT-PAC-2026-00001"
+              },
+              "pick": {
+                "order_id": "SAL-ORD-2026-00001",
+                "pick_list": "STO-PICK-2026-00001"
+              },
+              "receipt": {
+                "amount_minor": 4000,
+                "invoice": "ACC-SINV-2026-00001",
+                "payment_entry": "ACC-PAY-2026-00001",
+                "provider": "SIMULATOR-NO-PROVIDER"
+              },
+              "reserve": {
+                "reservation": "MAT-SRE-2026-00001",
+                "sales_order": "SAL-ORD-2026-00001"
+              },
+              "ship": {
+                "delivery_note": "MAT-DN-2026-00001",
+                "order_id": "SAL-ORD-2026-00001"
+              }
+            },
+            "invoiceBlocked": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "single-loyalty-authority-native-invoices-across-two-channel-replays",
+      "status": "PASS",
+      "evidence": {
+        "version": 2,
+        "available": 80,
+        "ledgerPoints": 80,
+        "debt": 0,
+        "movements": [
+          {
+            "kind": "earn",
+            "points": 40,
+            "reference": {
+              "company": "TEST-A",
+              "evidence": "verified-native",
+              "firstChannel": "marketplace",
+              "invoice": "ACC-SINV-2026-00001",
+              "line": "TEST-C1",
+              "rule": "test-eur-v1"
+            },
+            "at": 1797206862674
+          },
+          {
+            "kind": "earn",
+            "points": 40,
+            "reference": {
+              "company": "TEST-B",
+              "evidence": "verified-native",
+              "firstChannel": "marketplace",
+              "invoice": "ACC-SINV-2026-00001",
+              "line": "TEST-C1",
+              "rule": "test-eur-v1"
+            },
+            "at": 1797206862691
+          }
+        ]
+      }
+    },
+    {
+      "name": "native-partial-return-credit-invoice-replay",
+      "status": "PASS",
+      "evidence": {
+        "portions": [
+          {
+            "sellerId": "seller-a",
+            "company": "TEST-A",
+            "state": "refund_recorded",
+            "references": {
+              "credit": {
+                "credit_note": "ACC-SINV-2026-00002",
+                "currency": "EUR",
+                "gross_minor": 2000,
+                "invoice": "ACC-SINV-2026-00001",
+                "invoiceReference": "ACC-SINV-2026-00001",
+                "itemsCents": 2000,
+                "lineId": "TEST-C1",
+                "quantity": 1,
+                "reference": "ACC-SINV-2026-00002",
+                "returnReference": "MAT-DN-2026-00029",
+                "return_note": "MAT-DN-2026-00029",
+                "rule": "borvat-demo-credit-eur-v1",
+                "shippingCents": 0,
+                "totalCents": 2000
+              },
+              "invoice": {
+                "currency": "EUR",
+                "delivery_note": "MAT-DN-2026-00028",
+                "gross_minor": 4000,
+                "invoice": "ACC-SINV-2026-00001",
+                "itemsCents": 4000,
+                "reference": "ACC-SINV-2026-00001",
+                "shippingCents": 0,
+                "totalCents": 4000
+              },
+              "pack": {
+                "delivery_note": "MAT-DN-2026-00028",
+                "order_id": "SAL-ORD-2026-00034",
+                "packing_slip": "MAT-PAC-2026-00024"
+              },
+              "pick": {
+                "order_id": "SAL-ORD-2026-00034",
+                "pick_list": "STO-PICK-2026-00037"
+              },
+              "receipt": {
+                "amount_minor": 4000,
+                "invoice": "ACC-SINV-2026-00001",
+                "payment_entry": "ACC-PAY-2026-00001",
+                "provider": "SIMULATOR-NO-PROVIDER"
+              },
+              "refund": {
+                "amount_minor": 2000,
+                "invoice": "ACC-SINV-2026-00002",
+                "payment_entry": "ACC-PAY-2026-00002",
+                "provider": "SIMULATOR-NO-PROVIDER"
+              },
+              "reserve": {
+                "reservation": "MAT-SRE-2026-00174",
+                "sales_order": "SAL-ORD-2026-00034"
+              },
+              "return": {
+                "delivery_note": "MAT-DN-2026-00028",
+                "disposition": "quarantine",
+                "lineId": "TEST-C1",
+                "quantity": 1,
+                "reference": "MAT-DN-2026-00029",
+                "return_note": "MAT-DN-2026-00029",
+                "warehouse": "BORVAT Return Quarantine - TA"
+              },
+              "ship": {
+                "delivery_note": "MAT-DN-2026-00028",
+                "order_id": "SAL-ORD-2026-00034"
+              }
+            },
+            "invoiceBlocked": false
+          },
+          {
+            "sellerId": "seller-b",
+            "company": "TEST-B",
+            "state": "refund_recorded",
+            "references": {
+              "credit": {
+                "credit_note": "ACC-SINV-2026-00002",
+                "currency": "EUR",
+                "gross_minor": 2000,
+                "invoice": "ACC-SINV-2026-00001",
+                "invoiceReference": "ACC-SINV-2026-00001",
+                "itemsCents": 2000,
+                "lineId": "TEST-C1",
+                "quantity": 1,
+                "reference": "ACC-SINV-2026-00002",
+                "returnReference": "MAT-DN-2026-00002",
+                "return_note": "MAT-DN-2026-00002",
+                "rule": "borvat-demo-credit-eur-v1",
+                "shippingCents": 0,
+                "totalCents": 2000
+              },
+              "invoice": {
+                "currency": "EUR",
+                "delivery_note": "MAT-DN-2026-00001",
+                "gross_minor": 4000,
+                "invoice": "ACC-SINV-2026-00001",
+                "itemsCents": 4000,
+                "reference": "ACC-SINV-2026-00001",
+                "shippingCents": 0,
+                "totalCents": 4000
+              },
+              "pack": {
+                "delivery_note": "MAT-DN-2026-00001",
+                "order_id": "SAL-ORD-2026-00001",
+                "packing_slip": "MAT-PAC-2026-00001"
+              },
+              "pick": {
+                "order_id": "SAL-ORD-2026-00001",
+                "pick_list": "STO-PICK-2026-00001"
+              },
+              "receipt": {
+                "amount_minor": 4000,
+                "invoice": "ACC-SINV-2026-00001",
+                "payment_entry": "ACC-PAY-2026-00001",
+                "provider": "SIMULATOR-NO-PROVIDER"
+              },
+              "refund": {
+                "amount_minor": 2000,
+                "invoice": "ACC-SINV-2026-00002",
+                "payment_entry": "ACC-PAY-2026-00002",
+                "provider": "SIMULATOR-NO-PROVIDER"
+              },
+              "reserve": {
+                "reservation": "MAT-SRE-2026-00001",
+                "sales_order": "SAL-ORD-2026-00001"
+              },
+              "return": {
+                "delivery_note": "MAT-DN-2026-00001",
+                "disposition": "quarantine",
+                "lineId": "TEST-C1",
+                "quantity": 1,
+                "reference": "MAT-DN-2026-00002",
+                "return_note": "MAT-DN-2026-00002",
+                "warehouse": "BORVAT Return Quarantine - TB"
+              },
+              "ship": {
+                "delivery_note": "MAT-DN-2026-00001",
+                "order_id": "SAL-ORD-2026-00001"
+              }
+            },
+            "invoiceBlocked": false
+          }
+        ],
+        "refund": "Native Payment Entry only; provider unavailable"
+      }
+    },
+    {
+      "name": "single-loyalty-authority-native-partial-credits-once",
+      "status": "PASS",
+      "evidence": {
+        "version": 4,
+        "available": 40,
+        "ledgerPoints": 40,
+        "debt": 0,
+        "movements": [
+          {
+            "kind": "earn",
+            "points": 40,
+            "reference": {
+              "company": "TEST-A",
+              "evidence": "verified-native",
+              "firstChannel": "marketplace",
+              "invoice": "ACC-SINV-2026-00001",
+              "line": "TEST-C1",
+              "rule": "test-eur-v1"
+            },
+            "at": 1797206862674
+          },
+          {
+            "kind": "earn",
+            "points": 40,
+            "reference": {
+              "company": "TEST-B",
+              "evidence": "verified-native",
+              "firstChannel": "marketplace",
+              "invoice": "ACC-SINV-2026-00001",
+              "line": "TEST-C1",
+              "rule": "test-eur-v1"
+            },
+            "at": 1797206862691
+          },
+          {
+            "kind": "credit",
+            "points": -20,
+            "reference": {
+              "company": "TEST-A",
+              "creditLine": "TEST-C1",
+              "creditNote": "ACC-SINV-2026-00002",
+              "invoice": "ACC-SINV-2026-00001",
+              "line": "TEST-C1"
+            },
+            "at": 1797206863807
+          },
+          {
+            "kind": "credit",
+            "points": -20,
+            "reference": {
+              "company": "TEST-B",
+              "creditLine": "TEST-C1",
+              "creditNote": "ACC-SINV-2026-00002",
+              "invoice": "ACC-SINV-2026-00001",
+              "line": "TEST-C1"
+            },
+            "at": 1797206863825
+          }
+        ]
+      }
+    },
+    {
+      "name": "native-documents-stock-GL-receipt-and-partial-refund-reconcile",
+      "status": "PASS",
+      "evidence": [
+        {
+          "company": "TEST-A",
+          "sales_order": "SAL-ORD-2026-00034",
+          "reservations": [
+            "MAT-SRE-2026-00175"
+          ],
+          "deliveries": [
+            {
+              "name": "MAT-DN-2026-00028",
+              "is_return": 0,
+              "return_against": null
+            },
+            {
+              "name": "MAT-DN-2026-00029",
+              "is_return": 1,
+              "return_against": "MAT-DN-2026-00028"
+            }
+          ],
+          "invoices": [
+            {
+              "name": "ACC-SINV-2026-00001",
+              "is_return": 0,
+              "return_against": null,
+              "grand_total": 40,
+              "outstanding_amount": 0
+            },
+            {
+              "name": "ACC-SINV-2026-00002",
+              "is_return": 1,
+              "return_against": "ACC-SINV-2026-00001",
+              "grand_total": -20,
+              "outstanding_amount": 0
+            }
+          ],
+          "service_lines": [],
+          "payments": [
+            {
+              "name": "ACC-PAY-2026-00001",
+              "payment_type": "Receive",
+              "paid_amount": 40
+            },
+            {
+              "name": "ACC-PAY-2026-00002",
+              "payment_type": "Pay",
+              "paid_amount": 20
+            }
+          ],
+          "general_ledger": [
+            {
+              "voucher_no": "ACC-PAY-2026-00002",
+              "debit": 0,
+              "credit": 20
+            },
+            {
+              "voucher_no": "ACC-PAY-2026-00002",
+              "debit": 20,
+              "credit": 0
+            },
+            {
+              "voucher_no": "ACC-SINV-2026-00002",
+              "debit": 20,
+              "credit": 0
+            },
+            {
+              "voucher_no": "ACC-SINV-2026-00002",
+              "debit": 0,
+              "credit": 20
+            },
+            {
+              "voucher_no": "MAT-DN-2026-00029",
+              "debit": 0,
+              "credit": 10
+            },
+            {
+              "voucher_no": "MAT-DN-2026-00029",
+              "debit": 10,
+              "credit": 0
+            },
+            {
+              "voucher_no": "ACC-PAY-2026-00001",
+              "debit": 40,
+              "credit": 0
+            },
+            {
+              "voucher_no": "ACC-PAY-2026-00001",
+              "debit": 0,
+              "credit": 40
+            },
+            {
+              "voucher_no": "ACC-SINV-2026-00001",
+              "debit": 0,
+              "credit": 40
+            },
+            {
+              "voucher_no": "ACC-SINV-2026-00001",
+              "debit": 40,
+              "credit": 0
+            },
+            {
+              "voucher_no": "MAT-DN-2026-00028",
+              "debit": 20,
+              "credit": 0
+            },
+            {
+              "voucher_no": "MAT-DN-2026-00028",
+              "debit": 0,
+              "credit": 20
+            }
+          ],
+          "stock_ledger": [
+            {
+              "voucher_no": "MAT-DN-2026-00029",
+              "item_code": "TEST-C1",
+              "warehouse": "BORVAT Return Quarantine - TA",
+              "actual_qty": 1
+            },
+            {
+              "voucher_no": "MAT-DN-2026-00028",
+              "item_code": "TEST-C1",
+              "warehouse": "Goods In Transit - TA",
+              "actual_qty": -2
+            }
+          ],
+          "source": "native ERPNext submitted documents, SRE, SLE, GL; no marketplace ledger"
+        },
+        {
+          "company": "TEST-B",
+          "sales_order": "SAL-ORD-2026-00001",
+          "reservations": [
+            "MAT-SRE-2026-00002"
+          ],
+          "deliveries": [
+            {
+              "name": "MAT-DN-2026-00001",
+              "is_return": 0,
+              "return_against": null
+            },
+            {
+              "name": "MAT-DN-2026-00002",
+              "is_return": 1,
+              "return_against": "MAT-DN-2026-00001"
+            }
+          ],
+          "invoices": [
+            {
+              "name": "ACC-SINV-2026-00001",
+              "is_return": 0,
+              "return_against": null,
+              "grand_total": 40,
+              "outstanding_amount": 0
+            },
+            {
+              "name": "ACC-SINV-2026-00002",
+              "is_return": 1,
+              "return_against": "ACC-SINV-2026-00001",
+              "grand_total": -20,
+              "outstanding_amount": 0
+            }
+          ],
+          "service_lines": [],
+          "payments": [
+            {
+              "name": "ACC-PAY-2026-00001",
+              "payment_type": "Receive",
+              "paid_amount": 40
+            },
+            {
+              "name": "ACC-PAY-2026-00002",
+              "payment_type": "Pay",
+              "paid_amount": 20
+            }
+          ],
+          "general_ledger": [
+            {
+              "voucher_no": "ACC-PAY-2026-00002",
+              "debit": 0,
+              "credit": 20
+            },
+            {
+              "voucher_no": "ACC-PAY-2026-00002",
+              "debit": 20,
+              "credit": 0
+            },
+            {
+              "voucher_no": "ACC-SINV-2026-00002",
+              "debit": 20,
+              "credit": 0
+            },
+            {
+              "voucher_no": "ACC-SINV-2026-00002",
+              "debit": 0,
+              "credit": 20
+            },
+            {
+              "voucher_no": "MAT-DN-2026-00002",
+              "debit": 0,
+              "credit": 10
+            },
+            {
+              "voucher_no": "MAT-DN-2026-00002",
+              "debit": 10,
+              "credit": 0
+            },
+            {
+              "voucher_no": "ACC-PAY-2026-00001",
+              "debit": 40,
+              "credit": 0
+            },
+            {
+              "voucher_no": "ACC-PAY-2026-00001",
+              "debit": 0,
+              "credit": 40
+            },
+            {
+              "voucher_no": "ACC-SINV-2026-00001",
+              "debit": 0,
+              "credit": 40
+            },
+            {
+              "voucher_no": "ACC-SINV-2026-00001",
+              "debit": 40,
+              "credit": 0
+            },
+            {
+              "voucher_no": "MAT-DN-2026-00001",
+              "debit": 20,
+              "credit": 0
+            },
+            {
+              "voucher_no": "MAT-DN-2026-00001",
+              "debit": 0,
+              "credit": 20
+            }
+          ],
+          "stock_ledger": [
+            {
+              "voucher_no": "MAT-DN-2026-00002",
+              "item_code": "TEST-C1",
+              "warehouse": "BORVAT Return Quarantine - TB",
+              "actual_qty": 1
+            },
+            {
+              "voucher_no": "MAT-DN-2026-00001",
+              "item_code": "TEST-C1",
+              "warehouse": "Goods In Transit - TB",
+              "actual_qty": -2
+            }
+          ],
+          "source": "native ERPNext submitted documents, SRE, SLE, GL; no marketplace ledger"
+        }
+      ]
+    },
+    {
+      "name": "failed-payment-releases-native-hold-once-with-no-invoice-or-points",
+      "status": "PASS",
+      "evidence": {
+        "order": "BVT-TEST-ff9ca67e-5790-4273-94ce-f577cc7f3e27",
+        "payment": "SIMULATOR FAILED, no provider",
+        "native": {
+          "company": "TEST-A",
+          "sales_order": "SAL-ORD-2026-00035",
+          "reservations": [],
+          "deliveries": [],
+          "invoices": [],
+          "service_lines": [],
+          "payments": [],
+          "general_ledger": [],
+          "stock_ledger": [],
+          "source": "native ERPNext submitted documents, SRE, SLE, GL; no marketplace ledger"
+        },
+        "availableBefore": 66,
+        "availableAfter": 66,
+        "points": 40
+      }
+    },
+    {
+      "name": "expiry-sweep-releases-real-native-hold-using-controlled-channel-clock",
+      "status": "PASS",
+      "evidence": {
+        "order": "BVT-TEST-b0e9b29a-a7da-4d13-af13-0a6d4cf0d0ee",
+        "sweep": {
+          "mode": "manual-test-sweep; not a hosted scheduler",
+          "results": [
+            {
+              "order": "BVT-TEST-b0e9b29a-a7da-4d13-af13-0a6d4cf0d0ee",
+              "states": [
+                "cancelled"
+              ]
+            }
+          ]
+        },
+        "native": {
+          "company": "TEST-A",
+          "sales_order": "SAL-ORD-2026-00036",
+          "reservations": [],
+          "deliveries": [],
+          "invoices": [],
+          "service_lines": [],
+          "payments": [],
+          "general_ledger": [],
+          "stock_ledger": [],
+          "source": "native ERPNext submitted documents, SRE, SLE, GL; no marketplace ledger"
+        },
+        "clock": "explicit channel clock advanced15 minutes; actual native cancellation, no hosted scheduler"
+      }
+    },
+    {
+      "name": "distinct-buyer-orders-compete-for-last-native-unit",
+      "status": "PASS",
+      "evidence": [
+        {
+          "order": "BVT-TEST-d99ca6b2-6b70-4e2d-ad17-d30dc47d07fb",
+          "command": "rejected",
+          "native": {
+            "reason": "NATIVE_VALIDATION_REJECTED",
+            "rejected": true
+          }
+        },
+        {
+          "order": "BVT-TEST-594b0078-d18f-4225-b955-f246e0ea3f77",
+          "command": "completed",
+          "native": {
+            "reservation": "MAT-SRE-2026-00178",
+            "sales_order": "SAL-ORD-2026-00037"
+          }
+        }
+      ]
+    },
+    {
+      "name": "SIGKILL-after-real-remote-commit-and-local-service-restart",
+      "status": "PASS",
+      "evidence": {
+        "order": "BVT-TEST-70abf809-8735-4e80-ab82-7e3085037d13",
+        "child": {
+          "code": null,
+          "signal": "SIGKILL"
+        },
+        "dispatches": 1,
+        "native": {
+          "reservation": "MAT-SRE-2026-00179",
+          "sales_order": "SAL-ORD-2026-00038"
+        },
+        "actualNativeReservationCount": 1,
+        "realLeaseWaitMilliseconds": 31000
+      }
+    }
+  ],
+  "status": "PASS"
+}

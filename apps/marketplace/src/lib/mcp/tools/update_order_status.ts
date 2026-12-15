@@ -2,42 +2,50 @@ import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { supabaseForUser, ok, err } from "../supabase";
 import { requireRole, logAudit } from "../context";
+import { changeShopItem } from "../../order-privacy";
+import { carriers } from "../../carrier-tracking";
 
 export default defineTool({
   name: "update_order_status",
   title: "Bestelstatus bijwerken",
   description:
-    "Werkt de status van één order-item bij (processing / shipped / delivered / cancelled). Alleen de verkoper van dat item mag dit. Bij 'shipped' zijn tracking-velden aanbevolen.",
+    "Werkt de status van één eigen bestelregel bij. Geef bij verzending de vervoerder en verzendcode samen op. BORVAT bepaalt de volgpagina. Voeg geen link of contactgegevens toe.",
   inputSchema: {
     order_item_id: z.string().uuid(),
     status: z.enum(["processing", "shipped", "delivered", "cancelled"]),
-    tracking_carrier: z.string().max(50).optional(),
-    tracking_code: z.string().max(100).optional(),
-    tracking_url: z.string().url().optional(),
+    tracking_carrier: z.enum(carriers).optional(),
+    tracking_code: z.string().min(4).max(48).optional(),
   },
-  annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  annotations: {
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: false,
+    openWorldHint: false,
+  },
   handler: async (input, ctx) => {
+    const userId = ctx.isAuthenticated() ? ctx.getUserId() : undefined;
+    if (!userId?.trim()) return err("Niet ingelogd");
     const role = await requireRole(ctx, "seller", "admin");
     if (!role) {
       await logAudit(ctx, "update_order_status", "denied");
       return err("Alleen verkopers kunnen orderstatus bijwerken");
     }
-    const update: Record<string, unknown> = { status: input.status };
-    if (input.tracking_carrier) update.tracking_carrier = input.tracking_carrier;
-    if (input.tracking_code) update.tracking_code = input.tracking_code;
-    if (input.tracking_url) update.tracking_url = input.tracking_url;
-    const { data, error } = await supabaseForUser(ctx)
-      .from("order_items")
-      .update(update)
-      .eq("id", input.order_item_id)
-      .eq("seller_id", ctx.getUserId())
-      .select()
-      .single();
-    if (error) {
-      await logAudit(ctx, "update_order_status", "error", { role, error: error.message });
-      return err(error.message);
+    const { tracking_carrier: carrier, tracking_code: code } = input;
+    if (Object.hasOwn(input, "tracking_url") || !!carrier !== !!code)
+      return err("Vul alleen de vervoerder en de verzendcode in.");
+    const data = await changeShopItem(supabaseForUser(ctx), userId, {
+      itemId: input.order_item_id,
+      status: input.status,
+      ...(carrier && code && { tracking: { carrier, code } }),
+    }).catch(() => null);
+    if (!data) {
+      await logAudit(ctx, "update_order_status", "error", { role, error: "STATUS_UPDATE_FAILED" });
+      return err("Controleer de bestelregel, de vervoerder en de verzendcode.");
     }
-    await logAudit(ctx, "update_order_status", "success", { role, output: { id: data.id, status: data.status } });
+    await logAudit(ctx, "update_order_status", "success", {
+      role,
+      output: { id: data.id, status: data.status },
+    });
     return ok(`Status → ${input.status}`, { item: data });
   },
 });

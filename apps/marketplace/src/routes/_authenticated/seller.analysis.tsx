@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import {
   ManagerShell,
-  SELLER_NAV,
   DataTable,
   Row,
   Cell,
@@ -12,6 +11,7 @@ import {
   DemoAction,
   BarChart,
 } from "@/components/demo/shell";
+import { SELLER_NAV } from "@/components/demo/shell-data";
 import { demoActiveStoreId, storeById } from "@/demo/companies";
 import {
   demoCountrySplit,
@@ -27,7 +27,10 @@ export const Route = createFileRoute("/_authenticated/seller/analysis")({
   head: () => ({
     meta: [
       { title: "Sales analysis — Borvat Seller Manager" },
-      { name: "description", content: "Sales, product-range and returns analysis for your Borvat shop." },
+      {
+        name: "description",
+        content: "Sales, product-range and returns analysis for your Borvat shop.",
+      },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "Sales analysis — Borvat Seller Manager" },
       { property: "og:description", content: "Sales, range and returns analysis." },
@@ -68,7 +71,11 @@ function SellerAnalysis() {
         <Metric label="Revenue" value={formatEur(revenue)} />
         <Metric label="Orders" value={String(orders)} />
         <Metric label="Average order value" value={formatEur(Math.round(revenue / orders))} />
-        <Metric label="Return rate" value={`${((returns / orders) * 100).toFixed(1)}%`} tone="warn" />
+        <Metric
+          label="Return rate"
+          value={`${((returns / orders) * 100).toFixed(1)}%`}
+          tone="warn"
+        />
       </div>
 
       {tab === "sales" ? (
@@ -82,7 +89,10 @@ function SellerAnalysis() {
                 <li key={c.label} className="flex items-center gap-2">
                   <span className="w-8 font-medium">{c.label}</span>
                   <span className="h-2 flex-1 rounded-sm bg-muted">
-                    <span className="block h-2 rounded-sm bg-brand/80" style={{ width: `${c.value}%` }} />
+                    <span
+                      className="block h-2 rounded-sm bg-brand/80"
+                      style={{ width: `${c.value}%` }}
+                    />
                   </span>
                   <span className="w-9 text-right tabular-nums">{c.value}%</span>
                 </li>
@@ -103,7 +113,9 @@ function SellerAnalysis() {
                   <Cell className="max-w-[320px] truncate">{p.title}</Cell>
                   <Cell className="tabular-nums">{p.units}</Cell>
                   <Cell className="tabular-nums">{formatEur(p.revenueCents)}</Cell>
-                  <Cell className="tabular-nums">{((p.revenueCents / total) * 100).toFixed(1)}%</Cell>
+                  <Cell className="tabular-nums">
+                    {((p.revenueCents / total) * 100).toFixed(1)}%
+                  </Cell>
                 </Row>
               );
             })}
@@ -118,10 +130,22 @@ function SellerAnalysis() {
           </Card>
           <Card title="Top return reasons">
             <ul className="space-y-1 text-[13px]">
-              <li className="flex justify-between"><span>Damaged in transit</span><span className="tabular-nums">42%</span></li>
-              <li className="flex justify-between"><span>Not as expected</span><span className="tabular-nums">28%</span></li>
-              <li className="flex justify-between"><span>Delivered too late</span><span className="tabular-nums">18%</span></li>
-              <li className="flex justify-between"><span>Ordered by mistake</span><span className="tabular-nums">12%</span></li>
+              <li className="flex justify-between">
+                <span>Damaged in transit</span>
+                <span className="tabular-nums">42%</span>
+              </li>
+              <li className="flex justify-between">
+                <span>Not as expected</span>
+                <span className="tabular-nums">28%</span>
+              </li>
+              <li className="flex justify-between">
+                <span>Delivered too late</span>
+                <span className="tabular-nums">18%</span>
+              </li>
+              <li className="flex justify-between">
+                <span>Ordered by mistake</span>
+                <span className="tabular-nums">12%</span>
+              </li>
             </ul>
           </Card>
         </div>

@@ -1,0 +1,137 @@
+{
+  "scope": "Exported lab ZIP with controlled offer price changes and an explicit delivery threshold comparison.",
+  "sha256": "ba9880f229aafe83f2d8f12eaaf3e02c9ca6abff128ba38d7f69ed180dbeb605",
+  "checks": [
+    "A seller withdraws one proposal and sees a row-specific stale template warning. The administrator returns the next proposal for a pack check. The three public offers stay at their original prices.",
+    "CSV proposals include only the shop's own active offers. One bad row prevents the entire preview. A correct pair can be reviewed and submitted without affecting the public 50.90 basket.",
+    "Two offer prices change together only after the independent review. Staff see both rows across four markets, both Belgian languages, English and Arabic.",
+    "A 2.00 price decrease costs the buyer 2.95 more after standard shipping. Explicit reacceptance and the fresh server quote agree on 53.85. Stock did not change."
+  ],
+  "accessibility": [
+    {
+      "name": "nl-NL-template",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-stale-template",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-proposal",
+      "issues": []
+    },
+    {
+      "name": "de-DE-price-review",
+      "issues": []
+    },
+    {
+      "name": "fr-FR-price-review",
+      "issues": []
+    },
+    {
+      "name": "nl-BE-price-review",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-price-review",
+      "issues": []
+    },
+    {
+      "name": "en-NL-price-review",
+      "issues": []
+    },
+    {
+      "name": "ar-NL-price-review",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-price-review",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-price-impact",
+      "issues": []
+    }
+  ],
+  "errors": [],
+  "outbound": [],
+  "prices": {
+    "screens": [
+      {
+        "country": "DE",
+        "lang": "de",
+        "width": 320
+      },
+      {
+        "country": "FR",
+        "lang": "fr",
+        "width": 390
+      },
+      {
+        "country": "BE",
+        "lang": "nl",
+        "width": 768
+      },
+      {
+        "country": "BE",
+        "lang": "fr",
+        "width": 390
+      },
+      {
+        "country": "NL",
+        "lang": "en",
+        "width": 390
+      },
+      {
+        "country": "NL",
+        "lang": "ar",
+        "width": 320
+      }
+    ],
+    "prices": {
+      "before": [
+        [
+          "demo-offer-6-medium",
+          2995,
+          20
+        ],
+        [
+          "demo-offer-26",
+          3295,
+          8
+        ],
+        [
+          "demo-offer-22",
+          1795,
+          8
+        ]
+      ],
+      "after": [
+        [
+          "demo-offer-6-medium",
+          3125,
+          20
+        ],
+        [
+          "demo-offer-26",
+          3095,
+          8
+        ],
+        [
+          "demo-offer-22",
+          1795,
+          8
+        ]
+      ]
+    },
+    "basket": {
+      "before": 5090,
+      "items": 4890,
+      "standard": 495,
+      "after": 5385,
+      "currency": "EUR",
+      "reserved": false
+    }
+  },
+  "status": "PASS"
+}

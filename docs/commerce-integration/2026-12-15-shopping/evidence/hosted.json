@@ -1,0 +1,79 @@
+{
+  "observed": "2026-12-15T14:42:22Z",
+  "source": "eac81ed35ec7b4303c9d1317b7a0f6ccc8d8dc2a",
+  "repository": "borvat/borvat-global-marketplace",
+  "branch": "feature/borvat-signature",
+  "readback": {
+    "refs/heads/feature/borvat-signature": "eac81ed35ec7b4303c9d1317b7a0f6ccc8d8dc2a",
+    "refs/heads/fix/bol-parity-20261103": "ed2c31f1cabb70c53325381a710843fd2fefec10",
+    "refs/pull/39/head": "eac81ed35ec7b4303c9d1317b7a0f6ccc8d8dc2a"
+  },
+  "pull": {
+    "number": 39,
+    "draft": true,
+    "merged": false,
+    "autoMerge": false,
+    "base": "fix/bol-parity-20261103",
+    "state": "open",
+    "changedFiles": 1170
+  },
+  "workflows": [
+    {
+      "path": ".github/workflows/preparation.yml",
+      "state": "active"
+    }
+  ],
+  "checks": [
+    {
+      "name": "app-checks",
+      "id": 152618359343,
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/borvat/borvat-global-marketplace/actions/runs/49566026842/job/152618359343",
+      "annotation": "GitHub reports account billing lock. Job was not started."
+    },
+    {
+      "name": "recovery-completeness",
+      "id": 152618359085,
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/borvat/borvat-global-marketplace/actions/runs/49566026842/job/152618359085",
+      "annotation": "GitHub reports account billing lock. Job was not started."
+    },
+    {
+      "name": "prototype-regressions",
+      "id": 152618358939,
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/borvat/borvat-global-marketplace/actions/runs/49566026842/job/152618358939",
+      "annotation": "GitHub reports account billing lock. Job was not started."
+    },
+    {
+      "name": "foundation",
+      "id": 152618358737,
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/borvat/borvat-global-marketplace/actions/runs/49566026842/job/152618358737",
+      "annotation": "GitHub reports account billing lock. Job was not started."
+    }
+  ],
+  "checkReadback": "2026-12-15T14:42:24Z",
+  "scope": "Task commit and draft readback before the separate continuity commit. Hosted and local results have different scopes. No merge or deployment.",
+  "initialHead": "4114646c41de55cb87f2d8ab13196791638822b5",
+  "localCheck": {
+    "source": {
+      "content_sha256": "eef918b72b73433147c6a4cb015356c7ca70419eed7a7e4eff8c81a86815ebf0",
+      "head": "eac81ed35ec7b4303c9d1317b7a0f6ccc8d8dc2a"
+    },
+    "command": "python3 -B docs/commerce-integration/2026-12-15-shopping/verify.py \"$DISTRIBUTION/BORVAT-Review-V3.1.zip\" && npm run --silent commerce:source-review && npm run --silent foundation:check && git diff --check 4114646c41de55cb87f2d8ab13196791638822b5..HEAD",
+    "exit": 0,
+    "outputSHA256": "f41191de54ffd60d5a31ef2c1228e983c69dafe600b77ce38545e94078621bb8",
+    "observations": [
+      "Checked 373 historical command records, 28 browser groups, 78 source fingerprints and the recorded warehouse trials.",
+      "The supplied V3.1 archive matches all 21 recorded members.",
+      "Historical consistency only. Release gate stays closed.",
+      "{\"status\":\"PASS\",\"unchanged\":334,\"reviewedChanges\":165,\"reviewedMoves\":1,\"total\":499,\"unresolvedOriginalAssets\":69,\"meaning\":\"bounded source evolution, not original parity or release approval\"}",
+      "{\"status\":\"PASS\",\"api_operations\":49,\"acceptance_specifications\":35,\"modules\":12,\"stages\":7,\"execution\":\"ON_HOLD\",\"note\":\"Contract/reference/policy checks only; no full OpenAPI metaschema validation or production certification\"}"
+    ]
+  }
+}

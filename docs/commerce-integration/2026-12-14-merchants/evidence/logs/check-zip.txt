@@ -1,0 +1,3 @@
+
+> commerce:test:local
+> node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/browser.mjs --local-zip

@@ -1,12 +1,14 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Star, Truck, ShieldCheck, RotateCcw, Heart, Share2, Minus, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatEur, productImage } from "@/lib/format";
 import { toast } from "sonner";
 import { ProductCard, type ProductCardData } from "@/components/product-card";
 import { IsolatedBuyerApplication } from "../components/commercial/application-provider";
-import { ISOLATED_COMMERCE } from "../lib/commercial/runtime-mode";
+import { ISOLATED_COMMERCE, CONNECTED_TEST_COMMERCE } from "../lib/commercial/runtime-mode";
+import { InitialOfferSummary } from "../components/commercial/shop/initial-offer";
+import type { InitialOffer } from "../lib/commercial/product-document";
 
 type Product = {
   id: string;
@@ -28,19 +30,59 @@ type Product = {
 };
 
 export const Route = createFileRoute("/product/$id")({
-  head: ({ params }) => ({
-    meta: [
-      { title: `Product — Borvat` },
-      { name: "description", content: `Bekijk dit product op Borvat.` },
-      { property: "og:title", content: `Product op Borvat` },
-      { property: "og:description", content: `Product ${params.id}` },
-    ],
-  }),
+  loader: CONNECTED_TEST_COMMERCE
+    ? async ({ location }): Promise<InitialOffer | null> => {
+        if (!import.meta.env.SSR) return null;
+        const { readDocumentOffer } = await import("../lib/commercial/product-document.server");
+        return readDocumentOffer(location.href);
+      }
+    : undefined,
+  headers: CONNECTED_TEST_COMMERCE
+    ? () => ({
+        "Cache-Control": "private, no-store",
+        "X-Robots-Tag": "noindex, nofollow",
+      })
+    : undefined,
+  head: ({ params, loaderData }) =>
+    CONNECTED_TEST_COMMERCE
+      ? {
+          meta: [
+            { title: loaderData ? `${loaderData.title} · BORVAT` : "BORVAT" },
+            { name: "robots", content: "noindex,nofollow" },
+            ...(loaderData ? [{ name: "description", content: loaderData.description }] : []),
+          ],
+        }
+      : {
+          meta: [
+            { title: `Product — Borvat` },
+            { name: "description", content: `Bekijk dit product op Borvat.` },
+            { property: "og:title", content: `Product op Borvat` },
+            { property: "og:description", content: `Product ${params.id}` },
+          ],
+        },
   component: ProductPage,
 });
 
 function ProductPage() {
+  if (CONNECTED_TEST_COMMERCE) return <ConnectedProductPage />;
   return ISOLATED_COMMERCE ? <IsolatedBuyerApplication /> : <LegacyProductPage />;
+}
+
+const subscribe = () => () => {};
+function ConnectedProductPage() {
+  const first = Route.useLoaderData();
+  // Only use the document snapshot on the server and its initial hydration.
+  // SPA transitions and subsequent reads always use the current shop session.
+  const hydrating = useSyncExternalStore(
+    subscribe,
+    () => false,
+    () => true,
+  );
+  return (
+    <IsolatedBuyerApplication
+      initialProduct={hydrating && first ? <InitialOfferSummary offer={first} /> : null}
+    />
+  );
 }
 
 function LegacyProductPage() {
@@ -55,11 +97,7 @@ function LegacyProductPage() {
   useEffect(() => {
     (async () => {
       setLoading(true);
-      const { data: prod } = await supabase
-        .from("products")
-        .select("*")
-        .eq("id", id)
-        .maybeSingle();
+      const { data: prod } = await supabase.from("products").select("*").eq("id", id).maybeSingle();
       if (prod) {
         const [profRes, catRes] = await Promise.all([
           prod.seller_id
@@ -112,11 +150,17 @@ function LegacyProductPage() {
       return;
     }
     if (inWishlist) {
-      await supabase.from("wishlist_items").delete().eq("user_id", sess.session.user.id).eq("product_id", id);
+      await supabase
+        .from("wishlist_items")
+        .delete()
+        .eq("user_id", sess.session.user.id)
+        .eq("product_id", id);
       setInWishlist(false);
       toast.success("Verwijderd uit verlanglijstje");
     } else {
-      await supabase.from("wishlist_items").insert({ user_id: sess.session.user.id, product_id: id });
+      await supabase
+        .from("wishlist_items")
+        .insert({ user_id: sess.session.user.id, product_id: id });
       setInWishlist(true);
       toast.success("Toegevoegd aan verlanglijstje");
     }
@@ -153,9 +197,10 @@ function LegacyProductPage() {
   if (!p) return <div className="max-w-7xl mx-auto px-3 py-4">Product niet gevonden.</div>;
 
   const shopName = p.profiles?.seller_shop_name || p.profiles?.full_name || "Borvat";
-  const discount = p.original_price_cents && p.original_price_cents > p.price_cents
-    ? Math.round(((p.original_price_cents - p.price_cents) / p.original_price_cents) * 100)
-    : 0;
+  const discount =
+    p.original_price_cents && p.original_price_cents > p.price_cents
+      ? Math.round(((p.original_price_cents - p.price_cents) / p.original_price_cents) * 100)
+      : 0;
 
   return (
     <div className="max-w-7xl mx-auto px-3 py-4 space-y-8">
@@ -177,7 +222,11 @@ function LegacyProductPage() {
               {p.categories.name}
             </Link>
           )}
-          {p.brand && <div className="text-xs uppercase tracking-wide text-muted-foreground mt-2">{p.brand}</div>}
+          {p.brand && (
+            <div className="text-xs uppercase tracking-wide text-muted-foreground mt-2">
+              {p.brand}
+            </div>
+          )}
           <h1 className="text-2xl md:text-3xl font-bold mt-1 mb-2">{p.title}</h1>
           <Link
             to="/seller/$id"
@@ -193,7 +242,9 @@ function LegacyProductPage() {
           </div>
 
           <div className="my-4 flex items-end gap-3">
-            <div className="text-3xl md:text-4xl font-bold text-price">{formatEur(p.price_cents)}</div>
+            <div className="text-3xl md:text-4xl font-bold text-price">
+              {formatEur(p.price_cents)}
+            </div>
             {p.original_price_cents && p.original_price_cents > p.price_cents && (
               <>
                 <div className="text-lg text-muted-foreground line-through mb-1">
@@ -255,9 +306,13 @@ function LegacyProductPage() {
             <button
               onClick={toggleWishlist}
               className="px-4 py-3 border border-border rounded-xl hover:bg-muted"
-              aria-label={inWishlist ? "Verwijder uit verlanglijstje" : "Voeg toe aan verlanglijstje"}
+              aria-label={
+                inWishlist ? "Verwijder uit verlanglijstje" : "Voeg toe aan verlanglijstje"
+              }
             >
-              <Heart className={`w-5 h-5 ${inWishlist ? "fill-destructive text-destructive" : ""}`} />
+              <Heart
+                className={`w-5 h-5 ${inWishlist ? "fill-destructive text-destructive" : ""}`}
+              />
             </button>
             <button
               onClick={() => navigator.share?.({ title: p.title, url: window.location.href })}
@@ -273,7 +328,10 @@ function LegacyProductPage() {
               <h2 className="font-bold mb-3">Productkenmerken</h2>
               <ul className="space-y-1.5 text-sm">
                 {p.highlights.map((h, i) => (
-                  <li key={i} className="flex gap-2"><span className="text-brand">•</span><span>{h}</span></li>
+                  <li key={i} className="flex gap-2">
+                    <span className="text-brand">•</span>
+                    <span>{h}</span>
+                  </li>
                 ))}
               </ul>
             </div>
@@ -289,7 +347,10 @@ function LegacyProductPage() {
               <h2 className="font-bold mb-3">Specificaties</h2>
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
                 {Object.entries(p.specs).map(([k, v]) => (
-                  <div key={k} className="flex justify-between gap-3 border-b border-border/50 py-1.5">
+                  <div
+                    key={k}
+                    className="flex justify-between gap-3 border-b border-border/50 py-1.5"
+                  >
                     <dt className="text-muted-foreground">{k}</dt>
                     <dd className="font-medium text-right">{String(v)}</dd>
                   </div>

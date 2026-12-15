@@ -1,0 +1,517 @@
+{
+  "scope": "Isolated native suite. Non-consecutive successful runs, including earlier revisions. Timing only. See native.json for other attempts.",
+  "units": "UTC. Server log seconds measure completed calls. Observer uses file times and receipt sequence, excluding any unobserved adjacent window.",
+  "method": "Read only published receipts, log timing and table codes in the repeated run. No application handlers, SQL statements or retry policies were changed.",
+  "limit": "Matching times or table names cannot identify the transaction or prove retries for a particular run. Calls can start before the first logged completion. Upstream and process isolation remain release questions.",
+  "primary": 24,
+  "source": {
+    "content_sha256": "7b1c366bbd777d1eb2300fcc0c936e0f86d5641e81f8badbced8a8531f889bf3",
+    "head": "f6655c2ba1a562e123725fe989a6098dc2b84d9d"
+  },
+  "upstream": {
+    "wms_sha": "582469d37d4ff3f920e009bdd9cfe9ce5a5fe2f0",
+    "accounting_sha": "a2ba7f813561147ef6ea61c4cf3dc93e70ce0714",
+    "wms_dirty": false,
+    "accounting_dirty": false
+  },
+  "windows": [
+    {
+      "run": 18,
+      "head": "fe118fbb95fa5f132ffa2ed0eccabd2c6ce5eb44",
+      "start": "2026-12-14T04:25:49.875734+00:00",
+      "finish": "2026-12-14T04:36:26.129097+00:00",
+      "code123": 6,
+      "firstDiagnostic": "2026-12-14T04:28:54",
+      "lastDiagnostic": "2026-12-14T04:29:39",
+      "firstCompletedCall": "2026-12-14T04:29:46",
+      "lastCompletedCall": "2026-12-14T04:31:16",
+      "completedCalls": 365,
+      "receipts": {
+        "bootstrap-results.json": "a54da151b0376ae871f42061d3884c9a84b1637e7e0932c454382f0da0133f20",
+        "native-tests.json": "a427051afd4bf5fa2fabdaf26e1fc2e3aa2a67098cb8fe5706e6551fb5788bb4",
+        "frappe-http.log": "750eb66cbf12aee7ad374e53cd76238b097c78f50b7ca78140d1d2916b8967ce",
+        "mariadb.log": "a5f4fc7994a7f1e2da1e91117580be6e739ac77d0510d514d9ab3a660cc2d5ff"
+      }
+    },
+    {
+      "run": 19,
+      "head": "a4695b44358304697258e924cab28537ba59ac6a",
+      "start": "2026-12-14T04:49:42.332361+00:00",
+      "finish": "2026-12-14T04:59:31.838405+00:00",
+      "code123": 6,
+      "firstDiagnostic": "2026-12-14T04:52:08",
+      "lastDiagnostic": "2026-12-14T04:52:49",
+      "firstCompletedCall": "2026-12-14T04:52:55",
+      "lastCompletedCall": "2026-12-14T04:54:22",
+      "completedCalls": 365,
+      "receipts": {
+        "bootstrap-results.json": "012d33455748c3a54d12e193bc153cd2eb91e1350a3eb08f94bf34eb85f41a33",
+        "native-tests.json": "f7b0bf82593a1b8c35dbdc62fd55ae5fc19d46c334aef9da21de987acbe91d57",
+        "frappe-http.log": "0b8a652edc268795f1706783ef74e3f282ff4082b44785a1fbab584b24adf7a9",
+        "mariadb.log": "3834bc33d7a0dc592df7c70b2b4f5d01027265af19d60fd808b06a3fe37ab927"
+      }
+    },
+    {
+      "run": 21,
+      "head": "3fb910b0b7065c41cc111a0d775491834396900d",
+      "start": "2026-12-14T05:37:52.615864+00:00",
+      "finish": "2026-12-14T05:48:30.395018+00:00",
+      "code123": 6,
+      "firstDiagnostic": "2026-12-14T05:41:00",
+      "lastDiagnostic": "2026-12-14T05:41:44",
+      "firstCompletedCall": "2026-12-14T05:41:50",
+      "lastCompletedCall": "2026-12-14T05:43:23",
+      "completedCalls": 365,
+      "receipts": {
+        "bootstrap-results.json": "9dd80a2c2ee660ecfc2c98e75fbc4518f6502d202ed38f5d80fe9bb7305295d1",
+        "native-tests.json": "838e6342cd3f416ec74d24765721eaaee6700c7823abf77cf44db95432abb392",
+        "frappe-http.log": "f97a2731e94b9e4c06097385ac00b72f4dac657d721e018a0ad3552ac1f11ac4",
+        "mariadb.log": "906e00e01f53827046cfd51762787fbba1bb2e50dc82986276c987a0b6e066ed"
+      }
+    },
+    {
+      "run": 22,
+      "head": "ef1467d0939fd1de80aae8fc509436e020ad5a39",
+      "start": "2026-12-14T06:11:52.894400+00:00",
+      "finish": "2026-12-14T06:22:33.093740+00:00",
+      "code123": 6,
+      "firstDiagnostic": "2026-12-14T06:14:34",
+      "lastDiagnostic": "2026-12-14T06:15:21",
+      "firstCompletedCall": "2026-12-14T06:15:28",
+      "lastCompletedCall": "2026-12-14T06:17:03",
+      "completedCalls": 365,
+      "receipts": {
+        "bootstrap-results.json": "51b679c626cb6131c962017eb2c4bc12faf744488b0cf129336d8bfc68cef5db",
+        "native-tests.json": "80450992801e3778a435323e95dbf5903ead3074eb3fef60d8aa54914647d15b",
+        "frappe-http.log": "8df469664df0742b1a3847aa921ea2f2f6b7b9387682337216a0a989da9309a0",
+        "mariadb.log": "ba4b5ea1998973f2077c0c7290094c58923296b74ce74216a3bc3b0e6a55425f"
+      }
+    },
+    {
+      "run": 23,
+      "head": "828427c648a3db8a722c78b9f0d1e3c7dbf47bb3",
+      "start": "2026-12-14T06:46:25.723195+00:00",
+      "finish": "2026-12-14T06:57:03.052561+00:00",
+      "code123": 6,
+      "firstDiagnostic": "2026-12-14T06:49:04",
+      "lastDiagnostic": "2026-12-14T06:49:48",
+      "firstCompletedCall": "2026-12-14T06:49:55",
+      "lastCompletedCall": "2026-12-14T06:51:29",
+      "completedCalls": 397,
+      "receipts": {
+        "bootstrap-results.json": "b293c53039ee0f1c09dc91d41825f77e6b34a496a54028a1fea902b7feb48d07",
+        "native-tests.json": "9076f7117a98b848ec32897f261cde309949b4b8355849af595d175ad2ca5322",
+        "frappe-http.log": "45153e6db7dcfa9b2219ee2c71361df0df62c60038066c68b99521504bf09b80",
+        "mariadb.log": "32abbf1e650a09d55a1e764e510da4496a6d642de74ad39b53b3805f361ff1e6"
+      }
+    },
+    {
+      "run": 24,
+      "head": "f6655c2ba1a562e123725fe989a6098dc2b84d9d",
+      "start": "2026-12-14T07:58:23.473678+00:00",
+      "finish": "2026-12-14T08:09:55.357069+00:00",
+      "code123": 6,
+      "firstDiagnostic": "2026-12-14T08:01:25",
+      "lastDiagnostic": "2026-12-14T08:02:23",
+      "firstCompletedCall": "2026-12-14T08:02:32",
+      "lastCompletedCall": "2026-12-14T08:04:17",
+      "completedCalls": 397,
+      "receipts": {
+        "bootstrap-results.json": "874deceb53a80e48355b4bc5447f3c59c7989a1c6d933d782d66ae07fab26415",
+        "native-tests.json": "6b633b0fa4447c700fe8af24e0271da1e3944eac28a46bae1d1f87aa4b7297a5",
+        "frappe-http.log": "d11cd1685ccddedaad32761c6239da6a2d99aa9d5bad183b5d31d7336405888c",
+        "mariadb.log": "2b5cb50482f0adce61308f424f2b303324aa7c2a6d369044e5669013c2a40192"
+      }
+    },
+    {
+      "run": 25,
+      "head": "f6655c2ba1a562e123725fe989a6098dc2b84d9d",
+      "start": "2026-12-14T08:27:53.561992+00:00",
+      "finish": "2026-12-14T08:38:54.226351+00:00",
+      "code123": 6,
+      "firstDiagnostic": "2026-12-14T08:30:33",
+      "lastDiagnostic": "2026-12-14T08:31:23",
+      "firstCompletedCall": "2026-12-14T08:31:31",
+      "lastCompletedCall": "2026-12-14T08:33:11",
+      "completedCalls": 397,
+      "receipts": {
+        "bootstrap-results.json": "33ed11d8be0bebb4394f71ca2bc01069913ed9e24bbbca4f8678c59bdd2ac1de",
+        "native-tests.json": "4b8d9d7c2e33abf738ffa4f21a2341ad92f91dfc3b4822f8de5bdaad0b4749df",
+        "frappe-http.log": "338caf1fcf0bbb82b0c706aa3b6af85b334b7a8fcfc0681eaaa9c9e96ae31979",
+        "mariadb.log": "bfbc157ade9183ab8e1074759462a9c02da59ee2f1754b38b75d56a5e44ff0f4"
+      }
+    },
+    {
+      "run": 26,
+      "head": "f6655c2ba1a562e123725fe989a6098dc2b84d9d",
+      "start": "2026-12-14T08:41:27.991551+00:00",
+      "finish": "2026-12-14T08:52:43.886269+00:00",
+      "code123": 6,
+      "firstDiagnostic": "2026-12-14T08:44:42",
+      "lastDiagnostic": "2026-12-14T08:45:31",
+      "firstCompletedCall": "2026-12-14T08:45:39",
+      "lastCompletedCall": "2026-12-14T08:47:17",
+      "completedCalls": 397,
+      "receipts": {
+        "bootstrap-results.json": "3b982c0039c9165e4a49777bbb5a0dd81680c618a6edbd9b2eaca00eee8099f6",
+        "native-tests.json": "35250bf6d92d44601817c14c7117270a7463adb999199bec171b07055cff6b8e",
+        "frappe-http.log": "c2285d0cf084357dfe28795a8763a8446f233b4d61102e17ac3467784d5af634",
+        "mariadb.log": "433b222be1f7e8e70d379d81bb1271bff70e0ba5c7861b4fe34feb089c674b91"
+      }
+    }
+  ],
+  "observer": {
+    "run": 26,
+    "caseWindows": [
+      {
+        "sequence": 35,
+        "case": "O06_concurrent_last_unit_transfer_and_quarantine",
+        "status": "PASS",
+        "table": "tabBin",
+        "code": 123,
+        "previousReceipt": "2026-12-14T08:44:42.808+00:00",
+        "logWrite": "2026-12-14T08:44:42.954+00:00",
+        "caseReceipt": "2026-12-14T08:44:43.126+00:00",
+        "sincePreviousMs": 146,
+        "toNextMs": 172
+      },
+      {
+        "sequence": 48,
+        "case": "P07_old_DB_snapshot_cannot_hide_committed_batch_history",
+        "status": "PASS",
+        "table": "tabSales Order",
+        "code": 123,
+        "previousReceipt": "2026-12-14T08:44:58.482+00:00",
+        "logWrite": "2026-12-14T08:45:01.566+00:00",
+        "caseReceipt": "2026-12-14T08:45:02.914+00:00",
+        "sincePreviousMs": 3084,
+        "toNextMs": 1348
+      },
+      {
+        "sequence": 49,
+        "case": "P08_old_DB_snapshot_pack_ship_cancel_keep_one_native_effect",
+        "status": "PASS",
+        "table": "tabSales Order",
+        "code": 123,
+        "previousReceipt": "2026-12-14T08:45:02.914+00:00",
+        "logWrite": "2026-12-14T08:45:10.450+00:00",
+        "caseReceipt": "2026-12-14T08:45:16.213+00:00",
+        "sincePreviousMs": 7536,
+        "toNextMs": 5763
+      },
+      {
+        "sequence": 52,
+        "case": "P11_old_snapshot_and_concurrent_close_keep_one_native_effect",
+        "status": "PASS",
+        "table": "tabSales Order",
+        "code": 123,
+        "previousReceipt": "2026-12-14T08:45:19.480+00:00",
+        "logWrite": "2026-12-14T08:45:23.902+00:00",
+        "caseReceipt": "2026-12-14T08:45:24.979+00:00",
+        "sincePreviousMs": 4422,
+        "toNextMs": 1077
+      },
+      {
+        "sequence": 54,
+        "case": "C01_distinct_orders_compete_for_one_last_native_unit",
+        "status": "PASS",
+        "table": "tabBin",
+        "code": 123,
+        "previousReceipt": "2026-12-14T08:45:30.203+00:00",
+        "logWrite": "2026-12-14T08:45:30.526+00:00",
+        "caseReceipt": "2026-12-14T08:45:31.258+00:00",
+        "sincePreviousMs": 323,
+        "toNextMs": 732
+      },
+      {
+        "sequence": 55,
+        "case": "C02_bundle_and_single_compete_for_the_same_last_component",
+        "status": "PASS",
+        "table": "tabBin",
+        "code": 123,
+        "previousReceipt": "2026-12-14T08:45:31.258+00:00",
+        "logWrite": "2026-12-14T08:45:31.398+00:00",
+        "caseReceipt": "2026-12-14T08:45:32.338+00:00",
+        "sincePreviousMs": 140,
+        "toNextMs": 940
+      }
+    ],
+    "observedCases": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56
+    ],
+    "missedIntermediateReceipts": [
+      6
+    ],
+    "worstActivePollGapMs": 73.136,
+    "firstBorvatCycleReceipt": "2026-12-14T08:45:41.279+00:00",
+    "observerTraceSHA256": "bdb5f059595770d3b388f8f1530fd1dcc5456e9bc866b357db43da7e25369bfa",
+    "observerSHA256": "04c37356259c13798c0ae863f8a8ea40ad401064c8efec141d94d92bc8d7a4cf",
+    "historicalTableAndWindowMatch": true,
+    "repeat": {
+      "bootstrapStatus": "NATIVE_CANDIDATE_EXECUTED",
+      "osIdentityIsolation": "BLOCKED",
+      "privateRuntimeRemoved": true,
+      "compiledEntrySha256": "dc7fde3837c2356c19ffd3ae1acac5dd607abbaeb729b55946e96ae00cfbd1ea",
+      "wms": {
+        "PASS": 56,
+        "FAIL": 0,
+        "BLOCKED": 0
+      },
+      "cycle": 12,
+      "compiled": 13,
+      "mobile": 7,
+      "cycleSha256": "04ffccf7b5705819b87ab7bbf060db85fd3834d7cb284cef9ebfa247414788e0",
+      "compiledSha256": "7bc18b70d14fcfa87a6f0bc8d188325e7cf777b27185d6400b2ffc727a0372c4"
+    }
+  },
+  "historicalDiagnostic": {
+    "scope": "Temporary WMS suite only. Fresh ERPNext sites using the pinned Accounting adapter, same upstream revisions as the BORVAT review. No BORVAT extension, external provider, deployment or production data in attempt 11.",
+    "sha256": "51d55cb5f903931d63024fb3a336a4a1660b7ef953fb09760066062c0ae4827d",
+    "matched": 6,
+    "tableAndCase": [
+      [
+        "O06",
+        35,
+        "tabBin"
+      ],
+      [
+        "P07",
+        48,
+        "tabSales Order"
+      ],
+      [
+        "P08",
+        49,
+        "tabSales Order"
+      ],
+      [
+        "P11",
+        52,
+        "tabSales Order"
+      ],
+      [
+        "C01",
+        54,
+        "tabBin"
+      ],
+      [
+        "C02",
+        55,
+        "tabBin"
+      ]
+    ],
+    "relation": "Separate WMS-only observation. No BORVAT extension in that run."
+  },
+  "observedRebuild": {
+    "run": 25,
+    "caseWindows": [
+      {
+        "sequence": 35,
+        "case": "O06_concurrent_last_unit_transfer_and_quarantine",
+        "status": "PASS",
+        "table": "tabBin",
+        "code": 123,
+        "previousReceipt": "2026-12-14T08:30:33.267+00:00",
+        "logWrite": "2026-12-14T08:30:33.417+00:00",
+        "caseReceipt": "2026-12-14T08:30:33.595+00:00",
+        "sincePreviousMs": 150,
+        "toNextMs": 178
+      },
+      {
+        "sequence": 48,
+        "case": "P07_old_DB_snapshot_cannot_hide_committed_batch_history",
+        "status": "PASS",
+        "table": "tabSales Order",
+        "code": 123,
+        "previousReceipt": "2026-12-14T08:30:49.926+00:00",
+        "logWrite": "2026-12-14T08:30:53.809+00:00",
+        "caseReceipt": "2026-12-14T08:30:55.459+00:00",
+        "sincePreviousMs": 3883,
+        "toNextMs": 1650
+      },
+      {
+        "sequence": 49,
+        "case": "P08_old_DB_snapshot_pack_ship_cancel_keep_one_native_effect",
+        "status": "PASS",
+        "table": "tabSales Order",
+        "code": 123,
+        "previousReceipt": "2026-12-14T08:30:55.459+00:00",
+        "logWrite": "2026-12-14T08:31:02.842+00:00",
+        "caseReceipt": "2026-12-14T08:31:09.190+00:00",
+        "sincePreviousMs": 7383,
+        "toNextMs": 6348
+      },
+      {
+        "sequence": 52,
+        "case": "P11_old_snapshot_and_concurrent_close_keep_one_native_effect",
+        "status": "PASS",
+        "table": "tabSales Order",
+        "code": 123,
+        "previousReceipt": "2026-12-14T08:31:12.103+00:00",
+        "logWrite": "2026-12-14T08:31:16.966+00:00",
+        "caseReceipt": "2026-12-14T08:31:17.818+00:00",
+        "sincePreviousMs": 4863,
+        "toNextMs": 852
+      },
+      {
+        "sequence": 54,
+        "case": "C01_distinct_orders_compete_for_one_last_native_unit",
+        "status": "PASS",
+        "table": "tabBin",
+        "code": 123,
+        "previousReceipt": "2026-12-14T08:31:22.587+00:00",
+        "logWrite": "2026-12-14T08:31:22.846+00:00",
+        "caseReceipt": "2026-12-14T08:31:23.638+00:00",
+        "sincePreviousMs": 259,
+        "toNextMs": 792
+      },
+      {
+        "sequence": 55,
+        "case": "C02_bundle_and_single_compete_for_the_same_last_component",
+        "status": "PASS",
+        "table": "tabBin",
+        "code": 123,
+        "previousReceipt": "2026-12-14T08:31:23.638+00:00",
+        "logWrite": "2026-12-14T08:31:23.762+00:00",
+        "caseReceipt": "2026-12-14T08:31:24.392+00:00",
+        "sincePreviousMs": 124,
+        "toNextMs": 630
+      }
+    ],
+    "observedCases": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56
+    ],
+    "missedIntermediateReceipts": [
+      6
+    ],
+    "worstActivePollGapMs": 31.413,
+    "firstBorvatCycleReceipt": "2026-12-14T08:31:33.722+00:00",
+    "observerTraceSHA256": "16d6d63f4699b7651877722dc1c3aa2a10229ac1537f6d5a9757fdd8e52dc9f8",
+    "observerSHA256": "946a35c7d35454a1399c02ac0f949266883608ff2b5ecf8c81386281885a03e1",
+    "historicalTableAndWindowMatch": true,
+    "repeat": {
+      "bootstrapStatus": "NATIVE_CANDIDATE_EXECUTED",
+      "osIdentityIsolation": "BLOCKED",
+      "privateRuntimeRemoved": true,
+      "compiledEntrySha256": "ec4ce5d616b9487b94aa3a74c990261a3de419cb1f79e329641c5647d000ea1b",
+      "wms": {
+        "PASS": 56,
+        "FAIL": 0,
+        "BLOCKED": 0
+      },
+      "cycle": 12,
+      "compiled": 13,
+      "mobile": 7,
+      "cycleSha256": "18fe38f8a6bcad8c4f2698d65e48ce8d26bbea242fef17fe30b5e08deee6183d",
+      "compiledSha256": "a6975156647ee4bfe7e09f0743b4bdae3e7256a8f6c14c08b8c0a141ae46d35c"
+    }
+  }
+}

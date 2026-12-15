@@ -1,0 +1,545 @@
+{
+  "scope": "Private companion materials with fictional exercises. The six executable distributions are verified separately. These additional walkthroughs, workbook, videos and package index are supplied outside Git. No merchant completed a recorded session in this review.",
+  "archive": {
+    "name": "BORVAT-Pilot.zip",
+    "bytes": 50526226,
+    "sha256": "e48c1fd90a25a8157860a9d963e023238935c3508156614203006cb979184ef6"
+  },
+  "files": {
+    "BORVAT-Basket.html": {
+      "bytes": 5808058,
+      "sha256": "e6028659f75dc45b2899d669e96e9c2703951d5c5e4a0dbfedb0496f2700a3cb"
+    },
+    "BORVAT-Demo.html": {
+      "bytes": 5806487,
+      "sha256": "c13c07135b14d4e2554c13fa6328b9e92cf5aabf3934a62f72f2f257b6225478"
+    },
+    "BORVAT-Local-Shop.zip": {
+      "bytes": 8720321,
+      "sha256": "a9deeef98fe013221ba1d74cd23d694c9b116108267cb31cbade1cc9ce443718"
+    },
+    "BORVAT-Merchants-AR.html": {
+      "bytes": 964761,
+      "sha256": "8cb94f1b32e4663da462e8b0f5ba00034ddf0a5d150c42e552d1e97cfe114e99"
+    },
+    "BORVAT-Merchants.html": {
+      "bytes": 964733,
+      "sha256": "ccb2f9e45ccdb227504c07e65e307fb3531ebb02cf04b923b60d74ba37e845a2"
+    },
+    "BORVAT-Pilot-AR.pdf": {
+      "bytes": 2180041,
+      "sha256": "8e44c1061e22eb98f3eb35fc0cfc1be64d42763683dc964785074fa1ff0253f6"
+    },
+    "BORVAT-Receipt-DE.mp4": {
+      "bytes": 4277607,
+      "sha256": "8f6ca29e8a9b56d17b612e8e4c6818895c7b0403ec11104143d75f816aaa7db0"
+    },
+    "BORVAT-Receipt-EN.mp4": {
+      "bytes": 4024953,
+      "sha256": "3498a11fbd62844973c2808d4ac1e494f86bb870d647fb5972b9530c9c497d45"
+    },
+    "BORVAT-Receipt-FR.mp4": {
+      "bytes": 4168377,
+      "sha256": "eeddf163098c5d32eac804841ce54bccf5f65654d0647949cf84f208aef5723c"
+    },
+    "BORVAT-Receipt-NL.mp4": {
+      "bytes": 4204332,
+      "sha256": "f8802c84d6369df129a3794715df2eeb67714679de98728eb59d317302e11ffa"
+    },
+    "BORVAT-Receipt.mp4": {
+      "bytes": 3686959,
+      "sha256": "8233bf476ba0813112a5ac227483bc588279191120c1f683080d5fa095266a32"
+    },
+    "BORVAT-Sellers-EN.pdf": {
+      "bytes": 625904,
+      "sha256": "29e577270b4041034f68accf16ce75d1ed24c096ac5ce1886a743e72bff898b5"
+    },
+    "BORVAT-Team-Lab.zip": {
+      "bytes": 9067245,
+      "sha256": "ba9880f229aafe83f2d8f12eaaf3e02c9ca6abff128ba38d7f69ed180dbeb605"
+    },
+    "BORVAT-Vendeurs-FR.pdf": {
+      "bytes": 606979,
+      "sha256": "1d43a819f38f7dbe10dafd158ef3ac6b5807cc2e849d3d037cadf5ff27fcfdb7"
+    },
+    "BORVAT-Verkauf-DE.pdf": {
+      "bytes": 627018,
+      "sha256": "54b51ba0c07fc6097eff3b85a567eaa21da76fe22d2c61103949a4e51175694c"
+    },
+    "BORVAT-Verkopersgids.pdf": {
+      "bytes": 949718,
+      "sha256": "6705d9bc659ed93568cf5e6efc66c4db4240b8bdca1c2c1e11e7eac5b1371ce7"
+    },
+    "BORVAT-Werkblad.xlsx": {
+      "bytes": 18756,
+      "sha256": "e62b68e7d72ff91a8f6cad9391c25be70eff35263bc932ed5a20cbf05bb706f0"
+    },
+    "LEESMIJ.txt": {
+      "bytes": 4575,
+      "sha256": "5cc4b7a310bd53c718ea888ec49c3270d2fae5247daaab9747e2939fc3085dc4"
+    },
+    "SHA256SUMS": {
+      "bytes": 2322,
+      "sha256": "330cdc647f1bb04f95dee7677758aa9b9ac1b6988d2f7e156e4ece904327ee05"
+    },
+    "START.html": {
+      "bytes": 306530,
+      "sha256": "edc9f39d3b3a3f9b60ce11908aa8c9c493c50d2226ba2231f5acecc69fc0dd4b"
+    },
+    "Voorbeelden/example-credit.csv": {
+      "bytes": 3239,
+      "sha256": "cb4558f8654b5da627befe91702fecd32b39cde490c587e40813a4d7255dff6d"
+    },
+    "Voorbeelden/example-monday.csv": {
+      "bytes": 3211,
+      "sha256": "de72c846a8bd0e50c8b31f4b80c58e49cc3f6df1f9fffe67d4d731355ab86dcc"
+    },
+    "Voorbeelden/example-pickup.csv": {
+      "bytes": 2351,
+      "sha256": "1064469504c62e954471a8901ec4cd3d66ea9b4f6929a7b0f2cdd4c96f9862f0"
+    },
+    "Voorbeelden/example-release.csv": {
+      "bytes": 3336,
+      "sha256": "501e0c37d0afcb4996413befdc2c1f6d7831940f0e63b6017baa7d4353d61271"
+    },
+    "Voorbeelden/example-split.csv": {
+      "bytes": 3235,
+      "sha256": "b5936a100428510fdb7100862ef6b99db0c173984a12da952eae0cbde2c4ff62"
+    },
+    "Voorbeelden/example-sunday.csv": {
+      "bytes": 3235,
+      "sha256": "35a41c3e3b2e59e4effb8cc44fae90ba0007a27ab30777f6f7cc41f369955fca"
+    },
+    "Voorbeelden/example-transit.csv": {
+      "bytes": 3338,
+      "sha256": "4fff75a216bafbe6f62b6d1373f95459a345eb56df554f47783f10b801136830"
+    }
+  },
+  "guides": {
+    "BORVAT-Pilot-AR.pdf": 8,
+    "BORVAT-Sellers-EN.pdf": 4,
+    "BORVAT-Vendeurs-FR.pdf": 4,
+    "BORVAT-Verkauf-DE.pdf": 4,
+    "BORVAT-Verkopersgids.pdf": 4
+  },
+  "films": [
+    {
+      "lang": "nl",
+      "name": "BORVAT-Receipt-NL.mp4",
+      "renderedFrom": "BORVAT-Merchants.html",
+      "renderedFromSha256": "ccb2f9e45ccdb227504c07e65e307fb3531ebb02cf04b923b60d74ba37e845a2",
+      "frames": 1515,
+      "seconds": 50.5,
+      "codec": "h264",
+      "frameSize": [
+        1080,
+        1920
+      ],
+      "chapterFrames": [
+        0,
+        145,
+        275,
+        416,
+        545,
+        675,
+        939,
+        1151,
+        1321
+      ],
+      "expectedCents": [
+        10000,
+        5000,
+        5000,
+        0,
+        2500,
+        0,
+        5000,
+        0
+      ]
+    },
+    {
+      "lang": "fr",
+      "name": "BORVAT-Receipt-FR.mp4",
+      "renderedFrom": "BORVAT-Merchants.html",
+      "renderedFromSha256": "ccb2f9e45ccdb227504c07e65e307fb3531ebb02cf04b923b60d74ba37e845a2",
+      "frames": 1515,
+      "seconds": 50.5,
+      "codec": "h264",
+      "frameSize": [
+        1080,
+        1920
+      ],
+      "chapterFrames": [
+        0,
+        145,
+        275,
+        416,
+        545,
+        675,
+        939,
+        1151,
+        1321
+      ],
+      "expectedCents": [
+        10000,
+        5000,
+        5000,
+        0,
+        2500,
+        0,
+        5000,
+        0
+      ]
+    },
+    {
+      "lang": "de",
+      "name": "BORVAT-Receipt-DE.mp4",
+      "renderedFrom": "BORVAT-Merchants.html",
+      "renderedFromSha256": "ccb2f9e45ccdb227504c07e65e307fb3531ebb02cf04b923b60d74ba37e845a2",
+      "frames": 1515,
+      "seconds": 50.5,
+      "codec": "h264",
+      "frameSize": [
+        1080,
+        1920
+      ],
+      "chapterFrames": [
+        0,
+        145,
+        275,
+        416,
+        545,
+        675,
+        939,
+        1151,
+        1321
+      ],
+      "expectedCents": [
+        10000,
+        5000,
+        5000,
+        0,
+        2500,
+        0,
+        5000,
+        0
+      ]
+    },
+    {
+      "lang": "en",
+      "name": "BORVAT-Receipt-EN.mp4",
+      "renderedFrom": "BORVAT-Merchants.html",
+      "renderedFromSha256": "ccb2f9e45ccdb227504c07e65e307fb3531ebb02cf04b923b60d74ba37e845a2",
+      "frames": 1515,
+      "seconds": 50.5,
+      "codec": "h264",
+      "frameSize": [
+        1080,
+        1920
+      ],
+      "chapterFrames": [
+        0,
+        145,
+        275,
+        416,
+        545,
+        675,
+        939,
+        1151,
+        1321
+      ],
+      "expectedCents": [
+        10000,
+        5000,
+        5000,
+        0,
+        2500,
+        0,
+        5000,
+        0
+      ]
+    },
+    {
+      "lang": "ar",
+      "name": "BORVAT-Receipt.mp4",
+      "renderedFrom": "BORVAT-Merchants-AR.html",
+      "renderedFromSha256": "8cb94f1b32e4663da462e8b0f5ba00034ddf0a5d150c42e552d1e97cfe114e99",
+      "frames": 1515,
+      "seconds": 50.5,
+      "codec": "h264",
+      "frameSize": [
+        1080,
+        1920
+      ],
+      "chapterFrames": [
+        0,
+        145,
+        275,
+        416,
+        545,
+        675,
+        939,
+        1151,
+        1321
+      ],
+      "expectedCents": [
+        10000,
+        5000,
+        5000,
+        0,
+        2500,
+        0,
+        5000,
+        0
+      ]
+    }
+  ],
+  "spreadsheet": {
+    "sheets": [
+      "Prijzen",
+      "Ontvangst",
+      "Kalender",
+      "Proefronde"
+    ],
+    "examplesRecalculated": 9,
+    "calendarWeeks": 59,
+    "priceRows": 15,
+    "emptyTrialRows": 24
+  },
+  "readers": {
+    "chromium": {
+      "name": "START.html",
+      "sha256": "edc9f39d3b3a3f9b60ce11908aa8c9c493c50d2226ba2231f5acecc69fc0dd4b",
+      "engine": "chromium",
+      "version": "141.0.7390.37",
+      "checks": [
+        "nl 1440",
+        "nl 820",
+        "nl 390",
+        "nl 320",
+        "seller nl",
+        "basket nl",
+        "store nl",
+        "fr-BE 1440",
+        "fr-BE 820",
+        "fr-BE 390",
+        "fr-BE 320",
+        "seller fr-BE",
+        "basket fr-BE",
+        "store fr-BE",
+        "nl-BE 1440",
+        "nl-BE 820",
+        "nl-BE 390",
+        "nl-BE 320",
+        "seller nl-BE",
+        "basket nl-BE",
+        "store nl-BE",
+        "de 1440",
+        "de 820",
+        "de 390",
+        "de 320",
+        "seller de",
+        "basket de",
+        "store de",
+        "fr 1440",
+        "fr 820",
+        "fr 390",
+        "fr 320",
+        "seller fr",
+        "basket fr",
+        "store fr",
+        "ar 1440",
+        "ar 820",
+        "ar 390",
+        "ar 320",
+        "seller ar",
+        "basket ar",
+        "store ar",
+        "en 1440",
+        "en 820",
+        "en 390",
+        "en 320",
+        "seller en",
+        "basket en",
+        "store en"
+      ],
+      "links": [
+        "BORVAT-Basket.html",
+        "BORVAT-Demo.html",
+        "BORVAT-Local-Shop.zip",
+        "BORVAT-Merchants-AR.html",
+        "BORVAT-Merchants.html",
+        "BORVAT-Pilot-AR.pdf",
+        "BORVAT-Receipt-DE.mp4",
+        "BORVAT-Receipt-EN.mp4",
+        "BORVAT-Receipt-FR.mp4",
+        "BORVAT-Receipt-NL.mp4",
+        "BORVAT-Receipt.mp4",
+        "BORVAT-Sellers-EN.pdf",
+        "BORVAT-Team-Lab.zip",
+        "BORVAT-Vendeurs-FR.pdf",
+        "BORVAT-Verkauf-DE.pdf",
+        "BORVAT-Verkopersgids.pdf",
+        "BORVAT-Werkblad.xlsx"
+      ],
+      "errors": [],
+      "outbound": []
+    },
+    "firefox": {
+      "name": "START.html",
+      "sha256": "edc9f39d3b3a3f9b60ce11908aa8c9c493c50d2226ba2231f5acecc69fc0dd4b",
+      "engine": "firefox",
+      "version": "142.0.1",
+      "checks": [
+        "nl 1440",
+        "nl 820",
+        "nl 390",
+        "nl 320",
+        "seller nl",
+        "basket nl",
+        "store nl",
+        "fr-BE 1440",
+        "fr-BE 820",
+        "fr-BE 390",
+        "fr-BE 320",
+        "seller fr-BE",
+        "basket fr-BE",
+        "store fr-BE",
+        "nl-BE 1440",
+        "nl-BE 820",
+        "nl-BE 390",
+        "nl-BE 320",
+        "seller nl-BE",
+        "basket nl-BE",
+        "store nl-BE",
+        "de 1440",
+        "de 820",
+        "de 390",
+        "de 320",
+        "seller de",
+        "basket de",
+        "store de",
+        "fr 1440",
+        "fr 820",
+        "fr 390",
+        "fr 320",
+        "seller fr",
+        "basket fr",
+        "store fr",
+        "ar 1440",
+        "ar 820",
+        "ar 390",
+        "ar 320",
+        "seller ar",
+        "basket ar",
+        "store ar",
+        "en 1440",
+        "en 820",
+        "en 390",
+        "en 320",
+        "seller en",
+        "basket en",
+        "store en"
+      ],
+      "links": [
+        "BORVAT-Basket.html",
+        "BORVAT-Demo.html",
+        "BORVAT-Local-Shop.zip",
+        "BORVAT-Merchants-AR.html",
+        "BORVAT-Merchants.html",
+        "BORVAT-Pilot-AR.pdf",
+        "BORVAT-Receipt-DE.mp4",
+        "BORVAT-Receipt-EN.mp4",
+        "BORVAT-Receipt-FR.mp4",
+        "BORVAT-Receipt-NL.mp4",
+        "BORVAT-Receipt.mp4",
+        "BORVAT-Sellers-EN.pdf",
+        "BORVAT-Team-Lab.zip",
+        "BORVAT-Vendeurs-FR.pdf",
+        "BORVAT-Verkauf-DE.pdf",
+        "BORVAT-Verkopersgids.pdf",
+        "BORVAT-Werkblad.xlsx"
+      ],
+      "errors": [],
+      "outbound": []
+    },
+    "webkit": {
+      "name": "START.html",
+      "sha256": "edc9f39d3b3a3f9b60ce11908aa8c9c493c50d2226ba2231f5acecc69fc0dd4b",
+      "engine": "webkit",
+      "version": "27.2",
+      "checks": [
+        "nl 1440",
+        "nl 820",
+        "nl 390",
+        "nl 320",
+        "seller nl",
+        "basket nl",
+        "store nl",
+        "fr-BE 1440",
+        "fr-BE 820",
+        "fr-BE 390",
+        "fr-BE 320",
+        "seller fr-BE",
+        "basket fr-BE",
+        "store fr-BE",
+        "nl-BE 1440",
+        "nl-BE 820",
+        "nl-BE 390",
+        "nl-BE 320",
+        "seller nl-BE",
+        "basket nl-BE",
+        "store nl-BE",
+        "de 1440",
+        "de 820",
+        "de 390",
+        "de 320",
+        "seller de",
+        "basket de",
+        "store de",
+        "fr 1440",
+        "fr 820",
+        "fr 390",
+        "fr 320",
+        "seller fr",
+        "basket fr",
+        "store fr",
+        "ar 1440",
+        "ar 820",
+        "ar 390",
+        "ar 320",
+        "seller ar",
+        "basket ar",
+        "store ar",
+        "en 1440",
+        "en 820",
+        "en 390",
+        "en 320",
+        "seller en",
+        "basket en",
+        "store en"
+      ],
+      "links": [
+        "BORVAT-Basket.html",
+        "BORVAT-Demo.html",
+        "BORVAT-Local-Shop.zip",
+        "BORVAT-Merchants-AR.html",
+        "BORVAT-Merchants.html",
+        "BORVAT-Pilot-AR.pdf",
+        "BORVAT-Receipt-DE.mp4",
+        "BORVAT-Receipt-EN.mp4",
+        "BORVAT-Receipt-FR.mp4",
+        "BORVAT-Receipt-NL.mp4",
+        "BORVAT-Receipt.mp4",
+        "BORVAT-Sellers-EN.pdf",
+        "BORVAT-Team-Lab.zip",
+        "BORVAT-Vendeurs-FR.pdf",
+        "BORVAT-Verkauf-DE.pdf",
+        "BORVAT-Verkopersgids.pdf",
+        "BORVAT-Werkblad.xlsx"
+      ],
+      "errors": [],
+      "outbound": []
+    }
+  }
+}

@@ -1,0 +1,9 @@
+
+> commerce:package:local
+> python3 scripts/commerce-integration/package-local.py
+
+BORVAT isolated review package passed.
+
+Stopping server gracefully (5s)... Press Ctrl+C again to force close.
+Server closed successfully.
+BORVAT-Local-Shop.zip 8720321 a9deeef98fe013221ba1d74cd23d694c9b116108267cb31cbade1cc9ce443718

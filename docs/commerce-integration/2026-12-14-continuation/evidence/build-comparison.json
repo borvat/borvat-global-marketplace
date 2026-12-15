@@ -1,0 +1,50 @@
+{
+  "source": {
+    "content_sha256": "7b1c366bbd777d1eb2300fcc0c936e0f86d5641e81f8badbced8a8531f889bf3",
+    "head": "f6655c2ba1a562e123725fe989a6098dc2b84d9d"
+  },
+  "scope": "Connected local test build only. File names, Unix modes, byte lengths and SHA-256 of all regular files under the generated output, excluding directory metadata.",
+  "primary": {
+    "files": 339,
+    "treeDigest": "0db3e6fc09139f83613c38b0d8c01ab46483b77a4949a8ef67b5bbbe64f4611b",
+    "entrySha256": "dc7fde3837c2356c19ffd3ae1acac5dd607abbaeb729b55946e96ae00cfbd1ea",
+    "receiptSha256": "ce7fd9015508edb37ae956bd48d940ef4d1e8de021d05d83488275c88a82f745",
+    "assertions": 13,
+    "checks": 7
+  },
+  "freshRebuild": {
+    "files": 339,
+    "treeDigest": "01e786631313473359dbdf1df1ba8f9cf69d93ce07b0b14c34e38cfee9e7c707",
+    "entrySha256": "ec4ce5d616b9487b94aa3a74c990261a3de419cb1f79e329641c5647d000ea1b",
+    "receiptSha256": "a6975156647ee4bfe7e09f0743b4bdae3e7256a8f6c14c08b8c0a141ae46d35c",
+    "assertions": 13,
+    "checks": 7
+  },
+  "exactReplay": {
+    "files": 339,
+    "treeDigest": "0db3e6fc09139f83613c38b0d8c01ab46483b77a4949a8ef67b5bbbe64f4611b",
+    "entrySha256": "dc7fde3837c2356c19ffd3ae1acac5dd607abbaeb729b55946e96ae00cfbd1ea",
+    "receiptSha256": "7bc18b70d14fcfa87a6f0bc8d188325e7cf777b27185d6400b2ffc727a0372c4",
+    "assertions": 13,
+    "checks": 7
+  },
+  "comparison": {
+    "entries": 339,
+    "unchanged": 334,
+    "publicEntries": 166,
+    "explicitRoutePaths": 74,
+    "changed": {
+      "nitro.json": "Build timestamp only. All other parsed keys equal.",
+      "server/index.mjs": "Static asset table order and modification times plus the name of one generated lazy renderer binding in its declaration and one use. All remaining metadata and code are identical.",
+      "server/_ssr/ssr.mjs": "Server chunk identifier only.",
+      "server chunk": "File name and imported route manifest identifier.",
+      "route manifest": "File name, own chunk identifier in the generated header and absolute route prefixes of the clean worktree. All relative route names and remaining content are identical."
+    }
+  },
+  "runIds": {
+    "primary": 24,
+    "freshRebuild": 25,
+    "exactReplay": 26
+  },
+  "interpretation": "A fresh build of the same commit did not reproduce the same bytes. The third run copied the original output directory byte for byte into another checkout. Fresh test sites in each case. No fixture, build or source file edited for the comparison."
+}

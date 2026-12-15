@@ -12,7 +12,8 @@ const check = (name: string, ok: boolean, detail?: string) => {
 };
 
 const SECRET = "super-sensitive-value-shouldnt-leak-1234567890";
-const JWT = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c";
+const JWT =
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c";
 
 function containsSecret(v: unknown): boolean {
   const s = JSON.stringify(v) ?? "";
@@ -71,10 +72,7 @@ function containsSecret(v: unknown): boolean {
   const payload = { password: SECRET };
   const s = JSON.stringify(payload);
   const out = summarize(payload);
-  check(
-    "short (<2KB) payload still redacted",
-    s.length < 2000 && !containsSecret(out),
-  );
+  check("short (<2KB) payload still redacted", s.length < 2000 && !containsSecret(out));
 }
 
 // 8. Bare JWT string value redacted
@@ -88,10 +86,7 @@ function containsSecret(v: unknown): boolean {
 {
   const payload = { title: "Hello", price_cents: 1000 };
   const out = summarize(payload) as Record<string, unknown>;
-  check(
-    "non-sensitive fields preserved",
-    out.title === "Hello" && out.price_cents === 1000,
-  );
+  check("non-sensitive fields preserved", out.title === "Hello" && out.price_cents === 1000);
 }
 
 // 10. Circular refs don't crash

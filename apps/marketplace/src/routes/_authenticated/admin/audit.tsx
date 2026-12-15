@@ -26,12 +26,48 @@ export const Route = createFileRoute("/_authenticated/admin/audit")({
 });
 
 const events = [
-  { at: "2026-07-26 09:14", actor: "owner@borvat.demo", action: "acl_gate.run", target: "critical routines", outcome: "PASS" },
-  { at: "2026-07-26 08:55", actor: "system", action: "migration.apply", target: "m1b0n_acl_normalization", outcome: "PASS" },
-  { at: "2026-07-25 21:03", actor: "support1@borvat.demo", action: "case.status_change", target: "case_1001", outcome: "waiting_customer" },
-  { at: "2026-07-25 17:40", actor: "owner@vandenberg.demo", action: "quote_offer.publish", target: "qro_204 v2", outcome: "published" },
-  { at: "2026-07-25 12:11", actor: "system", action: "outbox.dispatch", target: "order_status_email", outcome: "delivered" },
-  { at: "2026-07-24 19:26", actor: "owner@borvat.demo", action: "bol_channel.mode_check", target: "sandbox", outcome: "blocked" },
+  {
+    at: "2026-07-26 09:14",
+    actor: "owner@borvat.demo",
+    action: "acl_gate.run",
+    target: "critical routines",
+    outcome: "PASS",
+  },
+  {
+    at: "2026-07-26 08:55",
+    actor: "system",
+    action: "migration.apply",
+    target: "m1b0n_acl_normalization",
+    outcome: "PASS",
+  },
+  {
+    at: "2026-07-25 21:03",
+    actor: "support1@borvat.demo",
+    action: "case.status_change",
+    target: "case_1001",
+    outcome: "waiting_customer",
+  },
+  {
+    at: "2026-07-25 17:40",
+    actor: "owner@vandenberg.demo",
+    action: "quote_offer.publish",
+    target: "qro_204 v2",
+    outcome: "published",
+  },
+  {
+    at: "2026-07-25 12:11",
+    actor: "system",
+    action: "outbox.dispatch",
+    target: "order_status_email",
+    outcome: "delivered",
+  },
+  {
+    at: "2026-07-24 19:26",
+    actor: "owner@borvat.demo",
+    action: "bol_channel.mode_check",
+    target: "sandbox",
+    outcome: "blocked",
+  },
 ];
 
 function AdminAudit() {
@@ -69,7 +105,15 @@ function AdminAudit() {
             <Cell className="font-mono text-[12px]">{e.action}</Cell>
             <Cell className="text-[12px]">{e.target}</Cell>
             <Cell>
-              <StatusBadge tone={e.outcome === "PASS" || e.outcome === "delivered" || e.outcome === "published" ? "good" : e.outcome === "blocked" ? "warn" : "neutral"}>
+              <StatusBadge
+                tone={
+                  e.outcome === "PASS" || e.outcome === "delivered" || e.outcome === "published"
+                    ? "good"
+                    : e.outcome === "blocked"
+                      ? "warn"
+                      : "neutral"
+                }
+              >
                 {e.outcome}
               </StatusBadge>
             </Cell>

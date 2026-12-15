@@ -41,8 +41,7 @@ export function projectWmsAvailability(
 
   if (!catalog.companies.some((company) => company.id === binding.catalogCompanyId))
     throw new Error("Unknown marketplace company binding");
-  if (projection.company !== binding.wmsCompanyId)
-    throw new Error("WMS company scope mismatch");
+  if (projection.company !== binding.wmsCompanyId) throw new Error("WMS company scope mismatch");
 
   const nativeById = new Map<string, number>();
   for (const product of projection.products) {

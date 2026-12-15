@@ -1,130 +1,225 @@
-import { useShopText, useShopMoney } from "./i18n";
-import { Minus, Plus, Star, Truck, Store, ImageOff, FlaskConical, Heart } from "lucide-react";
-import { formatEur } from "../../../lib/format";
+import { LocalLink } from "./local-link";
+import { useState } from "react";
+import { useShopText, useShopMoney, useShopCopy } from "./i18n";
+import { Minus, Plus, ImageOff, FlaskConical, Heart } from "lucide-react";
 import { orderTotals, type ShippingMethodId } from "../../../lib/commercial/shop-pricing";
-import { LocalLink } from "./shop-context";
+import type { ProductListing } from "../../../lib/commercial/product-listing";
+import type { BuyerCountry } from "../../../lib/commercial/buyer-discovery";
+import { useShop, productLink } from "./shop-context";
+import { formattedRange } from "./delivery-date";
+import { ProductRating } from "./product-reviews";
 import { demoMedia } from "./demo-media";
 
-export type CardProduct = {
-  id: string;
-  title: string;
-  category: string;
-  priceCents: number;
-  fromCents: number;
-  available: number;
-  rating: number | null;
-  reviewCount: number | null;
-  seller: string | null;
-  offerCount: number;
-  delivery: string;
-  href: string;
-};
-
-/** Product image plate. Licensed demo photography where the fixture has it, an
- *  honest empty plate where it does not. */
-export function ProductMedia({
+export function ProductImage({
   seed,
   title,
-  size = "md",
-  priority,
+  priority = false,
+  sku,
 }: {
   seed: string;
   title: string;
-  size?: "sm" | "md" | "lg";
   priority?: boolean;
+  sku?: string;
 }) {
-  const photo = demoMedia(seed);
-  const box =
-    size === "sm" ? "aspect-square" : size === "md" ? "aspect-square" : "aspect-[4/5] max-h-[560px]";
+  const photo = demoMedia(seed, sku),
+    copy = useShopCopy();
+  const [broken, setBroken] = useState("");
+  const missing = !photo || broken === photo.src;
   return (
-    <figure className={`relative ${box} w-full overflow-hidden rounded border border-border bg-white`}>
-      {photo ? (
-        <img
-          src={photo}
-          alt={title}
-          loading={priority ? "eager" : "lazy"}
-          className="absolute inset-0 h-full w-full object-contain p-3"
-        />
+    <span className="bv-product-image">
+      {missing ? (
+        <span className="bv-placeholder">
+          <ImageOff aria-hidden />
+          {copy("Geen productfoto")}
+        </span>
       ) : (
-        <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-surface-muted text-muted-foreground">
-          <ImageOff className={size === "sm" ? "h-4 w-4" : "h-7 w-7"} />
-          <span className="text-[11px]">Geen productfoto</span>
-        </div>
+        <img
+          alt={title}
+          src={photo.src}
+          loading={priority ? "eager" : "lazy"}
+          decoding="async"
+          onError={() => setBroken(photo.src)}
+          style={
+            photo.sheet > 1
+              ? {
+                  width: photo.sheet * 100 + "%",
+                  height: photo.sheet * 100 + "%",
+                  left: -photo.x * 100 + "%",
+                  top: -photo.y * 100 + "%",
+                }
+              : undefined
+          }
+        />
       )}
+    </span>
+  );
+}
+export function ProductMedia({
+  seed,
+  title,
+  priority,
+  size = "md",
+  sku,
+}: {
+  sku?: string;
+  seed: string;
+  title: string;
+  priority?: boolean;
+  size?: "sm" | "md" | "lg";
+}) {
+  return (
+    <figure className={"bv-photo bv-photo-" + size}>
+      <ProductImage seed={seed} sku={sku} title={title} priority={priority} />
     </figure>
   );
 }
-
-export function Rating({ rating, count }: { rating: number | null; count: number | null }) {
-  if (rating == null) return null;
+export function SaveButton({ id, title }: { id: string; title: string }) {
+  const { preferences } = useShop(),
+    copy = useShopCopy();
+  const saved = preferences.saved.includes(id);
+  const label = copy(saved ? "Verwijder uit favorieten" : "Bewaren") + " · " + title;
   return (
-    <p className="flex items-center gap-1 text-[11.5px] text-muted-foreground">
-      <Star aria-hidden className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-      <span className="brv-num font-semibold text-foreground">{rating.toFixed(1)}</span>
-      <span className="brv-num">({count ?? 0})</span>
-    </p>
+    <button
+      type="button"
+      className="bv-save bv-icon"
+      data-testid={"save-" + id}
+      aria-pressed={saved}
+      aria-label={label}
+      title={label}
+      disabled={!preferences.ready}
+      onClick={() => preferences.toggleSaved(id)}
+    >
+      <Heart size={21} fill={saved ? "currentColor" : "none"} />
+    </button>
+  );
+}
+export function SellerCount({ n }: { n: number }) {
+  const copy = useShopCopy(),
+    { route } = useShop();
+  if (route.language === "ar" && n === 2) return <>بائعان</>;
+  return (
+    <>
+      {n} {copy(n === 1 ? "verkoper" : "verkopers")}
+    </>
   );
 }
 
-/** Dense marketplace card: fixed rows so prices, delivery and seller line up
- *  across a whole row regardless of title length. */
-export function ProductCard({ p }: { p: CardProduct }) {
-  const formatEur = useShopMoney();
-  const hasDeal = p.priceCents < p.fromCents;
-  const pct = hasDeal && p.fromCents > 0 ? Math.round((1 - p.priceCents / p.fromCents) * 100) : 0;
+export function ProductCard({
+  item,
+  priority = false,
+}: {
+  item: ProductListing;
+  priority?: boolean;
+}) {
+  const { link, route } = useShop(),
+    t = useShopText(),
+    copy = useShopCopy(),
+    money = useShopMoney();
+  const { offer, product, priceRange, sellers, delivered } = item;
+  const mode = route.gift ? "gift-" : "delivered-";
+  const href = productLink(link, offer),
+    title = copy(product.title);
   return (
-    <article className="brv-card" data-testid="discovery-product">
-      <LocalLink href={p.href} className="plate">
-        {demoMedia(p.id) ? (
-          <img src={demoMedia(p.id) as string} alt={p.title} loading="lazy" />
-        ) : (
-          <span className="text-[11px] text-muted-foreground">Geen productfoto</span>
-        )}
-        {pct > 0 && <span className="deal">-{pct}%</span>}
-        <span className="fav" aria-hidden>
-          <Heart className="h-3.5 w-3.5" />
-        </span>
-      </LocalLink>
-      <div className="body">
-        <LocalLink href={p.href} className="brv-title-link">
-          {p.title}
+    <article className="bv-card" data-testid="discovery-product">
+      <div className="bv-card-photo">
+        <LocalLink href={href} tabIndex={-1} aria-label={title} className="bv-plate">
+          <ProductImage seed={product.id} sku={offer.skuId} title={title} priority={priority} />
         </LocalLink>
-        <Rating rating={p.rating} count={p.reviewCount} />
-        <p className="brv-offers">
-          {p.offerCount} {p.offerCount === 1 ? "aanbieder" : "aanbieders"}
-        </p>
-        <div className="mt-auto pt-1">
-          <p className="flex items-baseline gap-2 whitespace-nowrap">
-            <span className="brv-price text-[16px]">{formatEur(p.priceCents)}</span>
-            {hasDeal && <span className="brv-strike">{formatEur(p.fromCents)}</span>}
-          </p>
-          <p className="brv-delivery">
-            <Truck aria-hidden className="h-3.5 w-3.5" />
-            {p.delivery}
-          </p>
-          <p className="brv-seller">
-            Verkocht door <b>{p.seller ?? "BORVAT"}</b>
-          </p>
+        <SaveButton id={product.id} title={title} />
+      </div>
+      <div className="bv-card-body">
+        {item.pair && <span className="bv-pair-why">{copy(item.pair.reason)}</span>}
+        <LocalLink
+          className="bv-card-title"
+          href={href}
+          data-testid={"product-link-" + product.id}
+          title={title}
+        >
+          {title}
+        </LocalLink>
+        <ProductRating productId={product.id} />
+        <div className="bv-card-price">
+          {priceRange && <small>{t.from}</small>}
+          {delivered ? (
+            <bdi data-testid={mode + "total-" + product.id} data-cents={delivered.totalCents}>
+              {route.withDelivery && (
+                <span className="sr-only">{copy("Prijs met bezorging")} </span>
+              )}
+              {money(delivered.totalCents)}
+            </bdi>
+          ) : (
+            <bdi>{money(offer.priceCents)}</bdi>
+          )}
         </div>
+        {delivered && (
+          <div
+            className="bv-gift-cost"
+            data-testid={mode + "cost-" + product.id}
+            data-price={offer.priceCents}
+            data-shipping={delivered.shippingCents}
+          >
+            <div>
+              <p>
+                {copy("Product")} <bdi>{money(offer.priceCents)}</bdi>
+              </p>
+              <p>
+                {copy("Bezorging")}{" "}
+                {delivered.shippingCents ? <bdi>{money(delivered.shippingCents)}</bdi> : t.free}
+              </p>
+            </div>
+            {delivered.arrival && (
+              <span data-testid={mode + "date-" + product.id} data-to={delivered.arrival.to}>
+                {copy("Verwacht")}{" "}
+                <bdi>{formattedRange(delivered.arrival, route.language, route.country)}</bdi>
+              </span>
+            )}
+          </div>
+        )}
+        <AvailabilityBadge available={offer.availabilityExample} />
+        <div className="bv-card-seller" data-testid={"card-seller-" + product.id}>
+          {sellers > 1 && !delivered && !item.pair ? (
+            <LocalLink className="bv-link" href={href}>
+              <SellerCount n={sellers} />
+            </LocalLink>
+          ) : (
+            <>
+              <span>{t.soldBy}</span> <bdi>{copy(offer.sellerName)}</bdi>
+            </>
+          )}
+        </div>
+        {item.variants > 1 && offer.variant !== "Voorbeeldvariant" && (
+          <small>{copy(offer.variant)}</small>
+        )}
+        {item.pair && (
+          <div
+            data-testid={"pair-" + product.id}
+            className="bv-pair-cost"
+            data-offer={offer.id}
+            data-total={item.pair.totalCents}
+            data-shipping={item.pair.shippingCents}
+            data-orders={item.pair.orders}
+          >
+            <span>{copy("Totaal voor beide")}</span>
+            <strong>
+              <bdi>{money(item.pair.totalCents)}</bdi>
+            </strong>
+            <span>
+              {copy("Bezorging")}{" "}
+              <bdi>{item.pair.shippingCents ? money(item.pair.shippingCents) : t.free}</bdi>
+            </span>
+            <span>
+              {copy(
+                item.pair.orders === 2
+                  ? "Twee aparte bestellingen"
+                  : item.pair.sellers === 2
+                    ? "Twee verkopers"
+                    : "Eén verkoper",
+              )}
+            </span>
+          </div>
+        )}
       </div>
     </article>
-  );
-}
-
-
-export function DeliveryLine({ available, compact }: { available: number; compact?: boolean }) {
-  const nl = useShopText();
-  if (available < 1)
-    return (
-      <p className="flex items-center gap-1.5 text-[12.5px] text-destructive">
-        <Truck aria-hidden className="h-3.5 w-3.5" /> {nl.outOfStock}
-      </p>
-    );
-  return (
-    <p className="brv-delivery">
-      <Truck aria-hidden className="h-3.5 w-3.5" />
-      <span>{compact ? nl.deliveryShort : nl.deliveryLong}</span>
-    </p>
   );
 }
 
@@ -134,7 +229,7 @@ export function AvailabilityBadge({ available, testId }: { available: number; te
     available < 1
       ? [nl.outOfStock, "text-destructive"]
       : available <= 3
-        ? [nl.lowStock(available), "text-amber-700"]
+        ? [nl.lowStock(available), "text-amber-800"]
         : [nl.inStockLabel, "text-success"];
   return (
     <p data-testid={testId} className={`text-[13px] font-semibold ${tone}`}>
@@ -165,7 +260,7 @@ export function QuantityStepper({
     <div className="flex items-center" role="group" aria-label={label}>
       <button
         type="button"
-        className={`${btn} rounded-l`}
+        className={`${btn} rounded-s-lg`}
         aria-label={`${nl.decrease} · ${label}`}
         data-testid={`${id}-decrease`}
         disabled={disabled || value <= 1}
@@ -187,13 +282,13 @@ export function QuantityStepper({
         value={value}
         onChange={(event) => {
           const next = Number(event.target.value);
-          if (event.target.value !== "" && Number.isFinite(next)) onChange(next);
+          if (Number.isInteger(next) && next >= 1 && next <= max) onChange(next);
         }}
         className="brv-num h-11 w-12 border-y border-border bg-white text-center text-sm [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
       />
       <button
         type="button"
-        className={`${btn} rounded-r`}
+        className={`${btn} rounded-e-lg`}
         aria-label={`${nl.increase} · ${label}`}
         data-testid={`${id}-increase`}
         disabled={disabled || value >= max}
@@ -208,11 +303,7 @@ export function QuantityStepper({
 export function TestNotice({ testId = "test-notice" }: { testId?: string }) {
   const nl = useShopText();
   return (
-    <div
-      role="note"
-      data-testid={testId}
-      className="flex gap-2 border border-amber-300 bg-amber-50 px-3 py-2 text-[12px] leading-snug text-amber-950"
-    >
+    <div role="note" data-testid={testId} className="bv-notice">
       <FlaskConical aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
       <p>{nl.testNotice}</p>
     </div>
@@ -223,14 +314,18 @@ export function TotalsBlock({
   lines,
   method,
   prefix,
+  country,
 }: {
   lines: { unitPriceCents: number; quantity: number }[];
   method: ShippingMethodId;
   prefix: string;
+  country?: BuyerCountry;
 }) {
-  const nl = useShopText();
+  const { route } = useShop();
+  const destination = country ?? route.country;
+  const nl = useShopText(destination);
   const formatEur = useShopMoney();
-  const t = orderTotals(lines, method);
+  const t = orderTotals(lines, method, destination);
   return (
     <dl className="brv-num space-y-2 text-[13px]">
       <div className="flex justify-between">
@@ -241,7 +336,10 @@ export function TotalsBlock({
         <dt className="text-muted-foreground">
           {nl.shipping} ({method === "express" ? nl.express : nl.standard})
         </dt>
-        <dd data-testid={`${prefix}-shipping`} className={t.shippingCents === 0 ? "text-success" : ""}>
+        <dd
+          data-testid={`${prefix}-shipping`}
+          className={t.shippingCents === 0 ? "text-success" : ""}
+        >
           {t.shippingCents === 0 ? nl.free : formatEur(t.shippingCents)}
         </dd>
       </div>
@@ -259,5 +357,3 @@ export function TotalsBlock({
 
 export const primaryButton = "brv-cta w-full";
 export const secondaryButton = "brv-cta-quiet";
-
-export { Store };

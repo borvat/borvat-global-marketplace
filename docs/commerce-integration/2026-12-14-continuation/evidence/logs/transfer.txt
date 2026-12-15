@@ -1,0 +1,9 @@
+
+> commerce:test:lab
+> node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/lab-browser.mjs --transfer
+
+PASS The Dutch buyer saved two toys at EUR 45.85. A 47 euro budget, private name, country, prices and identifiers of the local list stayed out of the downloaded file.
+PASS A new French-speaking Belgian profile reviewed both exact variants at EUR 50.80. Neither the preview nor saving added an item to the basket. Two local quotes of EUR 22.90 and 27.90 agreed. No order was placed.
+
+Stopping server gracefully (5s)... Press Ctrl+C again to force close.
+Server closed successfully.

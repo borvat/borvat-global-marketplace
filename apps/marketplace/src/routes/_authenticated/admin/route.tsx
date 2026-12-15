@@ -2,7 +2,8 @@ import { createFileRoute, Outlet, useRouterState } from "@tanstack/react-router"
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ShieldAlert } from "lucide-react";
-import { ManagerShell, ADMIN_NAV, DemoAction } from "@/components/demo/shell";
+import { ManagerShell, DemoAction } from "@/components/demo/shell";
+import { ADMIN_NAV } from "@/components/demo/shell-data";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   ssr: false,
@@ -22,9 +23,16 @@ const PAGE_META: Record<
   string,
   { title: string; subtitle?: string; classification?: "DEMO DATA" | "REAL READ-ONLY" }
 > = {
-  "/admin/dashboard": { title: "Platform dashboard", subtitle: "Cross-merchant operational overview" },
+  "/admin/dashboard": {
+    title: "Platform dashboard",
+    subtitle: "Cross-merchant operational overview",
+  },
   "/admin/companies": { title: "Companies", subtitle: "Merchant legal entities and their stores" },
-  "/admin/stores": { title: "Stores", subtitle: "Live merchant stores (real read-only data)", classification: "REAL READ-ONLY" },
+  "/admin/stores": {
+    title: "Stores",
+    subtitle: "Live merchant stores (real read-only data)",
+    classification: "REAL READ-ONLY",
+  },
   "/admin/seller-applications": {
     title: "Seller applications",
     subtitle: "Verification review queue (real data)",
@@ -32,13 +40,28 @@ const PAGE_META: Record<
   },
   "/admin/users": { title: "Users & roles", subtitle: "Platform and merchant access" },
   "/admin/products": { title: "Listings", subtitle: "Cross-merchant listing inspection" },
-  "/admin/listings": { title: "Draft listings", subtitle: "Channel listing pipeline (real read-only data)" },
+  "/admin/listings": {
+    title: "Draft listings",
+    subtitle: "Channel listing pipeline (real read-only data)",
+  },
   "/admin/orders": { title: "Orders", subtitle: "Cross-merchant order flow" },
-  "/admin/shipping": { title: "Shipping configuration", subtitle: "Origins, rate cards, transit and promises" },
+  "/admin/shipping": {
+    title: "Shipping configuration",
+    subtitle: "Origins, rate cards, transit and promises",
+  },
   "/admin/quotes": { title: "Manual quotes", subtitle: "Quote families, revisions and acceptance" },
-  "/admin/support": { title: "Support oversight", subtitle: "Case load across customer and merchant channels" },
-  "/admin/security": { title: "Security & governance", subtitle: "Gates, ACL status and residual risks" },
-  "/admin/channels": { title: "Integrations", subtitle: "Borvat Direct and external channel accounts" },
+  "/admin/support": {
+    title: "Support oversight",
+    subtitle: "Case load across customer and merchant channels",
+  },
+  "/admin/security": {
+    title: "Security & governance",
+    subtitle: "Gates, ACL status and residual risks",
+  },
+  "/admin/channels": {
+    title: "Integrations",
+    subtitle: "Borvat Direct and external channel accounts",
+  },
   "/admin/audit": { title: "Audit trail", subtitle: "Append-only platform event log" },
   "/admin/health": { title: "Platform health", subtitle: "Outbox, jobs and gate status" },
 };
@@ -67,7 +90,9 @@ function AdminLayout() {
   }, []);
 
   if (state === "checking") {
-    return <div className="mx-auto max-w-6xl px-4 py-6 text-muted-foreground">Checking access…</div>;
+    return (
+      <div className="mx-auto max-w-6xl px-4 py-6 text-muted-foreground">Checking access…</div>
+    );
   }
   if (state === "denied") {
     return (
@@ -83,8 +108,7 @@ function AdminLayout() {
     );
   }
 
-  const meta =
-    PAGE_META[pathname] ??
+  const meta = PAGE_META[pathname] ??
     Object.entries(PAGE_META).find(([k]) => pathname.startsWith(k + "/"))?.[1] ?? {
       title: "Platform administration",
     };

@@ -1,13 +1,56 @@
+import {
+  deliveryWindow,
+  validWindow,
+  type DeliveryWindow,
+} from "../../../../../packages/markets/delivery-calendar.mjs";
+import {
+  isRate,
+  sameRate,
+  type RateMap,
+  type DeliveryRate,
+} from "../../../../../packages/markets/delivery-rates.mjs";
+import { localDelivery, readDeliveryActions, type LocalDeliveryAction } from "./local-delivery";
+import type {
+  Participant,
+  SupportCase,
+  CaseInput,
+} from "../../../../../packages/markets/support.mjs";
+import { postLocalCase, readCases } from "./local-support";
+import { decideFeedback, localFeedback, readFeedback } from "./local-feedback";
+import type {
+  Review,
+  ReviewStatus,
+  Decision,
+  ReviewInput,
+  PublicFeedback,
+} from "../../../../../packages/markets/reviews.mjs";
+import type { CheckoutPolicy } from "../../../../../packages/markets/delivery.mjs";
+import type { PriceAgreement, ServerQuote } from "./basket";
+import type { ProductSheet } from "../../../../../packages/markets/demo-product.mjs";
+import { COUNTRIES, type BuyerCountry } from "../../../../../packages/markets/index.mjs";
 import { z } from "zod";
+import {
+  noticeSchema,
+  validServiceState,
+  cancelBeforePreparation,
+  requestReturn,
+  acknowledgeNotice,
+  type ReturnNotice,
+} from "./after-sales";
+import { changeOffer, replayOffers, type OfferChange } from "./offer-history";
+import type { ListItem } from "./shopping-lists";
+import { basketCommands } from "./basket-plan";
+import { cartSelection, remainingCart } from "./basket";
+import { assortment } from "./assortment";
 import { demoProducts } from "../../demo/products";
-import { productDetails } from "./demo-product-details";
+export { normalizeSearch, selectDemoProducts, type ProductSort } from "./product-listing";
 import { normalizeCheckout, validateCheckout, type CheckoutInput } from "./checkout-validation";
 import {
   MAX_LINE_QUANTITY,
+  PAYMENT_METHODS,
   lineTotalCents,
   maxOrderable,
   orderTotals,
-  type ShippingMethodId,
   type TestPaymentMethod,
 } from "./shop-pricing";
 import type { ShopStorage } from "./test-storage";
@@ -18,6 +61,8 @@ export type DemoOffer = {
   productId: string;
   sellerId: string;
   sellerName: string;
+  countries?: BuyerCountry[];
+  rates?: RateMap;
   priceCents: number;
   skuId: string;
   variant: string;
@@ -26,7 +71,7 @@ export type DemoOffer = {
   delivery: string;
   state: "published" | "draft" | "review";
 };
-export type DemoCartLine = { offerId: string; quantity: number };
+export type DemoCartLine = { offerId: string; quantity: number; previousCents?: number };
 export type TestCheckoutDetails = Omit<CheckoutInput, "acceptTest"> & {
   subtotalCents: number;
   shippingCents: number;
@@ -48,20 +93,38 @@ export type DemoOrder = {
   createdAt: string;
   payment: "disabled" | TestPaymentMethod;
   preparedSellerIds: string[];
+  cancelledAt?: string;
+  returnNotices?: ReturnNotice[];
   /** Present only on TEST- checkout orders: no payment, shipment or stock movement occurred. */
   checkout?: TestCheckoutDetails;
+  deliveryWindow?: DeliveryWindow;
+  deliveryRate?: DeliveryRate;
   idempotencyKey?: string;
+  sellerScope?: string;
 };
 export type DemoSnapshot = {
+  recallSummary?: import("./recall-inbox").RecallSummary;
+  recallUnavailable?: boolean;
   mode: "synthetic-memory-only" | "connected-test";
   products: DemoProduct[];
+  checkoutPolicy?: CheckoutPolicy;
+  collections?: boolean;
+  operator?: "admin" | "seller";
+  productSheets?: Record<string, ProductSheet>;
   offers: DemoOffer[];
   cart: DemoCartLine[];
   orders: DemoOrder[];
+  history?: OfferChange[];
+  deliveryActions?: LocalDeliveryAction[];
+  deliveryReset?: boolean;
+  feedback?: Review[];
+  cases?: SupportCase[];
+  publicFeedback?: PublicFeedback;
   /** False until browser test storage has been read (always false during SSR). */
   restored?: boolean;
   storageStatus?: "memory" | "saved" | "unavailable";
   connectionError?: string;
+  recoveredOrder?: string;
 };
 export type DemoQuote = {
   lines: (DemoCartLine & { offer: DemoOffer; product: DemoProduct; lineTotalCents: number })[];
@@ -74,21 +137,44 @@ export interface CommercialDemoAdapter {
   /** Stable empty boot state used for SSR and client hydration, never persisted browser state. */
   getServerSnapshot(): DemoSnapshot;
   subscribe(listener: () => void): () => void;
-  quote(): DemoQuote;
+  quote(sellerId?: string | null): DemoQuote;
   setQuantity(offerId: string, quantity: number): void;
+  addShoppingList(country: BuyerCountry, entries: ListItem[], key: string): void;
+  acceptBasketOption(country: BuyerCountry, key: string): void;
+  undoBasketOption(country: BuyerCountry, key: string): void;
   submitDemoRequest(): string;
-  placeTestOrder(input: CheckoutInput, idempotencyKey: string): string;
-  placeServerOrder?(input: CheckoutInput, idempotencyKey: string): Promise<string>;
+  placeTestOrder(
+    input: CheckoutInput,
+    idempotencyKey: string,
+    sellerId?: string | null,
+    displayed?: { rate?: DeliveryRate; estimate: DeliveryWindow | null },
+  ): string;
+  previewQuote?(agreement: PriceAgreement): Promise<ServerQuote>;
+  placeServerOrder?(
+    input: CheckoutInput,
+    idempotencyKey: string,
+    sellerId: string | null,
+    acceptedQuote?: ServerQuote,
+  ): Promise<string>;
   refresh?(): Promise<void>;
+  refreshRecalls?(withdrawn?: readonly string[]): Promise<void>;
   restore(storage: ShopStorage | null): void;
+  reviewDelivery?(action: LocalDeliveryAction): void;
   setOfferPrice(offerId: string, cents: number): void;
   requestReview(offerId: string): void;
   moderate(offerId: string, decision: "publish" | "draft"): void;
   prepareOrder(orderId: string, sellerId: string): void;
+  cancelTestOrder(orderId: string): void;
+  updateCase?(orderId: string, offerId: string, role: Participant, input: CaseInput): void;
+  writeFeedback?(orderId: string, offerId: string, input: ReviewInput): void;
+  moderateFeedback?(id: string, status: ReviewStatus, decision: Decision): void;
+  requestTestReturn(orderId: string, offerId: string, units: number): void;
+  seeTestReturn(orderId: string, sellerId: string): void;
   reset(): void;
 }
 
 const V6_CATEGORY: Record<string, string> = {
+  ...Object.fromEntries(assortment.map(({ id, category }) => [id, category])),
   prd_001: "Wonen",
   prd_002: "Wonen",
   prd_003: "Wonen",
@@ -107,11 +193,41 @@ const V6_CATEGORY: Record<string, string> = {
 
 /** Extra demo articles so the catalogue can carry six categories. Isolated fixtures only. */
 const V6_EXTRA = [
-  { id: "prd_010", title: "Keramische tafellamp — zand", priceCents: 8900, stockAvailable: 14, deliveryPromise: "Voorbeeld: 2-4 werkdagen" },
-  { id: "prd_011", title: "Keramisch servies 12-delige set", priceCents: 7900, stockAvailable: 9, deliveryPromise: "Voorbeeld: 2-4 werkdagen" },
-  { id: "prd_012", title: "Rieten opbergmand met handvatten", priceCents: 3500, stockAvailable: 22, deliveryPromise: "Voorbeeld: 1-3 werkdagen" },
-  { id: "prd_013", title: "Katoenen plaid — warm oatmeal", priceCents: 4900, stockAvailable: 17, deliveryPromise: "Voorbeeld: 2-4 werkdagen" },
-  { id: "prd_014", title: "Gietijzeren braadpan 28 cm", priceCents: 6900, stockAvailable: 6, deliveryPromise: "Voorbeeld: 3-5 werkdagen" },
+  {
+    id: "prd_010",
+    title: "Keramische tafellamp — zand",
+    priceCents: 8900,
+    stockAvailable: 14,
+    deliveryPromise: "Voorbeeld: 2-4 werkdagen",
+  },
+  {
+    id: "prd_011",
+    title: "Keramisch servies 12-delige set",
+    priceCents: 7900,
+    stockAvailable: 9,
+    deliveryPromise: "Voorbeeld: 2-4 werkdagen",
+  },
+  {
+    id: "prd_012",
+    title: "Rieten opbergmand met handvatten",
+    priceCents: 3500,
+    stockAvailable: 22,
+    deliveryPromise: "Voorbeeld: 1-3 werkdagen",
+  },
+  {
+    id: "prd_013",
+    title: "Katoenen plaid — warm oatmeal",
+    priceCents: 4900,
+    stockAvailable: 17,
+    deliveryPromise: "Voorbeeld: 2-4 werkdagen",
+  },
+  {
+    id: "prd_014",
+    title: "Gietijzeren braadpan 28 cm",
+    priceCents: 6900,
+    stockAvailable: 6,
+    deliveryPromise: "Voorbeeld: 3-5 werkdagen",
+  },
 ];
 
 const neutralTitles: Record<string, string> = {
@@ -121,7 +237,7 @@ const neutralTitles: Record<string, string> = {
 
 function initialSnapshot(): DemoSnapshot {
   // Reuse original, explicitly labelled Lovable demo fixtures. No real customer data.
-  const selected = [...demoProducts.slice(0, 9), ...V6_EXTRA];
+  const selected = [...demoProducts.slice(0, 9), ...V6_EXTRA, ...assortment];
   const products = selected.map((p, i) => ({
     id: p.id,
     // Variant-neutral titles where the test shop offers several colours/sizes.
@@ -150,6 +266,24 @@ function initialSnapshot(): DemoSnapshot {
     sellerName: "Voorbeeldwinkel B",
     priceCents: offers[0].priceCents + 1000,
     delivery: "Voorbeeld: 5–7 werkdagen",
+  });
+  offers.push({
+    ...offers[14],
+    id: "demo-offer-headphones-b",
+    sellerId: "demo-b",
+    sellerName: "Voorbeeldwinkel B",
+    priceCents: 7295,
+    availabilityExample: 4,
+  });
+  // A second offer for the same bottle. Combining it with a pot can reduce the
+  // final amount for a customer even when this particular item costs more.
+  offers.push({
+    ...offers[24],
+    id: "demo-offer-bottle-b",
+    sellerId: "demo-b",
+    sellerName: "Voorbeeldwinkel B",
+    priceCents: 2095,
+    availabilityExample: 12,
   });
   // Clearly synthetic pack fixture: one two-item pack for exercising SKU selection.
   offers.push({
@@ -203,12 +337,24 @@ function randomTestId() {
   return "TEST-" + Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
 }
 
-type Persisted = { version: 1; cart: DemoCartLine[]; orders: DemoOrder[] };
+type Persisted = {
+  feedback?: Review[];
+  cases?: SupportCase[];
+  version: 1;
+  cart: DemoCartLine[];
+  orders: DemoOrder[];
+  history?: OfferChange[];
+  deliveryActions?: LocalDeliveryAction[];
+};
+const SIZE_LIMIT = 2_000_000;
 const textValue = z.string().trim().min(1).max(200);
 const centsValue = z.number().int().min(0).max(100_000_000_000);
 const cartLineSchema = z.object({
   offerId: textValue,
   quantity: z.number().int().min(1).max(MAX_LINE_QUANTITY),
+});
+const savedLineSchema = cartLineSchema.extend({
+  previousCents: z.number().int().min(1).max(100_000_000).optional(),
 });
 const lineSchema = cartLineSchema.extend({
   title: textValue,
@@ -229,9 +375,9 @@ const checkoutSchema = z.object({
   addition: z.string().max(6),
   postalCode: textValue,
   city: textValue,
-  country: z.enum(["NL", "BE"]),
+  country: z.enum(COUNTRIES),
   shippingMethod: z.enum(["standaard", "express"]),
-  paymentMethod: z.enum(["test-ideal", "test-card"]),
+  paymentMethod: z.enum(PAYMENT_METHODS),
   subtotalCents: centsValue,
   shippingCents: centsValue,
   vatIncludedCents: centsValue,
@@ -243,19 +389,36 @@ const orderSchema = z
     lines: z.array(lineSchema).min(1).max(100),
     totalCents: centsValue,
     createdAt: z.iso.datetime(),
-    payment: z.enum(["disabled", "test-ideal", "test-card"]),
+    payment: z.enum(["disabled", ...PAYMENT_METHODS]),
     preparedSellerIds: z.array(textValue).max(100),
+    cancelledAt: z.iso.datetime().optional(),
+    returnNotices: z.array(noticeSchema).max(100).optional(),
     checkout: checkoutSchema.optional(),
+    deliveryWindow: z
+      .strictObject({
+        calendar: z.literal("destination-test-v1"),
+        quotedAt: z.number().int().nonnegative(),
+        dispatch: z.string(),
+        from: z.string(),
+        to: z.string(),
+      })
+      .optional(),
+    deliveryRate: z.custom<DeliveryRate>(isRate).optional(),
     idempotencyKey: textValue.optional(),
+    sellerScope: textValue.optional(),
   })
   .superRefine((order, ctx) => {
     const fail = () => ctx.addIssue({ code: "custom", message: "Invalid persisted order" });
     const unique = (values: string[]) => new Set(values).size === values.length;
     if (!unique(order.lines.map((l) => l.offerId)) || !unique(order.preparedSellerIds)) fail();
     if (order.preparedSellerIds.some((id) => !order.lines.some((l) => l.sellerId === id))) fail();
+    if (!validServiceState(order)) fail();
     const prepared = order.lines.every((l) => order.preparedSellerIds.includes(l.sellerId));
     if ((order.status === "voorbereid") !== prepared) fail();
+    if (!order.checkout && (order.deliveryRate || order.deliveryWindow)) fail();
     if (order.checkout) {
+      if (order.sellerScope && order.lines.some((line) => line.sellerId !== order.sellerScope))
+        fail();
       const c = order.checkout;
       if (
         !order.id.startsWith("TEST-") ||
@@ -263,10 +426,33 @@ const orderSchema = z
         order.payment !== c.paymentMethod
       )
         fail();
-      if (Object.keys(validateCheckout({ ...c, acceptTest: true })).length) fail();
+      // Before local methods were introduced the Belgian demo offered iDEAL.
+      // Keep that receipt readable without allowing new BE orders with this method.
+      const legacy = c.country === "BE" && c.paymentMethod === "test-ideal";
+      if (
+        Object.keys(
+          validateCheckout({
+            ...c,
+            paymentMethod: legacy ? "test-card" : c.paymentMethod,
+            acceptTest: true,
+          }),
+        ).length
+      )
+        fail();
       let totals;
       try {
-        totals = orderTotals(order.lines, c.shippingMethod);
+        if (
+          order.deliveryRate &&
+          (!order.deliveryWindow || new Set(order.lines.map((l) => l.sellerId)).size !== 1)
+        )
+          fail();
+        if (
+          order.deliveryWindow &&
+          (order.deliveryWindow.quotedAt !== Date.parse(order.createdAt) ||
+            !validWindow(order.deliveryWindow, c.country, c.shippingMethod, order.deliveryRate))
+        )
+          fail();
+        totals = orderTotals(order.lines, c.shippingMethod, c.country, order.deliveryRate);
       } catch {
         fail();
         return;
@@ -285,14 +471,19 @@ const orderSchema = z
     )
       fail();
   });
-function readPersisted(raw: string | null, offers: DemoOffer[]): Persisted | null {
-  if (!raw || raw.length > 2_000_000) return null;
+function readPersisted(
+  raw: string | null,
+  offers: DemoOffer[],
+):
+  | (Persisted & { offers: DemoOffer[]; checkoutPolicy?: CheckoutPolicy; deliveryReset?: boolean })
+  | null {
+  if (!raw || raw.length > SIZE_LIMIT) return null;
   try {
     const data = JSON.parse(raw);
     if (!data || data.version !== 1) return null;
     const seenOffers = new Set<string>();
     const cart = (Array.isArray(data.cart) ? data.cart : []).flatMap((item: unknown) => {
-      const parsed = cartLineSchema.safeParse(item);
+      const parsed = savedLineSchema.safeParse(item);
       if (!parsed.success) return [];
       const line = parsed.data;
       const offer = offers.find((o) => o.id === line.offerId);
@@ -313,7 +504,16 @@ function readPersisted(raw: string | null, offers: DemoOffer[]): Persisted | nul
       if (order.idempotencyKey) seenKeys.add(order.idempotencyKey);
       return [order];
     });
-    return { version: 1, cart, orders };
+    const replay = replayOffers(offers, data.history);
+    return {
+      version: 1,
+      cart,
+      orders,
+      feedback: readFeedback(data.feedback, orders, offers),
+      cases: readCases(data.cases, orders),
+      ...replay,
+      ...readDeliveryActions(data.deliveryActions, replay.offers),
+    };
   } catch {
     return null;
   }
@@ -327,13 +527,28 @@ export function createCommercialDemoAdapter(
   let snapshot = serverSnapshot;
   let sequence = 0;
   let storage: ShopStorage | null = null;
+  let lastRead: string | null = null;
   const listeners = new Set<() => void>();
   const commit = (next: DemoSnapshot) => {
     try {
-      storage?.write(
-        JSON.stringify({ version: 1, cart: next.cart, orders: next.orders } satisfies Persisted),
-      );
-    } catch {
+      if (storage) {
+        if (storage.read() !== lastRead) throw new Error("STALE_TAB");
+        const raw = JSON.stringify({
+          version: 1,
+          cart: next.cart,
+          orders: next.orders,
+          history: next.history,
+          deliveryActions: next.deliveryActions,
+          feedback: next.feedback,
+          cases: next.cases,
+        } satisfies Persisted);
+        if (raw.length > SIZE_LIMIT) throw new Error("SIZE_LIMIT");
+        storage.write(raw);
+        lastRead = raw;
+      }
+    } catch (reason) {
+      if (reason instanceof Error && reason.message === "STALE_TAB")
+        throw new Error("Deze winkel is in een ander tabblad gewijzigd. Vernieuw de pagina.");
       snapshot = { ...snapshot, storageStatus: "unavailable" };
       listeners.forEach((listener) => listener());
       throw new Error(
@@ -343,17 +558,48 @@ export function createCommercialDemoAdapter(
     snapshot = { ...next, storageStatus: storage ? "saved" : (snapshot.storageStatus ?? "memory") };
     listeners.forEach((listener) => listener());
   };
+  function updateService(id: string, next: (order: DemoOrder, at: string) => DemoOrder) {
+    const order = snapshot.orders.find((item) => item.id === id);
+    if (!order || snapshot.storageStatus === "unavailable")
+      throw Error("Controleer de status van deze bestelling.");
+    const updated = next(order, now());
+    if (updated === order) return;
+    if (!validServiceState(updated)) throw Error("Controleer de status van deze bestelling.");
+    commit({
+      ...snapshot,
+      orders: snapshot.orders.map((item) => (item === order ? updated : item)),
+    });
+  }
   const findOffer = (id: string) => {
     const offer = snapshot.offers.find((item) => item.id === id);
     if (!offer) throw new Error("Dit voorbeeldaanbod bestaat niet.");
     return offer;
   };
-  function quote(): DemoQuote {
-    const lines = snapshot.cart.map((line) => {
+  function updateOffer(id: string, kind: OfferChange["kind"], cents?: number) {
+    const original = findOffer(id);
+    const { change, updated } = changeOffer(original, kind, now(), cents);
+    const cart = snapshot.cart.map((line) => {
+      if (line.offerId !== id || updated.priceCents === original.priceCents) return line;
+      const previousCents = line.previousCents ?? original.priceCents;
+      return updated.priceCents === previousCents
+        ? { offerId: id, quantity: line.quantity }
+        : { ...line, previousCents };
+    });
+    commit({
+      ...snapshot,
+      cart,
+      offers: snapshot.offers.map((offer) => (offer.id === id ? updated : offer)),
+      history: [...(snapshot.history ?? []), change],
+    });
+  }
+  function quote(sellerId: string | null = null): DemoQuote {
+    const lines = cartSelection(snapshot, sellerId).map((line) => {
       const offer = findOffer(line.offerId);
       const product = snapshot.products.find((p) => p.id === offer.productId);
       if (!product || offer.state !== "published")
         throw new Error("Een aanbod is niet meer zichtbaar. Verwijder het uit je mandje.");
+      if (line.previousCents != null && line.previousCents !== offer.priceCents)
+        throw new Error("De prijs is gewijzigd. Bevestig de nieuwe prijs in je mandje.");
       if (line.quantity > offer.availabilityExample)
         throw new Error("Pas de hoeveelheid aan de voorbeeldbeschikbaarheid aan.");
       return {
@@ -392,6 +638,10 @@ export function createCommercialDemoAdapter(
       };
     },
     quote,
+    ...basketCommands(
+      () => snapshot,
+      (cart) => commit({ ...snapshot, cart }),
+    ),
     setQuantity(offerId, quantity) {
       const offer = findOffer(offerId);
       if (!Number.isInteger(quantity) || quantity < 0)
@@ -427,7 +677,7 @@ export function createCommercialDemoAdapter(
       commit({ ...snapshot, cart: [], orders: [...snapshot.orders, order] });
       return id;
     },
-    placeTestOrder(input, idempotencyKey) {
+    placeTestOrder(input, idempotencyKey, sellerId = null, displayed) {
       if (!idempotencyKey || idempotencyKey.length > 200)
         throw new Error("Ontbrekende bestelsleutel.");
       if (snapshot.restored && !storage)
@@ -437,6 +687,7 @@ export function createCommercialDemoAdapter(
         const { acceptTest: _accepted, ...customer } = normalizeCheckout(input);
         const stored = previous.checkout;
         if (
+          (previous.sellerScope ?? null) !== sellerId ||
           !stored ||
           Object.entries(customer).some(([k, v]) => stored[k as keyof TestCheckoutDetails] !== v)
         )
@@ -445,10 +696,36 @@ export function createCommercialDemoAdapter(
       }
       const errors = validateCheckout(input);
       if (Object.keys(errors).length) throw new Error("Controleer de gemarkeerde velden.");
-      const value = quote();
+      const value = quote(sellerId);
       if (!value.lines.length) throw new Error("Je mandje is leeg.");
+      if (
+        value.lines.some(({ offer }) => offer.countries && !offer.countries.includes(input.country))
+      )
+        throw new Error("Niet leverbaar in dit land.");
       const lines = orderLines(value);
-      const totals = orderTotals(lines, input.shippingMethod as ShippingMethodId);
+      if (snapshot.checkoutPolicy === "separate" && new Set(lines.map((l) => l.sellerId)).size > 1)
+        throw Error("Reken in deze testwinkel per verkoper af.");
+      const rate = value.lines[0].offer.rates?.[input.country];
+      const totals = orderTotals(lines, input.shippingMethod, input.country, rate);
+      const createdAt = now();
+      const estimate = deliveryWindow(
+        Date.parse(createdAt),
+        input.country,
+        input.shippingMethod,
+        rate,
+      );
+      // Browsers can suspend timers across a cutoff. Refuse a stale display even if
+      // the minute tick has not fired since the tab was brought back.
+      if (
+        displayed &&
+        (!sameRate(displayed.rate, rate) ||
+          !displayed.estimate ||
+          estimate.dispatch !== displayed.estimate.dispatch ||
+          estimate.from !== displayed.estimate.from ||
+          estimate.to !== displayed.estimate.to)
+      ) {
+        throw Error("De bezorging is gewijzigd. Controleer het bedrag en de datum opnieuw.");
+      }
       const { acceptTest: _accepted, ...customer } = normalizeCheckout(input);
       let id = newTestId();
       for (let retry = 0; snapshot.orders.some((order) => order.id === id) && retry < 8; retry++)
@@ -458,24 +735,37 @@ export function createCommercialDemoAdapter(
       const order: DemoOrder = {
         id,
         status: "aanvraag",
-        createdAt: now(),
+        createdAt,
+        deliveryWindow: estimate,
+        ...(rate && { deliveryRate: rate }),
         payment: input.paymentMethod,
         preparedSellerIds: [],
         totalCents: totals.totalCents,
         lines,
-        checkout: { ...customer, ...totals, shippingCents: totals.shippingCents },
+        checkout: {
+          ...customer,
+          subtotalCents: totals.subtotalCents,
+          shippingCents: totals.shippingCents,
+          vatIncludedCents: totals.vatIncludedCents,
+        },
         idempotencyKey,
+        ...(sellerId !== null ? { sellerScope: sellerId } : {}),
       };
       // Test order only: no payment, carrier booking, WMS reservation or Accounting entry.
-      commit({ ...snapshot, cart: [], orders: [...snapshot.orders, order] });
+      commit({
+        ...snapshot,
+        cart: remainingCart(snapshot.cart, lines),
+        orders: [...snapshot.orders, order],
+      });
       return id;
     },
     restore(next) {
       if (snapshot.restored) return;
-      let persisted: Persisted | null = null;
+      let persisted: ReturnType<typeof readPersisted> = null;
       let available = next;
       try {
-        persisted = readPersisted(next?.read() ?? null, snapshot.offers);
+        lastRead = next?.read() ?? null;
+        persisted = readPersisted(lastRead, snapshot.offers);
       } catch {
         available = null;
       }
@@ -488,7 +778,17 @@ export function createCommercialDemoAdapter(
         );
       storage = available;
       const merged = persisted
-        ? { cart: persisted.cart, orders: persisted.orders }
+        ? {
+            cart: persisted.cart,
+            orders: persisted.orders,
+            offers: persisted.offers,
+            history: persisted.history,
+            deliveryActions: persisted.deliveryActions,
+            deliveryReset: persisted.deliveryReset,
+            checkoutPolicy: persisted.checkoutPolicy,
+            feedback: persisted.feedback,
+            cases: persisted.cases,
+          }
         : { cart: snapshot.cart, orders: snapshot.orders };
       snapshot = {
         ...snapshot,
@@ -498,43 +798,46 @@ export function createCommercialDemoAdapter(
       };
       listeners.forEach((listener) => listener());
     },
+    reviewDelivery(step) {
+      const deliveryActions = [...(snapshot.deliveryActions ?? []), step];
+      const { offers, checkoutPolicy } = localDelivery(snapshot.offers, deliveryActions);
+      commit({ ...snapshot, offers, checkoutPolicy, deliveryActions, deliveryReset: false });
+    },
     setOfferPrice(id, cents) {
       money(cents);
-      findOffer(id);
-      // Editing a published example sends it back to review; price history in requests stays immutable.
-      commit({
-        ...snapshot,
-        offers: snapshot.offers.map((offer) =>
-          offer.id === id ? { ...offer, priceCents: cents, state: "draft" } : offer,
-        ),
-      });
+      updateOffer(id, "edit", cents);
     },
     requestReview(id) {
-      const offer = findOffer(id);
-      if (offer.state !== "draft")
-        throw new Error("Alleen een concept kan ter beoordeling worden aangeboden.");
-      commit({
-        ...snapshot,
-        offers: snapshot.offers.map((offer) =>
-          offer.id === id ? { ...offer, state: "review" } : offer,
-        ),
-      });
+      updateOffer(id, "submit");
     },
     moderate(id, decision) {
-      const offer = findOffer(id);
-      if (offer.state !== "review") throw new Error("Dit aanbod wacht niet op beoordeling.");
+      updateOffer(id, decision === "publish" ? "publish" : "return");
+    },
+    cancelTestOrder(id) {
+      updateService(id, cancelBeforePreparation);
+    },
+    updateCase(orderId, offerId, role, input) {
+      commit({ ...snapshot, cases: postLocalCase(snapshot, orderId, offerId, role, input, now()) });
+    },
+    writeFeedback(orderId, offerId, input) {
+      commit({ ...snapshot, feedback: localFeedback(snapshot, orderId, offerId, input, now()) });
+    },
+    moderateFeedback(id, status, decision) {
       commit({
         ...snapshot,
-        offers: snapshot.offers.map((offer) =>
-          offer.id === id
-            ? { ...offer, state: decision === "publish" ? "published" : "draft" }
-            : offer,
-        ),
+        feedback: decideFeedback(snapshot.feedback ?? [], id, status, decision, now()),
       });
+    },
+    requestTestReturn(id, offerId, units) {
+      updateService(id, (order, at) => requestReturn(order, offerId, units, at));
+    },
+    seeTestReturn(id, sellerId) {
+      updateService(id, (order, at) => acknowledgeNotice(order, sellerId, at));
     },
     prepareOrder(id, sellerId) {
       const order = snapshot.orders.find((item) => item.id === id);
       if (!order) throw new Error("Deze demo-aanvraag bestaat niet.");
+      if (order.cancelledAt) throw Error("Deze bestelling is geannuleerd.");
       if (!order.lines.some((line) => line.sellerId === sellerId))
         throw new Error("Deze winkel heeft geen regels in deze demo-aanvraag.");
       const preparedSellerIds = [...new Set([...order.preparedSellerIds, sellerId])];
@@ -553,62 +856,4 @@ export function createCommercialDemoAdapter(
       commit({ ...initialSnapshot(), restored: snapshot.restored });
     },
   };
-}
-
-type SelectableSnapshot = {
-  products: { id: string; title: string; category: string }[];
-  offers: { productId: string; state: string; priceCents: number; availabilityExample: number }[];
-};
-export type ProductSort = "title" | "price" | "price-desc";
-export function normalizeSearch(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLocaleLowerCase("nl")
-    .trim();
-}
-
-export function selectDemoProducts<T extends SelectableSnapshot>(
-  snapshot: T,
-  options: {
-    query: string;
-    category: string;
-    sort: ProductSort;
-    minCents?: number | null;
-    maxCents?: number | null;
-    inStockOnly?: boolean;
-  },
-): T["products"] {
-  const published = snapshot.offers.filter((offer) => offer.state === "published");
-  const price = (productId: string) =>
-    Math.min(
-      ...published
-        .filter((offer) => offer.productId === productId)
-        .map((offer) => offer.priceCents),
-    );
-  const available = (productId: string) =>
-    published.some((offer) => offer.productId === productId && offer.availabilityExample > 0);
-  const terms = normalizeSearch(options.query).split(/\s+/).filter(Boolean);
-  return snapshot.products
-    .filter((product) => {
-      if (!published.some((offer) => offer.productId === product.id)) return false;
-      const haystack = normalizeSearch(
-        `${product.title} ${product.category} ${productDetails(product.id).description}`,
-      );
-      const from = price(product.id);
-      return (
-        terms.every((term) => haystack.includes(term)) &&
-        (options.category === "Alles" || product.category === options.category) &&
-        (options.minCents == null || from >= options.minCents) &&
-        (options.maxCents == null || from <= options.maxCents) &&
-        (!options.inStockOnly || available(product.id))
-      );
-    })
-    .sort((a, b) =>
-      options.sort === "price"
-        ? price(a.id) - price(b.id)
-        : options.sort === "price-desc"
-          ? price(b.id) - price(a.id)
-          : a.title.localeCompare(b.title, "nl"),
-    );
 }

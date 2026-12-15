@@ -1,0 +1,12 @@
+
+> commerce:test:basket
+> node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/basket-preview-browser.mjs
+
+PASS nl-NL · EUR 120.85 across two shops, EUR 116.35 after saving, or EUR 123.85 for an earlier window at one shop. Both changes undo.
+PASS de-DE · EUR 120.85 across two shops, EUR 116.35 after saving, or EUR 123.85 for an earlier window at one shop. Both changes undo.
+PASS fr-BE · EUR 120.85 across two shops, EUR 116.35 after saving, or EUR 123.85 for an earlier window at one shop. Both changes undo.
+PASS nl-BE · EUR 120.85 across two shops, EUR 116.35 after saving, or EUR 123.85 for an earlier window at one shop. Both changes undo.
+PASS fr-FR · EUR 120.85 across two shops, EUR 116.35 after saving, or EUR 123.85 for an earlier window at one shop. Both changes undo.
+PASS en-NL · EUR 120.85 across two shops, EUR 116.35 after saving, or EUR 123.85 for an earlier window at one shop. Both changes undo.
+PASS ar-NL · EUR 120.85 across two shops, EUR 116.35 after saving, or EUR 123.85 for an earlier window at one shop. Both changes undo.
+PASS Reload retained only the accepted basket. The normal store's test cart remained empty.

@@ -1,0 +1,111 @@
+{
+  "scope": "Local connected-test compiled app, temporary SQLite, simulated inventory, document and payment services. No native acceptance.",
+  "checks": [
+    "Two synthetic sellers approved through the compiled admin page",
+    "An unbound simulated payment can be assigned and escalated only in administration. No provider means no verification action.",
+    "Seller edits, unsupported price rejection, review and publication of a compatible draft",
+    "The product page displays the French test dossier with model, manufacturer and EU contact",
+    "Unexpected new shipping quote requires fresh consent and produces zero order posts",
+    "Shipping changes request a new quote before consent without submitting contact details",
+    "Lost placement response followed by a Nitro restart and browser reload recovers exactly one order with two reservations",
+    "Merchant sees only own subtotal. Fulfilment waits for simulated payment",
+    "The buyer acknowledges receipt. A different browser sees only an approved product review. Removal withdraws the rating and preserves the original in the order.",
+    "The buyer can filter order history by number and conversation. Staff views stay in their workbench.",
+    "A private case crosses buyer, seller, first decision and an appeal requiring a different administrator without any financial or warehouse instruction.",
+    "Buyer notice persists through reload. Only the matching seller acknowledges it. No inventory or payment command is sent.",
+    "Two seller portions processed independently. Return one unit of the second SKU, credit and test refund reference",
+    "Guest cancels a held unpaid order and the release is recorded once",
+    "One failed seller reservation compensates the other without a payment",
+    "Separate checkout enforces one seller per order and preserves the second store in the basket across a policy restart",
+    "One product recall across two sellers, one buyer acknowledgment after reload, zero notices on cancelled orders and the other product remains on sale"
+  ],
+  "accessibility": [
+    {
+      "name": "nl-NL-payment-exception",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-product-info",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-server-cart",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-server-checkout",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-quote",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-recovered",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-merchant",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-operations",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-review",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-reviews",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-support",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-support",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-history",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-return-form",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-merchant-return",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-partial-return",
+      "issues": []
+    },
+    {
+      "name": "de-DE-cancelled",
+      "issues": []
+    },
+    {
+      "name": "fr-FR-unavailable",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-separate",
+      "issues": []
+    },
+    {
+      "name": "fr-BE-recall",
+      "issues": []
+    },
+    {
+      "name": "nl-NL-recall",
+      "issues": []
+    }
+  ],
+  "errors": [],
+  "outbound": [],
+  "status": "PASS"
+}

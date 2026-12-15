@@ -1,5 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { DataTable, Row, Cell, StatusBadge, Metric, DemoAction, Card } from "@/components/demo/shell";
+import {
+  DataTable,
+  Row,
+  Cell,
+  StatusBadge,
+  Metric,
+  DemoAction,
+  Card,
+} from "@/components/demo/shell";
 import { demoStores } from "@/demo/companies";
 
 export const Route = createFileRoute("/_authenticated/admin/users")({
@@ -17,11 +25,41 @@ export const Route = createFileRoute("/_authenticated/admin/users")({
 });
 
 const users = [
-  { email: "owner@borvat.demo", role: "platform_admin", scope: "All merchants", lastActive: "2026-07-26 09:12", status: "active" },
-  { email: "support1@borvat.demo", role: "support_agent", scope: "Customer + merchant inbox", lastActive: "2026-07-26 08:40", status: "active" },
-  { email: "owner@vandenberg.demo", role: "shop_owner", scope: "Van den Berg Wonen", lastActive: "2026-07-26 08:10", status: "active" },
-  { email: "logistiek@vandenberg.demo", role: "fulfilment", scope: "Van den Berg Wonen", lastActive: "2026-07-25 16:42", status: "active" },
-  { email: "nieuw@merchant7.demo", role: "shop_owner", scope: "Pending onboarding", lastActive: "—", status: "invited" },
+  {
+    email: "owner@borvat.demo",
+    role: "platform_admin",
+    scope: "All merchants",
+    lastActive: "2026-07-26 09:12",
+    status: "active",
+  },
+  {
+    email: "support1@borvat.demo",
+    role: "support_agent",
+    scope: "Customer + merchant inbox",
+    lastActive: "2026-07-26 08:40",
+    status: "active",
+  },
+  {
+    email: "owner@vandenberg.demo",
+    role: "shop_owner",
+    scope: "Van den Berg Wonen",
+    lastActive: "2026-07-26 08:10",
+    status: "active",
+  },
+  {
+    email: "logistiek@vandenberg.demo",
+    role: "fulfilment",
+    scope: "Van den Berg Wonen",
+    lastActive: "2026-07-25 16:42",
+    status: "active",
+  },
+  {
+    email: "nieuw@merchant7.demo",
+    role: "shop_owner",
+    scope: "Pending onboarding",
+    lastActive: "—",
+    status: "invited",
+  },
 ];
 
 function AdminUsers() {
@@ -49,11 +87,17 @@ function AdminUsers() {
           </Row>
         ))}
       </DataTable>
-      <Card title="Role model" description="Roles are stored in a dedicated role table, never on profiles">
+      <Card
+        title="Role model"
+        description="Roles are stored in a dedicated role table, never on profiles"
+      >
         <ul className="list-disc space-y-1 pl-5 text-[13px] text-muted-foreground">
           <li>platform_admin — cross-merchant read plus governance actions.</li>
           <li>support_agent — dual-channel inbox only; no merchant data writes.</li>
-          <li>shop_owner / fulfilment — scoped to a single merchant store ({demoStores.length} stores active).</li>
+          <li>
+            shop_owner / fulfilment — scoped to a single merchant store ({demoStores.length} stores
+            active).
+          </li>
         </ul>
       </Card>
     </div>

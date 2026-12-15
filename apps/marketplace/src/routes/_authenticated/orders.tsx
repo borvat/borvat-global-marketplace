@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatEur } from "@/lib/format";
+import { publicTracking } from "@/lib/carrier-tracking";
 import {
   ORDER_STATUS_FLOW,
   STATUS_BADGE,
@@ -13,7 +14,7 @@ export const Route = createFileRoute("/_authenticated/orders")({
   head: () => ({
     meta: [
       { title: "Mijn bestellingen — Borvat" },
-      { name: "description", content: "Volg je bestellingen van betaald tot geleverd." },
+      { name: "description", content: "Volg je bestellingen vanaf de ontvangst van je order." },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "Mijn bestellingen — Borvat" },
       { property: "og:description", content: "Je aankopen bij Borvat." },
@@ -31,7 +32,6 @@ type Item = {
   status: OrderStatus;
   tracking_carrier: string | null;
   tracking_code: string | null;
-  tracking_url: string | null;
   processing_at: string | null;
   shipped_at: string | null;
   delivered_at: string | null;
@@ -45,6 +45,28 @@ type Order = {
   order_items: Item[];
 };
 
+function ParcelReference({ item }: { item: Item }) {
+  const { code, carrier, link } = publicTracking(item.tracking_carrier, item.tracking_code);
+  if (!code) return null;
+  return (
+    <div className="mt-2 text-xs bg-muted rounded px-2 py-1.5 [overflow-wrap:anywhere]">
+      <span className="text-muted-foreground">Track & trace </span>
+      {carrier && <span className="font-medium">{carrier} </span>}
+      <bdi dir="ltr">{code}</bdi>
+      {link && (
+        <a
+          href={link}
+          target="_blank"
+          rel="noreferrer noopener"
+          className="ms-2 text-brand underline"
+        >
+          Volgen bij {carrier}
+        </a>
+      )}
+    </div>
+  );
+}
+
 function fmtDate(d: string | null) {
   if (!d) return null;
   return new Date(d).toLocaleString("nl-NL", {
@@ -55,7 +77,7 @@ function fmtDate(d: string | null) {
   });
 }
 
-function Timeline({ item, paidAt }: { item: Item; paidAt: string }) {
+function Timeline({ item, createdAt }: { item: Item; createdAt: string }) {
   if (item.status === "cancelled") {
     return (
       <div className="text-xs text-destructive">
@@ -64,7 +86,7 @@ function Timeline({ item, paidAt }: { item: Item; paidAt: string }) {
     );
   }
   const stamps: Record<string, string | null> = {
-    new: paidAt,
+    new: createdAt,
     processing: item.processing_at,
     shipped: item.shipped_at,
     delivered: item.delivered_at,
@@ -76,18 +98,13 @@ function Timeline({ item, paidAt }: { item: Item; paidAt: string }) {
         const active = i <= currentIdx;
         return (
           <li key={s} className="flex-1 text-center">
-            <div
-              className={`h-1.5 rounded ${active ? "bg-brand" : "bg-border"}`}
-              aria-hidden
-            />
+            <div className={`h-1.5 rounded ${active ? "bg-brand" : "bg-border"}`} aria-hidden />
             <div
               className={`text-[11px] mt-1 ${active ? "text-foreground font-medium" : "text-muted-foreground"}`}
             >
               {STATUS_LABEL[s]}
             </div>
-            <div className="text-[10px] text-muted-foreground">
-              {fmtDate(stamps[s]) ?? "—"}
-            </div>
+            <div className="text-[10px] text-muted-foreground">{fmtDate(stamps[s]) ?? "—"}</div>
           </li>
         );
       })}
@@ -106,7 +123,7 @@ function Orders() {
       const { data, error } = await supabase
         .from("orders")
         .select(
-          "id,total_cents,status,created_at,order_items(title,quantity,price_cents,status,tracking_carrier,tracking_code,tracking_url,processing_at,shipped_at,delivered_at,cancelled_at)",
+          "id,total_cents,status,created_at,order_items(title,quantity,price_cents,status,tracking_carrier,tracking_code,processing_at,shipped_at,delivered_at,cancelled_at)",
         )
         .eq("user_id", u.user.id)
         .order("created_at", { ascending: false });
@@ -116,15 +133,25 @@ function Orders() {
   }, []);
 
   if (orders === null) {
-    return <div className="max-w-4xl mx-auto px-3 py-8 text-muted-foreground" aria-busy="true">Bestellingen laden…</div>;
+    return (
+      <div className="max-w-4xl mx-auto px-3 py-8 text-muted-foreground" aria-busy="true">
+        Bestellingen laden…
+      </div>
+    );
   }
   if (error) {
-    return <div className="max-w-4xl mx-auto px-3 py-8 text-destructive">Bestellingen konden niet worden geladen.</div>;
+    return (
+      <div className="max-w-4xl mx-auto px-3 py-8 text-destructive">
+        Bestellingen konden niet worden geladen.
+      </div>
+    );
   }
 
   return (
     <div className="max-w-4xl mx-auto px-3 py-4">
-      <Link to="/account" className="text-sm text-brand hover:underline">← Mijn account</Link>
+      <Link to="/account" className="text-sm text-brand hover:underline">
+        ← Mijn account
+      </Link>
       <h1 className="text-2xl font-bold mb-4 mt-2">Mijn bestellingen</h1>
       {orders.length === 0 ? (
         <div className="bg-card border border-border rounded p-8 text-center">
@@ -156,33 +183,12 @@ function Orders() {
                           {i.quantity} × {formatEur(i.price_cents)}
                         </div>
                       </div>
-                      <span
-                        className={`text-xs px-2 py-1 rounded h-fit ${STATUS_BADGE[i.status]}`}
-                      >
+                      <span className={`text-xs px-2 py-1 rounded h-fit ${STATUS_BADGE[i.status]}`}>
                         {STATUS_LABEL[i.status]}
                       </span>
                     </div>
-                    <Timeline item={i} paidAt={o.created_at} />
-                    {(i.tracking_code || i.tracking_url) && (
-                      <div className="mt-2 text-xs bg-muted rounded px-2 py-1.5">
-                        <span className="text-muted-foreground">Track & trace: </span>
-                        {i.tracking_carrier && (
-                          <span className="font-medium">{i.tracking_carrier} </span>
-                        )}
-                        {i.tracking_url ? (
-                          <a
-                            href={i.tracking_url}
-                            target="_blank"
-                            rel="noreferrer noopener"
-                            className="text-brand hover:underline"
-                          >
-                            {i.tracking_code ?? "Volg zending"}
-                          </a>
-                        ) : (
-                          <span>{i.tracking_code}</span>
-                        )}
-                      </div>
-                    )}
+                    <Timeline item={i} createdAt={o.created_at} />
+                    <ParcelReference item={i} />
                   </div>
                 ))}
               </div>

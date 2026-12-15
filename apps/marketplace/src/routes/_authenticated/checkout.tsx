@@ -25,7 +25,10 @@ export const Route = createFileRoute("/_authenticated/checkout")({
       { name: "description", content: "Afrekenen is tijdelijk uitgeschakeld tijdens onderhoud." },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "Afrekenen tijdelijk offline — Borvat" },
-      { property: "og:description", content: "Afrekenen is tijdelijk uitgeschakeld tijdens onderhoud." },
+      {
+        property: "og:description",
+        content: "Afrekenen is tijdelijk uitgeschakeld tijdens onderhoud.",
+      },
     ],
   }),
   loader: async () => getCheckoutStatus(),
@@ -46,21 +49,21 @@ function CheckoutOffline() {
       </div>
       <h1 className="text-2xl font-bold mb-2">Afrekenen is tijdelijk offline</h1>
       <p className="text-muted-foreground mb-6">
-        We werken aan een verbeterde checkout. Je winkelmandje blijft bewaard;
-        je kunt straks gewoon verder. Er wordt op dit moment geen bestelling
-        geplaatst en er wordt niets afgeschreven.
+        We werken aan een verbeterde checkout. Je winkelmandje blijft bewaard; je kunt straks gewoon
+        verder. Er wordt op dit moment geen bestelling geplaatst en er wordt niets afgeschreven.
       </p>
       <div className="flex gap-3 justify-center">
         <Link to="/cart" className="px-4 py-2 rounded-lg border border-border text-sm font-medium">
           Terug naar winkelmandje
         </Link>
-        <Link to="/" className="px-4 py-2 rounded-lg bg-brand text-brand-foreground text-sm font-medium">
+        <Link
+          to="/"
+          className="px-4 py-2 rounded-lg bg-brand text-brand-foreground text-sm font-medium"
+        >
           Verder winkelen
         </Link>
       </div>
-      <p className="text-xs text-muted-foreground mt-8">
-        Referentie: P5-HF-001
-      </p>
+      <p className="text-xs text-muted-foreground mt-8">Referentie: P5-HF-001</p>
     </div>
   );
 }

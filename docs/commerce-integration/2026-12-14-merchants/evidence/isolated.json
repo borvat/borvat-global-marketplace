@@ -1,0 +1,145 @@
+{
+  "artifact": "isolated build",
+  "scope": "original application, synthetic local checkout; no native WMS/Accounting/payment/carrier",
+  "results": [
+    {
+      "case": "actual HTTP SSR and isolation",
+      "status": "PASS",
+      "protocol": [
+        {
+          "method": "HEAD",
+          "path": "/discover",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/afrekenen",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/bestelling/TEST-NONE",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/account",
+          "status": 404
+        },
+        {
+          "method": "GET",
+          "path": "/.mcp/list-tools",
+          "status": 404
+        },
+        {
+          "method": "GET",
+          "path": "/checkout",
+          "status": 404
+        },
+        {
+          "method": "POST",
+          "path": "/lovable/email/auth/webhook",
+          "status": 405
+        },
+        {
+          "method": "POST",
+          "path": "/discover",
+          "status": 405
+        },
+        {
+          "method": "POST",
+          "path": "/afrekenen",
+          "status": 405
+        }
+      ]
+    },
+    {
+      "case": "SSR without JavaScript",
+      "status": "PASS"
+    },
+    {
+      "width": 1440,
+      "status": "PASS",
+      "pageErrors": [],
+      "hydrationErrors": [],
+      "externalRequests": [],
+      "failedRequests": []
+    },
+    {
+      "width": 390,
+      "status": "PASS",
+      "pageErrors": [],
+      "hydrationErrors": [],
+      "externalRequests": [],
+      "failedRequests": []
+    },
+    {
+      "width": 320,
+      "status": "PASS",
+      "pageErrors": [],
+      "hydrationErrors": [],
+      "externalRequests": [],
+      "failedRequests": []
+    },
+    {
+      "case": "Cold Chromium page loads through network idle on loopback. Sum of shifts without recent input. Paint timings are observations only.",
+      "status": "PASS",
+      "samples": [
+        {
+          "path": "/",
+          "shiftSum": 0.005186811566685758,
+          "paintMs": 1784,
+          "lang": "nl-NL",
+          "width": 390,
+          "overflow": 0,
+          "resourceBytes": 3095690
+        },
+        {
+          "path": "/discover?country=DE",
+          "shiftSum": 0,
+          "paintMs": 1432,
+          "lang": "de-DE",
+          "width": 390,
+          "overflow": 0,
+          "resourceBytes": 2540189
+        },
+        {
+          "path": "/product/prd_001?country=FR",
+          "shiftSum": 0.0003658736888210059,
+          "paintMs": 1532,
+          "lang": "fr-FR",
+          "width": 390,
+          "overflow": 0,
+          "resourceBytes": 2201459
+        },
+        {
+          "path": "/",
+          "shiftSum": 0.0010640536586934157,
+          "paintMs": 1440,
+          "lang": "nl-NL",
+          "width": 1440,
+          "overflow": 0,
+          "resourceBytes": 3095690
+        },
+        {
+          "path": "/discover?country=DE",
+          "shiftSum": 0.0003027892982681756,
+          "paintMs": 1588,
+          "lang": "de-DE",
+          "width": 1440,
+          "overflow": 0,
+          "resourceBytes": 2540189
+        },
+        {
+          "path": "/product/prd_001?country=FR",
+          "shiftSum": 0.0005373739444015775,
+          "paintMs": 904,
+          "lang": "fr-FR",
+          "width": 1440,
+          "overflow": 0,
+          "resourceBytes": 2201459
+        }
+      ]
+    }
+  ]
+}

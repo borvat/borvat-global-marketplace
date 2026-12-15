@@ -1,0 +1,2115 @@
+{
+  "scope": "The upstream warehouse browser still uses the disposable index profile. Only the subsequent batch comparison runs after removal. Two real engines on synthetic data. Original control remains blocked. Never combine passes across attempts.",
+  "wms": "582469d37d4ff3f920e009bdd9cfe9ce5a5fe2f0",
+  "accounting": "a2ba7f813561147ef6ea61c4cf3dc93e70ce0714",
+  "flags": [
+    "--measure-reads",
+    "--trial-index",
+    "--verify-stock-retry",
+    "--compare-batch-reads"
+  ],
+  "preflight": {
+    "site-pair2": "Port unavailable, bootstrap did not start."
+  },
+  "attempts": [
+    {
+      "number": 1,
+      "source": {
+        "content_sha256": "a37b2c021b4d2852808e91bc49778eab51be44235963ecf9adc5b8d65112bd68",
+        "head": "7b757e57e040cafabb1014859ad0f88f96c66ac8"
+      },
+      "labSHA256": "d24e1875e903188348a33386a07758e2027c54a31f610f693c46bbe72e65b971",
+      "start": "2026-12-15T12:29:52.909851+00:00",
+      "end": "2026-12-15T12:36:52.622178+00:00",
+      "exit": 2,
+      "durationSeconds": 419.71,
+      "server": "83b53ec06fc2effc2c1e543d1cb01d16f5063b85ff6204116dc10f0f2a3dfae6",
+      "browser": "2c8d32d29dc6781c35ae196ea83299d507ac88fc339301abe74672feda299779",
+      "bootstrap": {
+        "status": "BLOCKED",
+        "dirty_tracked": false,
+        "os_identity_isolation": "BLOCKED",
+        "fresh_install_succeeded": true,
+        "fresh_database": true,
+        "phase_complete": false,
+        "service_shutdown": [
+          {
+            "name": "redis",
+            "exit_code": 0
+          },
+          {
+            "name": "mariadb",
+            "exit_code": 0
+          }
+        ],
+        "private_runtime_removed": true
+      },
+      "observedCaseStatus": {
+        "PASS": 56
+      },
+      "B01": {
+        "status": "PASS",
+        "exit_code": 0,
+        "browser_version": "156.0.8078.79",
+        "scenarios": 20,
+        "pageErrors": 0
+      },
+      "borvat": {
+        "service": {
+          "PASS": 12
+        },
+        "compiled": {
+          "PASS": 13
+        },
+        "browser": "PASS",
+        "browserAssertions": 7,
+        "merchant": "PASS"
+      },
+      "digests": {
+        "bootstrap-results.json": "9f8dbad32b4d64a938051724654601d81265785e019b37334237a96cfc13ac65",
+        "borvat-batch-reads.json": "cd3a3c62325aa309e483c750c8c6d90651fd0a0685ecf5ddf09cc00102e61ebe",
+        "borvat-compiled-http.json": "cb142a968b2c6fb638e6f468beaa767c6e5d2a14d66424a14d4c50dffbc4cb8f",
+        "borvat-index-trial.json": "7f07f1781865f5dcaf0eeea1c57c1b3681535e6f1c5461c351f7b6aac3a8801a",
+        "borvat-native-cycle.json": "1b10354e52ed2636d5212181f00f24e1e2261d328774ffce56227780c4f44cc1",
+        "borvat-read-window.jsonl": "cf856a34b242c2298f09481289be95b565b1e9ce8c7e160f04a6048605a034e0",
+        "borvat-stock-retry.json": "d92317ec71c679327c30a2c5b22786610fb6550c1b080f3aeef095e93ed3b478",
+        "native-tests.json": "c4f8c465aa36b5951ef96fa4a1a10110b02f904faead1537614c6dcb3bfdc306"
+      },
+      "requests": {
+        "started": 341,
+        "finished": 341,
+        "outstanding": 0,
+        "http": {
+          "200": 340,
+          "417": 1
+        },
+        "ms": {
+          "n": 341,
+          "min": 3.05,
+          "p50": 356.57,
+          "p95": 798.79,
+          "max": 1109.74
+        },
+        "questions": {
+          "n": 341,
+          "min": 6,
+          "p50": 185,
+          "p95": 1827,
+          "max": 1847
+        },
+        "totalQuestions": 244175
+      },
+      "snapshots": {
+        "started": 133,
+        "finished": 133,
+        "outstanding": 0,
+        "http": {
+          "200": 133
+        },
+        "ms": {
+          "n": 133,
+          "min": 301.87,
+          "p50": 432.56,
+          "p95": 860.97,
+          "max": 1088.84
+        },
+        "questions": {
+          "n": 133,
+          "min": 1594,
+          "p50": 1711,
+          "p95": 1838,
+          "max": 1847
+        },
+        "totalQuestions": 229414
+      },
+      "peakConcurrent": 4,
+      "byOrderCount": {
+        "49": {
+          "ms": {
+            "n": 11,
+            "min": 301.87,
+            "p50": 446.83,
+            "p95": 869.73,
+            "max": 869.73
+          },
+          "questions": {
+            "n": 11,
+            "min": 1594,
+            "p50": 1594,
+            "p95": 1607,
+            "max": 1607
+          }
+        },
+        "50": {
+          "ms": {
+            "n": 21,
+            "min": 317.08,
+            "p50": 389.66,
+            "p95": 577.14,
+            "max": 914.75
+          },
+          "questions": {
+            "n": 21,
+            "min": 1625,
+            "p50": 1636,
+            "p95": 1636,
+            "max": 1636
+          }
+        },
+        "51": {
+          "ms": {
+            "n": 8,
+            "min": 354.95,
+            "p50": 397.91,
+            "p95": 834.83,
+            "max": 834.83
+          },
+          "questions": {
+            "n": 8,
+            "min": 1647,
+            "p50": 1647,
+            "p95": 1667,
+            "max": 1667
+          }
+        },
+        "52": {
+          "ms": {
+            "n": 9,
+            "min": 421.22,
+            "p50": 485.62,
+            "p95": 873.36,
+            "max": 873.36
+          },
+          "questions": {
+            "n": 9,
+            "min": 1658,
+            "p50": 1658,
+            "p95": 1680,
+            "max": 1680
+          }
+        },
+        "53": {
+          "ms": {
+            "n": 10,
+            "min": 466.54,
+            "p50": 560.81,
+            "p95": 1075.25,
+            "max": 1075.25
+          },
+          "questions": {
+            "n": 10,
+            "min": 1669,
+            "p50": 1669,
+            "p95": 1700,
+            "max": 1700
+          }
+        },
+        "54": {
+          "ms": {
+            "n": 7,
+            "min": 331.72,
+            "p50": 467.45,
+            "p95": 652.06,
+            "max": 652.06
+          },
+          "questions": {
+            "n": 7,
+            "min": 1680,
+            "p50": 1700,
+            "p95": 1702,
+            "max": 1702
+          }
+        },
+        "55": {
+          "ms": {
+            "n": 15,
+            "min": 356.28,
+            "p50": 429.93,
+            "p95": 860.97,
+            "max": 860.97
+          },
+          "questions": {
+            "n": 15,
+            "min": 1711,
+            "p50": 1738,
+            "p95": 1750,
+            "max": 1750
+          }
+        },
+        "56": {
+          "ms": {
+            "n": 16,
+            "min": 337.23,
+            "p50": 397.61,
+            "p95": 1088.84,
+            "max": 1088.84
+          },
+          "questions": {
+            "n": 16,
+            "min": 1781,
+            "p50": 1805,
+            "p95": 1805,
+            "max": 1805
+          }
+        },
+        "57": {
+          "ms": {
+            "n": 14,
+            "min": 353.83,
+            "p50": 393.24,
+            "p95": 779.31,
+            "max": 779.31
+          },
+          "questions": {
+            "n": 14,
+            "min": 1816,
+            "p50": 1838,
+            "p95": 1847,
+            "max": 1847
+          }
+        },
+        "58": {
+          "ms": {
+            "n": 22,
+            "min": 328.95,
+            "p50": 449.23,
+            "p95": 646.42,
+            "max": 776.96
+          },
+          "questions": {
+            "n": 22,
+            "min": 1827,
+            "p50": 1827,
+            "p95": 1847,
+            "max": 1847
+          }
+        }
+      },
+      "index": {
+        "scope": "Disposable test database A, B01 only",
+        "install": {
+          "rows": 367,
+          "originalColumnsAndValuesUnchanged": true,
+          "before": {
+            "access": "ALL",
+            "indexed": false,
+            "estimatedRows": 352
+          },
+          "after": {
+            "access": "ref",
+            "indexed": true,
+            "estimatedRows": 1
+          }
+        },
+        "remove": {
+          "rows": 706,
+          "originalColumnsAndValuesUnchanged": true,
+          "before": {
+            "access": "ref",
+            "indexed": true,
+            "estimatedRows": 1
+          },
+          "after": {
+            "access": "ALL",
+            "indexed": false,
+            "estimatedRows": 651
+          }
+        }
+      },
+      "retry": {
+        "scope": "One actor, two genuine sessions, synthetic site A, after B01",
+        "status": "PASS",
+        "step": "complete",
+        "before": {
+          "physicalUnits": 1,
+          "activeOrders": 0,
+          "activeReservations": 0,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 0
+        },
+        "winnerReplayIdentical": true,
+        "rollbackCauses": [
+          1020
+        ],
+        "stockRejected": true,
+        "sameConnectionBin123": 1,
+        "reserved": {
+          "physicalUnits": 1,
+          "activeOrders": 1,
+          "activeReservations": 1,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 1
+        },
+        "cancellationReplayIdentical": true,
+        "pickRollbackCauses": [
+          1020
+        ],
+        "cancelledPickRejected": true,
+        "sameConnectionSalesOrder123": 1,
+        "pickListItems": 0,
+        "after": {
+          "physicalUnits": 1,
+          "activeOrders": 0,
+          "activeReservations": 0,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 2
+        }
+      },
+      "comparison": {
+        "scope": "Disposable sites A and B, after browser, read and rollback only",
+        "status": "FAILED",
+        "chunk": 64,
+        "sites": {
+          "A": {
+            "runs": [
+              {
+                "method": "original",
+                "questions": 59,
+                "milliseconds": 3601.438,
+                "contendedThenReleased": null
+              }
+            ]
+          }
+        },
+        "line": 56,
+        "failure": "fixture"
+      }
+    },
+    {
+      "number": 3,
+      "source": {
+        "content_sha256": "b770b72af5c8f292aaa7f2292163e4bce595039fee6f529148e87415cd89b167",
+        "head": "78060fae0986a7f265aef422d3c47ca4e1adf18c"
+      },
+      "labSHA256": "d24e1875e903188348a33386a07758e2027c54a31f610f693c46bbe72e65b971",
+      "start": "2026-12-15T12:37:55.045125+00:00",
+      "end": "2026-12-15T12:45:31.094525+00:00",
+      "exit": 0,
+      "durationSeconds": 456.05,
+      "server": "83b53ec06fc2effc2c1e543d1cb01d16f5063b85ff6204116dc10f0f2a3dfae6",
+      "browser": "2c8d32d29dc6781c35ae196ea83299d507ac88fc339301abe74672feda299779",
+      "bootstrap": {
+        "status": "NATIVE_CANDIDATE_EXECUTED",
+        "dirty_tracked": false,
+        "os_identity_isolation": "BLOCKED",
+        "native_summary": {
+          "PASS": 56,
+          "FAIL": 0,
+          "BLOCKED": 0
+        },
+        "fresh_install_succeeded": true,
+        "fresh_database": true,
+        "fresh_two_sites_installed": true,
+        "phase_complete": false,
+        "service_shutdown": [
+          {
+            "name": "redis",
+            "exit_code": 0
+          },
+          {
+            "name": "mariadb",
+            "exit_code": 0
+          }
+        ],
+        "private_runtime_removed": true
+      },
+      "observedCaseStatus": {
+        "PASS": 56
+      },
+      "B01": {
+        "status": "PASS",
+        "exit_code": 0,
+        "browser_version": "156.0.8078.79",
+        "scenarios": 20,
+        "pageErrors": 0
+      },
+      "borvat": {
+        "service": {
+          "PASS": 12
+        },
+        "compiled": {
+          "PASS": 13
+        },
+        "browser": "PASS",
+        "browserAssertions": 7,
+        "merchant": "PASS"
+      },
+      "digests": {
+        "bootstrap-results.json": "957ded2305b133db5c641727e7048c3fff5478dda86020b0006565ae3c7c9e44",
+        "borvat-batch-reads.json": "5a6d288793f38cef66d39a774afcf53efae5438be8a9902bdb29f08e7f9e776a",
+        "borvat-compiled-http.json": "93cab218c322e6d338289a7d25ec83a55369e993a10b9206a198402037a5a643",
+        "borvat-index-trial.json": "f8d7c57b8ead3725b736e330131492e16859341fa467bc04fa7a014b5c84a8bd",
+        "borvat-native-cycle.json": "a7af77f045fcde3ad2405e81cb50ae85f6f62565776abba314180ddf355e3091",
+        "borvat-read-window.jsonl": "27f8ffdbb8ede7177064154b796dd1566d91df8246061a3c2e273c39901981ff",
+        "borvat-stock-retry.json": "d92317ec71c679327c30a2c5b22786610fb6550c1b080f3aeef095e93ed3b478",
+        "native-tests.json": "ab7570a2cf98762119ff800c1f5edd191d4ecb5090eb77f05b7dd4d8fcea7958"
+      },
+      "requests": {
+        "started": 341,
+        "finished": 341,
+        "outstanding": 0,
+        "http": {
+          "200": 340,
+          "417": 1
+        },
+        "ms": {
+          "n": 341,
+          "min": 2.75,
+          "p50": 421.99,
+          "p95": 901.15,
+          "max": 1807.2
+        },
+        "questions": {
+          "n": 341,
+          "min": 6,
+          "p50": 199,
+          "p95": 1827,
+          "max": 1847
+        },
+        "totalQuestions": 245749
+      },
+      "snapshots": {
+        "started": 134,
+        "finished": 134,
+        "outstanding": 0,
+        "http": {
+          "200": 134
+        },
+        "ms": {
+          "n": 134,
+          "min": 325.38,
+          "p50": 495.03,
+          "p95": 1020.34,
+          "max": 1807.2
+        },
+        "questions": {
+          "n": 134,
+          "min": 1594,
+          "p50": 1702,
+          "p95": 1838,
+          "max": 1847
+        },
+        "totalQuestions": 231008
+      },
+      "peakConcurrent": 4,
+      "byOrderCount": {
+        "49": {
+          "ms": {
+            "n": 12,
+            "min": 377.28,
+            "p50": 482.93,
+            "p95": 1020.34,
+            "max": 1020.34
+          },
+          "questions": {
+            "n": 12,
+            "min": 1594,
+            "p50": 1594,
+            "p95": 1607,
+            "max": 1607
+          }
+        },
+        "50": {
+          "ms": {
+            "n": 21,
+            "min": 428.71,
+            "p50": 550.02,
+            "p95": 842.14,
+            "max": 954.3
+          },
+          "questions": {
+            "n": 21,
+            "min": 1625,
+            "p50": 1636,
+            "p95": 1636,
+            "max": 1636
+          }
+        },
+        "51": {
+          "ms": {
+            "n": 8,
+            "min": 405.53,
+            "p50": 463.46,
+            "p95": 943.69,
+            "max": 943.69
+          },
+          "questions": {
+            "n": 8,
+            "min": 1647,
+            "p50": 1647,
+            "p95": 1667,
+            "max": 1667
+          }
+        },
+        "52": {
+          "ms": {
+            "n": 9,
+            "min": 344.88,
+            "p50": 460.32,
+            "p95": 799.2,
+            "max": 799.2
+          },
+          "questions": {
+            "n": 9,
+            "min": 1658,
+            "p50": 1658,
+            "p95": 1680,
+            "max": 1680
+          }
+        },
+        "53": {
+          "ms": {
+            "n": 10,
+            "min": 440.18,
+            "p50": 533.93,
+            "p95": 1807.2,
+            "max": 1807.2
+          },
+          "questions": {
+            "n": 10,
+            "min": 1669,
+            "p50": 1669,
+            "p95": 1700,
+            "max": 1700
+          }
+        },
+        "54": {
+          "ms": {
+            "n": 7,
+            "min": 530.94,
+            "p50": 848.38,
+            "p95": 1482.59,
+            "max": 1482.59
+          },
+          "questions": {
+            "n": 7,
+            "min": 1680,
+            "p50": 1700,
+            "p95": 1702,
+            "max": 1702
+          }
+        },
+        "55": {
+          "ms": {
+            "n": 15,
+            "min": 363.4,
+            "p50": 439.46,
+            "p95": 816.14,
+            "max": 816.14
+          },
+          "questions": {
+            "n": 15,
+            "min": 1711,
+            "p50": 1738,
+            "p95": 1750,
+            "max": 1750
+          }
+        },
+        "56": {
+          "ms": {
+            "n": 16,
+            "min": 325.38,
+            "p50": 417.89,
+            "p95": 863.8,
+            "max": 863.8
+          },
+          "questions": {
+            "n": 16,
+            "min": 1781,
+            "p50": 1805,
+            "p95": 1805,
+            "max": 1805
+          }
+        },
+        "57": {
+          "ms": {
+            "n": 14,
+            "min": 429.53,
+            "p50": 514.2,
+            "p95": 1071.55,
+            "max": 1071.55
+          },
+          "questions": {
+            "n": 14,
+            "min": 1816,
+            "p50": 1838,
+            "p95": 1847,
+            "max": 1847
+          }
+        },
+        "58": {
+          "ms": {
+            "n": 22,
+            "min": 364.34,
+            "p50": 494.6,
+            "p95": 722.48,
+            "max": 1008.87
+          },
+          "questions": {
+            "n": 22,
+            "min": 1827,
+            "p50": 1827,
+            "p95": 1847,
+            "max": 1847
+          }
+        }
+      },
+      "index": {
+        "scope": "Disposable test database A, B01 only",
+        "install": {
+          "rows": 368,
+          "originalColumnsAndValuesUnchanged": true,
+          "before": {
+            "access": "ALL",
+            "indexed": false,
+            "estimatedRows": 353
+          },
+          "after": {
+            "access": "ref",
+            "indexed": true,
+            "estimatedRows": 1
+          }
+        },
+        "remove": {
+          "rows": 707,
+          "originalColumnsAndValuesUnchanged": true,
+          "before": {
+            "access": "ref",
+            "indexed": true,
+            "estimatedRows": 1
+          },
+          "after": {
+            "access": "ALL",
+            "indexed": false,
+            "estimatedRows": 681
+          }
+        }
+      },
+      "retry": {
+        "scope": "One actor, two genuine sessions, synthetic site A, after B01",
+        "status": "PASS",
+        "step": "complete",
+        "before": {
+          "physicalUnits": 1,
+          "activeOrders": 0,
+          "activeReservations": 0,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 0
+        },
+        "winnerReplayIdentical": true,
+        "rollbackCauses": [
+          1020
+        ],
+        "stockRejected": true,
+        "sameConnectionBin123": 1,
+        "reserved": {
+          "physicalUnits": 1,
+          "activeOrders": 1,
+          "activeReservations": 1,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 1
+        },
+        "cancellationReplayIdentical": true,
+        "pickRollbackCauses": [
+          1020
+        ],
+        "cancelledPickRejected": true,
+        "sameConnectionSalesOrder123": 1,
+        "pickListItems": 0,
+        "after": {
+          "physicalUnits": 1,
+          "activeOrders": 0,
+          "activeReservations": 0,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 2
+        }
+      },
+      "comparison": {
+        "scope": "Disposable sites A and B, after browser, read and rollback only",
+        "status": "PASS",
+        "chunk": 64,
+        "sites": {
+          "A": {
+            "runs": [
+              {
+                "method": "original",
+                "questions": 59,
+                "milliseconds": 3508.497,
+                "contendedThenReleased": null
+              },
+              {
+                "method": "grouped",
+                "questions": 1,
+                "milliseconds": 101.4,
+                "contendedThenReleased": true
+              },
+              {
+                "method": "grouped",
+                "questions": 1,
+                "milliseconds": 166.002,
+                "contendedThenReleased": null
+              },
+              {
+                "method": "original",
+                "questions": 59,
+                "milliseconds": 3292.041,
+                "contendedThenReleased": true
+              },
+              {
+                "method": "original",
+                "questions": 59,
+                "milliseconds": 3241.192,
+                "contendedThenReleased": null
+              },
+              {
+                "method": "grouped",
+                "questions": 1,
+                "milliseconds": 64.13,
+                "contendedThenReleased": null
+              }
+            ],
+            "commandRows": 709,
+            "orders": 59,
+            "withBatches": 15,
+            "withoutBatches": 44,
+            "originalColumnsAndValuesUnchanged": true,
+            "matchesEveryOrder": true,
+            "trialIndexPresent": false,
+            "medianMs": {
+              "original": 3292.041,
+              "grouped": 101.4
+            }
+          },
+          "B": {
+            "runs": [
+              {
+                "method": "original",
+                "questions": 5,
+                "milliseconds": 1.049,
+                "contendedThenReleased": null
+              },
+              {
+                "method": "grouped",
+                "questions": 1,
+                "milliseconds": 0.218,
+                "contendedThenReleased": true
+              },
+              {
+                "method": "grouped",
+                "questions": 1,
+                "milliseconds": 0.273,
+                "contendedThenReleased": null
+              },
+              {
+                "method": "original",
+                "questions": 5,
+                "milliseconds": 0.899,
+                "contendedThenReleased": true
+              },
+              {
+                "method": "original",
+                "questions": 5,
+                "milliseconds": 0.89,
+                "contendedThenReleased": null
+              },
+              {
+                "method": "grouped",
+                "questions": 1,
+                "milliseconds": 0.236,
+                "contendedThenReleased": null
+              }
+            ],
+            "commandRows": 55,
+            "orders": 5,
+            "withBatches": 1,
+            "withoutBatches": 4,
+            "originalColumnsAndValuesUnchanged": true,
+            "matchesEveryOrder": true,
+            "trialIndexPresent": false,
+            "medianMs": {
+              "original": 0.899,
+              "grouped": 0.236
+            }
+          }
+        }
+      },
+      "names": {
+        "service": [
+          "server-auth-seller-approval-native-quote-order",
+          "real-native-reservation-and-seller-isolation",
+          "simulated-payment-separate-native-pick-pack-delivery-invoice",
+          "single-loyalty-authority-native-invoices-across-two-channel-replays",
+          "native-partial-return-credit-invoice-replay",
+          "single-loyalty-authority-native-partial-credits-once",
+          "native-documents-stock-GL-receipt-and-partial-refund-reconcile",
+          "failed-payment-releases-native-hold-once-with-no-invoice-or-points",
+          "expiry-sweep-releases-real-native-hold-using-controlled-channel-clock",
+          "distinct-buyer-orders-compete-for-last-native-unit",
+          "SIGKILL-after-real-remote-commit-and-local-service-restart",
+          "accounting-link-interruption-invoice-and-receipt-reconciliation"
+        ],
+        "compiled": [
+          "compiled-server-guest-checkout-native-reservation-and-privacy",
+          "compiled-server-process-restart-keeps-order-cookie-and-native-reference",
+          "compiled-six-locales-SSR-and-operational-route-denial",
+          "native-delivery-BE-standaard",
+          "native-delivery-DE-express",
+          "native-delivery-FR-standaard",
+          "native-delivery-NL-express",
+          "native-delivery-BE-light-standaard",
+          "native-delivery-DE-regional-express",
+          "native-delivery-FR-included-express",
+          "native-mixed-SKU-DE-express-quarantine-credit",
+          "native-three-rounds-mixed-SKU-DE-express",
+          "native-two-parcels-BE-consolidated-invoice-cross-delivery-returns"
+        ]
+      },
+      "browserEvidence": {
+        "checks": [
+          "Three TEST-C1 units, EUR60. Exact reservation on the native site, no invoice before simulated payment.",
+          "Same browser, order and warehouse reference after restarting Nitro.",
+          "Seller picks, packs and books the delivery after test payment.",
+          "One native invoice and one reconciled test receipt.",
+          "Buyer and seller exchange a return notice without issuing a credit or moving stock.",
+          "One of three units returned to quarantine. EUR20 linked credit, accounting refund and individually balanced vouchers. No PSP.",
+          "The workbench displays the native reservation, invoice, credit and refund entry exactly."
+        ],
+        "invoiceCents": 6000,
+        "creditCents": 2000,
+        "netUnits": -2,
+        "quarantineUnits": 1,
+        "balancedVouchers": 6
+      },
+      "merchantEvidence": {
+        "status": "PASS",
+        "settledIllustration": {
+          "delegated": {
+            "matchedCents": 12000,
+            "olderPayoutCents": 2000,
+            "creditedCents": 2000,
+            "remainingCents": 8000
+          },
+          "seller": {
+            "matchedCents": 3600,
+            "feeCents": 400,
+            "paidWhileHeldCents": 1600,
+            "releasedCents": 2000
+          }
+        },
+        "documents": [
+          {
+            "issuer": "delegated",
+            "amountCents": 2000,
+            "quantity": 1,
+            "creditCents": 2000,
+            "quarantineUnits": 1,
+            "balancedVouchers": 6,
+            "payments": 2
+          },
+          {
+            "issuer": "delegated",
+            "amountCents": 10000,
+            "quantity": 5,
+            "creditCents": 0,
+            "balancedVouchers": 3,
+            "payments": 1
+          },
+          {
+            "issuer": "seller",
+            "amountCents": 4000,
+            "quantity": 2,
+            "creditCents": 0,
+            "balancedVouchers": 3,
+            "payments": 1
+          }
+        ]
+      }
+    },
+    {
+      "number": 4,
+      "source": {
+        "content_sha256": "d83920a2e828b43c75d2ac0b673c7faf9c0a88e3bc557178a4130092f2e57742",
+        "head": "6a904a0193ccc3bbc71d44be77b2546ad0898bc4"
+      },
+      "labSHA256": "81942c7c0e98e33857aec9c4a976c99c508e548abebcf833b04cd503de609cb7",
+      "start": "2026-12-15T13:20:27.706767+00:00",
+      "end": "2026-12-15T13:28:19.014461+00:00",
+      "exit": 0,
+      "durationSeconds": 471.31,
+      "server": "833401be8200bff77b85d047611ba552c0a64a067afe82dc48e0bc196f418379",
+      "browser": "2c8d32d29dc6781c35ae196ea83299d507ac88fc339301abe74672feda299779",
+      "bootstrap": {
+        "status": "NATIVE_CANDIDATE_EXECUTED",
+        "dirty_tracked": false,
+        "os_identity_isolation": "BLOCKED",
+        "native_summary": {
+          "PASS": 56,
+          "FAIL": 0,
+          "BLOCKED": 0
+        },
+        "fresh_install_succeeded": true,
+        "fresh_database": true,
+        "fresh_two_sites_installed": true,
+        "phase_complete": false,
+        "service_shutdown": [
+          {
+            "name": "redis",
+            "exit_code": 0
+          },
+          {
+            "name": "mariadb",
+            "exit_code": 0
+          }
+        ],
+        "private_runtime_removed": true
+      },
+      "observedCaseStatus": {
+        "PASS": 56
+      },
+      "B01": {
+        "status": "PASS",
+        "exit_code": 0,
+        "browser_version": "156.0.8078.79",
+        "scenarios": 20,
+        "pageErrors": 0
+      },
+      "borvat": {
+        "service": {
+          "PASS": 12
+        },
+        "compiled": {
+          "PASS": 13
+        },
+        "browser": "PASS",
+        "browserAssertions": 7,
+        "merchant": "PASS"
+      },
+      "digests": {
+        "bootstrap-results.json": "37de8c1bdcb5ad284272ead3a8257e0c44b15e050c941950bb3c401528a89d03",
+        "borvat-batch-reads.json": "c7701fe4b4bc554d9459b9075251b09ee43da1e1c521539098937042a8135d9c",
+        "borvat-compiled-http.json": "beb205ed93524add2e2dd4865f5ec530f39dece4891b238034f622c49fa82e6e",
+        "borvat-index-trial.json": "ab301ace18157d3a3f89ac40dc1bdc7a8823e8352f028e28d6bf5579d38ec4a2",
+        "borvat-native-cycle.json": "aa835f428842798c82cb419b331bd51e8b0f7ab2ae44daeb41172f878e5aa461",
+        "borvat-read-window.jsonl": "0ddb8fda4e48dc950ee89ba1990356b0c5f6139106b937b4d0aee7f14171c7e9",
+        "borvat-stock-retry.json": "d92317ec71c679327c30a2c5b22786610fb6550c1b080f3aeef095e93ed3b478",
+        "native-tests.json": "b8c7b53721f1c97ce46e47e7b6a2b20a2947ed12f77a4eeae152079a7023f724"
+      },
+      "requests": {
+        "started": 343,
+        "finished": 343,
+        "outstanding": 0,
+        "http": {
+          "200": 342,
+          "417": 1
+        },
+        "ms": {
+          "n": 343,
+          "min": 3.75,
+          "p50": 494.57,
+          "p95": 922.08,
+          "max": 1307.82
+        },
+        "questions": {
+          "n": 343,
+          "min": 6,
+          "p50": 185,
+          "p95": 1827,
+          "max": 1847
+        },
+        "totalQuestions": 245791
+      },
+      "snapshots": {
+        "started": 134,
+        "finished": 134,
+        "outstanding": 0,
+        "http": {
+          "200": 134
+        },
+        "ms": {
+          "n": 134,
+          "min": 353.49,
+          "p50": 567.33,
+          "p95": 1049.03,
+          "max": 1307.82
+        },
+        "questions": {
+          "n": 134,
+          "min": 1594,
+          "p50": 1702,
+          "p95": 1838,
+          "max": 1847
+        },
+        "totalQuestions": 231008
+      },
+      "peakConcurrent": 4,
+      "byOrderCount": {
+        "49": {
+          "ms": {
+            "n": 12,
+            "min": 391.53,
+            "p50": 474.77,
+            "p95": 870.27,
+            "max": 870.27
+          },
+          "questions": {
+            "n": 12,
+            "min": 1594,
+            "p50": 1594,
+            "p95": 1607,
+            "max": 1607
+          }
+        },
+        "50": {
+          "ms": {
+            "n": 21,
+            "min": 506.28,
+            "p50": 573.35,
+            "p95": 992.45,
+            "max": 1034.81
+          },
+          "questions": {
+            "n": 21,
+            "min": 1625,
+            "p50": 1636,
+            "p95": 1636,
+            "max": 1636
+          }
+        },
+        "51": {
+          "ms": {
+            "n": 8,
+            "min": 543.84,
+            "p50": 606.75,
+            "p95": 995.51,
+            "max": 995.51
+          },
+          "questions": {
+            "n": 8,
+            "min": 1647,
+            "p50": 1647,
+            "p95": 1667,
+            "max": 1667
+          }
+        },
+        "52": {
+          "ms": {
+            "n": 9,
+            "min": 469.43,
+            "p50": 605.65,
+            "p95": 925.24,
+            "max": 925.24
+          },
+          "questions": {
+            "n": 9,
+            "min": 1658,
+            "p50": 1658,
+            "p95": 1680,
+            "max": 1680
+          }
+        },
+        "53": {
+          "ms": {
+            "n": 10,
+            "min": 473.84,
+            "p50": 561.2,
+            "p95": 936.61,
+            "max": 936.61
+          },
+          "questions": {
+            "n": 10,
+            "min": 1669,
+            "p50": 1669,
+            "p95": 1700,
+            "max": 1700
+          }
+        },
+        "54": {
+          "ms": {
+            "n": 7,
+            "min": 506.14,
+            "p50": 564.96,
+            "p95": 959.38,
+            "max": 959.38
+          },
+          "questions": {
+            "n": 7,
+            "min": 1680,
+            "p50": 1700,
+            "p95": 1702,
+            "max": 1702
+          }
+        },
+        "55": {
+          "ms": {
+            "n": 15,
+            "min": 502.66,
+            "p50": 571.32,
+            "p95": 1077.33,
+            "max": 1077.33
+          },
+          "questions": {
+            "n": 15,
+            "min": 1711,
+            "p50": 1738,
+            "p95": 1750,
+            "max": 1750
+          }
+        },
+        "56": {
+          "ms": {
+            "n": 16,
+            "min": 495.45,
+            "p50": 633.48,
+            "p95": 1266.02,
+            "max": 1266.02
+          },
+          "questions": {
+            "n": 16,
+            "min": 1781,
+            "p50": 1805,
+            "p95": 1805,
+            "max": 1805
+          }
+        },
+        "57": {
+          "ms": {
+            "n": 14,
+            "min": 353.49,
+            "p50": 509.06,
+            "p95": 1307.82,
+            "max": 1307.82
+          },
+          "questions": {
+            "n": 14,
+            "min": 1816,
+            "p50": 1838,
+            "p95": 1847,
+            "max": 1847
+          }
+        },
+        "58": {
+          "ms": {
+            "n": 22,
+            "min": 418.11,
+            "p50": 515.78,
+            "p95": 1047.24,
+            "max": 1243.28
+          },
+          "questions": {
+            "n": 22,
+            "min": 1827,
+            "p50": 1827,
+            "p95": 1847,
+            "max": 1847
+          }
+        }
+      },
+      "index": {
+        "scope": "Disposable test database A, B01 only",
+        "install": {
+          "rows": 367,
+          "originalColumnsAndValuesUnchanged": true,
+          "before": {
+            "access": "ALL",
+            "indexed": false,
+            "estimatedRows": 352
+          },
+          "after": {
+            "access": "ref",
+            "indexed": true,
+            "estimatedRows": 1
+          }
+        },
+        "remove": {
+          "rows": 708,
+          "originalColumnsAndValuesUnchanged": true,
+          "before": {
+            "access": "ref",
+            "indexed": true,
+            "estimatedRows": 1
+          },
+          "after": {
+            "access": "ALL",
+            "indexed": false,
+            "estimatedRows": 588
+          }
+        }
+      },
+      "retry": {
+        "scope": "One actor, two genuine sessions, synthetic site A, after B01",
+        "status": "PASS",
+        "step": "complete",
+        "before": {
+          "physicalUnits": 1,
+          "activeOrders": 0,
+          "activeReservations": 0,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 0
+        },
+        "winnerReplayIdentical": true,
+        "rollbackCauses": [
+          1020
+        ],
+        "stockRejected": true,
+        "sameConnectionBin123": 1,
+        "reserved": {
+          "physicalUnits": 1,
+          "activeOrders": 1,
+          "activeReservations": 1,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 1
+        },
+        "cancellationReplayIdentical": true,
+        "pickRollbackCauses": [
+          1020
+        ],
+        "cancelledPickRejected": true,
+        "sameConnectionSalesOrder123": 1,
+        "pickListItems": 0,
+        "after": {
+          "physicalUnits": 1,
+          "activeOrders": 0,
+          "activeReservations": 0,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 2
+        }
+      },
+      "comparison": {
+        "scope": "Disposable sites A and B, after browser, read and rollback only",
+        "status": "PASS",
+        "chunk": 64,
+        "sites": {
+          "A": {
+            "runs": [
+              {
+                "method": "original",
+                "questions": 59,
+                "milliseconds": 4181.924,
+                "contendedThenReleased": null
+              },
+              {
+                "method": "grouped",
+                "questions": 1,
+                "milliseconds": 66.327,
+                "contendedThenReleased": true
+              },
+              {
+                "method": "grouped",
+                "questions": 1,
+                "milliseconds": 69.044,
+                "contendedThenReleased": null
+              },
+              {
+                "method": "original",
+                "questions": 59,
+                "milliseconds": 3784.295,
+                "contendedThenReleased": true
+              },
+              {
+                "method": "original",
+                "questions": 59,
+                "milliseconds": 3483.626,
+                "contendedThenReleased": null
+              },
+              {
+                "method": "grouped",
+                "questions": 1,
+                "milliseconds": 71.453,
+                "contendedThenReleased": null
+              }
+            ],
+            "commandRows": 710,
+            "orders": 59,
+            "withBatches": 15,
+            "withoutBatches": 44,
+            "originalColumnsAndValuesUnchanged": true,
+            "matchesEveryOrder": true,
+            "trialIndexPresent": false,
+            "medianMs": {
+              "original": 3784.295,
+              "grouped": 69.044
+            }
+          },
+          "B": {
+            "runs": [
+              {
+                "method": "original",
+                "questions": 5,
+                "milliseconds": 1.576,
+                "contendedThenReleased": null
+              },
+              {
+                "method": "grouped",
+                "questions": 1,
+                "milliseconds": 0.331,
+                "contendedThenReleased": true
+              },
+              {
+                "method": "grouped",
+                "questions": 1,
+                "milliseconds": 0.329,
+                "contendedThenReleased": null
+              },
+              {
+                "method": "original",
+                "questions": 5,
+                "milliseconds": 1.688,
+                "contendedThenReleased": true
+              },
+              {
+                "method": "original",
+                "questions": 5,
+                "milliseconds": 1.463,
+                "contendedThenReleased": null
+              },
+              {
+                "method": "grouped",
+                "questions": 1,
+                "milliseconds": 0.348,
+                "contendedThenReleased": null
+              }
+            ],
+            "commandRows": 55,
+            "orders": 5,
+            "withBatches": 1,
+            "withoutBatches": 4,
+            "originalColumnsAndValuesUnchanged": true,
+            "matchesEveryOrder": true,
+            "trialIndexPresent": false,
+            "medianMs": {
+              "original": 1.576,
+              "grouped": 0.331
+            }
+          }
+        }
+      },
+      "names": {
+        "service": [
+          "server-auth-seller-approval-native-quote-order",
+          "real-native-reservation-and-seller-isolation",
+          "simulated-payment-separate-native-pick-pack-delivery-invoice",
+          "single-loyalty-authority-native-invoices-across-two-channel-replays",
+          "native-partial-return-credit-invoice-replay",
+          "single-loyalty-authority-native-partial-credits-once",
+          "native-documents-stock-GL-receipt-and-partial-refund-reconcile",
+          "failed-payment-releases-native-hold-once-with-no-invoice-or-points",
+          "expiry-sweep-releases-real-native-hold-using-controlled-channel-clock",
+          "distinct-buyer-orders-compete-for-last-native-unit",
+          "SIGKILL-after-real-remote-commit-and-local-service-restart",
+          "accounting-link-interruption-invoice-and-receipt-reconciliation"
+        ],
+        "compiled": [
+          "compiled-server-guest-checkout-native-reservation-and-privacy",
+          "compiled-server-process-restart-keeps-order-cookie-and-native-reference",
+          "compiled-six-locales-SSR-and-operational-route-denial",
+          "native-delivery-BE-standaard",
+          "native-delivery-DE-express",
+          "native-delivery-FR-standaard",
+          "native-delivery-NL-express",
+          "native-delivery-BE-light-standaard",
+          "native-delivery-DE-regional-express",
+          "native-delivery-FR-included-express",
+          "native-mixed-SKU-DE-express-quarantine-credit",
+          "native-three-rounds-mixed-SKU-DE-express",
+          "native-two-parcels-BE-consolidated-invoice-cross-delivery-returns"
+        ]
+      },
+      "browserEvidence": {
+        "checks": [
+          "Three TEST-C1 units, EUR60. Exact reservation on the native site, no invoice before simulated payment.",
+          "Same browser, order and warehouse reference after restarting Nitro.",
+          "Seller picks, packs and books the delivery after test payment.",
+          "One native invoice and one reconciled test receipt.",
+          "Buyer and seller exchange a return notice without issuing a credit or moving stock.",
+          "One of three units returned to quarantine. EUR20 linked credit, accounting refund and individually balanced vouchers. No PSP.",
+          "The workbench displays the native reservation, invoice, credit and refund entry exactly."
+        ],
+        "invoiceCents": 6000,
+        "creditCents": 2000,
+        "netUnits": -2,
+        "quarantineUnits": 1,
+        "balancedVouchers": 6
+      },
+      "merchantEvidence": {
+        "status": "PASS",
+        "settledIllustration": {
+          "delegated": {
+            "matchedCents": 12000,
+            "olderPayoutCents": 2000,
+            "creditedCents": 2000,
+            "remainingCents": 8000
+          },
+          "seller": {
+            "matchedCents": 3600,
+            "feeCents": 400,
+            "paidWhileHeldCents": 1600,
+            "releasedCents": 2000
+          }
+        },
+        "documents": [
+          {
+            "issuer": "delegated",
+            "amountCents": 2000,
+            "quantity": 1,
+            "creditCents": 2000,
+            "quarantineUnits": 1,
+            "balancedVouchers": 6,
+            "payments": 2
+          },
+          {
+            "issuer": "delegated",
+            "amountCents": 10000,
+            "quantity": 5,
+            "creditCents": 0,
+            "balancedVouchers": 3,
+            "payments": 1
+          },
+          {
+            "issuer": "seller",
+            "amountCents": 4000,
+            "quantity": 2,
+            "creditCents": 0,
+            "balancedVouchers": 3,
+            "payments": 1
+          }
+        ]
+      }
+    },
+    {
+      "number": 5,
+      "source": {
+        "content_sha256": "8bf6c335662c8a15cd74d4c0d69111f6601ee4eb27809268a1bf8593c67e3f11",
+        "head": "e67f56abb33861bce27f4b54e9b7d419348f94e6"
+      },
+      "labSHA256": "13767ac0e234e71070035cfa8e899f24e241de3245a31e056881faf2e0cc83b0",
+      "start": "2026-12-15T14:01:30.016644+00:00",
+      "end": "2026-12-15T14:16:39.056526+00:00",
+      "exit": 2,
+      "durationSeconds": 909.04,
+      "server": "6ea4a43893753e6ff3b656711c528a05793e90051f0472879731652371d2c208",
+      "browser": "2c8d32d29dc6781c35ae196ea83299d507ac88fc339301abe74672feda299779",
+      "bootstrap": {
+        "status": "BLOCKED",
+        "dirty_tracked": false,
+        "os_identity_isolation": "BLOCKED",
+        "fresh_install_succeeded": false,
+        "fresh_database": true,
+        "phase_complete": false,
+        "service_shutdown": [
+          {
+            "name": "redis",
+            "exit_code": 0
+          },
+          {
+            "name": "mariadb",
+            "exit_code": 0
+          }
+        ],
+        "private_runtime_removed": true
+      },
+      "observedCaseStatus": {
+        "PASS": 55
+      },
+      "B01": {
+        "status": "NOT_RUN"
+      },
+      "borvat": {
+        "service": {
+          "PASS": 12
+        },
+        "compiled": {
+          "PASS": 4,
+          "FAIL": 2
+        },
+        "browser": "PASS",
+        "browserAssertions": 7,
+        "merchant": "NOT_RUN"
+      },
+      "digests": {
+        "bootstrap-results.json": "1a138ba8c446dd709f823440f69d7b2ec12669a40d586657c18ecb01a09eade8",
+        "borvat-compiled-http.json": "c3ef1c2d5c94416fd370416ecf000bbee624f8c97de690ca20e681a6b5882a69",
+        "borvat-native-cycle.json": "272d3cfeb263d14daa997401d3a7ce49e5cea81df0698b8e79ac96e8b93f7826",
+        "native-tests.json": "9355ef7e640cb0e018f88293b9b02ed9cce75b1ee7ca9127a5593cb09556cac8"
+      },
+      "interruption": {
+        "installerSeconds": 900,
+        "databaseShutdownUTC": "2026-12-15T14:16:38Z",
+        "lookup": "HTTP 500 at 14:16:38 UTC, local DB connection refused during shutdown",
+        "failedChecks": [
+          {
+            "name": "native-delivery-DE-express",
+            "status": "FAIL",
+            "stage": "ship",
+            "failedAt": "native-delivery.mjs:169:16"
+          },
+          {
+            "name": "compiled-server-acceptance",
+            "status": "FAIL"
+          }
+        ]
+      }
+    },
+    {
+      "number": 6,
+      "source": {
+        "content_sha256": "8bf6c335662c8a15cd74d4c0d69111f6601ee4eb27809268a1bf8593c67e3f11",
+        "head": "e67f56abb33861bce27f4b54e9b7d419348f94e6"
+      },
+      "labSHA256": "13767ac0e234e71070035cfa8e899f24e241de3245a31e056881faf2e0cc83b0",
+      "start": "2026-12-15T14:25:25.702971+00:00",
+      "end": "2026-12-15T14:33:55.041658+00:00",
+      "exit": 0,
+      "durationSeconds": 509.34,
+      "server": "6ea4a43893753e6ff3b656711c528a05793e90051f0472879731652371d2c208",
+      "browser": "2c8d32d29dc6781c35ae196ea83299d507ac88fc339301abe74672feda299779",
+      "bootstrap": {
+        "status": "NATIVE_CANDIDATE_EXECUTED",
+        "dirty_tracked": false,
+        "os_identity_isolation": "BLOCKED",
+        "native_summary": {
+          "PASS": 56,
+          "FAIL": 0,
+          "BLOCKED": 0
+        },
+        "fresh_install_succeeded": true,
+        "fresh_database": true,
+        "fresh_two_sites_installed": true,
+        "phase_complete": false,
+        "service_shutdown": [
+          {
+            "name": "redis",
+            "exit_code": 0
+          },
+          {
+            "name": "mariadb",
+            "exit_code": 0
+          }
+        ],
+        "private_runtime_removed": true
+      },
+      "observedCaseStatus": {
+        "PASS": 56
+      },
+      "B01": {
+        "status": "PASS",
+        "exit_code": 0,
+        "browser_version": "156.0.8078.79",
+        "scenarios": 20,
+        "pageErrors": 0
+      },
+      "borvat": {
+        "service": {
+          "PASS": 12
+        },
+        "compiled": {
+          "PASS": 13
+        },
+        "browser": "PASS",
+        "browserAssertions": 7,
+        "merchant": "PASS"
+      },
+      "digests": {
+        "bootstrap-results.json": "3cd5c3850e47d970bdb480c6bc1a055238a1eab2131b3c77fa50b4e1aa37d473",
+        "borvat-batch-reads.json": "4a679def004faa59223d969e18b3de1aafb74ccd3439e3a6eae63da23ae2a53c",
+        "borvat-compiled-http.json": "7fc1d081d58fd717251426752066b339610de57bcdf2e8049de0c97ea110046d",
+        "borvat-index-trial.json": "7b1024c5180a330e0c934a11e8cd7e3ea15b5a6b01203a3713769bbe5ebdec0e",
+        "borvat-native-cycle.json": "014a065d692f92fa558422416b2f3ed76d471ae635eb6ab3f5afbd8fd97b994b",
+        "borvat-read-window.jsonl": "fcaf116d6fe0c8d92fd2ee730843b731e33c5418f60b87d734cc949bf4ffd907",
+        "borvat-stock-retry.json": "d92317ec71c679327c30a2c5b22786610fb6550c1b080f3aeef095e93ed3b478",
+        "native-tests.json": "dfee58020835a0838a7d3e4ea42903868786a10ec4f789bf6e9707d40553eac7"
+      },
+      "requests": {
+        "started": 343,
+        "finished": 343,
+        "outstanding": 0,
+        "http": {
+          "200": 342,
+          "417": 1
+        },
+        "ms": {
+          "n": 343,
+          "min": 4.11,
+          "p50": 453.12,
+          "p95": 902.47,
+          "max": 1621.79
+        },
+        "questions": {
+          "n": 343,
+          "min": 6,
+          "p50": 185,
+          "p95": 1827,
+          "max": 1847
+        },
+        "totalQuestions": 245789
+      },
+      "snapshots": {
+        "started": 134,
+        "finished": 134,
+        "outstanding": 0,
+        "http": {
+          "200": 134
+        },
+        "ms": {
+          "n": 134,
+          "min": 374.28,
+          "p50": 521.26,
+          "p95": 989.96,
+          "max": 1621.79
+        },
+        "questions": {
+          "n": 134,
+          "min": 1594,
+          "p50": 1702,
+          "p95": 1838,
+          "max": 1847
+        },
+        "totalQuestions": 231008
+      },
+      "peakConcurrent": 4,
+      "byOrderCount": {
+        "49": {
+          "ms": {
+            "n": 12,
+            "min": 395.94,
+            "p50": 487.67,
+            "p95": 758.65,
+            "max": 758.65
+          },
+          "questions": {
+            "n": 12,
+            "min": 1594,
+            "p50": 1594,
+            "p95": 1607,
+            "max": 1607
+          }
+        },
+        "50": {
+          "ms": {
+            "n": 21,
+            "min": 378.44,
+            "p50": 471.45,
+            "p95": 807.16,
+            "max": 916.65
+          },
+          "questions": {
+            "n": 21,
+            "min": 1625,
+            "p50": 1636,
+            "p95": 1636,
+            "max": 1636
+          }
+        },
+        "51": {
+          "ms": {
+            "n": 8,
+            "min": 391.24,
+            "p50": 443.17,
+            "p95": 774.7,
+            "max": 774.7
+          },
+          "questions": {
+            "n": 8,
+            "min": 1647,
+            "p50": 1647,
+            "p95": 1667,
+            "max": 1667
+          }
+        },
+        "52": {
+          "ms": {
+            "n": 9,
+            "min": 413.45,
+            "p50": 500.37,
+            "p95": 1175.76,
+            "max": 1175.76
+          },
+          "questions": {
+            "n": 9,
+            "min": 1658,
+            "p50": 1658,
+            "p95": 1680,
+            "max": 1680
+          }
+        },
+        "53": {
+          "ms": {
+            "n": 10,
+            "min": 471.89,
+            "p50": 512.81,
+            "p95": 871.79,
+            "max": 871.79
+          },
+          "questions": {
+            "n": 10,
+            "min": 1669,
+            "p50": 1669,
+            "p95": 1700,
+            "max": 1700
+          }
+        },
+        "54": {
+          "ms": {
+            "n": 7,
+            "min": 480.74,
+            "p50": 521.26,
+            "p95": 865.75,
+            "max": 865.75
+          },
+          "questions": {
+            "n": 7,
+            "min": 1680,
+            "p50": 1700,
+            "p95": 1702,
+            "max": 1702
+          }
+        },
+        "55": {
+          "ms": {
+            "n": 15,
+            "min": 509.08,
+            "p50": 573.11,
+            "p95": 1223.1,
+            "max": 1223.1
+          },
+          "questions": {
+            "n": 15,
+            "min": 1711,
+            "p50": 1738,
+            "p95": 1750,
+            "max": 1750
+          }
+        },
+        "56": {
+          "ms": {
+            "n": 16,
+            "min": 374.28,
+            "p50": 510.94,
+            "p95": 868.36,
+            "max": 868.36
+          },
+          "questions": {
+            "n": 16,
+            "min": 1781,
+            "p50": 1805,
+            "p95": 1805,
+            "max": 1805
+          }
+        },
+        "57": {
+          "ms": {
+            "n": 14,
+            "min": 394.25,
+            "p50": 564.65,
+            "p95": 1621.79,
+            "max": 1621.79
+          },
+          "questions": {
+            "n": 14,
+            "min": 1816,
+            "p50": 1838,
+            "p95": 1847,
+            "max": 1847
+          }
+        },
+        "58": {
+          "ms": {
+            "n": 22,
+            "min": 446.58,
+            "p50": 499.35,
+            "p95": 902.47,
+            "max": 941.61
+          },
+          "questions": {
+            "n": 22,
+            "min": 1827,
+            "p50": 1827,
+            "p95": 1847,
+            "max": 1847
+          }
+        }
+      },
+      "index": {
+        "scope": "Disposable test database A, B01 only",
+        "install": {
+          "rows": 367,
+          "originalColumnsAndValuesUnchanged": true,
+          "before": {
+            "access": "ALL",
+            "indexed": false,
+            "estimatedRows": 353
+          },
+          "after": {
+            "access": "ref",
+            "indexed": true,
+            "estimatedRows": 1
+          }
+        },
+        "remove": {
+          "rows": 708,
+          "originalColumnsAndValuesUnchanged": true,
+          "before": {
+            "access": "ref",
+            "indexed": true,
+            "estimatedRows": 1
+          },
+          "after": {
+            "access": "ALL",
+            "indexed": false,
+            "estimatedRows": 655
+          }
+        }
+      },
+      "retry": {
+        "scope": "One actor, two genuine sessions, synthetic site A, after B01",
+        "status": "PASS",
+        "step": "complete",
+        "before": {
+          "physicalUnits": 1,
+          "activeOrders": 0,
+          "activeReservations": 0,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 0
+        },
+        "winnerReplayIdentical": true,
+        "rollbackCauses": [
+          1020
+        ],
+        "stockRejected": true,
+        "sameConnectionBin123": 1,
+        "reserved": {
+          "physicalUnits": 1,
+          "activeOrders": 1,
+          "activeReservations": 1,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 1
+        },
+        "cancellationReplayIdentical": true,
+        "pickRollbackCauses": [
+          1020
+        ],
+        "cancelledPickRejected": true,
+        "sameConnectionSalesOrder123": 1,
+        "pickListItems": 0,
+        "after": {
+          "physicalUnits": 1,
+          "activeOrders": 0,
+          "activeReservations": 0,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 2
+        }
+      },
+      "comparison": {
+        "scope": "Disposable sites A and B, after browser, read and rollback only",
+        "status": "PASS",
+        "chunk": 64,
+        "sites": {
+          "A": {
+            "runs": [
+              {
+                "method": "original",
+                "questions": 59,
+                "milliseconds": 4457.761,
+                "contendedThenReleased": null
+              },
+              {
+                "method": "grouped",
+                "questions": 1,
+                "milliseconds": 68.165,
+                "contendedThenReleased": true
+              },
+              {
+                "method": "grouped",
+                "questions": 1,
+                "milliseconds": 76.188,
+                "contendedThenReleased": null
+              },
+              {
+                "method": "original",
+                "questions": 59,
+                "milliseconds": 3942.089,
+                "contendedThenReleased": true
+              },
+              {
+                "method": "original",
+                "questions": 59,
+                "milliseconds": 3888.086,
+                "contendedThenReleased": null
+              },
+              {
+                "method": "grouped",
+                "questions": 1,
+                "milliseconds": 77.27,
+                "contendedThenReleased": null
+              }
+            ],
+            "commandRows": 710,
+            "orders": 59,
+            "withBatches": 15,
+            "withoutBatches": 44,
+            "originalColumnsAndValuesUnchanged": true,
+            "matchesEveryOrder": true,
+            "trialIndexPresent": false,
+            "medianMs": {
+              "original": 3942.089,
+              "grouped": 76.188
+            }
+          },
+          "B": {
+            "runs": [
+              {
+                "method": "original",
+                "questions": 5,
+                "milliseconds": 1.429,
+                "contendedThenReleased": null
+              },
+              {
+                "method": "grouped",
+                "questions": 1,
+                "milliseconds": 0.383,
+                "contendedThenReleased": true
+              },
+              {
+                "method": "grouped",
+                "questions": 1,
+                "milliseconds": 0.313,
+                "contendedThenReleased": null
+              },
+              {
+                "method": "original",
+                "questions": 5,
+                "milliseconds": 1.309,
+                "contendedThenReleased": true
+              },
+              {
+                "method": "original",
+                "questions": 5,
+                "milliseconds": 1.338,
+                "contendedThenReleased": null
+              },
+              {
+                "method": "grouped",
+                "questions": 1,
+                "milliseconds": 0.297,
+                "contendedThenReleased": null
+              }
+            ],
+            "commandRows": 55,
+            "orders": 5,
+            "withBatches": 1,
+            "withoutBatches": 4,
+            "originalColumnsAndValuesUnchanged": true,
+            "matchesEveryOrder": true,
+            "trialIndexPresent": false,
+            "medianMs": {
+              "original": 1.338,
+              "grouped": 0.313
+            }
+          }
+        }
+      },
+      "names": {
+        "service": [
+          "server-auth-seller-approval-native-quote-order",
+          "real-native-reservation-and-seller-isolation",
+          "simulated-payment-separate-native-pick-pack-delivery-invoice",
+          "single-loyalty-authority-native-invoices-across-two-channel-replays",
+          "native-partial-return-credit-invoice-replay",
+          "single-loyalty-authority-native-partial-credits-once",
+          "native-documents-stock-GL-receipt-and-partial-refund-reconcile",
+          "failed-payment-releases-native-hold-once-with-no-invoice-or-points",
+          "expiry-sweep-releases-real-native-hold-using-controlled-channel-clock",
+          "distinct-buyer-orders-compete-for-last-native-unit",
+          "SIGKILL-after-real-remote-commit-and-local-service-restart",
+          "accounting-link-interruption-invoice-and-receipt-reconciliation"
+        ],
+        "compiled": [
+          "compiled-server-guest-checkout-native-reservation-and-privacy",
+          "compiled-server-process-restart-keeps-order-cookie-and-native-reference",
+          "compiled-six-locales-SSR-and-operational-route-denial",
+          "native-delivery-BE-standaard",
+          "native-delivery-DE-express",
+          "native-delivery-FR-standaard",
+          "native-delivery-NL-express",
+          "native-delivery-BE-light-standaard",
+          "native-delivery-DE-regional-express",
+          "native-delivery-FR-included-express",
+          "native-mixed-SKU-DE-express-quarantine-credit",
+          "native-three-rounds-mixed-SKU-DE-express",
+          "native-two-parcels-BE-consolidated-invoice-cross-delivery-returns"
+        ]
+      },
+      "browserEvidence": {
+        "checks": [
+          "Three TEST-C1 units, EUR60. Exact reservation on the native site, no invoice before simulated payment.",
+          "Same browser, order and warehouse reference after restarting Nitro.",
+          "Seller picks, packs and books the delivery after test payment.",
+          "One native invoice and one reconciled test receipt.",
+          "Buyer and seller exchange a return notice without issuing a credit or moving stock.",
+          "One of three units returned to quarantine. EUR20 linked credit, accounting refund and individually balanced vouchers. No PSP.",
+          "The workbench displays the native reservation, invoice, credit and refund entry exactly."
+        ],
+        "invoiceCents": 6000,
+        "creditCents": 2000,
+        "netUnits": -2,
+        "quarantineUnits": 1,
+        "balancedVouchers": 6
+      },
+      "merchantEvidence": {
+        "status": "PASS",
+        "settledIllustration": {
+          "delegated": {
+            "matchedCents": 12000,
+            "olderPayoutCents": 2000,
+            "creditedCents": 2000,
+            "remainingCents": 8000
+          },
+          "seller": {
+            "matchedCents": 3600,
+            "feeCents": 400,
+            "paidWhileHeldCents": 1600,
+            "releasedCents": 2000
+          }
+        },
+        "documents": [
+          {
+            "issuer": "delegated",
+            "amountCents": 2000,
+            "quantity": 1,
+            "creditCents": 2000,
+            "quarantineUnits": 1,
+            "balancedVouchers": 6,
+            "payments": 2
+          },
+          {
+            "issuer": "delegated",
+            "amountCents": 10000,
+            "quantity": 5,
+            "creditCents": 0,
+            "balancedVouchers": 3,
+            "payments": 1
+          },
+          {
+            "issuer": "seller",
+            "amountCents": 4000,
+            "quantity": 2,
+            "creditCents": 0,
+            "balancedVouchers": 3,
+            "payments": 1
+          }
+        ]
+      }
+    }
+  ]
+}

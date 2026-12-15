@@ -1,4 +1,8 @@
 /** Real synthetic-only native HTTP receiver. Not the proposed production WMS v1 contract. */
+import { DISPATCH_CONTRACT } from "./dispatch.mjs";
+import { SHIPMENT_CONTRACT } from "./test-shipments.mjs";
+import { RATE_CONTRACT } from "../markets/delivery-rates.mjs";
+import { CREDIT_RULE, RETURN_SERIES } from "../markets/test-credit.mjs";
 import { createHmac, randomUUID } from "node:crypto";
 
 export function nativeReceiver({
@@ -8,6 +12,10 @@ export function nativeReceiver({
   actor,
   signingKey,
   hosted = false,
+  deliveryContract,
+  dispatchContract,
+  rateContract,
+  returnContract,
   timeoutMs = 20000,
 }) {
   const endpoint = new URL(url);
@@ -105,6 +113,26 @@ export function nativeReceiver({
   return {
     mode: "test",
     durableIdempotency: true,
+    // Only the disposable installer provisions these two non-stock service items.
+    ...(!hosted && deliveryContract === "borvat-local-invoice-v1"
+      ? {
+          shippingContract: "single-seller-test-v1",
+          creditContract: CREDIT_RULE,
+          ...(rateContract === RATE_CONTRACT && { rateContract }),
+          ...(returnContract === RETURN_SERIES && {
+            returnSeries: RETURN_SERIES,
+            ...(dispatchContract === DISPATCH_CONTRACT && {
+              dispatchContract,
+              shipmentContract: SHIPMENT_CONTRACT,
+            }),
+          }),
+        }
+      : {}),
+    // Synthetic receiver contract in integrations/native-test/borvat_native_test/api.py.
+    supportsOffer: ({ sku, price, pack }) =>
+      ["TEST-C1", "TEST-C2", "BORVAT-LAST"].includes(sku) &&
+      price === 2000 &&
+      pack === 1,
     document: async (data) => call("document", { ...data, company }),
     inspect: async (sales_order) =>
       call("inspect_order", { company, sales_order }),

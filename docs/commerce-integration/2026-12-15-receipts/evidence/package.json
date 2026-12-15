@@ -1,0 +1,18 @@
+{
+  "build": {
+    "branch": "feature/borvat-signature",
+    "dirty_paths": [],
+    "source": {
+      "content_sha256": "706353c24609935f0848f57a4be06b516dabde437d1615bd6b23285d9ed8b726",
+      "head": "7fa84c6900937c49e72470f841e55110bd363d1e"
+    }
+  },
+  "zip": "388b2fcca340bd6f3d002855f5960e06b4131cbcf4710287d096f12b5f65e725",
+  "sourceModules": 65,
+  "compiledFiles": 340,
+  "compiledTree": "c20cd80e1842c405c28923da880865552693c869ac70db82e0bec9c0040fb5c7",
+  "server": "8cdcda2236b20459087ad4d30418690717cc555b6d851223f6d80d427f93916c",
+  "packagedManifest": [
+    "server/_tanstack-start-manifest_v-DRdFhzGR.mjs"
+  ]
+}

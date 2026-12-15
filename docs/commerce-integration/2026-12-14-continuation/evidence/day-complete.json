@@ -1,0 +1,226 @@
+{
+  "scope": "isolated-day-check-v1",
+  "stage": "complete",
+  "revision": "5e287a3375bf1acee792f2aa1e62bd9e22c778791a71c10188afe9397ac0a372",
+  "allowed": false,
+  "history": [
+    {
+      "step": "provider",
+      "reason": "revised-extract",
+      "at": "2026-12-14T08:14:45.945Z",
+      "independent": false,
+      "signature": "a5def3fef0d8f1e98e773f74e11a1e714d3c1124505c2f1b87c428d6336ab944"
+    },
+    {
+      "step": "bank",
+      "reason": "bank-supplement",
+      "at": "2026-12-14T08:14:49.544Z",
+      "independent": false,
+      "signature": "86a735e4c8308510eb3eb83c0efef1a7b8c0b280e21ec8efd4587900f3ac72f1"
+    },
+    {
+      "step": "close",
+      "reason": "second-review",
+      "at": "2026-12-14T08:14:53.546Z",
+      "independent": true,
+      "signature": "5e287a3375bf1acee792f2aa1e62bd9e22c778791a71c10188afe9397ac0a372"
+    }
+  ],
+  "report": {
+    "day": "2026-10-25",
+    "timeZone": "Europe/Amsterdam",
+    "hours": 25,
+    "currency": "EUR",
+    "lines": [
+      {
+        "orderId": "BVT-TEST-21e6b375-8757-4b2a-9217-a736c7abcd1e",
+        "kind": "refund",
+        "at": "2026-10-25T00:40:00.000Z",
+        "receipt": "8c09a020ee",
+        "issue": null,
+        "shop": -2995,
+        "provider": -2995,
+        "shopFee": 0,
+        "providerFee": 0,
+        "difference": 0,
+        "feeDifference": 0
+      },
+      {
+        "orderId": "BVT-TEST-b578ccf9-6e86-4f81-a1fc-dc71f4a2e818",
+        "kind": "refund",
+        "at": "2026-10-25T01:40:00.000Z",
+        "receipt": "89e6688f13",
+        "issue": null,
+        "shop": -2790,
+        "provider": -2790,
+        "shopFee": 0,
+        "providerFee": 0,
+        "difference": 0,
+        "feeDifference": 0
+      },
+      {
+        "orderId": "BVT-TEST-264557bb-f6e9-4bb9-87d9-c6923fa1cf1a",
+        "kind": "capture",
+        "at": "2026-10-25T22:45:00.000Z",
+        "receipt": "905ccc1254",
+        "issue": null,
+        "shop": 2990,
+        "provider": 2990,
+        "shopFee": 25,
+        "providerFee": 25,
+        "difference": 0,
+        "feeDifference": 0
+      },
+      {
+        "orderId": "BVT-TEST-21e6b375-8757-4b2a-9217-a736c7abcd1e",
+        "kind": "capture",
+        "at": "2026-10-25T00:30:00.000Z",
+        "receipt": "f91b549b86",
+        "issue": null,
+        "shop": 5990,
+        "provider": 5990,
+        "shopFee": 25,
+        "providerFee": 25,
+        "difference": 0,
+        "feeDifference": 0
+      },
+      {
+        "orderId": "BVT-TEST-b578ccf9-6e86-4f81-a1fc-dc71f4a2e818",
+        "kind": "capture",
+        "at": "2026-10-25T01:30:00.000Z",
+        "receipt": "32eef604ab",
+        "issue": null,
+        "shop": 2790,
+        "provider": 2790,
+        "shopFee": 25,
+        "providerFee": 25,
+        "difference": 0,
+        "feeDifference": 0
+      },
+      {
+        "orderId": "BVT-TEST-5afd0367-1f73-4117-9fcb-ec9fffefed26",
+        "kind": "capture",
+        "at": "2026-10-24T22:10:00.000Z",
+        "receipt": "9bb98bed40",
+        "issue": null,
+        "shop": 6995,
+        "provider": 6995,
+        "shopFee": 25,
+        "providerFee": 25,
+        "difference": 0,
+        "feeDifference": 0
+      }
+    ],
+    "shop": {
+      "captured": 18765,
+      "refunded": 5785,
+      "fees": 100,
+      "net": 12880
+    },
+    "provider": {
+      "captured": 18765,
+      "refunded": 5785,
+      "fees": 100,
+      "net": 12880
+    },
+    "providerDifference": 0,
+    "transferDifference": 0,
+    "transfer": {
+      "batch": "LAB-20261025-01",
+      "amountCents": 12880
+    },
+    "receipts": [
+      {
+        "id": "LAB-BANK-01",
+        "amountCents": 12878
+      },
+      {
+        "id": "LAB-BANK-02",
+        "amountCents": 2
+      }
+    ],
+    "received": 12880,
+    "bankDifference": 0,
+    "mismatches": 0,
+    "providerMatched": true,
+    "bankMatched": true,
+    "matched": true,
+    "documents": {
+      "orders": [
+        {
+          "id": "BVT-TEST-5afd0367-1f73-4117-9fcb-ec9fffefed26",
+          "country": "NL",
+          "seller": "demo-a",
+          "matched": true,
+          "invoice": 6995,
+          "credit": 0,
+          "grossFee": 700,
+          "reversed": 0,
+          "netFee": 700,
+          "remaining": 6295
+        },
+        {
+          "id": "BVT-TEST-21e6b375-8757-4b2a-9217-a736c7abcd1e",
+          "country": "BE",
+          "seller": "demo-b",
+          "matched": true,
+          "invoice": 5990,
+          "credit": 2995,
+          "grossFee": 599,
+          "reversed": 300,
+          "netFee": 299,
+          "remaining": 2696
+        },
+        {
+          "id": "BVT-TEST-b578ccf9-6e86-4f81-a1fc-dc71f4a2e818",
+          "country": "DE",
+          "seller": "demo-a",
+          "matched": true,
+          "invoice": 2790,
+          "credit": 2790,
+          "grossFee": 230,
+          "reversed": 230,
+          "netFee": 0,
+          "remaining": 0
+        },
+        {
+          "id": "BVT-TEST-264557bb-f6e9-4bb9-87d9-c6923fa1cf1a",
+          "country": "FR",
+          "seller": "demo-b",
+          "matched": true,
+          "invoice": 2990,
+          "credit": 0,
+          "grossFee": 250,
+          "reversed": 0,
+          "netFee": 250,
+          "remaining": 2740
+        }
+      ],
+      "held": 0,
+      "unresolved": 0,
+      "grossFee": 1779,
+      "reversed": 530,
+      "netFee": 1249,
+      "remaining": 11731
+    }
+  },
+  "source": "d95efa15af1f82cbce47fcbb3fe09504bfd81caae57e6de5aa85f0351c810bf2",
+  "opening": {
+    "differences": [
+      {
+        "orderId": "BVT-TEST-21e6b375-8757-4b2a-9217-a736c7abcd1e",
+        "receipt": "f91b549b86",
+        "provider": 5989,
+        "shop": 5990
+      },
+      {
+        "orderId": "BVT-TEST-5afd0367-1f73-4117-9fcb-ec9fffefed26",
+        "receipt": "9bb98bed40",
+        "provider": 6996,
+        "shop": 6995
+      }
+    ],
+    "bankDifference": -2
+  },
+  "payable": false
+}

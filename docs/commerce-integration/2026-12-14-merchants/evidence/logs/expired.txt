@@ -1,0 +1,10 @@
+
+> commerce:test:lab
+> node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/lab-browser.mjs --late-capture
+
+PASS A late EUR 89 payment notice is separate from the cancelled reservation. The Belgian sale of both units stays paid at EUR 178 and the seller cannot recover the charge.
+PASS The investigating administrator cannot refund. A different administrator can see release before payment, the original amount and a separate confirmation across the four destinations.
+PASS The late payment refund persists across reload and seller review. The old order remains cancelled and the new sale retains both units without another sale or goods return.
+
+Stopping server gracefully (5s)... Press Ctrl+C again to force close.
+Server closed successfully.

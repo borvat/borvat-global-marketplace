@@ -97,8 +97,8 @@ function StoresList() {
       <div className="mb-4 rounded border border-amber-300 bg-amber-50 text-amber-900 px-3 py-2 text-sm flex gap-2">
         <ShieldAlert className="w-4 h-4 mt-0.5 shrink-0" />
         <div>
-          Internal draft environment — products are not visible or purchasable by customers.
-          This view is read-only.
+          Internal draft environment — products are not visible or purchasable by customers. This
+          view is read-only.
         </div>
       </div>
 

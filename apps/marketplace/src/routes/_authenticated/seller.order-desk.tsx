@@ -2,12 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import {
   ManagerShell,
-  SELLER_NAV,
   DataTable,
   Row,
   Cell,
   StatusBadge,
-  toneForStatus,
   SearchInput,
   FilterSelect,
   Tabs,
@@ -18,6 +16,7 @@ import {
   Pagination,
   EmptyState,
 } from "@/components/demo/shell";
+import { SELLER_NAV, toneForStatus } from "@/components/demo/shell-data";
 import { demoActiveStoreId, storeById } from "@/demo/companies";
 import { ordersForStore, type DemoOrder } from "@/demo/ops";
 import { formatEur } from "@/lib/format";
@@ -27,7 +26,10 @@ export const Route = createFileRoute("/_authenticated/seller/order-desk")({
   head: () => ({
     meta: [
       { title: "Order desk — Borvat Seller Manager" },
-      { name: "description", content: "Handle new, processing, shipped, cancelled orders and returns from one desk." },
+      {
+        name: "description",
+        content: "Handle new, processing, shipped, cancelled orders and returns from one desk.",
+      },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "Order desk — Borvat Seller Manager" },
       { property: "og:description", content: "Operational order handling for Borvat sellers." },
@@ -68,7 +70,11 @@ function OrderDesk() {
       .filter((o) => matchTab(o, tab))
       .filter((o) => (country === "all" ? true : o.country === country))
       .filter((o) =>
-        needle ? (o.orderNumber + o.sku + o.productTitle + o.customerMasked).toLowerCase().includes(needle) : true,
+        needle
+          ? (o.orderNumber + o.sku + o.productTitle + o.customerMasked)
+              .toLowerCase()
+              .includes(needle)
+          : true,
       );
   }, [all, tab, q, country]);
 
@@ -100,7 +106,11 @@ function OrderDesk() {
       }
     >
       <Toolbar>
-        <SearchInput value={q} onChange={setQ} placeholder="Search order number, SKU or customer…" />
+        <SearchInput
+          value={q}
+          onChange={setQ}
+          placeholder="Search order number, SKU or customer…"
+        />
         <FilterSelect
           label="Country"
           value={country}
@@ -126,7 +136,10 @@ function OrderDesk() {
       </Toolbar>
 
       {rows.length === 0 ? (
-        <EmptyState title="No orders in this tab" hint="Nothing needs your attention here right now." />
+        <EmptyState
+          title="No orders in this tab"
+          hint="Nothing needs your attention here right now."
+        />
       ) : (
         <>
           <DataTable
@@ -159,7 +172,9 @@ function OrderDesk() {
                     checked={selected.includes(o.id)}
                     onClick={(e) => e.stopPropagation()}
                     onChange={() =>
-                      setSelected((s) => (s.includes(o.id) ? s.filter((x) => x !== o.id) : [...s, o.id]))
+                      setSelected((s) =>
+                        s.includes(o.id) ? s.filter((x) => x !== o.id) : [...s, o.id],
+                      )
                     }
                   />
                 </Cell>
@@ -174,7 +189,9 @@ function OrderDesk() {
                 <Cell className="text-[12px]">{o.shippingMethod}</Cell>
                 <Cell className="text-[12px]">{o.handoverBy}</Cell>
                 <Cell>
-                  <StatusBadge tone={labelTone[o.labelStatus]}>{o.labelStatus.replace("_", " ")}</StatusBadge>
+                  <StatusBadge tone={labelTone[o.labelStatus]}>
+                    {o.labelStatus.replace("_", " ")}
+                  </StatusBadge>
                 </Cell>
                 <Cell>{o.packingSlip ? "Ready" : "—"}</Cell>
                 <Cell>
@@ -207,7 +224,10 @@ function OrderDesk() {
           <>
             <KeyValue
               items={[
-                ["Status", <StatusBadge tone={toneForStatus(detail.status)}>{detail.status}</StatusBadge>],
+                [
+                  "Status",
+                  <StatusBadge tone={toneForStatus(detail.status)}>{detail.status}</StatusBadge>,
+                ],
                 ["Product", `${detail.productTitle} (${detail.sku})`],
                 ["Quantity", String(detail.quantity)],
                 ["Amount incl. VAT", formatEur(detail.amountCents)],

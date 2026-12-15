@@ -1,0 +1,5 @@
+
+> commerce:source-review
+> node scripts/commerce-integration/source-review.mjs
+
+{"status":"PASS","unchanged":478,"reviewedChanges":21,"reviewedMoves":1,"total":499,"unresolvedOriginalAssets":69,"meaning":"bounded source evolution, not original parity or release approval"}

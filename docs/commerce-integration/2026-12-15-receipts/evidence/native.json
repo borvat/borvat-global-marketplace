@@ -1,0 +1,3546 @@
+{
+  "scope": "Detached source trees. Dates, clock controls, payments and carriers are synthetic. Counts from native-tests.json are independent of bootstrap status. No raw database or request logs. All trials end with phase_complete=false.",
+  "attempts": [
+    {
+      "number": 1,
+      "source": {
+        "content_sha256": "c08a1d4ae263b440b0d1c065298d48b954d3bbd0af0dc0bf5f1a7d4b7ab22449",
+        "head": "912e85504fc2ae8005e2eabe70a2b30e843d828f"
+      },
+      "flags": [],
+      "labSHA256": "ba9880f229aafe83f2d8f12eaaf3e02c9ca6abff128ba38d7f69ed180dbeb605",
+      "start": "2026-12-15T03:24:13.154116+00:00",
+      "end": "2026-12-15T03:34:34.039480+00:00",
+      "exit": 2,
+      "durationSeconds": 620.88,
+      "server": "4d72dd427812443c828b737f23a374fc27027972023e38bb9ae8f9d1112bbfd7",
+      "browser": "2c8d32d29dc6781c35ae196ea83299d507ac88fc339301abe74672feda299779",
+      "bootstrap": {
+        "status": "BLOCKED",
+        "dirty_tracked": false,
+        "source_after": {
+          "wms_sha": "582469d37d4ff3f920e009bdd9cfe9ce5a5fe2f0",
+          "accounting_sha": "a2ba7f813561147ef6ea61c4cf3dc93e70ce0714",
+          "wms_dirty": false,
+          "accounting_dirty": false
+        },
+        "os_identity_isolation": "BLOCKED",
+        "fresh_install_succeeded": true,
+        "fresh_database": true,
+        "phase_complete": false,
+        "service_shutdown": [
+          {
+            "name": "redis",
+            "exit_code": 0
+          },
+          {
+            "name": "mariadb",
+            "exit_code": 0
+          }
+        ],
+        "private_runtime_removed": true
+      },
+      "observedCaseStatus": {
+        "PASS": 55,
+        "FAIL": 1
+      },
+      "B01": {
+        "status": "FAIL",
+        "exit_code": 1,
+        "browser_version": "156.0.8078.79",
+        "scenarios": 14,
+        "pageErrors": 0,
+        "observedFailure": "10000ms waiting for the closed remainder after reload"
+      },
+      "borvat": {
+        "service": {
+          "PASS": 12
+        },
+        "compiled": {
+          "PASS": 13
+        },
+        "browser": "PASS",
+        "browserAssertions": 7,
+        "merchant": "PASS"
+      },
+      "digests": {
+        "bootstrap-results.json": "cbc64dfb8fc0c3c9add98a4e9e6b7a943ba4d919bc928dc84092935dd8bee80c",
+        "borvat-compiled-http.json": "df308976facd87fd5776658137663f1e980f769d6df3390ad1f9ac3c60d46cf8",
+        "borvat-native-cycle.json": "65f566b82975a4afc57c64aafe0679369e708eed34ac2a5a0ec23e83075f67d4",
+        "native-tests.json": "a7f0c317cd15b1de4b9405afc32002590a114053423f1bf0073817e0cc55f62a"
+      },
+      "diagnostics": {
+        "bin123": 3,
+        "order123": 3,
+        "httpRetryMarkerCount": 11
+      }
+    },
+    {
+      "number": 2,
+      "source": {
+        "content_sha256": "ae6265e46cc23da51323cf03bfee43d4ce19f5b69710ab8506bdcefd1e9a1688",
+        "head": "3bb6c2a8b948746e4eea8f8c6cfeacb44fee144f"
+      },
+      "flags": [
+        "--measure-reads"
+      ],
+      "labSHA256": "ba9880f229aafe83f2d8f12eaaf3e02c9ca6abff128ba38d7f69ed180dbeb605",
+      "start": "2026-12-15T03:36:57.749392+00:00",
+      "end": "2026-12-15T03:46:37.773250+00:00",
+      "exit": 2,
+      "durationSeconds": 580.02,
+      "server": "4d72dd427812443c828b737f23a374fc27027972023e38bb9ae8f9d1112bbfd7",
+      "browser": "2c8d32d29dc6781c35ae196ea83299d507ac88fc339301abe74672feda299779",
+      "bootstrap": {
+        "status": "BLOCKED",
+        "dirty_tracked": false,
+        "source_after": {
+          "wms_sha": "582469d37d4ff3f920e009bdd9cfe9ce5a5fe2f0",
+          "accounting_sha": "a2ba7f813561147ef6ea61c4cf3dc93e70ce0714",
+          "wms_dirty": false,
+          "accounting_dirty": false
+        },
+        "os_identity_isolation": "BLOCKED",
+        "fresh_install_succeeded": true,
+        "fresh_database": true,
+        "phase_complete": false,
+        "service_shutdown": [
+          {
+            "name": "redis",
+            "exit_code": 0
+          },
+          {
+            "name": "mariadb",
+            "exit_code": 0
+          }
+        ],
+        "private_runtime_removed": true
+      },
+      "observedCaseStatus": {
+        "PASS": 55,
+        "FAIL": 1
+      },
+      "B01": {
+        "status": "FAIL",
+        "exit_code": 1,
+        "browser_version": "156.0.8078.79",
+        "scenarios": 14,
+        "pageErrors": 0,
+        "observedFailure": "10000ms waiting for the closed remainder after reload"
+      },
+      "borvat": {
+        "service": {
+          "PASS": 12
+        },
+        "compiled": {
+          "PASS": 13
+        },
+        "browser": "PASS",
+        "browserAssertions": 7,
+        "merchant": "PASS"
+      },
+      "digests": {
+        "bootstrap-results.json": "9d8fa339eae1d048f1c3154e3fbc6fb2c8dd9b407fd996cd5cb1c7a790d7bce9",
+        "borvat-compiled-http.json": "93b9b7e5651f490dbc0186406b8f73410c1549160fff735534a33bd8c3924888",
+        "borvat-native-cycle.json": "293cf1ed1463670f9514aaa29f1d2220b82f8bf82315fdb844b8d40bcb583084",
+        "borvat-read-window.jsonl": "fa85a05453c66e5ecdc23daa911ae7adb02e097a542680e2c1f803562fa57665",
+        "native-tests.json": "6dcc58a61e99234a51c38b60515ed9b52323287a85cf16990e7f4138f99cadca"
+      },
+      "requests": {
+        "started": 245,
+        "finished": 244,
+        "outstanding": 1,
+        "http": {
+          "200": 244
+        },
+        "ms": {
+          "n": 244,
+          "min": 3.93,
+          "p50": 1096.32,
+          "p95": 4727.71,
+          "max": 8047.81
+        },
+        "questions": {
+          "n": 244,
+          "min": 6,
+          "p50": 199,
+          "p95": 1781,
+          "max": 1836
+        },
+        "totalQuestions": 169258
+      },
+      "snapshots": {
+        "started": 93,
+        "finished": 92,
+        "outstanding": 1,
+        "http": {
+          "200": 92
+        },
+        "ms": {
+          "n": 92,
+          "min": 678.14,
+          "p50": 2152.28,
+          "p95": 5716.86,
+          "max": 8047.81
+        },
+        "questions": {
+          "n": 92,
+          "min": 1625,
+          "p50": 1698,
+          "p95": 1836,
+          "max": 1836
+        },
+        "totalQuestions": 157336
+      },
+      "peakConcurrent": 4,
+      "byOrderCount": {
+        "49": {
+          "ms": {
+            "n": 11,
+            "min": 678.14,
+            "p50": 879.41,
+            "p95": 1674.29,
+            "max": 1674.29
+          },
+          "questions": {
+            "n": 11,
+            "min": 1625,
+            "p50": 1625,
+            "p95": 1638,
+            "max": 1638
+          }
+        },
+        "50": {
+          "ms": {
+            "n": 21,
+            "min": 951.55,
+            "p50": 1327.28,
+            "p95": 2081.27,
+            "max": 2358.93
+          },
+          "questions": {
+            "n": 21,
+            "min": 1656,
+            "p50": 1667,
+            "p95": 1667,
+            "max": 1667
+          }
+        },
+        "51": {
+          "ms": {
+            "n": 8,
+            "min": 1347.46,
+            "p50": 1505.22,
+            "p95": 2746.53,
+            "max": 2746.53
+          },
+          "questions": {
+            "n": 8,
+            "min": 1678,
+            "p50": 1678,
+            "p95": 1698,
+            "max": 1698
+          }
+        },
+        "52": {
+          "ms": {
+            "n": 9,
+            "min": 1808.74,
+            "p50": 2075.64,
+            "p95": 4092.02,
+            "max": 4092.02
+          },
+          "questions": {
+            "n": 9,
+            "min": 1689,
+            "p50": 1689,
+            "p95": 1711,
+            "max": 1711
+          }
+        },
+        "53": {
+          "ms": {
+            "n": 10,
+            "min": 1961.03,
+            "p50": 2373.47,
+            "p95": 5804.05,
+            "max": 5804.05
+          },
+          "questions": {
+            "n": 10,
+            "min": 1700,
+            "p50": 1700,
+            "p95": 1731,
+            "max": 1731
+          }
+        },
+        "54": {
+          "ms": {
+            "n": 7,
+            "min": 2522.21,
+            "p50": 2959.55,
+            "p95": 6387.56,
+            "max": 6387.56
+          },
+          "questions": {
+            "n": 7,
+            "min": 1711,
+            "p50": 1731,
+            "p95": 1733,
+            "max": 1733
+          }
+        },
+        "55": {
+          "ms": {
+            "n": 15,
+            "min": 2695.72,
+            "p50": 3107.76,
+            "p95": 6369.59,
+            "max": 6369.59
+          },
+          "questions": {
+            "n": 15,
+            "min": 1742,
+            "p50": 1769,
+            "p95": 1781,
+            "max": 1781
+          }
+        },
+        "56": {
+          "ms": {
+            "n": 11,
+            "min": 3663.71,
+            "p50": 4659.38,
+            "p95": 8047.81,
+            "max": 8047.81
+          },
+          "questions": {
+            "n": 11,
+            "min": 1812,
+            "p50": 1836,
+            "p95": 1836,
+            "max": 1836
+          }
+        }
+      },
+      "diagnostics": {
+        "bin123": 3,
+        "order123": 3,
+        "httpRetryMarkerCount": 11
+      }
+    },
+    {
+      "number": 3,
+      "source": {
+        "content_sha256": "ac82d1ad17aaf74ea689aaf27aedd4360c84c67301f1a2785730affee49418e0",
+        "head": "e25cca1d4cbc14db045f5b9dc6df8f9d23ecfec1"
+      },
+      "flags": [
+        "--measure-reads",
+        "--trial-index"
+      ],
+      "labSHA256": "ba9880f229aafe83f2d8f12eaaf3e02c9ca6abff128ba38d7f69ed180dbeb605",
+      "start": "2026-12-15T03:50:25.153379+00:00",
+      "end": "2026-12-15T04:00:03.764133+00:00",
+      "exit": 0,
+      "durationSeconds": 578.61,
+      "server": "4d72dd427812443c828b737f23a374fc27027972023e38bb9ae8f9d1112bbfd7",
+      "browser": "2c8d32d29dc6781c35ae196ea83299d507ac88fc339301abe74672feda299779",
+      "bootstrap": {
+        "status": "NATIVE_CANDIDATE_EXECUTED",
+        "dirty_tracked": false,
+        "source_after": {
+          "wms_sha": "582469d37d4ff3f920e009bdd9cfe9ce5a5fe2f0",
+          "accounting_sha": "a2ba7f813561147ef6ea61c4cf3dc93e70ce0714",
+          "wms_dirty": false,
+          "accounting_dirty": false
+        },
+        "os_identity_isolation": "BLOCKED",
+        "native_summary": {
+          "PASS": 56,
+          "FAIL": 0,
+          "BLOCKED": 0
+        },
+        "fresh_install_succeeded": true,
+        "fresh_database": true,
+        "fresh_two_sites_installed": true,
+        "phase_complete": false,
+        "service_shutdown": [
+          {
+            "name": "redis",
+            "exit_code": 0
+          },
+          {
+            "name": "mariadb",
+            "exit_code": 0
+          }
+        ],
+        "private_runtime_removed": true
+      },
+      "observedCaseStatus": {
+        "PASS": 56
+      },
+      "B01": {
+        "status": "PASS",
+        "exit_code": 0,
+        "browser_version": "156.0.8078.79",
+        "scenarios": 20,
+        "pageErrors": 0
+      },
+      "borvat": {
+        "service": {
+          "PASS": 12
+        },
+        "compiled": {
+          "PASS": 13
+        },
+        "browser": "PASS",
+        "browserAssertions": 7,
+        "merchant": "PASS"
+      },
+      "digests": {
+        "bootstrap-results.json": "8784c64bf7d1d0573868100fa045d81c6b1a011cf712325a3a83fdf37338d961",
+        "borvat-compiled-http.json": "a2555cd79876eacc4038dfe9e9a3bb283c327002b61d9dc79603cd2eec286758",
+        "borvat-index-trial.json": "b17f0f8b780eb033b3afc38be8f7d0f6bcf187eaff1b36e1ca68a4aca02623a5",
+        "borvat-native-cycle.json": "1ee7a5bd1fa1ec7382740957b75abd48b73c61f9256f11e79827844d78429cf7",
+        "borvat-read-window.jsonl": "b97540a0ab1fce335eb346286f97c9f703555a8df7097a690e6d1ea7ed3e1a7d",
+        "native-tests.json": "ce1bd40883ded2ad50d8dd92b79a1b2256f19d7ba3faae471d8ee96fbdc785fe"
+      },
+      "requests": {
+        "started": 345,
+        "finished": 345,
+        "outstanding": 0,
+        "http": {
+          "200": 344,
+          "417": 1
+        },
+        "ms": {
+          "n": 345,
+          "min": 3.78,
+          "p50": 494.88,
+          "p95": 993.67,
+          "max": 1459.15
+        },
+        "questions": {
+          "n": 345,
+          "min": 6,
+          "p50": 185,
+          "p95": 1858,
+          "max": 1878
+        },
+        "totalQuestions": 249989
+      },
+      "snapshots": {
+        "started": 134,
+        "finished": 134,
+        "outstanding": 0,
+        "http": {
+          "200": 134
+        },
+        "ms": {
+          "n": 134,
+          "min": 408.23,
+          "p50": 585.3,
+          "p95": 1085.76,
+          "max": 1459.15
+        },
+        "questions": {
+          "n": 134,
+          "min": 1625,
+          "p50": 1733,
+          "p95": 1869,
+          "max": 1878
+        },
+        "totalQuestions": 235162
+      },
+      "peakConcurrent": 4,
+      "byOrderCount": {
+        "49": {
+          "ms": {
+            "n": 12,
+            "min": 472.68,
+            "p50": 588.05,
+            "p95": 904.68,
+            "max": 904.68
+          },
+          "questions": {
+            "n": 12,
+            "min": 1625,
+            "p50": 1625,
+            "p95": 1638,
+            "max": 1638
+          }
+        },
+        "50": {
+          "ms": {
+            "n": 21,
+            "min": 452.39,
+            "p50": 555.7,
+            "p95": 973.0,
+            "max": 1011.35
+          },
+          "questions": {
+            "n": 21,
+            "min": 1656,
+            "p50": 1667,
+            "p95": 1667,
+            "max": 1667
+          }
+        },
+        "51": {
+          "ms": {
+            "n": 8,
+            "min": 456.0,
+            "p50": 549.39,
+            "p95": 1085.76,
+            "max": 1085.76
+          },
+          "questions": {
+            "n": 8,
+            "min": 1678,
+            "p50": 1678,
+            "p95": 1698,
+            "max": 1698
+          }
+        },
+        "52": {
+          "ms": {
+            "n": 9,
+            "min": 483.04,
+            "p50": 715.44,
+            "p95": 1146.26,
+            "max": 1146.26
+          },
+          "questions": {
+            "n": 9,
+            "min": 1689,
+            "p50": 1689,
+            "p95": 1711,
+            "max": 1711
+          }
+        },
+        "53": {
+          "ms": {
+            "n": 10,
+            "min": 482.18,
+            "p50": 628.61,
+            "p95": 1093.38,
+            "max": 1093.38
+          },
+          "questions": {
+            "n": 10,
+            "min": 1700,
+            "p50": 1700,
+            "p95": 1731,
+            "max": 1731
+          }
+        },
+        "54": {
+          "ms": {
+            "n": 7,
+            "min": 505.91,
+            "p50": 662.28,
+            "p95": 1459.15,
+            "max": 1459.15
+          },
+          "questions": {
+            "n": 7,
+            "min": 1711,
+            "p50": 1731,
+            "p95": 1733,
+            "max": 1733
+          }
+        },
+        "55": {
+          "ms": {
+            "n": 15,
+            "min": 496.65,
+            "p50": 586.2,
+            "p95": 1190.39,
+            "max": 1190.39
+          },
+          "questions": {
+            "n": 15,
+            "min": 1742,
+            "p50": 1769,
+            "p95": 1781,
+            "max": 1781
+          }
+        },
+        "56": {
+          "ms": {
+            "n": 16,
+            "min": 435.85,
+            "p50": 517.12,
+            "p95": 1143.5,
+            "max": 1143.5
+          },
+          "questions": {
+            "n": 16,
+            "min": 1812,
+            "p50": 1836,
+            "p95": 1836,
+            "max": 1836
+          }
+        },
+        "57": {
+          "ms": {
+            "n": 14,
+            "min": 408.23,
+            "p50": 537.48,
+            "p95": 934.33,
+            "max": 934.33
+          },
+          "questions": {
+            "n": 14,
+            "min": 1847,
+            "p50": 1869,
+            "p95": 1878,
+            "max": 1878
+          }
+        },
+        "58": {
+          "ms": {
+            "n": 22,
+            "min": 525.36,
+            "p50": 595.93,
+            "p95": 933.03,
+            "max": 1268.76
+          },
+          "questions": {
+            "n": 22,
+            "min": 1858,
+            "p50": 1858,
+            "p95": 1878,
+            "max": 1878
+          }
+        }
+      },
+      "index": {
+        "scope": "Disposable test database A, B01 only",
+        "install": {
+          "rows": 369,
+          "originalColumnsAndValuesUnchanged": true,
+          "before": {
+            "access": "ALL",
+            "indexed": false,
+            "estimatedRows": 356
+          },
+          "after": {
+            "access": "ref",
+            "indexed": true,
+            "estimatedRows": 1
+          }
+        },
+        "remove": {
+          "rows": 712,
+          "originalColumnsAndValuesUnchanged": true,
+          "before": {
+            "access": "ref",
+            "indexed": true,
+            "estimatedRows": 1
+          },
+          "after": {
+            "access": "ALL",
+            "indexed": false,
+            "estimatedRows": 660
+          }
+        }
+      },
+      "diagnostics": {
+        "bin123": 3,
+        "order123": 3,
+        "httpRetryMarkerCount": 11
+      }
+    },
+    {
+      "number": 4,
+      "source": {
+        "content_sha256": "706353c24609935f0848f57a4be06b516dabde437d1615bd6b23285d9ed8b726",
+        "head": "7fa84c6900937c49e72470f841e55110bd363d1e"
+      },
+      "flags": [
+        "--measure-reads",
+        "--trial-index"
+      ],
+      "labSHA256": "388b2fcca340bd6f3d002855f5960e06b4131cbcf4710287d096f12b5f65e725",
+      "start": "2026-12-15T04:09:42.196743+00:00",
+      "end": "2026-12-15T04:19:16.574855+00:00",
+      "exit": 0,
+      "durationSeconds": 574.38,
+      "server": "8cdcda2236b20459087ad4d30418690717cc555b6d851223f6d80d427f93916c",
+      "browser": "2c8d32d29dc6781c35ae196ea83299d507ac88fc339301abe74672feda299779",
+      "bootstrap": {
+        "status": "NATIVE_CANDIDATE_EXECUTED",
+        "dirty_tracked": false,
+        "source_after": {
+          "wms_sha": "582469d37d4ff3f920e009bdd9cfe9ce5a5fe2f0",
+          "accounting_sha": "a2ba7f813561147ef6ea61c4cf3dc93e70ce0714",
+          "wms_dirty": false,
+          "accounting_dirty": false
+        },
+        "os_identity_isolation": "BLOCKED",
+        "native_summary": {
+          "PASS": 56,
+          "FAIL": 0,
+          "BLOCKED": 0
+        },
+        "fresh_install_succeeded": true,
+        "fresh_database": true,
+        "fresh_two_sites_installed": true,
+        "phase_complete": false,
+        "service_shutdown": [
+          {
+            "name": "redis",
+            "exit_code": 0
+          },
+          {
+            "name": "mariadb",
+            "exit_code": 0
+          }
+        ],
+        "private_runtime_removed": true
+      },
+      "observedCaseStatus": {
+        "PASS": 56
+      },
+      "B01": {
+        "status": "PASS",
+        "exit_code": 0,
+        "browser_version": "156.0.8078.79",
+        "scenarios": 20,
+        "pageErrors": 0
+      },
+      "borvat": {
+        "service": {
+          "PASS": 12
+        },
+        "compiled": {
+          "PASS": 13
+        },
+        "browser": "PASS",
+        "browserAssertions": 7,
+        "merchant": "PASS"
+      },
+      "digests": {
+        "bootstrap-results.json": "d3a0526bdcd03ad9f0fa12ee10e7698adfeac2582b470a62176cad96f00c2d72",
+        "borvat-compiled-http.json": "6568165920c7fe4ddd8aba5bd0ba845d4109dc263079f244941c3868e9deacbf",
+        "borvat-index-trial.json": "e33382fb140ba357bd797480626d67f41d7b5ae479724277369eb4c678812a8b",
+        "borvat-native-cycle.json": "9da6fe5d70928a3ddb962baf7c18a4a522d6037f524b2bad913b4ae571b8b00b",
+        "borvat-read-window.jsonl": "9823b4ad345055a888ab8500fae0f10da39ce8e04da44ab1f867609739f3b461",
+        "native-tests.json": "802c96164b3cea6aa834e78a6531aa31f3697f2bfab3c4f47d45c3ccda38a988"
+      },
+      "requests": {
+        "started": 344,
+        "finished": 344,
+        "outstanding": 0,
+        "http": {
+          "200": 343,
+          "417": 1
+        },
+        "ms": {
+          "n": 344,
+          "min": 3.71,
+          "p50": 529.59,
+          "p95": 1058.66,
+          "max": 1581.09
+        },
+        "questions": {
+          "n": 344,
+          "min": 6,
+          "p50": 185,
+          "p95": 1827,
+          "max": 1847
+        },
+        "totalQuestions": 245813
+      },
+      "snapshots": {
+        "started": 134,
+        "finished": 134,
+        "outstanding": 0,
+        "http": {
+          "200": 134
+        },
+        "ms": {
+          "n": 134,
+          "min": 433.53,
+          "p50": 609.68,
+          "p95": 1121.39,
+          "max": 1573.6
+        },
+        "questions": {
+          "n": 134,
+          "min": 1594,
+          "p50": 1702,
+          "p95": 1838,
+          "max": 1847
+        },
+        "totalQuestions": 231008
+      },
+      "peakConcurrent": 4,
+      "byOrderCount": {
+        "49": {
+          "ms": {
+            "n": 12,
+            "min": 482.47,
+            "p50": 607.32,
+            "p95": 1058.66,
+            "max": 1058.66
+          },
+          "questions": {
+            "n": 12,
+            "min": 1594,
+            "p50": 1594,
+            "p95": 1607,
+            "max": 1607
+          }
+        },
+        "50": {
+          "ms": {
+            "n": 21,
+            "min": 479.17,
+            "p50": 610.82,
+            "p95": 1078.67,
+            "max": 1573.6
+          },
+          "questions": {
+            "n": 21,
+            "min": 1625,
+            "p50": 1636,
+            "p95": 1636,
+            "max": 1636
+          }
+        },
+        "51": {
+          "ms": {
+            "n": 8,
+            "min": 533.69,
+            "p50": 561.02,
+            "p95": 1202.93,
+            "max": 1202.93
+          },
+          "questions": {
+            "n": 8,
+            "min": 1647,
+            "p50": 1647,
+            "p95": 1667,
+            "max": 1667
+          }
+        },
+        "52": {
+          "ms": {
+            "n": 9,
+            "min": 542.0,
+            "p50": 633.33,
+            "p95": 895.01,
+            "max": 895.01
+          },
+          "questions": {
+            "n": 9,
+            "min": 1658,
+            "p50": 1658,
+            "p95": 1680,
+            "max": 1680
+          }
+        },
+        "53": {
+          "ms": {
+            "n": 10,
+            "min": 522.55,
+            "p50": 575.12,
+            "p95": 1177.99,
+            "max": 1177.99
+          },
+          "questions": {
+            "n": 10,
+            "min": 1669,
+            "p50": 1669,
+            "p95": 1700,
+            "max": 1700
+          }
+        },
+        "54": {
+          "ms": {
+            "n": 7,
+            "min": 502.63,
+            "p50": 558.85,
+            "p95": 899.12,
+            "max": 899.12
+          },
+          "questions": {
+            "n": 7,
+            "min": 1680,
+            "p50": 1700,
+            "p95": 1702,
+            "max": 1702
+          }
+        },
+        "55": {
+          "ms": {
+            "n": 15,
+            "min": 522.5,
+            "p50": 605.14,
+            "p95": 1152.21,
+            "max": 1152.21
+          },
+          "questions": {
+            "n": 15,
+            "min": 1711,
+            "p50": 1738,
+            "p95": 1750,
+            "max": 1750
+          }
+        },
+        "56": {
+          "ms": {
+            "n": 16,
+            "min": 562.24,
+            "p50": 664.58,
+            "p95": 1080.02,
+            "max": 1080.02
+          },
+          "questions": {
+            "n": 16,
+            "min": 1781,
+            "p50": 1805,
+            "p95": 1805,
+            "max": 1805
+          }
+        },
+        "57": {
+          "ms": {
+            "n": 14,
+            "min": 529.59,
+            "p50": 587.23,
+            "p95": 1265.86,
+            "max": 1265.86
+          },
+          "questions": {
+            "n": 14,
+            "min": 1816,
+            "p50": 1838,
+            "p95": 1847,
+            "max": 1847
+          }
+        },
+        "58": {
+          "ms": {
+            "n": 22,
+            "min": 433.53,
+            "p50": 618.42,
+            "p95": 1103.44,
+            "max": 1200.92
+          },
+          "questions": {
+            "n": 22,
+            "min": 1827,
+            "p50": 1827,
+            "p95": 1847,
+            "max": 1847
+          }
+        }
+      },
+      "index": {
+        "scope": "Disposable test database A, B01 only",
+        "install": {
+          "rows": 368,
+          "originalColumnsAndValuesUnchanged": true,
+          "before": {
+            "access": "ALL",
+            "indexed": false,
+            "estimatedRows": 354
+          },
+          "after": {
+            "access": "ref",
+            "indexed": true,
+            "estimatedRows": 1
+          }
+        },
+        "remove": {
+          "rows": 710,
+          "originalColumnsAndValuesUnchanged": true,
+          "before": {
+            "access": "ref",
+            "indexed": true,
+            "estimatedRows": 1
+          },
+          "after": {
+            "access": "ALL",
+            "indexed": false,
+            "estimatedRows": 712
+          }
+        }
+      },
+      "diagnostics": {
+        "bin123": 3,
+        "order123": 3,
+        "httpRetryMarkerCount": 11
+      }
+    },
+    {
+      "number": 5,
+      "source": {
+        "content_sha256": "05d78b39cd2d9c68d95470470376e7696f8c2bc73838ffb15c0b6d908eb0c74d",
+        "head": "fdb38709e450c4ba3d09fad5e0590bea4892685b"
+      },
+      "flags": [
+        "--measure-reads",
+        "--trial-index",
+        "--verify-stock-retry"
+      ],
+      "labSHA256": "388b2fcca340bd6f3d002855f5960e06b4131cbcf4710287d096f12b5f65e725",
+      "start": "2026-12-15T04:20:20.386298+00:00",
+      "end": "2026-12-15T04:29:25.264591+00:00",
+      "exit": 0,
+      "durationSeconds": 544.88,
+      "server": "8cdcda2236b20459087ad4d30418690717cc555b6d851223f6d80d427f93916c",
+      "browser": "2c8d32d29dc6781c35ae196ea83299d507ac88fc339301abe74672feda299779",
+      "bootstrap": {
+        "status": "NATIVE_CANDIDATE_EXECUTED",
+        "dirty_tracked": false,
+        "source_after": {
+          "wms_sha": "582469d37d4ff3f920e009bdd9cfe9ce5a5fe2f0",
+          "accounting_sha": "a2ba7f813561147ef6ea61c4cf3dc93e70ce0714",
+          "wms_dirty": false,
+          "accounting_dirty": false
+        },
+        "os_identity_isolation": "BLOCKED",
+        "native_summary": {
+          "PASS": 56,
+          "FAIL": 0,
+          "BLOCKED": 0
+        },
+        "fresh_install_succeeded": true,
+        "fresh_database": true,
+        "fresh_two_sites_installed": true,
+        "phase_complete": false,
+        "service_shutdown": [
+          {
+            "name": "redis",
+            "exit_code": 0
+          },
+          {
+            "name": "mariadb",
+            "exit_code": 0
+          }
+        ],
+        "private_runtime_removed": true
+      },
+      "observedCaseStatus": {
+        "PASS": 56
+      },
+      "B01": {
+        "status": "PASS",
+        "exit_code": 0,
+        "browser_version": "156.0.8078.79",
+        "scenarios": 20,
+        "pageErrors": 0
+      },
+      "borvat": {
+        "service": {
+          "PASS": 12
+        },
+        "compiled": {
+          "PASS": 13
+        },
+        "browser": "PASS",
+        "browserAssertions": 7,
+        "merchant": "PASS"
+      },
+      "digests": {
+        "bootstrap-results.json": "4c1a2b26ddf19b043e1f8daca2b2920388e572e5ed554f57ff8c0271acf9181d",
+        "borvat-compiled-http.json": "cf79eeebff476156fc0d263c066ab7f296206736bb46d87eb82d5fea3aa3e258",
+        "borvat-index-trial.json": "0da185ccada044dd40f4fa3f1639389a599ef22589fb4b4d3dd537f3e0e0b7df",
+        "borvat-native-cycle.json": "2db4459c57cc787a9d11b521380a14ab7edfb57b5d831cc5313641ddb3218597",
+        "borvat-read-window.jsonl": "c4f8bed419e6b75afa8409a4762f7210cc11fec67a3f9a670c9736cbfcadc614",
+        "borvat-stock-retry.json": "eb38a61f5838023897faae0a123c1bcf8afe5af14ec25f373774cab3d8d76fed",
+        "native-tests.json": "8bb9821b19b3608f335d819210e2a8df8ea78f0071d6489b05478a7e4cff402f"
+      },
+      "requests": {
+        "started": 340,
+        "finished": 340,
+        "outstanding": 0,
+        "http": {
+          "200": 339,
+          "417": 1
+        },
+        "ms": {
+          "n": 340,
+          "min": 3.82,
+          "p50": 530.82,
+          "p95": 1043.6,
+          "max": 1728.79
+        },
+        "questions": {
+          "n": 340,
+          "min": 6,
+          "p50": 185,
+          "p95": 1827,
+          "max": 1847
+        },
+        "totalQuestions": 244155
+      },
+      "snapshots": {
+        "started": 133,
+        "finished": 133,
+        "outstanding": 0,
+        "http": {
+          "200": 133
+        },
+        "ms": {
+          "n": 133,
+          "min": 435.48,
+          "p50": 639.75,
+          "p95": 1191.8,
+          "max": 1728.79
+        },
+        "questions": {
+          "n": 133,
+          "min": 1594,
+          "p50": 1711,
+          "p95": 1838,
+          "max": 1847
+        },
+        "totalQuestions": 229414
+      },
+      "peakConcurrent": 4,
+      "byOrderCount": {
+        "49": {
+          "ms": {
+            "n": 11,
+            "min": 440.86,
+            "p50": 657.29,
+            "p95": 1688.46,
+            "max": 1688.46
+          },
+          "questions": {
+            "n": 11,
+            "min": 1594,
+            "p50": 1594,
+            "p95": 1607,
+            "max": 1607
+          }
+        },
+        "50": {
+          "ms": {
+            "n": 21,
+            "min": 435.48,
+            "p50": 519.48,
+            "p95": 1090.04,
+            "max": 1728.79
+          },
+          "questions": {
+            "n": 21,
+            "min": 1625,
+            "p50": 1636,
+            "p95": 1636,
+            "max": 1636
+          }
+        },
+        "51": {
+          "ms": {
+            "n": 8,
+            "min": 582.94,
+            "p50": 850.53,
+            "p95": 1483.44,
+            "max": 1483.44
+          },
+          "questions": {
+            "n": 8,
+            "min": 1647,
+            "p50": 1647,
+            "p95": 1667,
+            "max": 1667
+          }
+        },
+        "52": {
+          "ms": {
+            "n": 9,
+            "min": 489.61,
+            "p50": 767.69,
+            "p95": 1157.11,
+            "max": 1157.11
+          },
+          "questions": {
+            "n": 9,
+            "min": 1658,
+            "p50": 1658,
+            "p95": 1680,
+            "max": 1680
+          }
+        },
+        "53": {
+          "ms": {
+            "n": 10,
+            "min": 453.99,
+            "p50": 584.82,
+            "p95": 1043.6,
+            "max": 1043.6
+          },
+          "questions": {
+            "n": 10,
+            "min": 1669,
+            "p50": 1669,
+            "p95": 1700,
+            "max": 1700
+          }
+        },
+        "54": {
+          "ms": {
+            "n": 7,
+            "min": 540.81,
+            "p50": 596.48,
+            "p95": 970.9,
+            "max": 970.9
+          },
+          "questions": {
+            "n": 7,
+            "min": 1680,
+            "p50": 1700,
+            "p95": 1702,
+            "max": 1702
+          }
+        },
+        "55": {
+          "ms": {
+            "n": 15,
+            "min": 526.62,
+            "p50": 613.97,
+            "p95": 1191.8,
+            "max": 1191.8
+          },
+          "questions": {
+            "n": 15,
+            "min": 1711,
+            "p50": 1738,
+            "p95": 1750,
+            "max": 1750
+          }
+        },
+        "56": {
+          "ms": {
+            "n": 16,
+            "min": 548.04,
+            "p50": 627.59,
+            "p95": 1201.44,
+            "max": 1201.44
+          },
+          "questions": {
+            "n": 16,
+            "min": 1781,
+            "p50": 1805,
+            "p95": 1805,
+            "max": 1805
+          }
+        },
+        "57": {
+          "ms": {
+            "n": 14,
+            "min": 609.09,
+            "p50": 690.01,
+            "p95": 1294.35,
+            "max": 1294.35
+          },
+          "questions": {
+            "n": 14,
+            "min": 1816,
+            "p50": 1838,
+            "p95": 1847,
+            "max": 1847
+          }
+        },
+        "58": {
+          "ms": {
+            "n": 22,
+            "min": 497.54,
+            "p50": 621.32,
+            "p95": 841.38,
+            "max": 1137.68
+          },
+          "questions": {
+            "n": 22,
+            "min": 1827,
+            "p50": 1827,
+            "p95": 1847,
+            "max": 1847
+          }
+        }
+      },
+      "index": {
+        "scope": "Disposable test database A, B01 only",
+        "install": {
+          "rows": 367,
+          "originalColumnsAndValuesUnchanged": true,
+          "before": {
+            "access": "ALL",
+            "indexed": false,
+            "estimatedRows": 351
+          },
+          "after": {
+            "access": "ref",
+            "indexed": true,
+            "estimatedRows": 1
+          }
+        },
+        "remove": {
+          "rows": 705,
+          "originalColumnsAndValuesUnchanged": true,
+          "before": {
+            "access": "ref",
+            "indexed": true,
+            "estimatedRows": 1
+          },
+          "after": {
+            "access": "ALL",
+            "indexed": false,
+            "estimatedRows": 701
+          }
+        }
+      },
+      "retry": {
+        "scope": "One actor, two genuine sessions, synthetic site A, after B01",
+        "status": "PASS",
+        "step": "complete",
+        "before": {
+          "physicalUnits": 1,
+          "activeOrders": 0,
+          "activeReservations": 0,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 0
+        },
+        "winnerReplayIdentical": true,
+        "rollbackCauses": [
+          1020
+        ],
+        "stockRejected": true,
+        "sameConnectionBin123": 1,
+        "reserved": {
+          "physicalUnits": 1,
+          "activeOrders": 1,
+          "activeReservations": 1,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 1
+        },
+        "cancellationReplayIdentical": true,
+        "after": {
+          "physicalUnits": 1,
+          "activeOrders": 0,
+          "activeReservations": 0,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 2
+        }
+      },
+      "diagnostics": {
+        "bin123": 4,
+        "order123": 3,
+        "httpRetryMarkerCount": 11
+      }
+    },
+    {
+      "number": 6,
+      "source": {
+        "content_sha256": "20254f38d3aa51511c708b68c42fd95f100057567a44ded9c5a6e1edd844765e",
+        "head": "715ef6dce0183512c156828aae4defcfeab7ac05"
+      },
+      "flags": [
+        "--measure-reads",
+        "--trial-index",
+        "--verify-stock-retry"
+      ],
+      "labSHA256": "388b2fcca340bd6f3d002855f5960e06b4131cbcf4710287d096f12b5f65e725",
+      "start": "2026-12-15T04:32:00.554094+00:00",
+      "end": "2026-12-15T04:41:57.414995+00:00",
+      "exit": 0,
+      "durationSeconds": 596.86,
+      "server": "8cdcda2236b20459087ad4d30418690717cc555b6d851223f6d80d427f93916c",
+      "browser": "2c8d32d29dc6781c35ae196ea83299d507ac88fc339301abe74672feda299779",
+      "bootstrap": {
+        "status": "NATIVE_CANDIDATE_EXECUTED",
+        "dirty_tracked": false,
+        "source_after": {
+          "wms_sha": "582469d37d4ff3f920e009bdd9cfe9ce5a5fe2f0",
+          "accounting_sha": "a2ba7f813561147ef6ea61c4cf3dc93e70ce0714",
+          "wms_dirty": false,
+          "accounting_dirty": false
+        },
+        "os_identity_isolation": "BLOCKED",
+        "native_summary": {
+          "PASS": 56,
+          "FAIL": 0,
+          "BLOCKED": 0
+        },
+        "fresh_install_succeeded": true,
+        "fresh_database": true,
+        "fresh_two_sites_installed": true,
+        "phase_complete": false,
+        "service_shutdown": [
+          {
+            "name": "redis",
+            "exit_code": 0
+          },
+          {
+            "name": "mariadb",
+            "exit_code": 0
+          }
+        ],
+        "private_runtime_removed": true
+      },
+      "observedCaseStatus": {
+        "PASS": 56
+      },
+      "B01": {
+        "status": "PASS",
+        "exit_code": 0,
+        "browser_version": "156.0.8078.79",
+        "scenarios": 20,
+        "pageErrors": 0
+      },
+      "borvat": {
+        "service": {
+          "PASS": 12
+        },
+        "compiled": {
+          "PASS": 13
+        },
+        "browser": "PASS",
+        "browserAssertions": 7,
+        "merchant": "PASS"
+      },
+      "digests": {
+        "bootstrap-results.json": "83a93ac6c8dc1bea886f6e34be552bae4b63341c8213603ec11d27233bc2efe4",
+        "borvat-compiled-http.json": "876251c5ee3136e7d2f25d63a642e2050bcc4e2957f52e5fd88f7162fb1178c8",
+        "borvat-index-trial.json": "32bb3ea32bdbdc8abbed1b92976921816500ed35f960097c3780fe8d4381f061",
+        "borvat-native-cycle.json": "4f2f66ebeac68f9fb206dc03608f825f042685fe620abac074dd02e691d4f768",
+        "borvat-read-window.jsonl": "30b6b76a2d3e7537e4f88c0132d4a4ef502bd0139d15a5b17d2a649bc2e04283",
+        "borvat-stock-retry.json": "d92317ec71c679327c30a2c5b22786610fb6550c1b080f3aeef095e93ed3b478",
+        "native-tests.json": "1bf1070bc28ef5d16ce6b369475f32e6d81aaf119fc1126e9deb0fcb010f7dcc"
+      },
+      "requests": {
+        "started": 343,
+        "finished": 343,
+        "outstanding": 0,
+        "http": {
+          "200": 342,
+          "417": 1
+        },
+        "ms": {
+          "n": 343,
+          "min": 2.97,
+          "p50": 530.34,
+          "p95": 1375.87,
+          "max": 2112.21
+        },
+        "questions": {
+          "n": 343,
+          "min": 6,
+          "p50": 185,
+          "p95": 1827,
+          "max": 1847
+        },
+        "totalQuestions": 245791
+      },
+      "snapshots": {
+        "started": 134,
+        "finished": 134,
+        "outstanding": 0,
+        "http": {
+          "200": 134
+        },
+        "ms": {
+          "n": 134,
+          "min": 441.45,
+          "p50": 787.63,
+          "p95": 1709.05,
+          "max": 2112.21
+        },
+        "questions": {
+          "n": 134,
+          "min": 1594,
+          "p50": 1702,
+          "p95": 1838,
+          "max": 1847
+        },
+        "totalQuestions": 231008
+      },
+      "peakConcurrent": 4,
+      "byOrderCount": {
+        "49": {
+          "ms": {
+            "n": 12,
+            "min": 441.45,
+            "p50": 566.02,
+            "p95": 972.24,
+            "max": 972.24
+          },
+          "questions": {
+            "n": 12,
+            "min": 1594,
+            "p50": 1594,
+            "p95": 1607,
+            "max": 1607
+          }
+        },
+        "50": {
+          "ms": {
+            "n": 21,
+            "min": 454.11,
+            "p50": 555.17,
+            "p95": 904.53,
+            "max": 1126.0
+          },
+          "questions": {
+            "n": 21,
+            "min": 1625,
+            "p50": 1636,
+            "p95": 1636,
+            "max": 1636
+          }
+        },
+        "51": {
+          "ms": {
+            "n": 8,
+            "min": 494.84,
+            "p50": 585.87,
+            "p95": 1141.28,
+            "max": 1141.28
+          },
+          "questions": {
+            "n": 8,
+            "min": 1647,
+            "p50": 1647,
+            "p95": 1667,
+            "max": 1667
+          }
+        },
+        "52": {
+          "ms": {
+            "n": 9,
+            "min": 497.68,
+            "p50": 597.81,
+            "p95": 823.44,
+            "max": 823.44
+          },
+          "questions": {
+            "n": 9,
+            "min": 1658,
+            "p50": 1658,
+            "p95": 1680,
+            "max": 1680
+          }
+        },
+        "53": {
+          "ms": {
+            "n": 10,
+            "min": 490.75,
+            "p50": 662.19,
+            "p95": 1983.54,
+            "max": 1983.54
+          },
+          "questions": {
+            "n": 10,
+            "min": 1669,
+            "p50": 1669,
+            "p95": 1700,
+            "max": 1700
+          }
+        },
+        "54": {
+          "ms": {
+            "n": 7,
+            "min": 717.21,
+            "p50": 1053.53,
+            "p95": 1498.87,
+            "max": 1498.87
+          },
+          "questions": {
+            "n": 7,
+            "min": 1680,
+            "p50": 1700,
+            "p95": 1702,
+            "max": 1702
+          }
+        },
+        "55": {
+          "ms": {
+            "n": 15,
+            "min": 664.52,
+            "p50": 972.09,
+            "p95": 1922.08,
+            "max": 1922.08
+          },
+          "questions": {
+            "n": 15,
+            "min": 1711,
+            "p50": 1738,
+            "p95": 1750,
+            "max": 1750
+          }
+        },
+        "56": {
+          "ms": {
+            "n": 16,
+            "min": 642.2,
+            "p50": 828.37,
+            "p95": 2112.21,
+            "max": 2112.21
+          },
+          "questions": {
+            "n": 16,
+            "min": 1781,
+            "p50": 1805,
+            "p95": 1805,
+            "max": 1805
+          }
+        },
+        "57": {
+          "ms": {
+            "n": 14,
+            "min": 677.25,
+            "p50": 954.21,
+            "p95": 2044.11,
+            "max": 2044.11
+          },
+          "questions": {
+            "n": 14,
+            "min": 1816,
+            "p50": 1838,
+            "p95": 1847,
+            "max": 1847
+          }
+        },
+        "58": {
+          "ms": {
+            "n": 22,
+            "min": 618.57,
+            "p50": 795.04,
+            "p95": 1709.05,
+            "max": 1747.55
+          },
+          "questions": {
+            "n": 22,
+            "min": 1827,
+            "p50": 1827,
+            "p95": 1847,
+            "max": 1847
+          }
+        }
+      },
+      "index": {
+        "scope": "Disposable test database A, B01 only",
+        "install": {
+          "rows": 367,
+          "originalColumnsAndValuesUnchanged": true,
+          "before": {
+            "access": "ALL",
+            "indexed": false,
+            "estimatedRows": 353
+          },
+          "after": {
+            "access": "ref",
+            "indexed": true,
+            "estimatedRows": 1
+          }
+        },
+        "remove": {
+          "rows": 708,
+          "originalColumnsAndValuesUnchanged": true,
+          "before": {
+            "access": "ref",
+            "indexed": true,
+            "estimatedRows": 1
+          },
+          "after": {
+            "access": "ALL",
+            "indexed": false,
+            "estimatedRows": 688
+          }
+        }
+      },
+      "retry": {
+        "scope": "One actor, two genuine sessions, synthetic site A, after B01",
+        "status": "PASS",
+        "step": "complete",
+        "before": {
+          "physicalUnits": 1,
+          "activeOrders": 0,
+          "activeReservations": 0,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 0
+        },
+        "winnerReplayIdentical": true,
+        "rollbackCauses": [
+          1020
+        ],
+        "stockRejected": true,
+        "sameConnectionBin123": 1,
+        "reserved": {
+          "physicalUnits": 1,
+          "activeOrders": 1,
+          "activeReservations": 1,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 1
+        },
+        "cancellationReplayIdentical": true,
+        "pickRollbackCauses": [
+          1020
+        ],
+        "cancelledPickRejected": true,
+        "sameConnectionSalesOrder123": 1,
+        "pickListItems": 0,
+        "after": {
+          "physicalUnits": 1,
+          "activeOrders": 0,
+          "activeReservations": 0,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 2
+        }
+      },
+      "diagnostics": {
+        "bin123": 4,
+        "order123": 4,
+        "httpRetryMarkerCount": 11
+      }
+    },
+    {
+      "number": 7,
+      "source": {
+        "content_sha256": "5b9f794d8520e7fb160060535e8c1812aa69be20683b76f39c33461441639bee",
+        "head": "82aae331f0bd82d9f9f68e45418e7051d997beae"
+      },
+      "flags": [
+        "--measure-reads",
+        "--trial-index",
+        "--verify-stock-retry"
+      ],
+      "labSHA256": "1382dea1af171272e8f54d97970aee900f51723dcb43857a67f2421466b981f6",
+      "start": "2026-12-15T06:13:23.112284+00:00",
+      "end": "2026-12-15T06:24:09.791818+00:00",
+      "exit": 0,
+      "durationSeconds": 646.68,
+      "server": "0828429cb7a0abc532305d305d275c708c8eeaee909a5a58dc314874adc61a3e",
+      "browser": "2c8d32d29dc6781c35ae196ea83299d507ac88fc339301abe74672feda299779",
+      "bootstrap": {
+        "status": "NATIVE_CANDIDATE_EXECUTED",
+        "dirty_tracked": false,
+        "source_after": {
+          "wms_sha": "582469d37d4ff3f920e009bdd9cfe9ce5a5fe2f0",
+          "accounting_sha": "a2ba7f813561147ef6ea61c4cf3dc93e70ce0714",
+          "wms_dirty": false,
+          "accounting_dirty": false
+        },
+        "os_identity_isolation": "BLOCKED",
+        "native_summary": {
+          "PASS": 56,
+          "FAIL": 0,
+          "BLOCKED": 0
+        },
+        "fresh_install_succeeded": true,
+        "fresh_database": true,
+        "fresh_two_sites_installed": true,
+        "phase_complete": false,
+        "service_shutdown": [
+          {
+            "name": "redis",
+            "exit_code": 0
+          },
+          {
+            "name": "mariadb",
+            "exit_code": 0
+          }
+        ],
+        "private_runtime_removed": true
+      },
+      "observedCaseStatus": {
+        "PASS": 56
+      },
+      "B01": {
+        "status": "PASS",
+        "exit_code": 0,
+        "browser_version": "156.0.8078.79",
+        "scenarios": 20,
+        "pageErrors": 0
+      },
+      "borvat": {
+        "service": {
+          "PASS": 12
+        },
+        "compiled": {
+          "PASS": 13
+        },
+        "browser": "PASS",
+        "browserAssertions": 7,
+        "merchant": "PASS"
+      },
+      "digests": {
+        "bootstrap-results.json": "a30af70f114616717a72f554140964566f529c28bb86015b16456eb98bce30e8",
+        "borvat-compiled-http.json": "816f15fa6e4a8ab733ea4d94234e7afc9323c5b3c44081e175c07f7e50d93df4",
+        "borvat-index-trial.json": "f7e0cf07e1efbdc6061514ff9960399493e4bc7748be62ad4a72fcc2048f0465",
+        "borvat-native-cycle.json": "ac50be8a5cdcfb2aee9f7a9775f2eaf96398be52a3aec790f5e83fea7616bf1f",
+        "borvat-read-window.jsonl": "1989d7ddb20a7e2e9dfc1ef000450da197bd8b71f5fc1f68729c2cd7b8b037b8",
+        "borvat-stock-retry.json": "d92317ec71c679327c30a2c5b22786610fb6550c1b080f3aeef095e93ed3b478",
+        "native-tests.json": "e5a236b9cfb6b5f57f7c2a06382f6c814177734880c9476c8d09a0a6073877ea"
+      },
+      "requests": {
+        "started": 339,
+        "finished": 339,
+        "outstanding": 0,
+        "http": {
+          "200": 338,
+          "417": 1
+        },
+        "ms": {
+          "n": 339,
+          "min": 4.51,
+          "p50": 644.12,
+          "p95": 1712.12,
+          "max": 3318.78
+        },
+        "questions": {
+          "n": 339,
+          "min": 6,
+          "p50": 199,
+          "p95": 1858,
+          "max": 1878
+        },
+        "totalQuestions": 248043
+      },
+      "snapshots": {
+        "started": 133,
+        "finished": 133,
+        "outstanding": 0,
+        "http": {
+          "200": 133
+        },
+        "ms": {
+          "n": 133,
+          "min": 511.34,
+          "p50": 821.08,
+          "p95": 1823.63,
+          "max": 3265.61
+        },
+        "questions": {
+          "n": 133,
+          "min": 1625,
+          "p50": 1733,
+          "p95": 1869,
+          "max": 1878
+        },
+        "totalQuestions": 233326
+      },
+      "peakConcurrent": 4,
+      "byOrderCount": {
+        "49": {
+          "ms": {
+            "n": 12,
+            "min": 552.89,
+            "p50": 787.14,
+            "p95": 1823.63,
+            "max": 1823.63
+          },
+          "questions": {
+            "n": 12,
+            "min": 1625,
+            "p50": 1625,
+            "p95": 1638,
+            "max": 1638
+          }
+        },
+        "50": {
+          "ms": {
+            "n": 21,
+            "min": 594.73,
+            "p50": 821.57,
+            "p95": 1504.36,
+            "max": 1865.86
+          },
+          "questions": {
+            "n": 21,
+            "min": 1656,
+            "p50": 1667,
+            "p95": 1667,
+            "max": 1667
+          }
+        },
+        "51": {
+          "ms": {
+            "n": 8,
+            "min": 523.54,
+            "p50": 767.45,
+            "p95": 1345.24,
+            "max": 1345.24
+          },
+          "questions": {
+            "n": 8,
+            "min": 1678,
+            "p50": 1678,
+            "p95": 1698,
+            "max": 1698
+          }
+        },
+        "52": {
+          "ms": {
+            "n": 9,
+            "min": 582.67,
+            "p50": 1139.22,
+            "p95": 1815.73,
+            "max": 1815.73
+          },
+          "questions": {
+            "n": 9,
+            "min": 1689,
+            "p50": 1689,
+            "p95": 1711,
+            "max": 1711
+          }
+        },
+        "53": {
+          "ms": {
+            "n": 10,
+            "min": 511.34,
+            "p50": 589.42,
+            "p95": 1515.06,
+            "max": 1515.06
+          },
+          "questions": {
+            "n": 10,
+            "min": 1700,
+            "p50": 1700,
+            "p95": 1731,
+            "max": 1731
+          }
+        },
+        "54": {
+          "ms": {
+            "n": 7,
+            "min": 582.06,
+            "p50": 756.31,
+            "p95": 1428.72,
+            "max": 1428.72
+          },
+          "questions": {
+            "n": 7,
+            "min": 1711,
+            "p50": 1731,
+            "p95": 1733,
+            "max": 1733
+          }
+        },
+        "55": {
+          "ms": {
+            "n": 15,
+            "min": 653.26,
+            "p50": 799.12,
+            "p95": 2321.18,
+            "max": 2321.18
+          },
+          "questions": {
+            "n": 15,
+            "min": 1742,
+            "p50": 1769,
+            "p95": 1781,
+            "max": 1781
+          }
+        },
+        "56": {
+          "ms": {
+            "n": 15,
+            "min": 600.82,
+            "p50": 750.89,
+            "p95": 3265.61,
+            "max": 3265.61
+          },
+          "questions": {
+            "n": 15,
+            "min": 1812,
+            "p50": 1836,
+            "p95": 1836,
+            "max": 1836
+          }
+        },
+        "57": {
+          "ms": {
+            "n": 14,
+            "min": 578.0,
+            "p50": 969.14,
+            "p95": 2030.54,
+            "max": 2030.54
+          },
+          "questions": {
+            "n": 14,
+            "min": 1847,
+            "p50": 1869,
+            "p95": 1878,
+            "max": 1878
+          }
+        },
+        "58": {
+          "ms": {
+            "n": 22,
+            "min": 560.27,
+            "p50": 754.69,
+            "p95": 1157.06,
+            "max": 1378.68
+          },
+          "questions": {
+            "n": 22,
+            "min": 1858,
+            "p50": 1858,
+            "p95": 1878,
+            "max": 1878
+          }
+        }
+      },
+      "index": {
+        "scope": "Disposable test database A, B01 only",
+        "install": {
+          "rows": 368,
+          "originalColumnsAndValuesUnchanged": true,
+          "before": {
+            "access": "ALL",
+            "indexed": false,
+            "estimatedRows": 353
+          },
+          "after": {
+            "access": "ref",
+            "indexed": true,
+            "estimatedRows": 1
+          }
+        },
+        "remove": {
+          "rows": 705,
+          "originalColumnsAndValuesUnchanged": true,
+          "before": {
+            "access": "ref",
+            "indexed": true,
+            "estimatedRows": 1
+          },
+          "after": {
+            "access": "ALL",
+            "indexed": false,
+            "estimatedRows": 650
+          }
+        }
+      },
+      "retry": {
+        "scope": "One actor, two genuine sessions, synthetic site A, after B01",
+        "status": "PASS",
+        "step": "complete",
+        "before": {
+          "physicalUnits": 1,
+          "activeOrders": 0,
+          "activeReservations": 0,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 0
+        },
+        "winnerReplayIdentical": true,
+        "rollbackCauses": [
+          1020
+        ],
+        "stockRejected": true,
+        "sameConnectionBin123": 1,
+        "reserved": {
+          "physicalUnits": 1,
+          "activeOrders": 1,
+          "activeReservations": 1,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 1
+        },
+        "cancellationReplayIdentical": true,
+        "pickRollbackCauses": [
+          1020
+        ],
+        "cancelledPickRejected": true,
+        "sameConnectionSalesOrder123": 1,
+        "pickListItems": 0,
+        "after": {
+          "physicalUnits": 1,
+          "activeOrders": 0,
+          "activeReservations": 0,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 2
+        }
+      },
+      "diagnostics": {
+        "bin123": 4,
+        "order123": 4,
+        "httpRetryMarkerCount": 11
+      }
+    },
+    {
+      "number": 8,
+      "source": {
+        "content_sha256": "3293830bf7ce7b09a665dfa25c044d6568ae92b739fd4aa998956aa08330186c",
+        "head": "a80f795960914cb14bf66c82bad1085857792b4e"
+      },
+      "flags": [
+        "--measure-reads",
+        "--trial-index",
+        "--verify-stock-retry"
+      ],
+      "labSHA256": "6d32e9203f178e9b8dfcb713226d36011ab9140ba4eff041aba7caeb3d1d0921",
+      "start": "2026-12-15T06:37:39.968423+00:00",
+      "end": "2026-12-15T06:49:29.891336+00:00",
+      "exit": 0,
+      "durationSeconds": 709.92,
+      "server": "949113ac851a6074106b034cc4ad06a4f4f5cb6e0e448478c4cbbbce66ce5b5c",
+      "browser": "2c8d32d29dc6781c35ae196ea83299d507ac88fc339301abe74672feda299779",
+      "bootstrap": {
+        "status": "NATIVE_CANDIDATE_EXECUTED",
+        "dirty_tracked": false,
+        "source_after": {
+          "wms_sha": "582469d37d4ff3f920e009bdd9cfe9ce5a5fe2f0",
+          "accounting_sha": "a2ba7f813561147ef6ea61c4cf3dc93e70ce0714",
+          "wms_dirty": false,
+          "accounting_dirty": false
+        },
+        "os_identity_isolation": "BLOCKED",
+        "native_summary": {
+          "PASS": 56,
+          "FAIL": 0,
+          "BLOCKED": 0
+        },
+        "fresh_install_succeeded": true,
+        "fresh_database": true,
+        "fresh_two_sites_installed": true,
+        "phase_complete": false,
+        "service_shutdown": [
+          {
+            "name": "redis",
+            "exit_code": 0
+          },
+          {
+            "name": "mariadb",
+            "exit_code": 0
+          }
+        ],
+        "private_runtime_removed": true
+      },
+      "observedCaseStatus": {
+        "PASS": 56
+      },
+      "B01": {
+        "status": "PASS",
+        "exit_code": 0,
+        "browser_version": "156.0.8078.79",
+        "scenarios": 20,
+        "pageErrors": 0
+      },
+      "borvat": {
+        "service": {
+          "PASS": 12
+        },
+        "compiled": {
+          "PASS": 13
+        },
+        "browser": "PASS",
+        "browserAssertions": 7,
+        "merchant": "PASS"
+      },
+      "digests": {
+        "bootstrap-results.json": "a3cb123066745c2c8f36c24bf525b1770b116016f8ab32d23cbb0889ca3e979c",
+        "borvat-compiled-http.json": "6b97371ffde50ed1b3d2906b7d1608d60a660814e152e44c2ae6a40d4a897185",
+        "borvat-index-trial.json": "1ad2978eb32c842f0518141c9a9514e5b9db28ef0ab4e18c7719b22da57bc5c8",
+        "borvat-native-cycle.json": "92494f0c5e9d481b267dfb8949e80d12a7fab4dcd8f2a1f15fa4ba4d451602f9",
+        "borvat-read-window.jsonl": "abbb8956230f5eddf8d3058849d4037b737d822eda354d508ea77e4359eb5aeb",
+        "borvat-stock-retry.json": "d92317ec71c679327c30a2c5b22786610fb6550c1b080f3aeef095e93ed3b478",
+        "native-tests.json": "0e7dccf660f4bc8cebd7853797a4e602bc19284756301e46954be4c23e4b0ca2"
+      },
+      "requests": {
+        "started": 342,
+        "finished": 342,
+        "outstanding": 0,
+        "http": {
+          "200": 341,
+          "417": 1
+        },
+        "ms": {
+          "n": 342,
+          "min": 4.67,
+          "p50": 570.27,
+          "p95": 1494.02,
+          "max": 3028.33
+        },
+        "questions": {
+          "n": 342,
+          "min": 6,
+          "p50": 185,
+          "p95": 1827,
+          "max": 1847
+        },
+        "totalQuestions": 245768
+      },
+      "snapshots": {
+        "started": 134,
+        "finished": 134,
+        "outstanding": 0,
+        "http": {
+          "200": 134
+        },
+        "ms": {
+          "n": 134,
+          "min": 481.79,
+          "p50": 820.16,
+          "p95": 2043.3,
+          "max": 3028.33
+        },
+        "questions": {
+          "n": 134,
+          "min": 1594,
+          "p50": 1702,
+          "p95": 1838,
+          "max": 1847
+        },
+        "totalQuestions": 231008
+      },
+      "peakConcurrent": 4,
+      "byOrderCount": {
+        "49": {
+          "ms": {
+            "n": 12,
+            "min": 494.2,
+            "p50": 662.98,
+            "p95": 1308.93,
+            "max": 1308.93
+          },
+          "questions": {
+            "n": 12,
+            "min": 1594,
+            "p50": 1594,
+            "p95": 1607,
+            "max": 1607
+          }
+        },
+        "50": {
+          "ms": {
+            "n": 21,
+            "min": 481.79,
+            "p50": 714.68,
+            "p95": 1190.16,
+            "max": 1485.81
+          },
+          "questions": {
+            "n": 21,
+            "min": 1625,
+            "p50": 1636,
+            "p95": 1636,
+            "max": 1636
+          }
+        },
+        "51": {
+          "ms": {
+            "n": 8,
+            "min": 553.79,
+            "p50": 601.94,
+            "p95": 1287.59,
+            "max": 1287.59
+          },
+          "questions": {
+            "n": 8,
+            "min": 1647,
+            "p50": 1647,
+            "p95": 1667,
+            "max": 1667
+          }
+        },
+        "52": {
+          "ms": {
+            "n": 9,
+            "min": 565.52,
+            "p50": 930.85,
+            "p95": 1861.44,
+            "max": 1861.44
+          },
+          "questions": {
+            "n": 9,
+            "min": 1658,
+            "p50": 1658,
+            "p95": 1680,
+            "max": 1680
+          }
+        },
+        "53": {
+          "ms": {
+            "n": 10,
+            "min": 636.9,
+            "p50": 950.28,
+            "p95": 1403.84,
+            "max": 1403.84
+          },
+          "questions": {
+            "n": 10,
+            "min": 1669,
+            "p50": 1669,
+            "p95": 1700,
+            "max": 1700
+          }
+        },
+        "54": {
+          "ms": {
+            "n": 7,
+            "min": 598.8,
+            "p50": 732.11,
+            "p95": 1382.45,
+            "max": 1382.45
+          },
+          "questions": {
+            "n": 7,
+            "min": 1680,
+            "p50": 1700,
+            "p95": 1702,
+            "max": 1702
+          }
+        },
+        "55": {
+          "ms": {
+            "n": 15,
+            "min": 506.41,
+            "p50": 720.35,
+            "p95": 3028.33,
+            "max": 3028.33
+          },
+          "questions": {
+            "n": 15,
+            "min": 1711,
+            "p50": 1738,
+            "p95": 1750,
+            "max": 1750
+          }
+        },
+        "56": {
+          "ms": {
+            "n": 16,
+            "min": 636.65,
+            "p50": 736.18,
+            "p95": 1597.37,
+            "max": 1597.37
+          },
+          "questions": {
+            "n": 16,
+            "min": 1781,
+            "p50": 1805,
+            "p95": 1805,
+            "max": 1805
+          }
+        },
+        "57": {
+          "ms": {
+            "n": 14,
+            "min": 726.69,
+            "p50": 883.43,
+            "p95": 2095.4,
+            "max": 2095.4
+          },
+          "questions": {
+            "n": 14,
+            "min": 1816,
+            "p50": 1838,
+            "p95": 1847,
+            "max": 1847
+          }
+        },
+        "58": {
+          "ms": {
+            "n": 22,
+            "min": 628.98,
+            "p50": 1028.57,
+            "p95": 2883.4,
+            "max": 2899.91
+          },
+          "questions": {
+            "n": 22,
+            "min": 1827,
+            "p50": 1827,
+            "p95": 1847,
+            "max": 1847
+          }
+        }
+      },
+      "index": {
+        "scope": "Disposable test database A, B01 only",
+        "install": {
+          "rows": 367,
+          "originalColumnsAndValuesUnchanged": true,
+          "before": {
+            "access": "ALL",
+            "indexed": false,
+            "estimatedRows": 353
+          },
+          "after": {
+            "access": "ref",
+            "indexed": true,
+            "estimatedRows": 1
+          }
+        },
+        "remove": {
+          "rows": 707,
+          "originalColumnsAndValuesUnchanged": true,
+          "before": {
+            "access": "ref",
+            "indexed": true,
+            "estimatedRows": 1
+          },
+          "after": {
+            "access": "ALL",
+            "indexed": false,
+            "estimatedRows": 685
+          }
+        }
+      },
+      "retry": {
+        "scope": "One actor, two genuine sessions, synthetic site A, after B01",
+        "status": "PASS",
+        "step": "complete",
+        "before": {
+          "physicalUnits": 1,
+          "activeOrders": 0,
+          "activeReservations": 0,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 0
+        },
+        "winnerReplayIdentical": true,
+        "rollbackCauses": [
+          1020
+        ],
+        "stockRejected": true,
+        "sameConnectionBin123": 1,
+        "reserved": {
+          "physicalUnits": 1,
+          "activeOrders": 1,
+          "activeReservations": 1,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 1
+        },
+        "cancellationReplayIdentical": true,
+        "pickRollbackCauses": [
+          1020
+        ],
+        "cancelledPickRejected": true,
+        "sameConnectionSalesOrder123": 1,
+        "pickListItems": 0,
+        "after": {
+          "physicalUnits": 1,
+          "activeOrders": 0,
+          "activeReservations": 0,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 2
+        }
+      },
+      "diagnostics": {
+        "bin123": 4,
+        "order123": 4,
+        "httpRetryMarkerCount": 11
+      }
+    },
+    {
+      "number": 9,
+      "source": {
+        "content_sha256": "9825e8f73692fa9ab9621c7ca1090eb8283d6aa51b4f9a4440933d294b336665",
+        "head": "605bfdbe51819e412cb9af294013985a9d57295a"
+      },
+      "flags": [
+        "--measure-reads",
+        "--trial-index",
+        "--verify-stock-retry"
+      ],
+      "labSHA256": "bf1e9762a6e0fbbf3caaa31b257ce95036b9e45ff8c725792a29800e3b4a67a2",
+      "start": "2026-12-15T07:04:17.909735+00:00",
+      "end": "2026-12-15T07:17:45.934337+00:00",
+      "exit": 0,
+      "durationSeconds": 808.02,
+      "server": "32d8dc2a4d450bdb07eecce4388c7e5d08c94c223f5985d0f7c24b1f237b6037",
+      "browser": "2c8d32d29dc6781c35ae196ea83299d507ac88fc339301abe74672feda299779",
+      "bootstrap": {
+        "status": "NATIVE_CANDIDATE_EXECUTED",
+        "dirty_tracked": false,
+        "source_after": {
+          "wms_sha": "582469d37d4ff3f920e009bdd9cfe9ce5a5fe2f0",
+          "accounting_sha": "a2ba7f813561147ef6ea61c4cf3dc93e70ce0714",
+          "wms_dirty": false,
+          "accounting_dirty": false
+        },
+        "os_identity_isolation": "BLOCKED",
+        "native_summary": {
+          "PASS": 56,
+          "FAIL": 0,
+          "BLOCKED": 0
+        },
+        "fresh_install_succeeded": true,
+        "fresh_database": true,
+        "fresh_two_sites_installed": true,
+        "phase_complete": false,
+        "service_shutdown": [
+          {
+            "name": "redis",
+            "exit_code": 0
+          },
+          {
+            "name": "mariadb",
+            "exit_code": 0
+          }
+        ],
+        "private_runtime_removed": true
+      },
+      "observedCaseStatus": {
+        "PASS": 56
+      },
+      "B01": {
+        "status": "PASS",
+        "exit_code": 0,
+        "browser_version": "156.0.8078.79",
+        "scenarios": 20,
+        "pageErrors": 0
+      },
+      "borvat": {
+        "service": {
+          "PASS": 12
+        },
+        "compiled": {
+          "PASS": 13
+        },
+        "browser": "PASS",
+        "browserAssertions": 7,
+        "merchant": "PASS"
+      },
+      "digests": {
+        "bootstrap-results.json": "1bbc0508a19e29e1a6bf68542762bb110e7209042c0ed529a401e52c36910dec",
+        "borvat-compiled-http.json": "aa0f62f57184b83dcb7a93934a60b629fe94ffe122749481d9d4c997ead7ba1d",
+        "borvat-index-trial.json": "68033680cc32a8ab09f80de5f3d67d25f1017e7db6f1eada8a0b2084539addb5",
+        "borvat-native-cycle.json": "93078c9cb716ed96ca4facd24139c40cecdaed338a602998f97894ae8afae505",
+        "borvat-read-window.jsonl": "965174142389da69bfca32cb4f5de551a60cf8908951f592c0ee24e463c29e38",
+        "borvat-stock-retry.json": "d92317ec71c679327c30a2c5b22786610fb6550c1b080f3aeef095e93ed3b478",
+        "native-tests.json": "dd2464cc1a2b8751876130e7abdd0fcda8abcce60be390ab0d30e404c0482dc2"
+      },
+      "requests": {
+        "started": 340,
+        "finished": 340,
+        "outstanding": 0,
+        "http": {
+          "200": 339,
+          "417": 1
+        },
+        "ms": {
+          "n": 340,
+          "min": 4.58,
+          "p50": 586.16,
+          "p95": 1397.52,
+          "max": 2256.53
+        },
+        "questions": {
+          "n": 340,
+          "min": 6,
+          "p50": 185,
+          "p95": 1858,
+          "max": 1878
+        },
+        "totalQuestions": 248067
+      },
+      "snapshots": {
+        "started": 133,
+        "finished": 133,
+        "outstanding": 0,
+        "http": {
+          "200": 133
+        },
+        "ms": {
+          "n": 133,
+          "min": 491.66,
+          "p50": 755.24,
+          "p95": 1676.51,
+          "max": 2256.53
+        },
+        "questions": {
+          "n": 133,
+          "min": 1625,
+          "p50": 1733,
+          "p95": 1869,
+          "max": 1878
+        },
+        "totalQuestions": 233326
+      },
+      "peakConcurrent": 4,
+      "byOrderCount": {
+        "49": {
+          "ms": {
+            "n": 12,
+            "min": 595.94,
+            "p50": 784.41,
+            "p95": 1408.71,
+            "max": 1408.71
+          },
+          "questions": {
+            "n": 12,
+            "min": 1625,
+            "p50": 1625,
+            "p95": 1638,
+            "max": 1638
+          }
+        },
+        "50": {
+          "ms": {
+            "n": 21,
+            "min": 500.19,
+            "p50": 615.04,
+            "p95": 1465.87,
+            "max": 1567.08
+          },
+          "questions": {
+            "n": 21,
+            "min": 1656,
+            "p50": 1667,
+            "p95": 1667,
+            "max": 1667
+          }
+        },
+        "51": {
+          "ms": {
+            "n": 8,
+            "min": 587.1,
+            "p50": 772.56,
+            "p95": 1771.79,
+            "max": 1771.79
+          },
+          "questions": {
+            "n": 8,
+            "min": 1678,
+            "p50": 1678,
+            "p95": 1698,
+            "max": 1698
+          }
+        },
+        "52": {
+          "ms": {
+            "n": 9,
+            "min": 533.95,
+            "p50": 769.15,
+            "p95": 1347.21,
+            "max": 1347.21
+          },
+          "questions": {
+            "n": 9,
+            "min": 1689,
+            "p50": 1689,
+            "p95": 1711,
+            "max": 1711
+          }
+        },
+        "53": {
+          "ms": {
+            "n": 10,
+            "min": 529.42,
+            "p50": 694.14,
+            "p95": 1252.97,
+            "max": 1252.97
+          },
+          "questions": {
+            "n": 10,
+            "min": 1700,
+            "p50": 1700,
+            "p95": 1731,
+            "max": 1731
+          }
+        },
+        "54": {
+          "ms": {
+            "n": 7,
+            "min": 566.46,
+            "p50": 743.17,
+            "p95": 1444.8,
+            "max": 1444.8
+          },
+          "questions": {
+            "n": 7,
+            "min": 1711,
+            "p50": 1731,
+            "p95": 1733,
+            "max": 1733
+          }
+        },
+        "55": {
+          "ms": {
+            "n": 15,
+            "min": 491.66,
+            "p50": 846.58,
+            "p95": 2256.53,
+            "max": 2256.53
+          },
+          "questions": {
+            "n": 15,
+            "min": 1742,
+            "p50": 1769,
+            "p95": 1781,
+            "max": 1781
+          }
+        },
+        "56": {
+          "ms": {
+            "n": 15,
+            "min": 504.62,
+            "p50": 701.33,
+            "p95": 2189.43,
+            "max": 2189.43
+          },
+          "questions": {
+            "n": 15,
+            "min": 1812,
+            "p50": 1836,
+            "p95": 1836,
+            "max": 1836
+          }
+        },
+        "57": {
+          "ms": {
+            "n": 14,
+            "min": 693.0,
+            "p50": 906.56,
+            "p95": 1502.4,
+            "max": 1502.4
+          },
+          "questions": {
+            "n": 14,
+            "min": 1847,
+            "p50": 1869,
+            "p95": 1878,
+            "max": 1878
+          }
+        },
+        "58": {
+          "ms": {
+            "n": 22,
+            "min": 613.5,
+            "p50": 826.15,
+            "p95": 1676.51,
+            "max": 1775.3
+          },
+          "questions": {
+            "n": 22,
+            "min": 1858,
+            "p50": 1858,
+            "p95": 1878,
+            "max": 1878
+          }
+        }
+      },
+      "index": {
+        "scope": "Disposable test database A, B01 only",
+        "install": {
+          "rows": 369,
+          "originalColumnsAndValuesUnchanged": true,
+          "before": {
+            "access": "ALL",
+            "indexed": false,
+            "estimatedRows": 353
+          },
+          "after": {
+            "access": "ref",
+            "indexed": true,
+            "estimatedRows": 1
+          }
+        },
+        "remove": {
+          "rows": 707,
+          "originalColumnsAndValuesUnchanged": true,
+          "before": {
+            "access": "ref",
+            "indexed": true,
+            "estimatedRows": 1
+          },
+          "after": {
+            "access": "ALL",
+            "indexed": false,
+            "estimatedRows": 651
+          }
+        }
+      },
+      "retry": {
+        "scope": "One actor, two genuine sessions, synthetic site A, after B01",
+        "status": "PASS",
+        "step": "complete",
+        "before": {
+          "physicalUnits": 1,
+          "activeOrders": 0,
+          "activeReservations": 0,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 0
+        },
+        "winnerReplayIdentical": true,
+        "rollbackCauses": [
+          1020
+        ],
+        "stockRejected": true,
+        "sameConnectionBin123": 1,
+        "reserved": {
+          "physicalUnits": 1,
+          "activeOrders": 1,
+          "activeReservations": 1,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 1
+        },
+        "cancellationReplayIdentical": true,
+        "pickRollbackCauses": [
+          1020
+        ],
+        "cancelledPickRejected": true,
+        "sameConnectionSalesOrder123": 1,
+        "pickListItems": 0,
+        "after": {
+          "physicalUnits": 1,
+          "activeOrders": 0,
+          "activeReservations": 0,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 2
+        }
+      },
+      "diagnostics": {
+        "bin123": 4,
+        "order123": 4,
+        "httpRetryMarkerCount": 11
+      }
+    },
+    {
+      "number": 10,
+      "source": {
+        "content_sha256": "9d0246377ac7f92d54446c849507dc4d10f24808b3a03a5d9576f4e0cb7b7457",
+        "head": "5d02d53fd4a9e08912921f2433ec04f8db7ba73a"
+      },
+      "flags": [
+        "--measure-reads",
+        "--trial-index",
+        "--verify-stock-retry"
+      ],
+      "labSHA256": "2db5aa566739f0bd1894d75af036f4286c86f70c7db9a05aeab250cd82282944",
+      "start": "2026-12-15T07:18:55.881241+00:00",
+      "end": "2026-12-15T07:34:10.422821+00:00",
+      "exit": 2,
+      "durationSeconds": 914.54,
+      "server": "a445a16cf2dbd4557e11d9e7f27912daec965272ed764f794f2c0421b4ff45db",
+      "browser": "2c8d32d29dc6781c35ae196ea83299d507ac88fc339301abe74672feda299779",
+      "bootstrap": {
+        "status": "BLOCKED",
+        "dirty_tracked": false,
+        "source_after": {
+          "wms_sha": "582469d37d4ff3f920e009bdd9cfe9ce5a5fe2f0",
+          "accounting_sha": "a2ba7f813561147ef6ea61c4cf3dc93e70ce0714",
+          "wms_dirty": false,
+          "accounting_dirty": false
+        },
+        "os_identity_isolation": "BLOCKED",
+        "fresh_install_succeeded": false,
+        "fresh_database": true,
+        "phase_complete": false,
+        "service_shutdown": [
+          {
+            "name": "redis",
+            "exit_code": 0
+          },
+          {
+            "name": "mariadb",
+            "exit_code": 0
+          }
+        ],
+        "private_runtime_removed": true,
+        "observedFailure": "Installer exceeded its original 900 second deadline. Case results written before timeout are retained."
+      },
+      "observedCaseStatus": {
+        "PASS": 56
+      },
+      "B01": {
+        "status": "PASS",
+        "exit_code": 0,
+        "browser_version": "156.0.8078.79",
+        "scenarios": 20,
+        "pageErrors": 0
+      },
+      "borvat": {
+        "service": {
+          "PASS": 12
+        },
+        "compiled": {
+          "PASS": 13
+        },
+        "browser": "PASS",
+        "browserAssertions": 7,
+        "merchant": "PASS"
+      },
+      "digests": {
+        "bootstrap-results.json": "ec00913a63dd142919fceab77a9943d5a6450d9502421b01d7eb688ec6777973",
+        "borvat-compiled-http.json": "dc850ad21169b003d89b6006cadf1507fc108844aa1531be5d0f7eb189206b56",
+        "borvat-index-trial.json": "5bad4010c53559ce9ada33b24f8c1fc3c728a47fe72553b061198579811c9613",
+        "borvat-native-cycle.json": "e1cafbdbce7767b5ab75b43c139d9ec1a97e3393e8d99d3a14eee9e467725f7d",
+        "borvat-read-window.jsonl": "869877b3fe40b00967ebc02215b99ff169197a9a261de074ac73f1f6836c7a09",
+        "borvat-stock-retry.json": "d92317ec71c679327c30a2c5b22786610fb6550c1b080f3aeef095e93ed3b478",
+        "native-tests.json": "c0f6a51a4db9b1e0d685cde5171dbd5d800a874ea62d3607562f5778fa96dd46"
+      },
+      "requests": {
+        "started": 340,
+        "finished": 340,
+        "outstanding": 0,
+        "http": {
+          "200": 339,
+          "417": 1
+        },
+        "ms": {
+          "n": 340,
+          "min": 5.64,
+          "p50": 702.46,
+          "p95": 1572.21,
+          "max": 2769.06
+        },
+        "questions": {
+          "n": 340,
+          "min": 6,
+          "p50": 185,
+          "p95": 1858,
+          "max": 1878
+        },
+        "totalQuestions": 246451
+      },
+      "snapshots": {
+        "started": 132,
+        "finished": 132,
+        "outstanding": 0,
+        "http": {
+          "200": 132
+        },
+        "ms": {
+          "n": 132,
+          "min": 562.79,
+          "p50": 956.4,
+          "p95": 1919.46,
+          "max": 2769.06
+        },
+        "questions": {
+          "n": 132,
+          "min": 1625,
+          "p50": 1733,
+          "p95": 1869,
+          "max": 1878
+        },
+        "totalQuestions": 231690
+      },
+      "peakConcurrent": 4,
+      "byOrderCount": {
+        "49": {
+          "ms": {
+            "n": 11,
+            "min": 664.66,
+            "p50": 989.66,
+            "p95": 2769.06,
+            "max": 2769.06
+          },
+          "questions": {
+            "n": 11,
+            "min": 1625,
+            "p50": 1625,
+            "p95": 1638,
+            "max": 1638
+          }
+        },
+        "50": {
+          "ms": {
+            "n": 21,
+            "min": 595.12,
+            "p50": 953.45,
+            "p95": 1919.46,
+            "max": 1931.04
+          },
+          "questions": {
+            "n": 21,
+            "min": 1656,
+            "p50": 1667,
+            "p95": 1667,
+            "max": 1667
+          }
+        },
+        "51": {
+          "ms": {
+            "n": 8,
+            "min": 724.84,
+            "p50": 961.02,
+            "p95": 1399.32,
+            "max": 1399.32
+          },
+          "questions": {
+            "n": 8,
+            "min": 1678,
+            "p50": 1678,
+            "p95": 1698,
+            "max": 1698
+          }
+        },
+        "52": {
+          "ms": {
+            "n": 9,
+            "min": 632.45,
+            "p50": 846.17,
+            "p95": 1670.68,
+            "max": 1670.68
+          },
+          "questions": {
+            "n": 9,
+            "min": 1689,
+            "p50": 1689,
+            "p95": 1711,
+            "max": 1711
+          }
+        },
+        "53": {
+          "ms": {
+            "n": 10,
+            "min": 697.87,
+            "p50": 918.85,
+            "p95": 1967.57,
+            "max": 1967.57
+          },
+          "questions": {
+            "n": 10,
+            "min": 1700,
+            "p50": 1700,
+            "p95": 1731,
+            "max": 1731
+          }
+        },
+        "54": {
+          "ms": {
+            "n": 7,
+            "min": 637.68,
+            "p50": 1017.24,
+            "p95": 1346.31,
+            "max": 1346.31
+          },
+          "questions": {
+            "n": 7,
+            "min": 1711,
+            "p50": 1731,
+            "p95": 1733,
+            "max": 1733
+          }
+        },
+        "55": {
+          "ms": {
+            "n": 15,
+            "min": 605.52,
+            "p50": 962.22,
+            "p95": 1703.89,
+            "max": 1703.89
+          },
+          "questions": {
+            "n": 15,
+            "min": 1742,
+            "p50": 1769,
+            "p95": 1781,
+            "max": 1781
+          }
+        },
+        "56": {
+          "ms": {
+            "n": 16,
+            "min": 768.43,
+            "p50": 956.71,
+            "p95": 2730.51,
+            "max": 2730.51
+          },
+          "questions": {
+            "n": 16,
+            "min": 1812,
+            "p50": 1836,
+            "p95": 1836,
+            "max": 1836
+          }
+        },
+        "57": {
+          "ms": {
+            "n": 13,
+            "min": 690.79,
+            "p50": 929.66,
+            "p95": 1713.72,
+            "max": 1713.72
+          },
+          "questions": {
+            "n": 13,
+            "min": 1847,
+            "p50": 1869,
+            "p95": 1878,
+            "max": 1878
+          }
+        },
+        "58": {
+          "ms": {
+            "n": 22,
+            "min": 562.79,
+            "p50": 955.59,
+            "p95": 1615.27,
+            "max": 2041.36
+          },
+          "questions": {
+            "n": 22,
+            "min": 1858,
+            "p50": 1858,
+            "p95": 1878,
+            "max": 1878
+          }
+        }
+      },
+      "index": {
+        "scope": "Disposable test database A, B01 only",
+        "install": {
+          "rows": 369,
+          "originalColumnsAndValuesUnchanged": true,
+          "before": {
+            "access": "ALL",
+            "indexed": false,
+            "estimatedRows": 355
+          },
+          "after": {
+            "access": "ref",
+            "indexed": true,
+            "estimatedRows": 1
+          }
+        },
+        "remove": {
+          "rows": 707,
+          "originalColumnsAndValuesUnchanged": true,
+          "before": {
+            "access": "ref",
+            "indexed": true,
+            "estimatedRows": 1
+          },
+          "after": {
+            "access": "ALL",
+            "indexed": false,
+            "estimatedRows": 640
+          }
+        }
+      },
+      "retry": {
+        "scope": "One actor, two genuine sessions, synthetic site A, after B01",
+        "status": "PASS",
+        "step": "complete",
+        "before": {
+          "physicalUnits": 1,
+          "activeOrders": 0,
+          "activeReservations": 0,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 0
+        },
+        "winnerReplayIdentical": true,
+        "rollbackCauses": [
+          1020
+        ],
+        "stockRejected": true,
+        "sameConnectionBin123": 1,
+        "reserved": {
+          "physicalUnits": 1,
+          "activeOrders": 1,
+          "activeReservations": 1,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 1
+        },
+        "cancellationReplayIdentical": true,
+        "pickRollbackCauses": [
+          1020
+        ],
+        "cancelledPickRejected": true,
+        "sameConnectionSalesOrder123": 1,
+        "pickListItems": 0,
+        "after": {
+          "physicalUnits": 1,
+          "activeOrders": 0,
+          "activeReservations": 0,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 2
+        }
+      },
+      "diagnostics": {
+        "bin123": 4,
+        "order123": 4,
+        "httpRetryMarkerCount": 10
+      }
+    },
+    {
+      "number": 11,
+      "source": {
+        "content_sha256": "9d0246377ac7f92d54446c849507dc4d10f24808b3a03a5d9576f4e0cb7b7457",
+        "head": "5d02d53fd4a9e08912921f2433ec04f8db7ba73a"
+      },
+      "flags": [
+        "--measure-reads",
+        "--trial-index",
+        "--verify-stock-retry"
+      ],
+      "labSHA256": "2db5aa566739f0bd1894d75af036f4286c86f70c7db9a05aeab250cd82282944",
+      "start": "2026-12-15T07:53:12.593501+00:00",
+      "end": "2026-12-15T08:05:22.203602+00:00",
+      "exit": 0,
+      "durationSeconds": 729.6,
+      "server": "a445a16cf2dbd4557e11d9e7f27912daec965272ed764f794f2c0421b4ff45db",
+      "browser": "2c8d32d29dc6781c35ae196ea83299d507ac88fc339301abe74672feda299779",
+      "bootstrap": {
+        "status": "NATIVE_CANDIDATE_EXECUTED",
+        "dirty_tracked": false,
+        "source_after": {
+          "wms_sha": "582469d37d4ff3f920e009bdd9cfe9ce5a5fe2f0",
+          "accounting_sha": "a2ba7f813561147ef6ea61c4cf3dc93e70ce0714",
+          "wms_dirty": false,
+          "accounting_dirty": false
+        },
+        "os_identity_isolation": "BLOCKED",
+        "native_summary": {
+          "PASS": 56,
+          "FAIL": 0,
+          "BLOCKED": 0
+        },
+        "fresh_install_succeeded": true,
+        "fresh_database": true,
+        "fresh_two_sites_installed": true,
+        "phase_complete": false,
+        "service_shutdown": [
+          {
+            "name": "redis",
+            "exit_code": 0
+          },
+          {
+            "name": "mariadb",
+            "exit_code": 0
+          }
+        ],
+        "private_runtime_removed": true
+      },
+      "observedCaseStatus": {
+        "PASS": 56
+      },
+      "B01": {
+        "status": "PASS",
+        "exit_code": 0,
+        "browser_version": "156.0.8078.79",
+        "scenarios": 20,
+        "pageErrors": 0
+      },
+      "borvat": {
+        "service": {
+          "PASS": 12
+        },
+        "compiled": {
+          "PASS": 13
+        },
+        "browser": "PASS",
+        "browserAssertions": 7,
+        "merchant": "PASS"
+      },
+      "digests": {
+        "bootstrap-results.json": "881f6ce9711b44aa0bcd7440f00136017abdaed1ff51dfcd2745ada46184aae7",
+        "borvat-compiled-http.json": "ecc309b8efb795c3b077275acca91a302c70af8a1d226efa67cebd104cee599c",
+        "borvat-index-trial.json": "68425a502d87793e8e0d6b8c919dd342596193abddeabb23d9207c0a99c321aa",
+        "borvat-native-cycle.json": "69e3ce2da1db0e2db30cd5ee6cd3cbc78ed754d6e67ad1f83e5c15a2f956e801",
+        "borvat-read-window.jsonl": "cd3c90ecf2eed4453d635c4a087f9e307ce463717d3d00d9b1f3c49e106165aa",
+        "borvat-stock-retry.json": "d92317ec71c679327c30a2c5b22786610fb6550c1b080f3aeef095e93ed3b478",
+        "native-tests.json": "ad6cd7f5cc66a524474bdd7746539b4534808baf814dded1e396f317283bfeec"
+      },
+      "requests": {
+        "started": 341,
+        "finished": 341,
+        "outstanding": 0,
+        "http": {
+          "200": 340,
+          "417": 1
+        },
+        "ms": {
+          "n": 341,
+          "min": 4.62,
+          "p50": 655.03,
+          "p95": 1703.06,
+          "max": 3462.16
+        },
+        "questions": {
+          "n": 341,
+          "min": 6,
+          "p50": 185,
+          "p95": 1858,
+          "max": 1878
+        },
+        "totalQuestions": 246398
+      },
+      "snapshots": {
+        "started": 132,
+        "finished": 132,
+        "outstanding": 0,
+        "http": {
+          "200": 132
+        },
+        "ms": {
+          "n": 132,
+          "min": 527.83,
+          "p50": 835.78,
+          "p95": 2069.93,
+          "max": 3462.16
+        },
+        "questions": {
+          "n": 132,
+          "min": 1625,
+          "p50": 1733,
+          "p95": 1869,
+          "max": 1878
+        },
+        "totalQuestions": 231615
+      },
+      "peakConcurrent": 4,
+      "byOrderCount": {
+        "49": {
+          "ms": {
+            "n": 12,
+            "min": 802.74,
+            "p50": 991.77,
+            "p95": 3255.46,
+            "max": 3255.46
+          },
+          "questions": {
+            "n": 12,
+            "min": 1625,
+            "p50": 1625,
+            "p95": 1638,
+            "max": 1638
+          }
+        },
+        "50": {
+          "ms": {
+            "n": 21,
+            "min": 603.53,
+            "p50": 945.83,
+            "p95": 1791.62,
+            "max": 1868.81
+          },
+          "questions": {
+            "n": 21,
+            "min": 1656,
+            "p50": 1667,
+            "p95": 1667,
+            "max": 1667
+          }
+        },
+        "51": {
+          "ms": {
+            "n": 8,
+            "min": 721.81,
+            "p50": 818.72,
+            "p95": 2047.46,
+            "max": 2047.46
+          },
+          "questions": {
+            "n": 8,
+            "min": 1678,
+            "p50": 1678,
+            "p95": 1698,
+            "max": 1698
+          }
+        },
+        "52": {
+          "ms": {
+            "n": 9,
+            "min": 583.7,
+            "p50": 1116.28,
+            "p95": 3462.16,
+            "max": 3462.16
+          },
+          "questions": {
+            "n": 9,
+            "min": 1689,
+            "p50": 1689,
+            "p95": 1711,
+            "max": 1711
+          }
+        },
+        "53": {
+          "ms": {
+            "n": 10,
+            "min": 670.81,
+            "p50": 1292.17,
+            "p95": 2432.05,
+            "max": 2432.05
+          },
+          "questions": {
+            "n": 10,
+            "min": 1700,
+            "p50": 1700,
+            "p95": 1731,
+            "max": 1731
+          }
+        },
+        "54": {
+          "ms": {
+            "n": 6,
+            "min": 527.83,
+            "p50": 808.04,
+            "p95": 1309.98,
+            "max": 1309.98
+          },
+          "questions": {
+            "n": 6,
+            "min": 1711,
+            "p50": 1731,
+            "p95": 1733,
+            "max": 1733
+          }
+        },
+        "55": {
+          "ms": {
+            "n": 15,
+            "min": 547.38,
+            "p50": 690.7,
+            "p95": 2069.93,
+            "max": 2069.93
+          },
+          "questions": {
+            "n": 15,
+            "min": 1742,
+            "p50": 1769,
+            "p95": 1781,
+            "max": 1781
+          }
+        },
+        "56": {
+          "ms": {
+            "n": 15,
+            "min": 529.42,
+            "p50": 714.95,
+            "p95": 1188.75,
+            "max": 1188.75
+          },
+          "questions": {
+            "n": 15,
+            "min": 1812,
+            "p50": 1836,
+            "p95": 1836,
+            "max": 1836
+          }
+        },
+        "57": {
+          "ms": {
+            "n": 14,
+            "min": 535.02,
+            "p50": 763.99,
+            "p95": 2234.49,
+            "max": 2234.49
+          },
+          "questions": {
+            "n": 14,
+            "min": 1847,
+            "p50": 1869,
+            "p95": 1878,
+            "max": 1878
+          }
+        },
+        "58": {
+          "ms": {
+            "n": 22,
+            "min": 567.24,
+            "p50": 721.0,
+            "p95": 1279.64,
+            "max": 1543.21
+          },
+          "questions": {
+            "n": 22,
+            "min": 1858,
+            "p50": 1858,
+            "p95": 1878,
+            "max": 1878
+          }
+        }
+      },
+      "index": {
+        "scope": "Disposable test database A, B01 only",
+        "install": {
+          "rows": 369,
+          "originalColumnsAndValuesUnchanged": true,
+          "before": {
+            "access": "ALL",
+            "indexed": false,
+            "estimatedRows": 352
+          },
+          "after": {
+            "access": "ref",
+            "indexed": true,
+            "estimatedRows": 1
+          }
+        },
+        "remove": {
+          "rows": 708,
+          "originalColumnsAndValuesUnchanged": true,
+          "before": {
+            "access": "ref",
+            "indexed": true,
+            "estimatedRows": 1
+          },
+          "after": {
+            "access": "ALL",
+            "indexed": false,
+            "estimatedRows": 623
+          }
+        }
+      },
+      "retry": {
+        "scope": "One actor, two genuine sessions, synthetic site A, after B01",
+        "status": "PASS",
+        "step": "complete",
+        "before": {
+          "physicalUnits": 1,
+          "activeOrders": 0,
+          "activeReservations": 0,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 0
+        },
+        "winnerReplayIdentical": true,
+        "rollbackCauses": [
+          1020
+        ],
+        "stockRejected": true,
+        "sameConnectionBin123": 1,
+        "reserved": {
+          "physicalUnits": 1,
+          "activeOrders": 1,
+          "activeReservations": 1,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 1
+        },
+        "cancellationReplayIdentical": true,
+        "pickRollbackCauses": [
+          1020
+        ],
+        "cancelledPickRejected": true,
+        "sameConnectionSalesOrder123": 1,
+        "pickListItems": 0,
+        "after": {
+          "physicalUnits": 1,
+          "activeOrders": 0,
+          "activeReservations": 0,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 2
+        }
+      },
+      "diagnostics": {
+        "bin123": 4,
+        "order123": 4,
+        "httpRetryMarkerCount": 11
+      }
+    }
+  ]
+}

@@ -154,8 +154,8 @@ function ListingDetail() {
       <div className="mb-4 rounded border border-amber-300 bg-amber-50 text-amber-900 px-3 py-2 text-sm flex gap-2">
         <ShieldAlert className="w-4 h-4 mt-0.5 shrink-0" />
         <div>
-          Draft listing — not customer-visible, sales disabled, no inventory sync. Fields below
-          are read-only.
+          Draft listing — not customer-visible, sales disabled, no inventory sync. Fields below are
+          read-only.
         </div>
       </div>
 
@@ -196,10 +196,7 @@ function ListingDetail() {
             }
           />
           <Field label="Published version" value={listing.published_version ?? "—"} />
-          <Field
-            label="Published quantity (diagnostic)"
-            value={listing.published_quantity ?? 0}
-          />
+          <Field label="Published quantity (diagnostic)" value={listing.published_quantity ?? 0} />
           <Field label="Units per offer" value={listing.units_per_offer ?? "—"} />
           <Field label="Channel cap" value={listing.channel_cap ?? "—"} />
           <Field

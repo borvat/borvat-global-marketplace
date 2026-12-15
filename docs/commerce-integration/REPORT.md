@@ -1,5 +1,7 @@
 # Original BORVAT application — commerce integration
 
+> Historical first integration checkpoint. Read the [four-market report](2026-12-14/REPORT.md), [package runbook](2026-12-14/RUNBOOK.md) and [remaining acceptance evidence](2026-12-14/ACCEPTANCE.md) for the 14 December 2026 continuation.
+
 The commercial journey previously ran in a separate createRoot preview. It now runs inside the recovered application's actual TanStack Start router, root shell, QueryClient and SSR server, using the same synthetic commercial adapter. The isolated runtime supports discovery, product/offer selection, cart, requests and the seller/admin workbench. Default mode keeps the original backend/authentication flow and hard-disabled checkout.
 
 **Tested implementation commit:** `15fe1c65e37a936922cea831fbddaad24c380069`, parent PR26 `bd08f17eede382d4cd7e997d1a5b52a0573918b2`. All 29 changed/new implementation and governance blobs were checked against GitHub's tree, then remained byte-identical during the final verification. Publication of this report/evidence changes no application source.

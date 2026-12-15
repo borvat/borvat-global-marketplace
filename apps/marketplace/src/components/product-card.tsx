@@ -24,7 +24,8 @@ export function ProductCard({ p }: { p: ProductCardData }) {
     supabase.auth.getSession().then(({ data }) => {
       setSession(!!data.session);
       if (data.session) {
-        supabase.from("wishlist_items")
+        supabase
+          .from("wishlist_items")
           .select("id", { head: true })
           .eq("user_id", data.session.user.id)
           .eq("product_id", p.id)
@@ -43,11 +44,17 @@ export function ProductCard({ p }: { p: ProductCardData }) {
     const { data: s } = await supabase.auth.getSession();
     if (!s.session) return;
     if (inWishlist) {
-      await supabase.from("wishlist_items").delete().eq("user_id", s.session.user.id).eq("product_id", p.id);
+      await supabase
+        .from("wishlist_items")
+        .delete()
+        .eq("user_id", s.session.user.id)
+        .eq("product_id", p.id);
       setInWishlist(false);
       toast.success("Verwijderd uit verlanglijstje");
     } else {
-      await supabase.from("wishlist_items").insert({ user_id: s.session.user.id, product_id: p.id });
+      await supabase
+        .from("wishlist_items")
+        .insert({ user_id: s.session.user.id, product_id: p.id });
       setInWishlist(true);
       toast.success("Toegevoegd aan verlanglijstje");
     }
@@ -64,7 +71,9 @@ export function ProductCard({ p }: { p: ProductCardData }) {
         className="absolute top-2 right-2 z-10 p-1.5 rounded-full bg-white/90 border border-border hover:bg-white shadow-sm"
         aria-label={inWishlist ? "Verwijder uit verlanglijstje" : "Voeg toe aan verlanglijstje"}
       >
-        <Heart className={`w-4 h-4 ${inWishlist ? "fill-destructive text-destructive" : "text-muted-foreground"}`} />
+        <Heart
+          className={`w-4 h-4 ${inWishlist ? "fill-destructive text-destructive" : "text-muted-foreground"}`}
+        />
       </button>
       <div className="aspect-square bg-muted rounded-lg overflow-hidden mb-3">
         <img

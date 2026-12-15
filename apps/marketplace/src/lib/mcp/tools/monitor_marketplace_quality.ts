@@ -5,7 +5,8 @@ import { requireRole, logAudit } from "../context";
 export default defineTool({
   name: "monitor_marketplace_quality",
   title: "Marketplace-kwaliteit (admin)",
-  description: "Alleen admins. Overzicht van marketplace-kwaliteit: producten zonder afbeelding, inactieve verkopers, dubbele titels.",
+  description:
+    "Alleen admins. Overzicht van marketplace-kwaliteit: producten zonder afbeelding, inactieve verkopers, dubbele titels.",
   inputSchema: {},
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async (_input, ctx) => {
@@ -22,9 +23,14 @@ export default defineTool({
     if (error) return err(error.message);
     const noImage = products.filter((p) => !p.image_url).length;
     const titleMap = new Map<string, number>();
-    for (const p of products) titleMap.set(p.title.toLowerCase(), (titleMap.get(p.title.toLowerCase()) ?? 0) + 1);
+    for (const p of products)
+      titleMap.set(p.title.toLowerCase(), (titleMap.get(p.title.toLowerCase()) ?? 0) + 1);
     const duplicates = Array.from(titleMap.entries()).filter(([, c]) => c > 1).length;
-    const summary = { total_active: products.length, no_image: noImage, duplicate_titles: duplicates };
+    const summary = {
+      total_active: products.length,
+      no_image: noImage,
+      duplicate_titles: duplicates,
+    };
     await logAudit(ctx, "monitor_marketplace_quality", "success", { role, output: summary });
     return ok("Marketplace-kwaliteit-rapport", summary);
   },

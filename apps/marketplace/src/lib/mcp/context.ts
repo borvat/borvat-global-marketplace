@@ -19,7 +19,10 @@ export async function getUserRole(ctx: ToolContext): Promise<AppRole | null> {
   return "buyer";
 }
 
-export async function requireRole(ctx: ToolContext, ...allowed: AppRole[]): Promise<AppRole | null> {
+export async function requireRole(
+  ctx: ToolContext,
+  ...allowed: AppRole[]
+): Promise<AppRole | null> {
   const role = await getUserRole(ctx);
   if (!role || !allowed.includes(role)) return null;
   return role;
@@ -112,11 +115,7 @@ export function summarize(v: unknown): unknown {
 export async function readMemory(ctx: ToolContext, scope: string, key?: string) {
   if (!ctx.isAuthenticated()) return [];
   const admin = await supabaseAdmin();
-  let q = admin
-    .from("agent_memory")
-    .select("*")
-    .eq("owner_id", ctx.getUserId())
-    .eq("scope", scope);
+  let q = admin.from("agent_memory").select("*").eq("owner_id", ctx.getUserId()).eq("scope", scope);
   if (key) q = q.eq("key", key);
   const { data } = await q;
   return data ?? [];
@@ -128,7 +127,9 @@ export async function writeMemory(
   scope: string,
   key: string,
   value: unknown,
-  opts: { source: string; confidence?: number; ttlDays?: number; role?: AppRole } = { source: "tool" },
+  opts: { source: string; confidence?: number; ttlDays?: number; role?: AppRole } = {
+    source: "tool",
+  },
 ) {
   if (!ctx.isAuthenticated()) return;
   const admin = await supabaseAdmin();

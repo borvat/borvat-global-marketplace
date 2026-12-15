@@ -1,32 +1,56 @@
 /** Independent current-shopping-flow browser acceptance. Synthetic data/providers only. */
+import { nitroOrigin } from './nitro-origin.mjs';
 import assert from 'node:assert/strict';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { once } from 'node:events';
+import { createHash } from 'node:crypto';
+import { measureLayouts } from './layout.mjs';
 
-const out = resolve(process.env.BROWSER_EVIDENCE_DIR || '/tmp/borvat-browser-evidence');
+const packaged = process.argv.includes('--local-zip');
+const out = resolve(process.env.BROWSER_EVIDENCE_DIR ||
+  (packaged ? '/tmp/borvat-local-evidence' : '/tmp/borvat-browser-evidence'));
 await mkdir(out,{recursive:true});
 const root = fileURLToPath(new URL('../../',import.meta.url));
-const app = root + 'apps/marketplace';
-const server = spawn(process.execPath,['.output/server/index.mjs'],{cwd:app,
-  env:{PATH:process.env.PATH,HOME:process.env.HOME,TMPDIR:process.env.TMPDIR,
-    NITRO_HOST:'127.0.0.1',NITRO_PORT:'4180',
-    NODE_OPTIONS:'--import='+root+'scripts/foundation/no-external-network.mjs'},
-  stdio:['ignore','pipe','pipe']});
-let serverLog='', browser;
-server.stdout.on('data',d=>serverLog+=d);server.stderr.on('data',d=>serverLog+=d);
-const origin='http://127.0.0.1:4180';
+const app = resolve(root,'apps/marketplace');
+
 const results=[];
-let phase='server-readiness';
+const env = Object.fromEntries(['PATH','HOME','TMPDIR','TEMP','SYSTEMROOT']
+  .filter(key=>process.env[key]).map(key=>[key,process.env[key]]));
+let phase='server-readiness',serverLog='',browser,server,exited,folder,sha256;
 try {
+  if(packaged) {
+    phase='unpack';
+    const zip = resolve(app,'dist/BORVAT-Local-Shop.zip');
+    folder = await mkdtemp(resolve(tmpdir(),'BORVAT review shop '));
+    sha256 = createHash('sha256').update(await readFile(zip)).digest('hex');
+    execFileSync('python3',['-m','zipfile','-e',zip,folder],{env,timeout:30000});
+    server = spawn(process.execPath,['start.mjs'],{cwd:resolve(folder,'BORVAT'),env});
+  } else {
+    server = spawn(process.execPath,['--import',new URL('../foundation/no-external-network.mjs',import.meta.url).href,
+      '.output/server/index.mjs'],{cwd:app,env:{...env,NITRO_HOST:'127.0.0.1',NITRO_PORT:'0'}});
+  }
+  exited=once(server,'exit');
+  server.stdout.on('data',d=>serverLog+=d);
+  server.stderr.on('data',d=>serverLog+=d);
+  phase='server-readiness';
+  const origin = packaged ? 'http://127.0.0.1:4173' : await nitroOrigin(server);
   let ready=false;
   for(let i=0;i<100;i++) {
     if(server.exitCode!==null) throw Error('SSR server exited');
+    if(packaged&&!serverLog.includes('Open '+origin+'/')) {
+      await new Promise(r=>setTimeout(r,100));
+      continue;
+    }
     try { const r=await fetch(origin+'/discover?country=BE');
       if(r.status===200) {const html=await r.text();
         assert.match(html,/lang="nl-BE"/);assert.match(html,/TESTOMGEVING/);
-        assert.match(html,/data-testid="catalog-loading"/);
+        assert.match(html,/data-testid="discovery-product"/);
+        assert.doesNotMatch(html,/data-testid="catalog-loading"/);
+        assert.doesNotMatch(html,/product-link-prd_003/);
         await writeFile(out+'/ssr-discover.html',html);ready=true;break;}
     } catch { /* bounded loopback readiness probe */ }
     await new Promise(r=>setTimeout(r,100));
@@ -50,11 +74,29 @@ try {
   const staticExternal=[];
   await staticPage.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():(staticExternal.push(route.request().url()),route.abort()));
   await staticPage.goto(origin+'/discover?country=BE');
-  await staticPage.getByTestId('catalog-loading').waitFor();
+  assert.equal(await staticPage.getByTestId('discovery-product').count(),12);
+  assert.equal(await staticPage.getByTestId('product-link-prd_003').count(),0);
   assert.equal(await staticPage.getByRole('main').count(),1);
   assert.equal(await staticPage.locator('html').getAttribute('lang'),'nl-BE');
   assert.deepEqual(staticExternal,[]);
-  await staticPage.screenshot({path:out+'/ssr-no-javascript.png',fullPage:true});await noJs.close();
+  await staticPage.screenshot({path:out+'/ssr-no-javascript.png',fullPage:true});
+  await staticPage.goto(origin+'/product/prd_001?country=FR');
+  assert.match(await staticPage.getByTestId('product-title').innerText(),/Table en chêne/);
+  assert.equal(await staticPage.getByTestId('add-to-cart-button').isDisabled(),true);
+  assert.equal(await staticPage.locator('html').getAttribute('lang'),'fr-FR');
+  await staticPage.goto(origin+'/?country=DE');
+  assert.equal(await staticPage.locator('html').getAttribute('lang'),'de-DE');
+  assert.ok(await staticPage.getByTestId('discovery-product').count()>12);
+  await staticPage.getByTestId('search-input').fill('Esstisch');
+  await staticPage.getByTestId('search-submit').click();
+  await staticPage.waitForURL(u=>u.pathname==='/discover'&&u.searchParams.get('q')==='Esstisch');
+  assert.equal(await staticPage.locator('html').getAttribute('lang'),'de-DE');
+  assert.equal(await staticPage.getByTestId('product-link-prd_001').count(),1);
+  await staticPage.goto(origin+'/discover?view=saved');
+  await staticPage.getByTestId('catalog-loading').waitFor();
+  assert.equal(await staticPage.getByTestId('discovery-product').count(),0);
+  assert.deepEqual(staticExternal,[]);
+  await noJs.close();
   results.push({case:'SSR without JavaScript',status:'PASS'});
 
   for(const width of [1440,390,320]) {
@@ -85,6 +127,11 @@ try {
     await page.locator('input[value="demo-offer-1"]').check();
     await page.getByTestId('add-to-cart-button').click();
     await page.locator('input[value="demo-offer-alternative"]').check();
+    assert.equal(await page.getByTestId('offer-radio-demo-offer-alternative').isChecked(),true);
+    assert.match(await page.getByTestId('product-price').innerText(),/759/);
+    assert.match(await page.getByTestId('buyer-sku-select').locator('option:checked').innerText(),/759/);
+    assert.equal(await page.locator('.bv-detail .bv-section').getByTestId('product-link-prd_011').count(),1);
+    assert.equal(await page.locator('.bv-detail .bv-section').getByTestId('product-link-prd_019').count(),0);
     await shot('product');
     await page.getByTestId('add-to-cart-button').click();await page.getByTestId('nav-cart').click();
     await page.getByTestId('cart-line-demo-offer-alternative').waitFor();
@@ -102,7 +149,11 @@ try {
     const orderId=await page.getByTestId('order-id').innerText();assert.match(orderId,/^TEST-/);
     await shot('confirmation');await page.reload();await page.getByTestId('order-confirmation').waitFor();
     assert.equal(await page.getByTestId('order-id').innerText(),orderId);
-    await page.getByTestId('nav-orders').click();assert.equal(await page.locator('[data-testid^="order-row-"]').count(),1);
+    await page.getByTestId('nav-orders').click();
+    // Router commits are asynchronous. Verify the destination and the exact durable order.
+    await page.waitForURL(url=>url.pathname==='/requests');
+    await page.getByTestId('order-row-'+orderId).waitFor();
+    assert.equal(await page.locator('[data-testid^="order-row-"]').count(),1);
     // A separate browser context must not inherit another context's local orders.
     const foreign=await browser.newContext();const foreignPage=await foreign.newPage();
     await foreign.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
@@ -125,11 +176,16 @@ try {
     results.push({width,status:'PASS',pageErrors:errors,hydrationErrors:hydration,externalRequests:external,failedRequests});
     await context.close();
   }
+  phase='layout';
+  results.push(await measureLayouts(browser,origin));
 } catch(error) {
   const blocked=phase==='browser-launch';
   results.push({status:blocked?'BLOCKED':'FAIL',phase,error:error.message});process.exitCode=blocked?2:1;
 } finally {
-  if(browser) await browser.close();server.kill('SIGTERM');
-  await writeFile(out+'/results.json',JSON.stringify({scope:'original application, synthetic local checkout; no native WMS/Accounting/payment/carrier',results},null,2));
+  if(browser) await browser.close();
+  if(server&&server.exitCode===null) server.kill('SIGTERM');
+  if(exited) await exited;
+  if(folder) await rm(folder,{recursive:true,force:true});
+  await writeFile(out+'/results.json',JSON.stringify({artifact:packaged?'BORVAT-Local-Shop.zip':'isolated build',sha256,scope:'original application, synthetic local checkout; no native WMS/Accounting/payment/carrier',results},null,2));
   await writeFile(out+'/server.log',serverLog);
 }
