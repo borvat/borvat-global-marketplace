@@ -159,6 +159,8 @@ const sourceFiles = [
   "integrations/native-test/borvat_native_test/hooks.py",
   "integrations/native-test/borvat_native_test/read_probe.py",
   "integrations/native-test/borvat_native_test/read_index.py",
+  "integrations/native-test/borvat_native_test/stock_retry.py",
+  "integrations/native-test/borvat_native_test/batch_reads.py",
   "packages/markets/test-credit.mjs",
   "packages/markets/settlement.mjs",
   "packages/commerce-server/test-invoicing.mjs",

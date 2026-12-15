@@ -19,6 +19,12 @@ index_trial = "--trial-index" in sys.argv
 measure = "--measure-reads" in sys.argv
 stock_retry = "--verify-stock-retry" in sys.argv
 stock_verified = False
+batch_check = "--compare-batch-reads" in sys.argv
+batch_verified = False
+if batch_check:
+    sys.argv.remove("--compare-batch-reads")
+    if not measure:
+        raise RuntimeError("Batch comparison requires the diagnostic environment")
 if stock_retry:
     sys.argv.remove("--verify-stock-retry")
     if not measure:
@@ -41,7 +47,7 @@ original_browser = native_cases.run_browser
 
 
 def commerce_then_browser(browser_config, output):
-    global stock_verified
+    global stock_verified, batch_verified
     import frappe
     from frappe.installer import install_app
     bindings = {}
@@ -147,6 +153,10 @@ def commerce_then_browser(browser_config, output):
         # Preserve the original browser result even if the added case fails.
         from borvat_native_test.stock_retry import run
         stock_verified = run(output.parent, browser_config["token"])
+    if batch_check:
+        # Both sessions are closed. No trial index remains at this point.
+        from borvat_native_test import batch_reads
+        batch_verified = batch_reads.run(output.parent)
     return row
 
 
@@ -157,3 +167,5 @@ spec.loader.exec_module(module)
 module.main()
 if stock_retry and not stock_verified:
     raise RuntimeError("Last-unit verification failed. Review borvat-stock-retry.json")
+if batch_check and not batch_verified:
+    raise RuntimeError("Shipment read comparison failed. Review borvat-batch-reads.json")
