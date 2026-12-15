@@ -173,12 +173,23 @@ function Orders({ example, open }: { example: Example; open: (id: string) => voi
   );
 }
 
+// A local guide may link directly to the invoice review. Accept only the
+// exact country and language pairs offered in the portable file. Unknown
+// fragments cannot preselect a merchant, an issuer or any other setting.
+function entryMode(invoices: boolean) {
+  const suffix = invoices ? "/invoices" : "";
+  return modes.findIndex(([lang, region]) => location.hash === "#" + lang + "-" + region + suffix);
+}
 function Preview({ mode, select }: { mode: number; select: (n: number) => void }) {
   const { language, t } = useMerchant(),
     w = words(language);
   const [index, shop] = useState(0);
   const [page, go] = useState<ShopSection>(() =>
-    document.body.hasAttribute("data-payments") ? "payments" : "simulator",
+    entryMode(true) >= 0
+      ? "invoices"
+      : document.body.hasAttribute("data-payments")
+        ? "payments"
+        : "simulator",
   );
   const [ticket, openOrder] = useState("");
   const [revision, reset] = useState(0);
@@ -351,7 +362,7 @@ export function App() {
   const [mode, select] = useState(() => {
     // A local guide can select a supported language and country on first load.
     // Unknown fragments (including the skip link) preserve the file default.
-    const index = modes.findIndex(([lang, region]) => location.hash === "#" + lang + "-" + region);
+    const index = Math.max(entryMode(false), entryMode(true));
     return index < 0 ? (document.documentElement.lang === "ar" ? 6 : 0) : index;
   });
   const [language, country] = modes[mode];

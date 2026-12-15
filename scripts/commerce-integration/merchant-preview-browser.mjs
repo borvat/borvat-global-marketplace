@@ -341,6 +341,19 @@ try {
     await el("invoice-checks").locator("summary").click();
     await p.setViewportSize({ width: 320, height: 900 });
     await shot(p, lang + "-invoice-checks", true);
+    const fraction = el("invoice-check-more").locator("bdi");
+    assert.equal(await fraction.count(), 1);
+    assert.equal(await fraction.innerText(), "6 / 20");
+    assert.equal(await fraction.getAttribute("dir"), "ltr");
+    if (lang === "ar") {
+      const line = el("invoice-check-original").first();
+      const pos = await line.locator(":scope > bdi").first().boundingBox();
+      const value = await line.locator("strong").boundingBox();
+      assert.ok(
+        pos.x > value.x + value.width + 40,
+        "Arabic ordinal should stay on the right, clear of the amount",
+      );
+    }
     await p.setViewportSize({ width, height: 900 });
     await nav("simulator");
   }
@@ -351,6 +364,8 @@ try {
     ["#fr-FR", "fr-FR"],
     ["#en-NL", "en-NL"],
     ["#de-FR", "nl-NL"],
+    ["#de-FR/invoices", "nl-NL"],
+    ["#nl-BE/invoices/other", "nl-NL"],
     ["#main", "nl-NL"],
   ]) {
     await p.evaluate((v) => {
@@ -364,6 +379,28 @@ try {
     );
     await amount("payout-next", 5000);
   }
+  for (const [hash, lang] of [
+    ["#nl-NL/invoices", "nl-NL"],
+    ["#nl-BE/invoices", "nl-BE"],
+    ["#fr-BE/invoices", "fr-BE"],
+    ["#fr-FR/invoices", "fr-FR"],
+    ["#de-DE/invoices", "de-DE"],
+    ["#en-NL/invoices", "en-NL"],
+    ["#ar-NL/invoices", "ar"],
+  ]) {
+    await p.evaluate((v) => {
+      location.hash = v;
+    }, hash);
+    await p.reload();
+    await el("invoice-count").waitFor();
+    assert.equal(await p.locator("html").getAttribute("lang"), lang);
+    assert.equal(await el("invoice-count").innerText(), "20");
+    assert.equal(await el("issuer-save").count(), 0);
+    assert.equal(await el("payout-next").count(), 0);
+  }
+  pass(
+    "Each approved market shortcut opens the invoice review directly. Counts remain in reading order on narrow screens.",
+  );
   await p.context().close();
   const a = await open(true);
   const info = await shot(a, "ar-first", true);

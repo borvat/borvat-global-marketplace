@@ -245,7 +245,7 @@ export function ConnectedInvoices({
         </button>
       </div>
     );
-  if (!current)
+  if (!current || current.seller !== seller || current.company !== company)
     return (
       <p role="status" aria-busy="true">
         {t("invoices")}…
@@ -253,7 +253,7 @@ export function ConnectedInvoices({
     );
   return (
     <InvoiceRegister
-      key={seller + "/" + current.version}
+      key={JSON.stringify([seller, company, current.version])}
       data={current}
       busy={busy}
       saved={saved}

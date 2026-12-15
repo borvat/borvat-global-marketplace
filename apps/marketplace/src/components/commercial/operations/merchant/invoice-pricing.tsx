@@ -279,7 +279,10 @@ function InvoiceChecks({
           className="md-link"
           onClick={() => setSize(size + 20)}
         >
-          {t("more")} · {size} / {rows.length}
+          {t("more")} ·{" "}
+          <bdi dir="ltr">
+            {size} / {rows.length}
+          </bdi>
         </button>
       )}
     </details>
