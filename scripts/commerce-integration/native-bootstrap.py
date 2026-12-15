@@ -12,6 +12,8 @@ import time
 
 parser=argparse.ArgumentParser(add_help=False)
 parser.add_argument('--wms-root',type=Path,required=True)
+parser.add_argument('--measure-reads',action='store_true',
+                    help='Record isolated B01 request timing and MariaDB question counts')
 args,remaining=parser.parse_known_args()
 wms=args.wms_root.resolve()
 sys.path.insert(0,str(wms/'verification/native_integration'))
@@ -35,7 +37,10 @@ def remove_owned(path,*positional,**keywords):
             if attempt==5: raise
             time.sleep(0.2)
 shutil.rmtree=remove_owned
-source=source.replace(old,repr(str(root/'scripts/commerce-integration/native-installer.py')))
+installer=repr(str(root/'scripts/commerce-integration/native-installer.py'))
+if args.measure_reads:
+    installer += ', "--measure-reads"'
+source=source.replace(old,installer)
 sys.argv=[sys.argv[0],*remaining]
 namespace={'__name__':'borvat_composed_bootstrap','__file__':str(wms/'verification/native_integration/bootstrap.py')}
 exec(compile(source,str(wms/'verification/native_integration/bootstrap.py'),'exec'),namespace)

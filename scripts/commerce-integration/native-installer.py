@@ -15,6 +15,10 @@ WMS = Path(os.environ["SUROOH_WMS_ROOT"])
 sys.path.insert(0, str(WMS / "verification/native_integration"))
 if os.environ.get("WMS_TEST_ISOLATED") != "true" or os.environ.get("SUROOH_NATIVE_INTEGRATION") != "true":
     raise RuntimeError("Run only through the disposable WMS native bootstrap")
+measure = "--measure-reads" in sys.argv
+if measure:
+    sys.argv.remove("--measure-reads")
+    os.environ["BORVAT_TEST_TIMING"] = "1"
 # Frappe's HTTP process and workers launch fresh Python interpreters. Keep the
 # existing Accounting/guard paths and supply the same exact local app there.
 test_app = str(ROOT / "integrations/native-test")
@@ -117,7 +121,11 @@ def commerce_then_browser(browser_config, output):
     )
     if compiled.returncode:
         raise RuntimeError('BORVAT compiled HTTP acceptance failed; see borvat-compiled-http.json')
-    return original_browser(browser_config,output)
+    if not measure:
+        return original_browser(browser_config,output)
+    from borvat_native_test.read_probe import window
+    with window(output.parent):
+        return original_browser(browser_config,output)
 
 
 native_cases.run_browser = commerce_then_browser
