@@ -2493,3 +2493,15 @@ test("notice links accept just a consistent unread count and a verified test ord
   ])
     assert.equal(recallSummary.safeParse({ ...one, ...extra }).success, false);
 });
+
+test("The questions link preserves the destination and language but never carries a product or a private thread", () => {
+  const product = "/product/prd_001?country=BE&lang=fr&offer=demo-offer-1&sku=sku-prd_001";
+  const url = buyerHref("/requests", product, { view: "questions" });
+  assert.equal(url, "/requests?country=BE&lang=fr&view=questions");
+  assert.equal(buyerLocation(url).questions, true);
+  assert.equal(buyerLocation(url).locale, "fr-BE");
+  assert.equal(buyerLocation("/discover?view=questions").questions, false);
+  for (const to of ["/discover", "/cart", "/product/prd_001", "/workbench"]) {
+    assert.equal(buyerHref(to, url), to + "?country=BE&lang=fr");
+  }
+});

@@ -115,7 +115,12 @@ function load(db, scope, id) {
       "SELECT role,action,message,language,created AS at FROM question_events WHERE thread=? ORDER BY version",
     )
     .all(id);
-  return { ...summary(row, scope.role), topic: "other", events };
+  return {
+    ...summary(row, scope.role),
+    overdue: !!row.due_at && row.due_at <= scope.asOf,
+    topic: "other",
+    events,
+  };
 }
 function detail(db, scope, id) {
   const raw = load(db, scope, id);

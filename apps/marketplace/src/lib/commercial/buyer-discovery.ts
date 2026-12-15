@@ -52,6 +52,7 @@ export function buyerLocation(href: string) {
     ...marketFromParams(url.searchParams),
     query: (url.searchParams.get("q") ?? "").trim().slice(0, 200),
     studio: url.searchParams.get("view") === "studio",
+    questions: url.pathname === "/requests" && url.searchParams.get("view") === "questions",
     scene:
       url.searchParams.get("view") === "studio"
         ? url.searchParams.getAll("scene").length > 1
@@ -86,6 +87,8 @@ export function buyerHref(
   url.pathname = path;
   url.hash = "";
   if (path !== "/afrekenen") url.searchParams.delete("seller");
+  if (path !== "/requests" && url.searchParams.get("view") === "questions")
+    url.searchParams.delete("view");
   if (path !== "/discover" && !path.startsWith("/product/")) {
     for (const key of [
       "view",

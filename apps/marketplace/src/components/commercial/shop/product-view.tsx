@@ -34,6 +34,7 @@ import {
 } from "./shop-parts";
 import { HistoryChoice } from "./preference-controls";
 import { ProductReviews } from "./product-reviews";
+import { ProductQuestion } from "./questions";
 import { ProductInformation } from "./product-sheet";
 import { ProductRail } from "./home";
 import { inspiration, demoMedia } from "./demo-media";
@@ -349,6 +350,19 @@ function Product({ row, related }: { row: ProductListing; related: ProductListin
             </button>
           ) : (
             <OrderAction key={active.id} offer={active} />
+          )}
+          {CONNECTED_TEST_COMMERCE && !changed && (
+            <ProductQuestion
+              key={JSON.stringify([
+                route.country,
+                active.id,
+                active.sellerId,
+                active.skuId,
+                active.packQuantity,
+              ])}
+              offer={active}
+              title={product.title}
+            />
           )}
         </div>
         <section className="bv-specs">

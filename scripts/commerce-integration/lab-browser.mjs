@@ -3,6 +3,7 @@ import { merchantJourney } from "./merchant-browser.mjs";
 import { receiptJourney } from "./receipt-review-browser.mjs";
 import { shopChangeJourney } from "./shop-change-browser.mjs";
 import { merchantSupportJourney } from "./support-browser.mjs";
+import { questionJourney } from "./questions-browser.mjs";
 import { annualJourney } from "./annual-browser.mjs";
 import { expiredJourney } from "./expired-browser.mjs";
 import { shortfallJourney } from "./shortfall-browser.mjs";
@@ -34,10 +35,12 @@ const lostReceipt = process.argv.includes("--receipt-loss");
 const receiptReview = lostReceipt || process.argv.includes("--receipt-review");
 const shopChange = process.argv.includes("--shop-change");
 const merchantHelp = process.argv.includes("--support");
+const questions = process.argv.includes("--questions");
 const merchantCheck =
   receiptReview ||
   shopChange ||
   merchantHelp ||
+  questions ||
   process.argv.includes("--merchants");
 const recovery = process.argv.includes("--recovery");
 const annualCheck = process.argv.includes("--year-check");
@@ -203,6 +206,18 @@ try {
       lostReceipt,
       watch: (page) => (active = page),
     });
+  } else if (questions) {
+    evidence.scope =
+      "Extracted team lab. Synthetic pre-sale questions with separate browser sessions for the buyer, service team, original shop and competing offer.";
+    evidence.questions = await questionJourney({
+      origin,
+      signIn,
+      tab,
+      enter,
+      shot,
+      pass,
+      watch: (page) => (active = page),
+    });
   } else if (merchantHelp) {
     evidence.scope =
       "Extracted team lab. Only synthetic shop help, with an invited shop, a buyer and one deliberately lost acknowledgement.";
@@ -217,7 +232,7 @@ try {
     });
   } else if (shopChange) {
     evidence.scope =
-      "Three tabs sharing one disposable profile, two successive shops and an independent issuer check. No commercial accounts.";
+      "Three work tabs, two successive shops, an independent issuer check and a fresh guest profile switching to staff. No commercial accounts.";
     evidence.shopChange = await shopChangeJourney({
       signIn,
       enter,

@@ -6,6 +6,7 @@ import {
   caseMessage,
   topics,
   type Action,
+  type Conversation,
   type Topic,
   type CaseInput,
   type SupportCase,
@@ -76,16 +77,23 @@ type Props = {
   cases: SupportCase[];
   submit: SendMessage;
 };
-function CaseForm({
+export function CaseForm({
   lines,
   thread,
   role,
   submit,
-}: Omit<Props, "cases"> & { thread?: SupportCase }) {
+  question = false,
+  onDirty,
+}: Omit<Props, "cases"> & {
+  thread?: Conversation;
+  question?: boolean;
+  onDirty?: (value: boolean) => void;
+}) {
   const copy = useShopCopy(),
     interfaceLanguage = useShopLanguage(),
     id = useId();
-  const available = actionOptions(thread, role);
+  // A pre-purchase question has a separate, explicit one-tap thank-you.
+  const available = actionOptions(thread, role).filter((a) => !question || a !== "close");
   const buyerLanguage = thread?.events
     .slice()
     .reverse()
@@ -103,7 +111,7 @@ function CaseForm({
         : (buyerLanguage ?? interfaceLanguage),
   );
   const [offer, chooseOffer] = useState(lines[0].offerId);
-  const [topic, chooseTopic] = useState<Topic>(thread?.topic ?? topics[0]);
+  const [topic, chooseTopic] = useState<Topic>(thread?.topic ?? (question ? "other" : topics[0]));
   const [action, chooseAction] = useState<Action | "">(available.length === 1 ? available[0] : "");
   const [checked, verify] = useState(false);
   const consulting = role === "admin" && action === "consult";
@@ -111,6 +119,7 @@ function CaseForm({
     if (role === "admin" && action !== next) {
       // Changing audience must never turn a buyer draft into a seller brief.
       setMessage("");
+      onDirty?.(false);
       setError("");
       verify(false);
       chooseLanguage(
@@ -161,7 +170,7 @@ function CaseForm({
         }
       }}
     >
-      {!thread && (
+      {!thread && !question && (
         <>
           <label className="block font-bold">
             {copy("Artikel en verkoper")}
@@ -276,6 +285,7 @@ function CaseForm({
           disabled={busy || (!action && role === "admin")}
           onChange={(e) => {
             setMessage(e.target.value);
+            onDirty?.(!!e.target.value.trim());
             verify(false);
             setError("");
           }}
@@ -333,6 +343,45 @@ function target(thread: SupportCase, role: Participant, reference: number) {
           (thread.sellerUnavailable || Date.parse(thread.dueAt) <= reference))))
     ? thread.dueAt
     : null;
+}
+
+export function CaseMessages({ thread, role }: { thread: Conversation; role: Participant }) {
+  const copy = useShopCopy(),
+    date = useShopDate();
+  return (
+    <>
+      {thread.events.map((event, i) => (
+        <div
+          data-testid="case-event"
+          className={
+            "rounded-xl p-3 " + (event.role === role ? "ms-3 bg-blue-50" : "me-3 bg-muted")
+          }
+          key={i}
+        >
+          <p className="text-xs font-bold">
+            {copy(people[event.role])} · {copy(labels[event.action])}
+            {role === "admin" && <> · {copy(recipient(event.role, event.action))}</>}
+          </p>
+          <p className="my-1" dir="auto" lang={event.language}>
+            {event.message}
+          </p>
+          <time className="text-xs text-muted-foreground" dateTime={event.at}>
+            {date.format(new Date(event.at))}
+          </time>
+        </div>
+      ))}
+    </>
+  );
+}
+
+export function CasePrivacy({ role }: { role: Participant }) {
+  const copy = useShopCopy();
+  return <>{copy(privacy[role])}</>;
+}
+
+export function CaseStatus({ state }: { state: Conversation["state"] }) {
+  const copy = useShopCopy();
+  return <>{copy(states[state])}</>;
 }
 
 export function OrderSupport({ lines, role, cases, submit, asOf }: Props) {
@@ -412,26 +461,7 @@ export function OrderSupport({ lines, role, cases, submit, asOf }: Props) {
                   <time dateTime={thread.dueAt}>{date.format(new Date(thread.dueAt))}</time>
                 </p>
               )}
-              {thread.events.map((event, i) => (
-                <div
-                  data-testid="case-event"
-                  className={
-                    "rounded-xl p-3 " + (event.role === role ? "ms-3 bg-blue-50" : "me-3 bg-muted")
-                  }
-                  key={i}
-                >
-                  <p className="text-xs font-bold">
-                    {copy(people[event.role])} · {copy(labels[event.action])}
-                    {role === "admin" && <> · {copy(recipient(event.role, event.action))}</>}
-                  </p>
-                  <p className="my-1" dir="auto" lang={event.language}>
-                    {event.message}
-                  </p>
-                  <time className="text-xs text-muted-foreground" dateTime={event.at}>
-                    {date.format(new Date(event.at))}
-                  </time>
-                </div>
-              ))}
+              <CaseMessages thread={thread} role={role} />
               {thread.outcome && role === "seller" && (
                 <p className="font-bold" data-testid="case-outcome">
                   {copy(labels[thread.outcome])}

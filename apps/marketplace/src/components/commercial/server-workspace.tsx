@@ -9,6 +9,7 @@ import { workspaceView } from "../../lib/commercial/workspace-view";
 import { ReceiptTrace } from "./operations/merchant/receipt-trace";
 import { MerchantNav, MerchantFinance, MerchantToday } from "./operations/merchant/desk";
 import { MerchantSupport } from "./operations/merchant/support";
+import { QuestionInbox } from "./shop/questions";
 import { useMerchant } from "./operations/merchant/format";
 import { useDeskRefresh } from "./operations/merchant/use-desk-refresh";
 import { readDesk, type DeskData, type ShopSection } from "../../lib/commercial/merchant-desk";
@@ -533,6 +534,7 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
       <h1 tabIndex={-1} className="text-2xl font-bold">
         {copy(orderId ? "Opgeslagen testorder" : "Mijn bestellingen")}
       </h1>
+      {!orderId && <QuestionInbox role="buyer" />}
       <p className="max-w-2xl text-sm text-muted-foreground">
         {copy("Een opgeslagen testbestelling bevestigt nog geen voorraad, betaling of verzending.")}
       </p>
@@ -943,6 +945,10 @@ function ActiveWorkspace() {
               )}
               <MerchantSupport
                 key={session.role + "/" + (session.seller ?? "")}
+                role={session.role}
+              />
+              <QuestionInbox
+                key={"questions/" + session.role + "/" + (session.seller ?? "")}
                 role={session.role}
               />
               {deskMissing && (

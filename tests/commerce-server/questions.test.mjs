@@ -335,8 +335,10 @@ test("Queues sort the earliest unanswered question first across pages, including
   const first = await rpc(guest, { ...opening(), offer });
   await rpc(admin, invite(first.thread));
   tick(48 * 3600_000 - 1);
+  assert.equal((await rpc(seller, "?thread=" + first.thread)).overdue, false);
   assert.equal((await rpc(admin)).pending, 0);
   tick(1);
+  assert.equal((await rpc(seller, "?thread=" + first.thread)).overdue, true);
   assert.equal((await rpc(admin)).pending, 1);
   for (let n = 0; n < 11; n++) {
     tick(10);
