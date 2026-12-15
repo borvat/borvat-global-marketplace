@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { scanPacks } from "./pack-check-browser.mjs";
 import { preview } from "./offline-preview.mjs";
+import { inspectInvoiceWeek } from "./invoice-pricing-browser.mjs";
 const { open, shot, pass, chromium, verify, close } = await preview({
   file: "BORVAT-Merchants",
   ready: "payout-next",
@@ -237,6 +238,11 @@ try {
   await el("order-row").click();
   await el("close-order").click();
   await nav("invoices");
+  await inspectInvoiceWeek(p, { full: true });
+  await shot(p, "nl-NL-weekly-issues", true);
+  pass(
+    "Twenty originals cost EUR 0.70 in the weekly preview. A separate calculation crosses every marginal threshold without changing the saved record.",
+  );
   await el("issuer-seller").check();
   assert.ok(await el("issuer-save").isDisabled());
   await el("issuer-consent").check();
@@ -314,6 +320,7 @@ try {
     await checkWords(lang + " 320", ".md-stock-row small");
     await p.setViewportSize({ width, height: 900 });
     await nav("invoices");
+    await inspectInvoiceWeek(p, { ar: lang === "ar" });
     await shot(p, lang + "-invoices", true);
     await nav("simulator");
   }

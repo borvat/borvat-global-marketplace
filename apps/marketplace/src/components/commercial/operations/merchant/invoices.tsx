@@ -7,9 +7,12 @@ import {
 } from "../../../../lib/commercial/server-adapter";
 import { useShopCopy } from "../../shop/i18n";
 import { useMerchant } from "./format";
+import { InvoicePricing } from "./invoice-pricing";
+import type { InvoiceUsage } from "../../../../../../../packages/markets/invoice-usage.mjs";
 
 type Route = DocumentView["route"];
 export type Register = {
+  usage: InvoiceUsage;
   seller: string;
   company: string;
   version: number;
@@ -111,6 +114,7 @@ export function InvoiceRegister({
           )
         )}
       </section>
+      <InvoicePricing usage={data.usage} />
       <section className="md-paper">
         <div className="md-spread">
           <h2 className="md-heading">

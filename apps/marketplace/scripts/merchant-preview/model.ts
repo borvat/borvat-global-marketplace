@@ -1,5 +1,6 @@
 import { payoutExample, type Exercise } from "../../src/lib/commercial/payout-example";
 import { readStock } from "../../src/lib/commercial/merchant-stock";
+import { invoiceWeeks } from "../../../../packages/markets/invoice-usage.mjs";
 import type { Register } from "../../src/components/commercial/operations/merchant/invoices";
 import type { OperatorOffer } from "../../src/components/commercial/operations/server-offers";
 import type { ServerOrder } from "../../src/lib/commercial/server-adapter";
@@ -57,6 +58,23 @@ export function exercise(index: number, settings: Exercise) {
   );
   const source = index === 0 ? "delegated" : "seller";
   const register: Register = {
+    // Explicit, fictional issue times in this example. The connected
+    // register never uses an order timestamp as issuer evidence.
+    usage: invoiceWeeks({
+      seller,
+      company,
+      asOf,
+      issued:
+        source === "delegated"
+          ? sales
+              .filter((s) => s !== pending)
+              .map((s) => ({
+                id: "TEST-INV-" + s.order.slice(5),
+                order: s.order,
+                issuedAt: s.createdAt + 3600000,
+              }))
+          : [],
+    }),
     seller,
     company,
     version: 1,

@@ -1,6 +1,7 @@
 /** Exercise the real compiled connected shop inside the extracted test package. */
 import assert from "node:assert/strict";
 import { scanPacks } from "./pack-check-browser.mjs";
+import { inspectInvoiceWeek } from "./invoice-pricing-browser.mjs";
 import { readFile } from "node:fs/promises";
 async function tradeoffs({ origin, tab, pass, shot }) {
   const nl = await tab(1280);
@@ -282,6 +283,21 @@ export async function merchantJourney({
   pass("One click on each pending task takes the shop to the relevant order.");
   await nav("invoices");
   await el("merchant-register").waitFor();
+  await inspectInvoiceWeek(page, { full: true });
+  await shot(page, "nl-NL-weekly-issues");
+  const beforeIssuer = await page.evaluate(
+    async () =>
+      (await (await fetch("/api/commerce/merchant-invoicing")).json()).usage,
+  );
+  assert.equal(beforeIssuer.state, "ready");
+  assert.deepEqual(
+    beforeIssuer.weeks.map((x) => [x.quantity, x.feeCents]),
+    [
+      [0, 0],
+      [20, 70],
+      [1, 0],
+    ],
+  );
   assert.equal(
     await el("active-issuer").getAttribute("data-mode"),
     "delegated",
@@ -308,6 +324,19 @@ export async function merchantJourney({
   assert.ok(text.includes("TEST-ACCOUNTING-INV-"));
   assert.ok(text.includes(s.claims[0].order));
   assert.doesNotMatch(text, /firstName|email|address|@|demo-b/i);
+  assert.deepEqual(
+    await page.evaluate(
+      async () =>
+        (await (await fetch("/api/commerce/merchant-invoicing")).json()).usage,
+    ),
+    beforeIssuer,
+  );
+  const afterDownload = (await desk(page)).data.summary;
+  for (const key of ["upcomingCents", "heldCents", "paidCents"])
+    assert.equal(afterDownload[key], s[key]);
+  pass(
+    "Twenty delegated issues in the old week illustrate seventy cents. Changing the issuer and downloading a document add no fee, and payouts remain untouched.",
+  );
   pass(
     "Source choice requires confirmation. A prior delegated invoice retains its source and is downloadable from the exact order.",
   );
@@ -551,6 +580,17 @@ export async function merchantJourney({
   await op("week-2026-12-30").waitFor();
   assert.match(await op("week-2026-12-30").innerText(), /10,00/);
   assert.match(await op("payout-next").innerText(), /50,00/);
+  await op("desk-nav-invoices").click();
+  await op("invoice-count").waitFor();
+  assert.equal(await op("active-issuer").getAttribute("data-mode"), "seller");
+  assert.equal(await op("invoice-week").inputValue(), "2026-12-14");
+  assert.equal(await op("invoice-count").innerText(), "1");
+  assert.match(await op("invoice-estimate").innerText(), /0,00/);
+  await op("invoice-week").selectOption("2026-11-23");
+  assert.match(await op("invoice-estimate").innerText(), /0,70/);
+  pass(
+    "The order accepted before the issuer change consumes one free original in its new week. The previous week's twenty stay at EUR 0.70.",
+  );
   await otherWorker.close();
   pass(
     "The paid EUR 10 order still uses its original price. Dispatch, invoice, accounting receipt, carrier collection and pickup-point arrival do not earn it. Customer collection on 14 December alone adds it to 30 December without changing the 16 December amount.",
@@ -582,6 +622,13 @@ export async function merchantJourney({
   );
   await b.getByTestId("desk-nav-picking").click();
   assert.equal(await b.getByTestId("pick-row").count(), 0);
+  await b.getByTestId("desk-nav-invoices").click();
+  await b.getByTestId("invoice-count").waitFor();
+  assert.equal(await b.getByTestId("invoice-count").innerText(), "0");
+  assert.equal(
+    await b.getByTestId("invoice-week").locator("option").count(),
+    1,
+  );
   pass(
     "Another shop sees its own empty statement, without the prior payout, task or return.",
   );

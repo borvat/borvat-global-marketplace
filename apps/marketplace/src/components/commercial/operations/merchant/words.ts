@@ -1,6 +1,8 @@
 import { supportWords } from "./support-words";
+import { invoiceWords } from "./invoice-words";
 
 export const lexicon = {
+  ...invoiceWords,
   ...supportWords,
   changedTitle: [
     "Open je werkplek opnieuw",

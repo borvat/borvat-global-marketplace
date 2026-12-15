@@ -84,3 +84,32 @@ Use Ctrl+C to stop the server and dispose of the temporary databases.
 This private exercise uses synthetic roles, payments, stock, carrier events,
 invoices, credits and transfer observations. It sends nothing to a real seller,
 warehouse, accountant, carrier or bank. Do not publish or expose this archive.
+
+NL · Open Facturen bij demo-a. Van 23 t/m 29 november zijn er 20 via
+BORVAT uitgereikt. De eerste 10 zijn gratis. Het voorbeeld is € 0,70.
+Probeer 1001 in de aparte rekentool. Het voorbeeld wordt € 33,57 en
+de uitbetaling verandert niet. Alleen originele uitgiften tellen mee.
+Stel als gast een vraag bij een artikel. BORVAT kan de winkel raadplegen.
+De winkel ziet een afzonderlijk verzoek. Gebruik nooit echte gegevens.
+
+DE · Im Bereich Rechnungen von demo-a kosten 20 Originalrechnungen
+in der Woche vom 23. bis 29. November im Beispiel 0,70 €. Die ersten
+10 sind kostenlos. Probiere 1001 für 33,57 €. Die Auszahlung ändert
+sich nicht. Produktfragen gehen zuerst an BORVAT. Der Shop erhält nur
+eine eigene Anfrage. Nur erfundene Daten verwenden.
+
+FR · Dans Factures de demo-a, la semaine du 23 au 29 novembre contient
+20 factures émises par BORVAT. Les 10 premières sont gratuites, soit
+0,70 € pour cette simulation. Essayez 1001 pour obtenir 33,57 €.
+Aucun prélèvement. Les questions sur un produit sont adressées à BORVAT.
+La boutique ne reçoit qu’une demande distincte. Données fictives uniquement.
+
+EN · Invoices for demo-a show 20 originals for 23–29 November. Ten are
+free and the example totals EUR 0.70. Try 1001 for EUR 33.57. No fee is
+deducted. Ask about a product as a guest. BORVAT may ask the selected
+shop a separate question. The merchant also has a private help desk.
+
+العربية · افتح الفواتير في متجر demo-a. يعرض أسبوع 23 إلى 29 نوفمبر 20 فاتورة.
+أول عشر فواتير مجانية في المثال، والمجموع 0.70 يورو. جرّب العدد 1001 في
+الحاسبة المستقلة لترى 33.57 يورو. لا يُخصم شيء من مستحقاتك. اسأل عن منتج
+كضيف. يمكن لفريق BORVAT استشارة المتجر بسؤال منفصل. وللتاجر قناة دعم خاصة.
