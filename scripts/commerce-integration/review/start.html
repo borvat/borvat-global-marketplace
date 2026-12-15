@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="$lang" dir="$dir">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-$css_hash'; img-src data:; font-src data:"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>BORVAT Kompas · $title</title>
+    <style>
+      $css
+    </style>
+  </head>
+  <body>
+    <header class="frame">
+      <bdi dir="ltr" class="brand"><strong>BORVAT</strong> Kompas</bdi>
+      <a lang="$other" href="$alternate" hreflang="$other">$language</a>
+    </header>
+    <main>
+      <div class="band">
+        <div class="hero frame">
+          <div class="intro">
+            <p class="marker">$demo</p>
+            <h1>$title</h1>
+            <p>$opening</p>
+            <a
+              class="action"
+              href="BORVAT-Chat-Demo$suffix.html"
+              data-nav="chat"
+              >$chat<span aria-hidden="true">$arrow</span></a
+            >
+            <a class="more" href="BORVAT-Kompas$suffix.html" data-nav="store"
+              >$store</a
+            >
+          </div>
+          <div class="example">
+            <div class="query">$question</div>
+            <div class="quote">
+              <div class="product headphones" role="presentation"></div>
+              <div>
+                <h2>$item</h2>
+                <p>$identical</p>
+              </div>
+              <div class="offers">
+                <a class="offer" href="$offer_a" data-nav="offer-a"
+                  ><span>$shop_a</span
+                  ><strong><bdi dir="ltr">€ 69,95</bdi></strong></a
+                >
+                <a class="offer" href="$offer_b" data-nav="offer-b"
+                  ><span>$shop_b</span
+                  ><strong><bdi dir="ltr">€ 72,95</bdi></strong></a
+                >
+              </div>
+              <div class="foot">$difference</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="frame">
+        <section>
+          <h2>$try</h2>
+          <p>$how</p>
+          <div class="routes">
+            <article>
+              <div class="product bottle" role="presentation"></div>
+              <div>
+                <p class="label">$belgium</p>
+                <h3>$bottle_title</h3>
+                <p>$bottle_copy</p>
+                <nav aria-label="$bottle_title">
+                  <a lang="nl" href="$bottle_nl" data-nav="bottle-nl"
+                    >Nederlands</a
+                  >
+                  <a lang="fr" href="$bottle_fr" data-nav="bottle-fr"
+                    >Français</a
+                  >
+                </nav>
+              </div>
+            </article>
+            <article>
+              <div class="product table" role="presentation"></div>
+              <div>
+                <p class="label">$pair_market</p>
+                <h3>$pair_title</h3>
+                <p>$pair_copy</p>
+                <nav aria-label="$pair_title">
+                  <a lang="de" href="$table_de" data-nav="pair-de">Deutsch</a>
+                  <a lang="fr" href="$table_fr" data-nav="pair-fr">Français</a>
+                </nav>
+              </div>
+            </article>
+          </div>
+        </section>
+        <section class="next">
+          <h2>$others</h2>
+          <p>$others_copy</p>
+          <div class="rows">
+            <a href="BORVAT-Conversations$suffix.html" data-nav="support"
+              ><strong>$support</strong>$support_copy</a
+            >
+            <a href="BORVAT-Merchants$suffix.html" data-nav="merchant"
+              ><strong>$merchant</strong>$merchant_copy</a
+            >
+            <a href="BORVAT-Receipts$suffix.html" data-nav="receipt"
+              ><strong>$receipt</strong>$receipt_copy</a
+            >
+            <a href="BORVAT-Discovery-AR.html" data-nav="discovery"
+              ><strong>$discovery</strong>$discovery_copy</a
+            >
+          </div>
+        </section>
+        <section class="manual">
+          <h2>$manual</h2>
+          <p>$note</p>
+          <details>
+            <summary>$login</summary>
+            <p>$login_copy</p>
+            <p>
+              <code>BORVAT-Login.zip → borvat-login</code><br /><code
+                >node start.mjs</code
+              >
+            </p>
+          </details>
+          <details>
+            <summary>$tools</summary>
+            <p>$plugin</p>
+            <p>
+              <code>BORVAT-Shopping.zip → borvat-shopping → README.md</code>
+            </p>
+            <p>$desktop</p>
+            <p><code>BORVAT-Kompas.mcpb</code></p>
+          </details>
+          <details>
+            <summary>$team</summary>
+            <p>$team_copy</p>
+            <p>
+              <code>BORVAT-Team-Lab.zip → BORVAT → START.txt</code><br /><code
+                >node start.mjs</code
+              >
+            </p>
+            <p>$approval</p>
+            <p><code>node start-merchants.mjs</code></p>
+          </details>
+        </section>
+      </div>
+    </main>
+    <footer>
+      <div class="frame">
+        <bdi dir="ltr">BORVAT · 15.12.2026</bdi>
+        <p>$privacy</p>
+      </div>
+    </footer>
+  </body>
+</html>
