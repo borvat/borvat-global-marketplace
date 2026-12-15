@@ -1,0 +1,84 @@
+{
+  "observed": "2026-12-15T08:12:43Z",
+  "source": "5b9f72a6bd9f71fef0192930ec6f79c1f8495f9f",
+  "repository": "borvat/borvat-global-marketplace",
+  "branch": "feature/borvat-signature",
+  "readback": {
+    "refs/heads/feature/borvat-signature": "5b9f72a6bd9f71fef0192930ec6f79c1f8495f9f",
+    "refs/heads/fix/bol-parity-20261103": "ed2c31f1cabb70c53325381a710843fd2fefec10",
+    "refs/pull/39/head": "5b9f72a6bd9f71fef0192930ec6f79c1f8495f9f"
+  },
+  "pull": {
+    "number": 39,
+    "draft": true,
+    "merged": false,
+    "autoMerge": false,
+    "base": "fix/bol-parity-20261103",
+    "state": "open",
+    "changedFiles": 1064
+  },
+  "workflows": [
+    {
+      "path": ".github/workflows/preparation.yml",
+      "state": "active"
+    }
+  ],
+  "checks": [
+    {
+      "name": "recovery-completeness",
+      "id": 152370926450,
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/borvat/borvat-global-marketplace/actions/runs/49495075158/job/152370926450",
+      "annotation": "GitHub reports account billing lock. Job was not started."
+    },
+    {
+      "name": "foundation",
+      "id": 152370926282,
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/borvat/borvat-global-marketplace/actions/runs/49495075158/job/152370926282",
+      "annotation": "GitHub reports account billing lock. Job was not started."
+    },
+    {
+      "name": "app-checks",
+      "id": 152370926238,
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/borvat/borvat-global-marketplace/actions/runs/49495075158/job/152370926238",
+      "annotation": "GitHub reports account billing lock. Job was not started."
+    },
+    {
+      "name": "prototype-regressions",
+      "id": 152370925735,
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/borvat/borvat-global-marketplace/actions/runs/49495075158/job/152370925735",
+      "annotation": "GitHub reports account billing lock. Job was not started."
+    }
+  ],
+  "checkReadback": "2026-12-15T08:12:45Z",
+  "scope": "Task commit and draft readback before the separate continuity commit. Hosted and local results have different scopes. No merge or deployment.",
+  "initialHead": "912e85504fc2ae8005e2eabe70a2b30e843d828f",
+  "localCheck": {
+    "source": {
+      "content_sha256": "9ea5da49fdfc6fe83bdb82a40b529c331540753572804805cfa7e3b51190b5d3",
+      "head": "5b9f72a6bd9f71fef0192930ec6f79c1f8495f9f"
+    },
+    "command": "python3 -B docs/commerce-integration/2026-12-15-receipts/verify.py \"$DISTRIBUTION/V2/BORVAT-Review-V2.zip\" --planner \"$DISTRIBUTION/Planning/BORVAT-13W.zip\" && npm run --silent commerce:source-review && npm run --silent foundation:check && git diff --check 912e855..HEAD",
+    "exit": 0,
+    "outputSHA256": "af51dfd8d5f767788af12271810bcea14e81f84ee789f8cdad4e6299ebfc4588",
+    "observations": [
+      "Matched 25 private files in BORVAT-Review-V2, including the checksum list.",
+      "Reviewed 457 historical command records including failures and holds.",
+      "Matched the ten offline HTML files across three engines and 13 two-page guides.",
+      "Matched the invoice tiers, export, weekly cutoff, receipt review and recovery.",
+      "Matched 14 planning scenarios and ten invalid inputs in the separate analysis.",
+      "Matched 11 private files in BORVAT-13W, including the checksum list.",
+      "Preserved two failed controls and the timeout during trial 10. OS identity isolation remains BLOCKED.",
+      "Consistent historical review. Default release remains on hold.",
+      "{\"status\":\"PASS\",\"unchanged\":334,\"reviewedChanges\":165,\"reviewedMoves\":1,\"total\":499,\"unresolvedOriginalAssets\":69,\"meaning\":\"bounded source evolution, not original parity or release approval\"}",
+      "{\"status\":\"PASS\",\"api_operations\":49,\"acceptance_specifications\":35,\"modules\":12,\"stages\":7,\"execution\":\"ON_HOLD\",\"note\":\"Contract/reference/policy checks only; no full OpenAPI metaschema validation or production certification\"}"
+    ]
+  }
+}

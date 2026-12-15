@@ -79,109 +79,178 @@ Final Render query: **LIVE**, source `b771e309191b9616007b6d83969202ff77629feb`,
 {
   "event": {
     "blockers": [
-      "Default checkout and C1 remain on hold. The formal A01\u2013A35 cases have no release certification. Original text parity differs and 69 original assets remain missing.",
-      "The hosted workflow did not execute its four jobs. Source-qualified local evidence stays separate.",
-      "The 900-second installer deadline interrupted the package run before a final warehouse UI result. Operating-system identity isolation, database diagnostics, timing and the native phase remain unresolved.",
-      "All merchants, carrier events, fees and payment transfers in this trial are fictional. Production seller verification, accounting authority, provider sandbox and release-stack review remain open."
+      "Default warehouse B01 has two failed controls. The optional temporary index is diagnostic. OS identity isolation is BLOCKED and phase_complete is false.",
+      "Formal C1 authorisation and financial foundation evidence are missing. A01\u2013A35 remain NOT_RUN. Original byte parity fails and 69 binary assets are unresolved.",
+      "GitHub reported a billing lock before all four jobs at the task revision could start. Local results cannot certify hosted CI, legal or production operation."
     ],
     "deployment": {
       "status": "unverified"
     },
     "evidence": [
-      "docs/commerce-integration/2026-12-14-merchants/REPORT.md",
-      "docs/commerce-integration/2026-12-14-merchants/SETTLEMENT.md",
-      "docs/commerce-integration/2026-12-14-merchants/NATIVE.md",
-      "docs/commerce-integration/2026-12-14-merchants/PILOT.md",
-      "docs/commerce-integration/2026-12-14-merchants/RUNBOOK.md",
-      "docs/commerce-integration/2026-12-14-merchants/SHA256SUMS",
-      "docs/commerce-integration/2026-12-14-merchants/evidence/source.json",
-      "docs/commerce-integration/2026-12-14-merchants/evidence/commands.json",
-      "docs/commerce-integration/2026-12-14-merchants/evidence/attempts.json",
-      "docs/commerce-integration/2026-12-14-merchants/evidence/packages.json",
-      "docs/commerce-integration/2026-12-14-merchants/verify.py",
-      "docs/commerce-integration/2026-12-14-merchants/evidence/headless.json"
+      "docs/commerce-integration/2026-12-15-receipts/REPORT.md",
+      "docs/commerce-integration/2026-12-15-receipts/RUNBOOK.md",
+      "docs/commerce-integration/2026-12-15-receipts/SUPPORT.md",
+      "docs/commerce-integration/2026-12-15-receipts/INVOICES.md",
+      "docs/commerce-integration/2026-12-15-receipts/NATIVE.md",
+      "docs/commerce-integration/2026-12-15-receipts/evidence/commands.json",
+      "docs/commerce-integration/2026-12-15-receipts/evidence/native.json",
+      "docs/commerce-integration/2026-12-15-receipts/evidence/package-v5.json",
+      "docs/commerce-integration/2026-12-15-receipts/evidence/kit-v2.json",
+      "docs/commerce-integration/2026-12-15-receipts/evidence/portfolio.json",
+      "docs/commerce-integration/2026-12-15-receipts/evidence/hosted.json",
+      "docs/engineering/INNOVATION.md"
     ],
-    "id": "borvat-merchant-archive-reconciliation-20261214",
+    "id": "borvat-platform-contacts-receipts-invoice-weeks-20261215",
     "next_steps": [
-      "Run the four merchant tasks in six fresh sessions, record unaided outcomes and repeat the first recurring difficulty.",
-      "Agree bank cutoffs and holidays, issuer mandates, partial-return rules, commission taxes and shortfall handling with finance, legal and the regulated payment provider.",
-      "Time site setup, the marketplace adapter and the warehouse order refresh separately on a qualified host. Review simultaneous stock and order changes and repeat the unmodified combined trial.",
-      "Verify carrier proof for receipt, pickup and returns. Keep report and occurrence times separate. Reconcile the projection with provider and accounting statements before enabling any transfer.",
-      "Preserve the formal decision gates. Complete original media recovery, obtain independent evidence on the intended release stack and resume hosted checks when available."
+      "Use the 15 December runbook for fictional role comparisons. Obtain authority before inviting merchants or using customer data. Test comprehension, time and error rates in the four markets.",
+      "Check original media hashes and get a formal foundation decision. Reproduce isolated native identities with the upstream owners. Evaluate bounded history reads, locks, write cost, rollback and performance without the temporary trial index.",
+      "Before commercial adoption validate fiscal authority by legal seller, provider costs at the last band, multiple outlets, late corrections, credit semantics, agreement and dispute handling. Keep cash, production and notifications disabled.",
+      "Replace disposable contact keying only after independent privacy and recovery review. Validate real authentication, carrier evidence and scoped notices with authorised sandbox providers."
     ],
-    "recorded_at": "2026-12-14T22:36:43Z",
+    "recorded_at": "2026-12-15T08:13:08Z",
     "schema_version": 1,
     "source": {
-      "content_sha256": "cf9778f3fdf3258864649753ae36e1b3121154e7e302bf788016dc7e65c8fa65",
-      "head": "4a32549287cb5055f3cf9067f6b55cb43cc44068"
+      "content_sha256": "49becd6d695a8cce52eb4e247919765b54117bf37ae030e05554be4de4a7afbc",
+      "head": "5b9f72a6bd9f71fef0192930ec6f79c1f8495f9f"
     },
     "status": "partial",
-    "summary": "In a detached checkout at 2c70e61, the packaged server reproduced the two legal shops\u2019 different receipt weeks, 12 balanced test vouchers, delegated and seller issuer choices and transfer observations. The same shopper handover rule and 20-day reserve example remain in the private trial. The tenth combined run finished the BORVAT checks but hit the original installer limit with 55 upstream passes and no final warehouse browser record. Earlier results remain independently documented. No payment, release, merge or deployment was authorised by these checks.",
+    "summary": "V1.1 recorded. The V2 private lab at 5d02d53 covers signed customer possession, independent correction, 20-day holds, BORVAT-first support with a separate merchant inbox and protected new guest contacts. Optional delegated issuance preview counts each verified original once by Amsterdam issue week. Ten free inside the first 25 per legal seller, then marginal 7/5/4/3/2 EUR cents. Seller CSV reconciled 1,001 originals to EUR 33.57 after a credit. No deduction. Native controls retained B01 failure. A reversible laboratory index enabled the full browser sequence. The tenth installer timed out after recording all cases. Trial 11 repeated on the same clean input. Native OS isolation and formal release remain blocked. Use the historical records for each tested revision. The separate workbook and standalone pages use fictional inputs only. No live processor, customer data, tax invoice, money movement, deployment or merge.",
     "tests": [
       {
         "evidence": [
-          "docs/commerce-integration/2026-12-14-merchants/evidence/commands.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/coverage.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/browser-retries.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/review-kit.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/six-chromium.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/six-firefox.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/six-webkit.json"
+          "docs/commerce-integration/2026-12-15-receipts/evidence/commands.json"
         ],
-        "name": "Six synthetic shop profiles, review-kit navigation and earlier completed browser comparisons on the executable snapshot",
+        "name": "Commerce service 305, frontend 156, delivery 39, buyer account 3, type and lint checks",
         "scope": "historical",
         "source": {
-          "content_sha256": "d177a8c47d9f8a4f710785363ad57b9308e2c933083da72fc9e2d39ec988bdd6",
-          "head": "2c70e6186761d7ae4394c29da5dd2372685c5152"
+          "content_sha256": "9d0246377ac7f92d54446c849507dc4d10f24808b3a03a5d9576f4e0cb7b7457",
+          "head": "5d02d53fd4a9e08912921f2433ec04f8db7ba73a"
         },
         "status": "pass"
       },
       {
         "evidence": [
-          "docs/commerce-integration/2026-12-14-merchants/evidence/headless.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/native-compiled.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/packages.json"
+          "docs/commerce-integration/2026-12-15-receipts/evidence/commands.json",
+          "docs/commerce-integration/2026-12-15-receipts/evidence/browser.json"
         ],
-        "name": "Packaged server on new private sites, receipt and release arithmetic, 12 service cases, 13 HTTP cases and seven mobile checks",
+        "name": "Connected guest, support and referral, receipt loss, merchant profiles and seven isolated storefront configurations",
         "scope": "historical",
         "source": {
-          "content_sha256": "d177a8c47d9f8a4f710785363ad57b9308e2c933083da72fc9e2d39ec988bdd6",
-          "head": "2c70e6186761d7ae4394c29da5dd2372685c5152"
+          "content_sha256": "9d0246377ac7f92d54446c849507dc4d10f24808b3a03a5d9576f4e0cb7b7457",
+          "head": "5d02d53fd4a9e08912921f2433ec04f8db7ba73a"
         },
         "status": "pass"
       },
       {
         "evidence": [
-          "docs/commerce-integration/2026-12-14-merchants/NATIVE.md",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/headless.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/control.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/attempts.json"
+          "docs/commerce-integration/2026-12-15-receipts/evidence/commands.json",
+          "docs/commerce-integration/2026-12-15-receipts/evidence/volume.json",
+          "docs/commerce-integration/2026-12-15-receipts/evidence/settlement.json"
         ],
-        "name": "Combined installer with the distributed server and Chromium headless shell, original 900-second deadline",
+        "name": "node scripts/commerce-integration/invoice-volume.mjs and independent settlement replay on synthetic data",
         "scope": "historical",
         "source": {
-          "content_sha256": "d177a8c47d9f8a4f710785363ad57b9308e2c933083da72fc9e2d39ec988bdd6",
-          "head": "2c70e6186761d7ae4394c29da5dd2372685c5152"
+          "content_sha256": "9d0246377ac7f92d54446c849507dc4d10f24808b3a03a5d9576f4e0cb7b7457",
+          "head": "5d02d53fd4a9e08912921f2433ec04f8db7ba73a"
+        },
+        "status": "pass"
+      },
+      {
+        "evidence": [
+          "docs/commerce-integration/2026-12-15-receipts/evidence/commands.json",
+          "docs/commerce-integration/2026-12-15-receipts/evidence/browser.json"
+        ],
+        "name": "Offline issue worksheet in three browser engines and two reading directions",
+        "scope": "historical",
+        "source": {
+          "content_sha256": "00b212481b0e381efebca9c0456e1fe0d274368ece39d62171e712f6474072f8",
+          "head": "605bfdbe51819e412cb9af294013985a9d57295a"
+        },
+        "status": "pass"
+      },
+      {
+        "evidence": [
+          "docs/commerce-integration/2026-12-15-receipts/evidence/commands.json",
+          "docs/commerce-integration/2026-12-15-receipts/evidence/portfolio.json"
+        ],
+        "name": "13-week workbook, independent Calc recomputation against company-week cents, invalid input suppression",
+        "scope": "historical",
+        "source": {
+          "content_sha256": "191a9493b95af517d4d401054e761a46adfac048008d6d8fbb4d778feaa0a4a7",
+          "head": "5d02d53fd4a9e08912921f2433ec04f8db7ba73a"
+        },
+        "status": "pass"
+      },
+      {
+        "evidence": [
+          "docs/commerce-integration/2026-12-15-receipts/NATIVE.md",
+          "docs/commerce-integration/2026-12-15-receipts/evidence/native.json"
+        ],
+        "name": "Original unindexed WMS and local accounting wrapper, B01 failed at ten seconds",
+        "scope": "historical",
+        "source": {
+          "content_sha256": "c08a1d4ae263b440b0d1c065298d48b954d3bbd0af0dc0bf5f1a7d4b7ab22449",
+          "head": "912e85504fc2ae8005e2eabe70a2b30e843d828f"
         },
         "status": "blocked"
       },
       {
         "evidence": [
-          "docs/commerce-integration/2026-12-14-merchants/evidence/hosted.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/gate.json",
-          "docs/commerce-integration/2026-12-14-merchants/evidence/evolution.json"
+          "docs/commerce-integration/2026-12-15-receipts/NATIVE.md",
+          "docs/commerce-integration/2026-12-15-receipts/evidence/native.json"
         ],
-        "name": "Hosted jobs, acceptance and source recovery remain open",
+        "name": "V2 native installer, case file complete but original 900 second parent timer expired",
         "scope": "historical",
         "source": {
-          "content_sha256": "d177a8c47d9f8a4f710785363ad57b9308e2c933083da72fc9e2d39ec988bdd6",
-          "head": "2c70e6186761d7ae4394c29da5dd2372685c5152"
+          "content_sha256": "9d0246377ac7f92d54446c849507dc4d10f24808b3a03a5d9576f4e0cb7b7457",
+          "head": "5d02d53fd4a9e08912921f2433ec04f8db7ba73a"
         },
         "status": "blocked"
+      },
+      {
+        "evidence": [
+          "docs/commerce-integration/2026-12-15-receipts/NATIVE.md",
+          "docs/commerce-integration/2026-12-15-receipts/evidence/native.json"
+        ],
+        "name": "Same V2 server with temporary diagnostic index and transaction checks. Wrapper exit only. OS isolation still blocked.",
+        "scope": "historical",
+        "source": {
+          "content_sha256": "9d0246377ac7f92d54446c849507dc4d10f24808b3a03a5d9576f4e0cb7b7457",
+          "head": "5d02d53fd4a9e08912921f2433ec04f8db7ba73a"
+        },
+        "status": "pass"
+      },
+      {
+        "evidence": [
+          "docs/commerce-integration/2026-12-15-receipts/evidence/commands.json",
+          "docs/commerce-integration/2026-12-15-receipts/REPORT.md"
+        ],
+        "name": "C1 stage status and immutable parity checks remain closed",
+        "scope": "historical",
+        "source": {
+          "content_sha256": "b9fd6e6562013f9e11b55c7469e98720cf09e6a528148ac9ff62375153db5f7c",
+          "head": "5d02d53fd4a9e08912921f2433ec04f8db7ba73a"
+        },
+        "status": "blocked"
+      },
+      {
+        "evidence": [
+          "docs/commerce-integration/2026-12-15-receipts/evidence/hosted.json",
+          "docs/commerce-integration/2026-12-15-receipts/evidence/planner-kit.json",
+          "docs/commerce-integration/2026-12-15-receipts/REPORT.md",
+          "docs/commerce-integration/2026-12-15-receipts/verify.py"
+        ],
+        "name": "Historical evidence, both private archive digests and branch readback at task commit",
+        "scope": "historical",
+        "source": {
+          "content_sha256": "9ea5da49fdfc6fe83bdb82a40b529c331540753572804805cfa7e3b51190b5d3",
+          "head": "5b9f72a6bd9f71fef0192930ec6f79c1f8495f9f"
+        },
+        "status": "pass"
       }
     ]
   },
-  "event_digest": "9813b1470803d8ddc7ee4b2b1399ecf19c4d2b23bf948b1b15cebd1e5e5564f5",
+  "event_digest": "d54c1ddbe90154393848cd7f5fc5fd2c3a531263668bb3f118306f90add7648a",
   "schema_version": 1
 }
 ```
