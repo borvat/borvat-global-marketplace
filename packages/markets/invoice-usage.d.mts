@@ -1,4 +1,13 @@
 export const invoicePreviewScope: "invoice-fee-preview-v1";
+export const invoicePageScope: "invoice-register-pages-v1";
+export const invoicePageSize: 50;
+export const invoiceExportSize: 250;
+export type InvoicePageInfo = {
+  scope: typeof invoicePageScope;
+  revision: string;
+  total: number;
+  exportWeeks: string[];
+};
 export type InvoiceWeek = {
   from: string;
   through: string;
@@ -38,4 +47,9 @@ export function reviewInvoiceWeeks(
   usage: InvoiceUsage,
   orders: RegisterEntry[],
 ): InvoiceReviewWeek[] | null;
-export function invoicePreviewCsv(week: InvoiceReviewWeek): string | null;
+export function invoiceSummaries(usage: InvoiceUsage): InvoiceWeek[] | null;
+export type ExportWeek = InvoiceWeek & {
+  originals: Omit<InvoiceReviewWeek["originals"][number], "order">[];
+};
+export function exportableInvoiceWeek(week: ExportWeek): boolean;
+export function invoicePreviewCsv(week: ExportWeek): string | null;

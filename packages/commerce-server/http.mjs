@@ -325,7 +325,17 @@ export function createCommerceHandler({
         if (request.method === "POST")
           return response(store.testInvoicing.configure(token, body));
         if (request.method === "GET")
-          return response(store.testInvoicing.list(token));
+          return response(store.testInvoicing.overview(token));
+      }
+      if (
+        merchantDesk &&
+        store.testInvoicing?.scope === "isolated-invoice-route-v1" &&
+        path === "/api/commerce/merchant-invoice-pages" &&
+        request.method === "POST"
+      ) {
+        if (new URL(request.url).search)
+          throw new CommerceError("INVALID_SCOPE", 422);
+        return response(store.testInvoicing.page(token,body));
       }
       if (path === "/api/commerce/seller-report" && request.method === "GET")
         return response(sellerReport(store, token, request.url));

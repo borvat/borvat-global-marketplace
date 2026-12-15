@@ -1389,6 +1389,35 @@
   }
 }
 
+.md-invoice-pages {
+  gap: 0.5rem;
+  padding-block: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.md-invoice-pages button {
+  min-height: 44px;
+}
+.md-invoice-jump,
+.md-invoice-pages .md-invoice-jump label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+  font-weight: 650;
+  flex-wrap: wrap;
+}
+.md-invoice-pages .md-invoice-jump .md-field {
+  width: 5rem;
+  padding-inline: 8px;
+  min-height: 44px;
+}
+@media (max-width: 760px) {
+  .md-invoice-pages .md-invoice-jump {
+    order: 2;
+    flex-basis: 100%;
+    justify-content: center;
+  }
+}
 .md-invoice-pricing {
   font-size: 14px;
 }
@@ -1404,6 +1433,9 @@
   width: auto;
   max-width: 100%;
   font-size: 14px;
+}
+.md-invoice-pricing input[type="search"] {
+  width: min(100%, 22rem);
 }
 .md-invoice-pricing .md-invoice-numbers {
   display: grid;

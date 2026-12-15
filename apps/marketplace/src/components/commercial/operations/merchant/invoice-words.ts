@@ -1,4 +1,22 @@
 export const invoiceWords = {
+  invoicePage: ["Pagina", "Seite", "Page", "Page", "الصفحة"],
+  invoiceGo: ["Ga", "Los", "Aller", "Go", "انتقل"],
+  invoiceShortSearch: [
+    "Factuur of bestelling",
+    "Rechnung oder Bestellung",
+    "Facture ou commande",
+    "Invoice or order",
+    "الفاتورة أو الطلب",
+  ],
+  invoicePrev: ["Vorige", "Zurück", "Précédent", "Previous", "السابق"],
+  invoiceNext: ["Volgende", "Weiter", "Suivant", "Next", "التالي"],
+  invoiceStale: [
+    "We konden het volledige register niet controleren. Laad de actuele versie om door te gaan.",
+    "Das vollständige Register konnte nicht geprüft werden. Laden Sie die aktuelle Version, um fortzufahren.",
+    "Impossible de vérifier le registre complet. Actualisez-le pour continuer.",
+    "We couldn’t verify the complete register. Reload the latest version to continue.",
+    "تعذّر التحقق من السجل بالكامل. حدّث السجل للمتابعة.",
+  ],
   pricingVerify: [
     "Controleer het bedrag per factuur",
     "Betrag je Rechnung prüfen",
@@ -7,11 +25,11 @@ export const invoiceWords = {
     "مراجعة الرسم لكل فاتورة",
   ],
   pricingFind: [
-    "Factuurnummer",
-    "Rechnungsnummer",
-    "Numéro de facture",
-    "Invoice number",
-    "بحث برقم الفاتورة",
+    "Factuur- of bestelnummer",
+    "Rechnungs- oder Bestellnummer",
+    "N° de facture ou de commande",
+    "Invoice or order number",
+    "بحث برقم الفاتورة أو الطلب",
   ],
   pricingPaid: [
     "Alleen facturen met kosten",

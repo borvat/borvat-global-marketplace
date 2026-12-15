@@ -4,19 +4,24 @@ import { previewInvoiceTiers } from "../../../../../../../packages/markets/invoi
 import {
   type InvoiceUsage,
   type InvoiceReviewWeek,
+  type InvoiceWeek,
   type RegisterEntry,
   invoicePreviewCsv,
+  invoiceSummaries,
   reviewInvoiceWeeks,
 } from "../../../../../../../packages/markets/invoice-usage.mjs";
 import { useMerchant } from "./format";
+import { InvoicePager, useInvoiceWindow, useWeekDownload, type PageReader } from "./invoice-pages";
 
 export function InvoicePricing({
   usage,
   orders,
+  reader,
   showOrder,
 }: {
   usage: InvoiceUsage;
   orders: RegisterEntry[];
+  reader?: PageReader;
   showOrder: (id: string) => void;
 }) {
   const { t, date, money, language } = useMerchant();
@@ -32,7 +37,11 @@ export function InvoicePricing({
   );
   const [picked, select] = useState("");
   const [sample, change] = useState("");
-  const weeks = useMemo(() => reviewInvoiceWeeks(usage, orders), [usage, orders]);
+  const isPaged = !!reader;
+  const weeks = useMemo(
+    () => (isPaged ? invoiceSummaries(usage) : reviewInvoiceWeeks(usage, orders)),
+    [usage, orders, isPaged],
+  );
   const week =
     weeks?.find((x) => x.from === picked) ?? weeks?.find((x) => x.quantity) ?? weeks?.[0];
   const title = (
@@ -170,40 +179,54 @@ export function InvoicePricing({
           </div>
         </div>
       </details>
-      {week.quantity > 0 && <InvoiceChecks key={week.from} week={week} showOrder={showOrder} />}
+      {week.quantity > 0 && (
+        <InvoiceChecks key={week.from} week={week} reader={reader} showOrder={showOrder} />
+      )}
       <p className="md-muted">{t("pricingExcluded")}</p>
     </section>
   );
 }
 function InvoiceChecks({
   week,
+  reader,
   showOrder,
 }: {
-  week: InvoiceReviewWeek;
+  week: InvoiceWeek | InvoiceReviewWeek;
+  reader?: PageReader;
   showOrder: (id: string) => void;
 }) {
   const { t, money } = useMerchant();
   const [query, change] = useState("");
   const [paidOnly, filter] = useState(false);
   const [size, setSize] = useState(6);
-  const csv = useMemo(() => invoicePreviewCsv(week), [week]);
-  const term = query.trim().toLowerCase();
-  const rows = week.originals.filter(
-    (x) => (!paidOnly || x.rateCents > 0) && (!term || x.id.toLowerCase().includes(term)),
+  const [offset, move] = useState(0);
+  const [open, toggle] = useState(false);
+  const csv = useMemo(
+    () => ("originals" in week && !reader ? invoicePreviewCsv(week) : null),
+    [week, reader],
   );
-  const exportWeek = () => {
-    if (!csv || term || paidOnly) return;
-    const url = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "BORVAT-TEST-" + week.from + ".csv";
-    document.body.append(a);
-    a.click();
-    a.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 2000);
-  };
+  const term = query.trim().toLowerCase();
+  const slice = useInvoiceWindow<InvoiceReviewWeek["originals"][number]>(
+    reader,
+    offset,
+    term,
+    week,
+    paidOnly,
+    open,
+  );
+  const pending = slice === undefined;
+  const rows =
+    !reader && "originals" in week
+      ? week.originals.filter(
+          (x) =>
+            (!paidOnly || x.rateCents > 0) &&
+            (!term || x.id.toLowerCase().includes(term) || x.order.toLowerCase().includes(term)),
+        )
+      : (slice?.rows ?? []);
+  const { download, progress } = useWeekDownload(week, reader);
+  const available = reader ? reader.page.exportWeeks.includes(week.from) && !!slice : !!csv;
   return (
-    <details data-testid="invoice-checks">
+    <details data-testid="invoice-checks" onToggle={(e) => toggle(e.currentTarget.open)}>
       <summary>
         <ChevronDown size={18} aria-hidden />
         {t("pricingVerify")}
@@ -215,23 +238,34 @@ function InvoiceChecks({
           autoComplete="off"
           className="md-field"
           data-testid="invoice-check-filter"
+          maxLength={150}
+          disabled={progress !== null}
           aria-label={t("pricingFind")}
-          placeholder={t("pricingFind")}
+          placeholder={t("invoiceShortSearch")}
           value={query}
           onChange={(event) => {
             change(event.target.value);
+            move(0);
             setSize(6);
           }}
         />
-        {csv && !term && !paidOnly && (
+        {available && !term && !paidOnly && (
           <button
             type="button"
             className="md-outline"
-            onClick={exportWeek}
+            disabled={progress !== null}
+            onClick={() => void download(csv)}
             data-testid="invoice-check-csv"
           >
             <Download size={16} aria-hidden />
             {t("pricingCsv")}
+            {progress !== null && (
+              <span role="status">
+                <bdi dir="ltr">
+                  {progress} / {week.quantity}
+                </bdi>
+              </span>
+            )}
           </button>
         )}
       </div>
@@ -241,21 +275,36 @@ function InvoiceChecks({
             type="checkbox"
             checked={paidOnly}
             data-testid="invoice-check-priced"
+            disabled={progress !== null}
             onChange={(event) => {
               filter(event.target.checked);
+              move(0);
               setSize(6);
             }}
           />
           {t("pricingPaid")}
         </label>
       )}
-      {!rows.length ? (
+      {reader && (
+        <InvoicePager
+          name="invoice-check"
+          total={slice?.total ?? week.quantity}
+          offset={offset}
+          move={move}
+          disabled={pending || progress !== null}
+        />
+      )}
+      {pending ? (
+        <p role="status" aria-busy="true">
+          {t("pricingVerify")}…
+        </p>
+      ) : !rows.length ? (
         <p className="md-muted" role="status">
           {t("emptyRoute")}
         </p>
       ) : (
         <div className="md-pricing-register">
-          {rows.slice(0, size).map((item) => (
+          {rows.slice(0, reader ? undefined : size).map((item) => (
             <button
               type="button"
               key={item.id}
@@ -272,7 +321,7 @@ function InvoiceChecks({
           ))}
         </div>
       )}
-      {rows.length > size && (
+      {!reader && rows.length > size && (
         <button
           type="button"
           data-testid="invoice-check-more"

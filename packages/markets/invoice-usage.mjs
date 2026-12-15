@@ -5,6 +5,9 @@ import { invoiceScale, previewInvoiceTiers } from "./invoice-tiers.mjs";
 // The receipt calendar helper provides dates in Amsterdam. Neither its due
 // date nor receipt, order or observation times serve as invoice evidence.
 export const invoicePreviewScope = "invoice-fee-preview-v1";
+export const invoicePageScope = "invoice-register-pages-v1";
+export const invoicePageSize = 50;
+export const invoiceExportSize = 250;
 export const unresolvedUsage = () => ({
   scope: invoicePreviewScope,
   state: "review",
@@ -82,27 +85,36 @@ function validWeek(entry) {
 const marginal = (position) =>
   invoiceScale.find((band) => band.through === null || position <= band.through)
     .rateCents;
-export function reviewInvoiceWeeks(usage, orders) {
+/** Only the authenticated, revision-bound API can provide a summary without
+ * sending all supporting orders. Verify its date and tier arithmetic too. */
+export function invoiceSummaries(usage) {
   if (
     usage?.scope !== invoicePreviewScope ||
     usage.state !== "ready" ||
     !Array.isArray(usage.weeks) ||
-    !usage.weeks.length ||
-    !Array.isArray(orders) ||
-    orders.length > 2000
+    !usage.weeks.length
   )
     return null;
   try {
-    const calendar = new Map(),
-      references = new Set(),
-      seen = new Set();
     let previous;
     for (const entry of usage.weeks) {
       if (!validWeek(entry) || (previous && entry.from >= previous))
         return null;
       previous = entry.from;
-      calendar.set(entry.from, []);
     }
+    return usage.weeks;
+  } catch (error) {
+    if (error instanceof RangeError) return null;
+    throw error;
+  }
+}
+export function reviewInvoiceWeeks(usage, orders) {
+  const weeks = invoiceSummaries(usage);
+  if (!weeks || !Array.isArray(orders)) return null;
+  try {
+    const calendar = new Map(weeks.map((entry) => [entry.from, []])),
+      references = new Set(),
+      seen = new Set();
     for (const item of orders) {
       if (
         !item ||
@@ -138,7 +150,7 @@ export function reviewInvoiceWeeks(usage, orders) {
       list.push({ order, id, issuedAt });
     }
     const result = [];
-    for (const { from, through, quantity, feeCents } of usage.weeks) {
+    for (const { from, through, quantity, feeCents } of weeks) {
       const list = calendar.get(from);
       if (list.length !== quantity) return null;
       list.sort((a, b) => a.issuedAt - b.issuedAt || (a.id < b.id ? -1 : 1));
@@ -162,19 +174,15 @@ export function reviewInvoiceWeeks(usage, orders) {
 // Comma-separated integer cents. Only controlled, letter-led references can
 // enter a spreadsheet. No order keys, buyer data, invoice amounts, shop text
 // or free-form fields. Unsupported identifiers disable this export only.
-export function invoicePreviewCsv(week) {
+export function exportableInvoiceWeek(week) {
   try {
     if (
       !validWeek(week) ||
       !Array.isArray(week.originals) ||
       !week.quantity ||
-      week.quantity > 2000 ||
       week.originals.length !== week.quantity
     )
-      return null;
-    const rows = [
-      "simulation,week_from,week_through,position,invoice_reference,preview_cents,currency",
-    ];
+      return false;
     const refs = new Set();
     for (const line of week.originals) {
       if (
@@ -182,26 +190,35 @@ export function invoicePreviewCsv(week) {
         typeof line.id !== "string" ||
         !/^[A-Za-z][A-Za-z0-9_/-]{0,149}$/.test(line.id) ||
         refs.has(line.id) ||
-        line.position !== rows.length ||
-        line.rateCents !== marginal(rows.length)
+        line.position !== refs.size + 1 ||
+        line.rateCents !== marginal(refs.size + 1)
       )
-        return null;
+        return false;
       refs.add(line.id);
-      rows.push(
-        [
-          "BORVAT_TEST",
-          week.from,
-          week.through,
-          line.position,
-          line.id,
-          line.rateCents,
-          "EUR",
-        ].join(","),
-      );
     }
-    return rows.join("\r\n") + "\r\n";
+    return true;
   } catch (error) {
-    if (error instanceof RangeError) return null;
+    if (error instanceof RangeError) return false;
     throw error;
   }
+}
+export function invoicePreviewCsv(week) {
+  if (!exportableInvoiceWeek(week)) return null;
+  const rows = [
+    "simulation,week_from,week_through,position,invoice_reference,preview_cents,currency",
+  ];
+  for (const line of week.originals) {
+    rows.push(
+      [
+        "BORVAT_TEST",
+        week.from,
+        week.through,
+        line.position,
+        line.id,
+        line.rateCents,
+        "EUR",
+      ].join(","),
+    );
+  }
+  return rows.join("\r\n") + "\r\n";
 }

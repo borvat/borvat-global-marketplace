@@ -22,6 +22,8 @@
     "commerce:build:merchants": "node --import ./scripts/foundation/no-external-network.mjs apps/marketplace/scripts/build-merchants.mjs apps/marketplace/dist/BORVAT-Merchants.html",
     "commerce:build:receipts": "node --import ./scripts/foundation/no-external-network.mjs apps/marketplace/scripts/build-merchants.mjs apps/marketplace/dist/BORVAT-Receipts.html --payments",
     "commerce:test:merchants": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/merchant-preview-browser.mjs",
+    "commerce:test:invoice-pages": "node --import ./scripts/foundation/no-external-network.mjs apps/marketplace/scripts/invoice-pages-browser.mjs",
+    "commerce:test:invoice-volume": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/invoice-pages-volume.mjs",
     "commerce:test:receipt-path": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/receipt-browser.mjs",
     "commerce:test:receipt-files": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/receipt-browser.mjs apps/marketplace/dist/BORVAT-Receipts.html --payments",
     "commerce:test:receipt-review": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/lab-browser.mjs --receipt-review",

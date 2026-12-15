@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { CheckCircle, ChevronRight, Download, FileText } from "lucide-react";
 import {
   commerceApi,
@@ -8,10 +8,15 @@ import {
 import { useShopCopy } from "../../shop/i18n";
 import { useMerchant } from "./format";
 import { InvoicePricing } from "./invoice-pricing";
-import type { InvoiceUsage } from "../../../../../../../packages/markets/invoice-usage.mjs";
+import type {
+  InvoiceUsage,
+  InvoicePageInfo,
+} from "../../../../../../../packages/markets/invoice-usage.mjs";
+import { InvoicePager, checkOverview, useInvoiceWindow, type PageReader } from "./invoice-pages";
 
 type Route = DocumentView["route"];
 export type Register = {
+  page?: InvoicePageInfo;
   usage: InvoiceUsage;
   seller: string;
   company: string;
@@ -25,10 +30,12 @@ export function InvoiceRegister({
   data,
   save,
   showOrder,
+  reader,
   busy = false,
   saved = false,
 }: {
   data: Register;
+  reader?: PageReader;
   save: (input: RouteChoice) => void;
   showOrder: (id: string) => void;
   busy?: boolean;
@@ -39,14 +46,22 @@ export function InvoiceRegister({
   const [agree, confirm] = useState(false);
   const [query, filter] = useState("");
   const [size, limit] = useState(6);
+  const [offset, move] = useState(0);
   const q = query.toLowerCase().trim();
-  const filtered = data.orders.filter(
-    (o) =>
-      !q ||
-      [o.order, o.invoice?.id, ...(o.credits ?? []).map((c) => c.id)].some((v) =>
-        v?.toLowerCase().includes(q),
-      ),
-  );
+  const slice = useInvoiceWindow<Register["orders"][number]>(reader, offset, q);
+  const pending = slice === undefined;
+  const filtered = reader
+    ? pending
+      ? []
+      : (slice?.rows ?? data.orders)
+    : data.orders.filter(
+        (o) =>
+          !q ||
+          [o.order, o.invoice?.id, ...(o.credits ?? []).map((c) => c.id)].some((v) =>
+            v?.toLowerCase().includes(q),
+          ),
+      );
+  const total = reader ? (slice?.total ?? reader.page.total) : filtered.length;
   return (
     <div className="md-layout" data-testid="merchant-register">
       <section className="md-paper">
@@ -114,31 +129,54 @@ export function InvoiceRegister({
           )
         )}
       </section>
-      <InvoicePricing usage={data.usage} orders={data.orders} showOrder={showOrder} />
+      <InvoicePricing
+        usage={data.usage}
+        orders={data.orders}
+        reader={reader}
+        showOrder={showOrder}
+      />
       <section className="md-paper">
         <div className="md-spread">
           <h2 className="md-heading">
             {t("documentBook")}
-            <span>{filtered.length}</span>
+            <span>{pending ? "…" : total}</span>
           </h2>
           <input
             type="search"
             className="md-field"
             data-testid="invoice-filter"
+            autoComplete="off"
+            maxLength={150}
             aria-label={t("searchInvoice")}
             placeholder={t("searchInvoice")}
             value={query}
             onChange={(e) => {
               filter(e.target.value);
+              move(0);
               limit(6);
             }}
           />
         </div>
-        {!filtered.length ? (
-          <p className="md-muted">{t("emptyRoute")}</p>
+        {reader && (
+          <InvoicePager
+            name="invoice-docs"
+            offset={offset}
+            total={total}
+            move={move}
+            disabled={pending}
+          />
+        )}
+        {pending ? (
+          <p role="status" aria-busy="true">
+            {t("documentBook")}…
+          </p>
+        ) : !filtered.length ? (
+          <p role="status" className="md-muted">
+            {t("emptyRoute")}
+          </p>
         ) : (
           <div className="md-docs">
-            {filtered.slice(0, size).map((d) => (
+            {filtered.slice(0, reader ? undefined : size).map((d) => (
               <button
                 type="button"
                 key={d.order}
@@ -170,7 +208,7 @@ export function InvoiceRegister({
             ))}
           </div>
         )}
-        {filtered.length > size && (
+        {!reader && filtered.length > size && (
           <button type="button" className="md-link" onClick={() => limit(size + 10)}>
             {t("more")}
           </button>
@@ -179,6 +217,7 @@ export function InvoiceRegister({
     </div>
   );
 }
+const readPage: PageReader["read"] = (input) => commerceApi("merchant-invoice-pages", input);
 export function ConnectedInvoices({
   seller,
   company,
@@ -194,12 +233,20 @@ export function ConnectedInvoices({
     [error, warn] = useState(false);
   const [attempt, load] = useState(0),
     [saved, setSaved] = useState(false);
+  const [stale, markStale] = useState(false);
+  const onStale = useCallback(() => {
+    markStale(true);
+    setSaved(false);
+    update(null);
+    warn(true);
+  }, []);
   useEffect(() => {
     let active = true;
     commerceApi<Register>("merchant-invoicing")
       .then((r) => {
         if (!active) return;
         if (r.seller !== seller || r.company !== company) throw Error();
+        checkOverview(r);
         update(r);
       })
       .catch(() => {
@@ -232,12 +279,13 @@ export function ConnectedInvoices({
   if (error)
     return (
       <div role="alert">
-        {t("unavailable")}{" "}
+        {t(stale ? "invoiceStale" : "unavailable")}{" "}
         <button
           type="button"
           className="md-outline"
           onClick={() => {
             warn(false);
+            markStale(false);
             load((v) => v + 1);
           }}
         >
@@ -253,7 +301,8 @@ export function ConnectedInvoices({
     );
   return (
     <InvoiceRegister
-      key={JSON.stringify([seller, company, current.version])}
+      key={JSON.stringify([seller, company, current.version, current.page?.revision])}
+      reader={current.page ? { page: current.page, read: readPage, stale: onStale } : undefined}
       data={current}
       busy={busy}
       saved={saved}

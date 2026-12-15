@@ -5,6 +5,7 @@ import { fail } from "./commerce-errors.mjs";
 import { canonical, hash } from "./store.mjs";
 import { readReferences } from "./return-series.mjs";
 import { invoiceWeeks, unresolvedUsage } from "../markets/invoice-usage.mjs";
+import { registerPages } from "./invoice-pages.mjs";
 const invalid = () => fail("INVOICE_ROUTE_REQUIRED", 409);
 function verified(value) {
   if (
@@ -157,7 +158,7 @@ export function installInvoiceRoutes(store) {
   // Show a calculation only when the applied original, issuer assignment,
   // command journal and audit agree. Never derive issue time from an order
   // date, payment, warehouse action, acknowledgement or download.
-  function usage(row, register) {
+  function usage(row, register, asOf) {
     const issued = [],
       verifiedOrders = new Set();
     const expected = new Map(
@@ -176,10 +177,9 @@ export function installInvoiceRoutes(store) {
       AND p.order_id=json_extract(c.envelope,'$.payload.orderId') AND p.seller=json_extract(c.envelope,'$.payload.sellerId')
       JOIN test_invoice_bindings b ON b.order_id=p.order_id AND b.seller=p.seller AND b.company=p.company
       WHERE c.company=? AND p.seller=? AND c.source='borvat-test' AND c.operation='invoice'
-      AND b.route='delegated' AND c.state<>'rejected' LIMIT 2001`,
+      AND b.route='delegated' AND c.state<>'rejected'`,
       )
-      .all(row.company, row.id);
-    if (entries.length !== expected.size) return unresolvedUsage();
+      .iterate(row.company, row.id);
     for (const command of entries) {
       const { id, external_key: key, state, order_id: order } = command;
       const applied = expected.get(order);
@@ -223,10 +223,11 @@ export function installInvoiceRoutes(store) {
       verifiedOrders.add(order);
       issued.push({ order, id: doc.reference, issuedAt: doc.testIssuedAt });
     }
+    if (verifiedOrders.size !== expected.size) return unresolvedUsage();
     const preview = invoiceWeeks({
       company: row.company,
       seller: row.id,
-      asOf: store.now(),
+      asOf,
       issued,
     });
     // Decorate only the authenticated seller's document register, after
@@ -237,12 +238,10 @@ export function installInvoiceRoutes(store) {
         expected.get(order).issuedAt = issuedAt;
     return preview;
   }
-  function list(token) {
-    return store.tx(() => {
-      const row = shop(token);
-      const orders = db
-        .prepare(
-          `SELECT p.order_id,b.route,b.version,o.created,p.refs,s.name,c.acknowledged,
+  function load(row, asOf) {
+    const orders = db
+      .prepare(
+        `SELECT p.order_id,b.route,b.version,o.created,p.refs,s.name,c.acknowledged,
          EXISTS (SELECT 1 FROM json_each(o.body,'$.lines') line
            WHERE json_extract(line.value,'$.sellerId')=p.seller) AS participates
        FROM portions p JOIN orders o ON o.id=p.order_id
@@ -251,42 +250,42 @@ export function installInvoiceRoutes(store) {
        LEFT JOIN test_invoice_choices c ON c.seller=b.seller AND c.company=b.company
          AND c.version=b.version AND c.route=b.route
        WHERE p.seller=? AND p.company=? AND p.state NOT IN ('cancelled','reservation_rejected')
-       ORDER BY o.created DESC,o.id LIMIT 2001`,
-        )
-        .all(row.id, row.company);
-      if (orders.length > 2000) invalid();
-      // Avoid reconstructing every complete receipt, address, private
-      // conversation and return view just to get a document identifier.
-      const register = orders.map((item) => {
-        const choice = verified(item);
-        if (!item.participates || (choice.version && item.acknowledged !== 1))
-          invalid();
-        const source = {
-          ...choice,
-          company: row.company,
-          seller: row.id,
-          order: item.order_id,
-        };
-        const refs = readReferences(JSON.parse(item.refs));
-        return {
-          order: source.order,
-          created: item.created,
-          ...project(refs, source, item.name),
-        };
-      });
-      return {
-        seller: row.id,
+       ORDER BY o.created DESC,o.id`,
+      )
+      .iterate(row.id, row.company);
+    // Avoid reconstructing every complete receipt, address, private
+    // conversation and return view just to get a document identifier.
+    const register = [];
+    for (const item of orders) {
+      const choice = verified(item);
+      if (!item.participates || (choice.version && item.acknowledged !== 1))
+        invalid();
+      const source = {
+        ...choice,
         company: row.company,
-        ...current(row),
-        orders: register,
-        usage: usage(row, register),
+        seller: row.id,
+        order: item.order_id,
       };
-    });
+      const refs = readReferences(JSON.parse(item.refs));
+      register.push({
+        order: source.order,
+        created: item.created,
+        ...project(refs, source, item.name),
+      });
+    }
+    return {
+      seller: row.id,
+      company: row.company,
+      ...current(row),
+      orders: register,
+      usage: usage(row, register, asOf),
+    };
   }
   return {
     scope: "isolated-invoice-route-v1",
     settings: (token) => current(shop(token)),
-    list,
+    list: (token) => store.tx(() => load(shop(token), store.now())),
+    ...registerPages(store, shop, load),
     configure,
     intent,
     verify,
