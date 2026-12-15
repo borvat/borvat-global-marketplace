@@ -48,13 +48,12 @@ def _batch(db, company, orders):
 
 def _contended(db, key):
     # The observer also acquires a row lock only. No updates, inserts or DDL.
-    import pymysql
     other = db.get_connection()
     try:
         with other.cursor() as cursor:
             try:
                 cursor.execute(f"SELECT name FROM {_TABLE} WHERE name=%s FOR UPDATE NOWAIT", (key,))
-            except pymysql.err.OperationalError as exc:
+            except db.OperationalError as exc:
                 _require(exc.args[0] == 1205)
                 return True
             _require(cursor.fetchone()[0] == key)
@@ -153,6 +152,8 @@ def run(directory):
         while trace.tb_next and trace.tb_next.tb_frame.f_code.co_filename == __file__:
             trace = trace.tb_next
         report.update(line=trace.tb_lineno, failure="assertion" if isinstance(exc, RuntimeError) else "fixture")
+        if exc.args and exc.args[0] in (1020, 1064, 1205, 1213):
+            report["databaseCode"] = exc.args[0]
     finally:
         with file.open("x") as stream:
             json.dump(report, stream, indent=2)

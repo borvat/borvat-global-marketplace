@@ -5,7 +5,7 @@ import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch, Mock
+from unittest.mock import patch, Mock, MagicMock
 
 extension = Path(__file__).resolve().parents[2] / "integrations/native-test"
 sys.path.insert(0, str(extension))
@@ -16,6 +16,23 @@ finally:
 
 
 class BatchChecks(unittest.TestCase):
+    def test_only_the_active_drivers_nowait_code_means_the_lock_is_held(self):
+        class OperationalError(Exception):
+            pass
+        db = MagicMock(OperationalError=OperationalError)
+        other = db.get_connection.return_value
+        cursor = other.cursor.return_value.__enter__.return_value
+        cursor.execute.side_effect = OperationalError(1205, "not for export")
+        self.assertTrue(case._contended(db, "reference"))
+        cursor.execute.side_effect = OperationalError(1020, "not lock contention")
+        with self.assertRaises(RuntimeError):
+            case._contended(db, "reference")
+        cursor.execute.side_effect = None
+        cursor.fetchone.return_value = ("reference",)
+        self.assertFalse(case._contended(db, "reference"))
+        self.assertEqual(other.rollback.call_count, 3)
+        self.assertEqual(other.close.call_count, 3)
+
     def test_company_source_and_order_keys_are_bound_even_across_chunks(self):
         names = [f"private-{i}" for i in range(129)]
         db = Mock()
