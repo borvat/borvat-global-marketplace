@@ -59,6 +59,15 @@ function starter() {
   return store.read();
 }
 const example = starter();
+const compass = process.argv.includes("--kompas");
+const arabic = process.argv.includes("--ar");
+assert.ok(!compass || example === null, "Choose one start page");
+assert.ok(!arabic || compass, "--ar is available for the Kompas example");
+const initialPage = compass
+  ? "/discover?view=assistant&country=NL&lang=" + (arabic ? "ar" : "nl")
+  : example === null
+    ? "/"
+    : "/cart";
 const app = fileURLToPath(new URL("../", import.meta.url));
 const output = resolve(process.argv[2] || "dist/BORVAT-Demo.html");
 assert.equal(extname(output), ".html");
@@ -103,6 +112,7 @@ const result = await build({
   define: {
     "process.env.NODE_ENV": JSON.stringify("production"),
     __BORVAT_CART_SAMPLE__: JSON.stringify(example),
+    __BORVAT_START_PAGE__: JSON.stringify(initialPage),
     "import.meta.env.VITE_BORVAT_RUNTIME": JSON.stringify("isolated"),
   },
   build: {
@@ -155,7 +165,8 @@ mkdirSync(dirname(output), { recursive: true });
 writeFileSync(output, html);
 console.log(
   JSON.stringify({
-    profile: example ? "portable-basket" : "portable-isolated",
+    profile: compass ? "portable-kompas" : example ? "portable-basket" : "portable-isolated",
+    initialPage,
     files: files.size,
     bytes: Buffer.byteLength(html),
     sha256: createHash("sha256").update(html).digest("hex"),

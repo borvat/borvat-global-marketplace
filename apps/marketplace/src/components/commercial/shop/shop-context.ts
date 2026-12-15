@@ -42,6 +42,7 @@ export function useShop() {
 
 export const cleanSearch = {
   q: null,
+  pick: null,
   scene: null,
   view: null,
   interest: null,

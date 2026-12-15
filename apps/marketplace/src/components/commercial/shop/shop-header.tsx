@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronRight,
   CircleHelp,
+  Compass,
   Globe2,
   Headphones,
   Heart,
@@ -338,6 +339,12 @@ function CategoryMenu({ close }: { close: () => void }) {
         ))}
       </div>
       <div className="bv-menu-links">
+        <LocalLink
+          href={link("/discover", { ...cleanSearch, view: "assistant" })}
+          onNavigate={close}
+        >
+          BORVAT Kompas
+        </LocalLink>
         <LocalLink href={link("/discover", cleanSearch)} onNavigate={close}>
           {copy("Alle producten")}
         </LocalLink>
@@ -518,7 +525,7 @@ function DeliveryLabel() {
   );
 }
 export function ShopHeader() {
-  const { link, snapshot, preferences, showCampaign, stories, answers } = useShop(),
+  const { link, route, snapshot, preferences, showCampaign, stories, answers } = useShop(),
     copy = useShopCopy(),
     t = useShopText();
   const [panel, setPanel] = useState("");
@@ -637,6 +644,14 @@ export function ShopHeader() {
               BORVAT Studio
             </LocalLink>
           )}
+          <LocalLink
+            href={link("/discover", { ...cleanSearch, view: "assistant" })}
+            className="bv-extra bv-compass-nav"
+            aria-current={route.assistant ? "page" : undefined}
+            data-testid="compass-nav"
+          >
+            <Compass size={17} aria-hidden /> Kompas
+          </LocalLink>
           <span className="bv-spacer" />
           <LocalLink href={link("/workbench")} className="bv-aux bv-extra bv-sell">
             {copy("Verkopen")}
@@ -716,6 +731,9 @@ export function ShopFooter() {
               data-testid="footer-lists"
             >
               {copy("Mijn lijstjes")}
+            </LocalLink>
+            <LocalLink href={link("/discover", { ...cleanSearch, view: "assistant" })}>
+              BORVAT Kompas
             </LocalLink>
             <LocalLink href={link("/cart")}>{t.cart}</LocalLink>
           </section>

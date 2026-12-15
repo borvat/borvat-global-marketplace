@@ -7,6 +7,7 @@ import { useState } from "react";
 import {
   ArrowRight,
   Check,
+  Compass,
   ChevronRight,
   House,
   Maximize2,
@@ -355,6 +356,16 @@ function Product({ row, items }: { row: ProductListing; items: ProductListing[] 
             </button>
           ) : (
             <OrderAction key={active.id} offer={active} />
+          )}
+          {!changed && active.availabilityExample > 0 && (
+            <LocalLink
+              className="bv-ask-compass"
+              data-testid="offer-compass"
+              href={link("/discover", { ...cleanSearch, view: "assistant", pick: active.id })}
+            >
+              <Compass size={19} aria-hidden />
+              {copy("Vergelijk met je AI-assistent")}
+            </LocalLink>
           )}
           {CONNECTED_TEST_COMMERCE && !changed && (
             <ProductQuestion

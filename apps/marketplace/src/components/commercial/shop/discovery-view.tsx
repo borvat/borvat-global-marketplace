@@ -1,4 +1,5 @@
 import { PriceMode, LimitHint } from "./price-mode";
+import { AssistantView } from "./assistant-view";
 import { packEstimates } from "../../../lib/commercial/one-pack";
 import { ComparisonBar } from "./comparison-view";
 import { useComparison } from "./use-comparison";
@@ -266,6 +267,10 @@ export function DiscoveryView() {
           ))}
         </div>
       </div>
+    );
+  if (route.assistant)
+    return (
+      <AssistantView key={JSON.stringify([route.country, route.language, route.assistantOffer])} />
     );
   const options: ProductQuery = {
     query: route.query,

@@ -12,7 +12,8 @@ import "../src/styles.css";
 
 if (!offlineValidatorConfig.jitless) throw new Error("Offline schema configuration missing.");
 declare const __BORVAT_CART_SAMPLE__: string | null;
-const startPage = __BORVAT_CART_SAMPLE__ === null ? "/" : "/cart";
+declare const __BORVAT_START_PAGE__: string;
+const startPage = __BORVAT_START_PAGE__;
 function practiceStorage(sample: string): ShopStorage {
   const key = "borvat.isolated-basket-sample.v1";
   return {

@@ -6,6 +6,9 @@
     "node": ">=24 <25"
   },
   "scripts": {
+    "commerce:build:kompas": "node --import ./scripts/foundation/no-external-network.mjs apps/marketplace/scripts/build-portable.mjs apps/marketplace/dist/BORVAT-Kompas.html --kompas && node --import ./scripts/foundation/no-external-network.mjs apps/marketplace/scripts/build-portable.mjs apps/marketplace/dist/BORVAT-Kompas-AR.html --kompas --ar",
+    "commerce:test:kompas": "cd apps/marketplace && node --import ../../scripts/foundation/no-external-network.mjs --import tsx --test scripts/shopping-assistant.test.ts",
+    "commerce:test:kompas-browser": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/assistant-browser.mjs",
     "commerce:build:merchants": "node --import ./scripts/foundation/no-external-network.mjs apps/marketplace/scripts/build-merchants.mjs apps/marketplace/dist/BORVAT-Merchants.html",
     "commerce:build:receipts": "node --import ./scripts/foundation/no-external-network.mjs apps/marketplace/scripts/build-merchants.mjs apps/marketplace/dist/BORVAT-Receipts.html --payments",
     "commerce:test:merchants": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/merchant-preview-browser.mjs",

@@ -16,6 +16,7 @@ export type ProductQuery = {
   inStockOnly?: boolean;
   merchant?: string | null;
   includeIds?: ReadonlySet<string>;
+  allowDescriptionFallback?: boolean;
   delivered?: ReadonlyMap<string, GiftEstimate>;
 };
 
@@ -43,7 +44,7 @@ const keywords: Record<string, string> = {
   prd_004: "staande lampen stehlampen lampadaires standing light اباجورة انارة",
   prd_005: "tapijt carpet بساط سجاد",
   prd_006:
-    "pot plantenpotten bloempot plantenbak flowerpot pots de fleurs blumentopf blumentöpfe uebertopf زرع نباتات حوض",
+    "pot plantenpotten bloempot plantenbak flowerpot planter pots de fleurs cache pot blumentopf blumentöpfe uebertopf زرع نباتات حوض أصيص",
   prd_007:
     "buiten tafel tuinmeubels tuinsets meubles de jardin gartenmöbel gartenmoebel patio outdoor furniture جلسة خارجية",
   prd_008: "umbrella zonnescherm شمسية",
@@ -54,7 +55,7 @@ const keywords: Record<string, string> = {
   prd_013: "deken blanket غطاء",
   prd_014: "pan dutch oven طنجرة",
   prd_015:
-    "koptelefoons hoofdtelefoon hoofdtelefoons kopfhörer kopfhoerer funkkopfhörer casque audio casques headphone سماعة هيدفون",
+    "koptelefoons hoofdtelefoon hoofdtelefoons kopfhörer kopfhoerer funkkopfhörer casque audio casques headphones سماعة سماعات هيدفون",
   prd_016:
     "gsm mobiel mobieltje telefoons mobiele telefoon handys mobiltelefon smartphones téléphone portable téléphone mobile 128go موبايل جوال",
   prd_017:
@@ -70,7 +71,7 @@ const keywords: Record<string, string> = {
     "sportschoenen loopschoenen sportschuhe laufschuh baskets chaussures de sport running shoes حذاء رياضي",
   prd_024: "sportmat fitnessmatte yogamatte yoga mat tapis de yoga حصيرة",
   prd_025:
-    "drinkfles waterfles thermoskan trinkflasche thermosflasche gourde isotherme thermos قارورة",
+    "drinkfles waterfles thermoskan trinkflasche thermosflasche gourde isotherme thermos flask قارورة",
   prd_026: "rugzakken rugtas rucksack rucksäcke sac à dos backpacks حقيبة ظهر",
   prd_027:
     "koffers trolley handbagage reis koffer handgepäck handgepaeck rollkoffer valise cabine bagage carry on شنطة سفر",
@@ -193,7 +194,7 @@ export function listProducts(
       ...(options.delivered && { delivered: options.delivered.get(offer.id) }),
     });
   }
-  if (!rows.length) rows.push(...descriptionOnly);
+  if (!rows.length && options.allowDescriptionFallback !== false) rows.push(...descriptionOnly);
   const collator = new Intl.Collator(language, { numeric: true, sensitivity: "base" });
   return rows.sort(
     (a, b) =>

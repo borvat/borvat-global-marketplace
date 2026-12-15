@@ -212,19 +212,21 @@ function BuyerJourneyView({
             ? copy("Bestelling")
             : route.path === "/workbench"
               ? nl.workbench
-              : route.lists
-                ? copy("Mijn lijstjes")
-                : route.studio
-                  ? copy(
-                      stories.find((s) => s.id === (route.scene ?? stories[0]?.id))?.title ??
-                        "BORVAT Studio",
-                    )
-                  : route.gifts
-                    ? copy("Cadeauvinder")
-                    : route.saved
-                      ? copy("Favorieten")
-                      : route.query ||
-                        copy(route.category === "Alles" ? "Alle producten" : route.category);
+              : route.assistant
+                ? "BORVAT Kompas"
+                : route.lists
+                  ? copy("Mijn lijstjes")
+                  : route.studio
+                    ? copy(
+                        stories.find((s) => s.id === (route.scene ?? stories[0]?.id))?.title ??
+                          "BORVAT Studio",
+                      )
+                    : route.gifts
+                      ? copy("Cadeauvinder")
+                      : route.saved
+                        ? copy("Favorieten")
+                        : route.query ||
+                          copy(route.category === "Alles" ? "Alle producten" : route.category);
   // Commit document language and direction before either focus or the first painted frame.
   useLayoutEffect(() => {
     if (manageDocument)
