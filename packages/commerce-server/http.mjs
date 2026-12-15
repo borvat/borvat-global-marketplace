@@ -1,4 +1,5 @@
-import { createHmac } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { SimulatedPaymentProvider } from "./payment-provider.mjs";
 import { withdraw, captureNotice, seeWithdrawal } from "./withdrawal.mjs";
 import { writeReview, decideReview } from "./product-reviews.mjs";
 import { applications, changeApplication } from "./seller-applications.mjs";
@@ -62,19 +63,92 @@ async function readLimited(request, max = 16384) {
   return Buffer.concat(chunks);
 }
 
-/** `payments` is optional: { provider } implementing the Payment Provider Port. */
-export function createCommerceHandler({
+const sampleDestinations = Object.freeze({
+  NL: ["Teststraat", "1234 AB", "Utrecht", "+31 6 12345678"],
+  BE: ["Teststraat", "1000", "Brussel", "+32 470 123456"],
+  DE: ["Teststraße", "10115", "Berlin", "+49 30 1234567"],
+  FR: ["rue Test", "75001", "Paris", "+33 1 23 45 67 89"],
+});
+function privateCheckout(input) {
+  const country = input?.country;
+  const email = input?.email;
+  if (
+    !Object.hasOwn(sampleDestinations, country) ||
+    !["alex@example.test", "buyer@example.test"].includes(email)
+  )
+    throw new CommerceError("SYNTHETIC_CHECKOUT_REQUIRED", 422);
+  const [street, postalCode, city, phone] = sampleDestinations[country];
+  return {
+    firstName: "Alex",
+    lastName: "Test",
+    houseNumber: "12",
+    addition: "",
+    email,
+    country,
+    street,
+    postalCode,
+    city,
+    phone,
+  };
+}
+
+const digestAuthorization = (value) =>
+  createHash("sha256").update(value).digest();
+
+export function createPrivateSyntheticHandler({
   store,
+  provider,
   origin,
-  payments = null,
-  testDay = null,
-  testShortfall = null,
-  testMerchants = null,
-  testOverdue = false,
-  testYear = null,
-  testCatalog = null,
-  collections = false,
+  gate,
 }) {
+  const url = new URL(origin);
+  if (
+    url.origin !== origin ||
+    url.protocol !== "https:" ||
+    url.port ||
+    !url.hostname.endsWith(".onrender.com") ||
+    !/^[a-f0-9]{64}$/.test(gate ?? "") ||
+    !(provider instanceof SimulatedPaymentProvider) ||
+    !provider.durableIdempotency ||
+    store.checkoutPolicy !== "combined" ||
+    !(store.testFees instanceof Map)
+  )
+    throw Error("Explicit private synthetic preview configuration required");
+  const expected = digestAuthorization(
+    "Basic " + Buffer.from("preview:" + gate).toString("base64"),
+  );
+  const privateAccess = (request) =>
+    new URL(request.url).origin === origin &&
+    timingSafeEqual(
+      expected,
+      digestAuthorization(request.headers.get("authorization") ?? ""),
+    );
+  return commerceHandler(
+    { store, origin, payments: { provider, enableTestCapture: true } },
+    privateAccess,
+  );
+}
+
+export function createCommerceHandler(options) {
+  return commerceHandler(options, null);
+}
+
+/** `payments` is optional: { provider } implementing the Payment Provider Port. */
+function commerceHandler(
+  {
+    store,
+    origin,
+    payments = null,
+    testDay = null,
+    testShortfall = null,
+    testMerchants = null,
+    testOverdue = false,
+    testYear = null,
+    testCatalog = null,
+    collections = false,
+  },
+  privateAccess,
+) {
   const url = new URL(origin);
   if (
     url.origin !== origin ||
@@ -144,6 +218,14 @@ export function createCommerceHandler({
   return async (request) => {
     const path = new URL(request.url).pathname;
     if (!path.startsWith("/api/commerce/")) return null;
+    if (privateAccess && !privateAccess(request)) {
+      const denied = response({ error: "PRIVATE_PREVIEW_REQUIRED" }, 401);
+      denied.headers.set(
+        "www-authenticate",
+        'Basic realm="BORVAT synthetic preview"',
+      );
+      return denied;
+    }
     const token = (request.headers.get("cookie") ?? "")
       .split(";")
       .map((c) => c.trim())
@@ -335,7 +417,7 @@ export function createCommerceHandler({
       ) {
         if (new URL(request.url).search)
           throw new CommerceError("INVALID_SCOPE", 422);
-        return response(store.testInvoicing.page(token,body));
+        return response(store.testInvoicing.page(token, body));
       }
       if (path === "/api/commerce/seller-report" && request.method === "GET")
         return response(sellerReport(store, token, request.url));
@@ -348,7 +430,12 @@ export function createCommerceHandler({
       if (path === "/api/commerce/quote" && request.method === "POST")
         return response(await store.quote(token, body), 201);
       if (path === "/api/commerce/orders" && request.method === "POST") {
-        const saved = store.place(token, body);
+        const saved = store.place(
+          token,
+          privateAccess
+            ? { ...body, checkout: privateCheckout(body.checkout) }
+            : body,
+        );
         return response(await store.reserveOrder(token, saved.id), 201);
       }
       if (path === "/api/commerce/buyer-recalls" && request.method === "GET")
@@ -576,7 +663,7 @@ export function createCommerceHandler({
           store.seeReturn(token, match[1], body.sellerId, body.round),
         );
       if (match && request.method === "POST" && match[2] === "refund-credit") {
-        if (secure || !payments?.enableTestCapture)
+        if ((secure && !privateAccess) || !payments?.enableTestCapture)
           throw new CommerceError("PAYMENT_PROVIDER_NOT_CONFIGURED", 503);
         return response(
           await refundCredit(store, token, match[1], body, payments.provider),
@@ -598,7 +685,7 @@ export function createCommerceHandler({
       ) {
         if (payments?.provider) {
           if (
-            !secure &&
+            (!secure || privateAccess) &&
             payments.enableTestCapture &&
             body.status === "succeeded"
           )

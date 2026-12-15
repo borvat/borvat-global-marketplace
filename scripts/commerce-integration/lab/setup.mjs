@@ -1,9 +1,19 @@
 import { installReturnScans } from "../../../packages/commerce-server/test-return-scans.mjs";
 import { installInvoiceRoutes } from "../../../packages/commerce-server/test-invoicing.mjs";
 /** Local review fixture only. No injected users, bindings, API origins, DB URLs or provider. */
-import { randomUUID } from "node:crypto";
-import { writeFileSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { createHash, createHmac, randomUUID } from "node:crypto";
+import {
+  existsSync,
+  lstatSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { isAbsolute, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { CommerceStore } from "../../../packages/commerce-server/store.mjs";
 import {
@@ -16,6 +26,68 @@ import { demoProduct } from "../../../packages/markets/demo-product.mjs";
 import { simulatedBank } from "./bank.mjs";
 import { simulatedWarehouse } from "./warehouse.mjs";
 
+// Explicit local-only restart fixture. It never adopts a pre-existing store or
+// starts an HTTP listener. An incomplete seed is not safe to resume.
+const fixtureFiles = [
+  "orders.sqlite",
+  "simulated-provider.sqlite",
+  "simulated-warehouse.sqlite",
+];
+function openFixture(catalog, persistent) {
+  const { dir, fixtureKey } = persistent;
+  if (
+    !isAbsolute(dir ?? "") ||
+    resolve(dir) !== dir ||
+    !/^[a-f0-9]{64}$/.test(fixtureKey ?? "") ||
+    realpathSync(dir) !== dir
+  )
+    throw Error("Invalid private synthetic fixture");
+  const directory = lstatSync(dir);
+  if (!directory.isDirectory() || directory.mode & 0o077)
+    throw Error("Invalid private synthetic fixture directory");
+  const marker = join(dir, ".borvat-synthetic-only");
+  const ready = join(dir, ".borvat-reopen-v1");
+  const profile = JSON.stringify({
+    catalog: createHash("sha256").update(JSON.stringify(catalog)).digest("hex"),
+    proof: createHmac("sha256", fixtureKey)
+      .update("borvat fixture marker v1")
+      .digest("hex"),
+  });
+  const entries = readdirSync(dir, { withFileTypes: true });
+  const reopening = entries.length > 0;
+  if (reopening) {
+    const allowed = new Set([
+      ".borvat-synthetic-only",
+      ".borvat-reopen-v1",
+      ...fixtureFiles.flatMap((f) => [f, f + "-wal", f + "-shm"]),
+    ]);
+    if (
+      entries.some((f) => !f.isFile() || !allowed.has(f.name)) ||
+      ![marker, ready, ...fixtureFiles.map((f) => join(dir, f))].every(
+        existsSync,
+      ) ||
+      readFileSync(ready, "utf8") !== profile
+    )
+      throw Error("Synthetic fixture identity or seed did not match");
+  } else {
+    writeFileSync(marker, "", { flag: "wx", mode: 0o600 });
+  }
+  return {
+    dir,
+    reopening,
+    password: (actor) =>
+      createHmac("sha256", fixtureKey)
+        .update("borvat fixture login v1:" + actor)
+        .digest("hex"),
+    finish: () => {
+      if (reopening) return;
+      const temp = ready + ".pending";
+      writeFileSync(temp, profile, { flag: "wx", mode: 0o600 });
+      renameSync(temp, ready);
+    },
+  };
+}
+
 export function setupLab(
   catalog,
   {
@@ -24,6 +96,7 @@ export function setupLab(
     catalogCheck = false,
     shortfallCheck = false,
     merchantCheck = false,
+    persistent = null,
   } = {},
 ) {
   if (
@@ -40,7 +113,17 @@ export function setupLab(
     throw Error(
       "The lab requires synthetic fixtures without external identifiers or media",
     );
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), "borvat-test-session-")));
+  if (
+    persistent &&
+    (inviteThird || dayCheck || catalogCheck || shortfallCheck || merchantCheck)
+  )
+    throw Error(
+      "The restart fixture only supports the basic synthetic catalogue",
+    );
+  const fixture = persistent ? openFixture(catalog, persistent) : null;
+  const dir =
+    fixture?.dir ??
+    realpathSync(mkdtempSync(join(tmpdir(), "borvat-test-session-")));
   let bank,
     warehouse,
     store,
@@ -58,12 +141,12 @@ export function setupLab(
           bank?.close();
         }
       } finally {
-        rmSync(dir, { recursive: true, force: true });
+        if (!fixture) rmSync(dir, { recursive: true, force: true });
       }
     }
   };
   try {
-    writeFileSync(join(dir, ".borvat-synthetic-only"), "");
+    if (!fixture) writeFileSync(join(dir, ".borvat-synthetic-only"), "");
     if (merchantCheck) catalog = merchantCatalog(catalog);
     const sellers = catalog.stores.map((s) => ({
       id: s.id,
@@ -91,7 +174,7 @@ export function setupLab(
     ].map((u) => ({
       ...u,
       email: u.id + "@example.test",
-      password: randomUUID(),
+      password: fixture ? fixture.password(u.id) : randomUUID(),
     }));
     const stock = [];
     const offers = catalog.offers.map((o) => {
@@ -154,7 +237,7 @@ export function setupLab(
     store = new CommerceStore({
       path: join(dir, "orders.sqlite"),
       receivers: warehouse.receivers,
-      checkoutPolicy: "separate",
+      checkoutPolicy: fixture ? "combined" : "separate",
       testMailbox: {
         capture: "local-only",
         label: (value, language) =>
@@ -179,33 +262,36 @@ export function setupLab(
         ]),
       ),
     });
-    store.bootstrap({
-      sellers,
-      users,
-      offers,
-      products: catalog.products.map((p) => demoProduct(p.id)),
-    });
-    // Populate only this disposable test shop. Every decision is made through, and logged by, the ordinary store operations.
-    const manager = store.createSession("admin").token;
-    for (const s of sellers)
-      if (s !== invited) store.approve(manager, s.id, "approved");
-    store.logout(manager);
-    for (const o of catalog.offers.filter((o) => o.state !== "published")) {
-      const user = store.createSession(o.storeId).token;
-      const draft = store.setPrice(user, o.id, o.priceCents, 1);
-      if (o.state === "review") store.submitOffer(user, o.id, draft.version);
-      store.logout(user);
+    if (!fixture?.reopening) {
+      store.bootstrap({
+        sellers,
+        users,
+        offers,
+        products: catalog.products.map((p) => demoProduct(p.id)),
+      });
+      // Populate only this disposable test shop. Every decision is made through, and logged by, the ordinary store operations.
+      const manager = store.createSession("admin").token;
+      for (const s of sellers)
+        if (s !== invited) store.approve(manager, s.id, "approved");
+      store.logout(manager);
+      for (const o of catalog.offers.filter((o) => o.state !== "published")) {
+        const user = store.createSession(o.storeId).token;
+        const draft = store.setPrice(user, o.id, o.priceCents, 1);
+        if (o.state === "review") store.submitOffer(user, o.id, draft.version);
+        store.logout(user);
+      }
+      if (
+        store.catalog().length !==
+        catalog.offers.filter((o) => o.state === "published").length
+      )
+        throw Error("Unexpected catalog projection");
+      if (book) installMatchBook(store, book);
     }
-    if (
-      store.catalog().length !==
-      catalog.offers.filter((o) => o.state === "published").length
-    )
-      throw Error("Unexpected catalog projection");
-    if (book) installMatchBook(store, book);
     if (merchantCheck) {
       store.testInvoicing = installInvoiceRoutes(store);
       store.testReturnScans = installReturnScans(store);
     }
+    fixture?.finish();
     return {
       store,
       users,
