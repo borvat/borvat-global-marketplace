@@ -131,6 +131,18 @@ try {
       if (refresh === "failed")
         return { isError: true, content: [{ type: "text", text: "PRIVATE_MARKER" }] };
       const fresh = await query(input);
+      if (refresh.startsWith("team")) {
+        fresh.structuredContent.source = "team-lab";
+        fresh.structuredContent.shopBase = "http://127.0.0.1:4175";
+        const row = fresh.structuredContent.offers[0];
+        if (refresh === "team-price") {
+          row.packCents += 1;
+          row.deliveredCents += 1;
+        }
+        if (refresh === "team-stale")
+          fresh.structuredContent.observedAt = "2023-01-01T00:00:00.000Z";
+        if (refresh === "team-date") row.estimatedArrival.to = "2099-12-20";
+      }
       if (refresh === "withdrawn") {
         fresh.structuredContent.offers.shift();
         fresh.structuredContent.omitted++;
@@ -206,12 +218,10 @@ try {
         assert.deepEqual(issues, []);
       }
       if (save && engine === "chromium")
-        await p
-          .locator("iframe")
-          .screenshot({
-            path: join(save, "card-" + country + "-" + language + ".jpg"),
-            quality: 90,
-          });
+        await p.locator("iframe").screenshot({
+          path: join(save, "card-" + country + "-" + language + ".jpg"),
+          quality: 90,
+        });
       await button.click();
       await frame.locator(".feedback:not(:empty)").waitFor();
       assert.deepEqual(await p.evaluate(() => window.shares), [
@@ -233,6 +243,21 @@ try {
       const team = structuredClone(result);
       team.structuredContent.source = "team-lab";
       team.structuredContent.shopBase = "http://127.0.0.1:4175";
+      for (refresh of ["team-price", "team-date", "team-stale", "failed"]) {
+        await send(team);
+        await controls.nth(1).waitFor();
+        await controls.first().check();
+        await button.click();
+        await frame.locator(".notice").first().waitFor();
+        if (refresh === "team-price" || refresh === "team-date") {
+          await frame.locator("input.pick:checked").waitFor({ state: "detached" });
+          assert.equal(await controls.count(), 2);
+          assert(await button.isDisabled());
+        } else await controls.first().waitFor({ state: "detached" });
+        assert.deepEqual(await p.evaluate(() => window.links), []);
+        assert.equal(await p.evaluate(() => window.shares.length), 1);
+      }
+      refresh = "team";
       await send(team);
       await controls.nth(1).waitFor();
       await controls.first().check();
@@ -275,7 +300,7 @@ try {
         await window.testApp.close();
       });
       await controls.first().waitFor({ state: "detached" });
-      assert.deepEqual(requests, [name, name, name]);
+      assert.deepEqual(requests, Array(8).fill(name));
       assert.deepEqual(errors, []);
       assert.deepEqual(network, []);
       facts.push({
@@ -285,6 +310,7 @@ try {
         theme,
         explicitSelection: 1,
         refreshes: requests.length,
+        preventedHandoffs: 4,
         deniedLink: 1,
         badReplies: 4,
         audit,

@@ -111,6 +111,9 @@ export function fitsRefresh(old: Card, next: Card) {
   let position = -1;
   return (
     old.source === next.source &&
+    old.observedAt !== null &&
+    next.observedAt !== null &&
+    next.observedAt >= old.observedAt &&
     old.language === next.language &&
     old.country === next.country &&
     old.maxDeliveredCents === next.maxDeliveredCents &&

@@ -71,25 +71,30 @@ const app = bridge({
   },
 });
 
+async function recheck(c: Card) {
+  const reply = await app.request("tools/call", {
+    name: "show_borvat_selection",
+    arguments: {
+      country: c.country,
+      language: c.language,
+      offerIds: c.offers.map((o) => o.offerId),
+      ...(c.maxDeliveredCents === null ? {} : { maxDeliveredCents: c.maxDeliveredCents }),
+      ...(c.arriveBy ? { arriveBy: c.arriveBy } : {}),
+    },
+  });
+  const updated = read(reply);
+  if (!fitsRefresh(c, updated)) throw Error("MISMATCH");
+  return updated;
+}
+
 async function refresh(c: Card) {
   const seq = ++ticket;
   current = undefined;
   choice = undefined;
   root.replaceChildren(notice(t("checking")));
   try {
-    const reply = await app.request("tools/call", {
-      name: "show_borvat_selection",
-      arguments: {
-        country: c.country,
-        language: c.language,
-        offerIds: c.offers.map((o) => o.offerId),
-        ...(c.maxDeliveredCents === null ? {} : { maxDeliveredCents: c.maxDeliveredCents }),
-        ...(c.arriveBy ? { arriveBy: c.arriveBy } : {}),
-      },
-    });
+    const updated = await recheck(c);
     if (seq !== ticket) return;
-    const updated = read(reply);
-    if (!fitsRefresh(c, updated)) throw Error("MISMATCH");
     const changed = JSON.stringify(c.offers) !== JSON.stringify(updated.offers);
     draw(updated, changed);
     root.querySelector<HTMLButtonElement>(".refresh")?.focus({ preventScroll: true });
@@ -142,12 +147,17 @@ function draw(c: Card, changed = false) {
   input.onfocus = () => input.select();
   details.append(node("summary", "", t("path")), input);
   if (c.source === "offline-example") details.append(node("p", "sub", t("local")));
-  const canOpen = c.source === "team-lab" && !!caps.openLinks;
-  const mode = canOpen ? "handoff" : caps.updateModelContext ? "share" : "copy";
+  const connected = c.source === "team-lab";
+  const canOpen = connected && !!caps.serverTools && !!caps.openLinks;
+  const mode = canOpen
+    ? "handoff"
+    : caps.updateModelContext && (!connected || caps.serverTools)
+      ? "share"
+      : "copy";
   const next = action(t(mode), "primary");
   next.disabled = true;
   next.onclick = async () => {
-    if (!choice || current !== c) return;
+    if (!choice || current !== c || next.disabled) return;
     const picked = choice;
     if (mode === "copy") {
       details.open = true;
@@ -156,6 +166,25 @@ function draw(c: Card, changed = false) {
       return;
     }
     next.disabled = true;
+    // A connected offer can change while the conversation is open. Do not
+    // open or share on stale data, even if a different seller is cheaper.
+    if (connected) {
+      list.disabled = true;
+      feedback.textContent = t("checking");
+      try {
+        const fresh = await recheck(c);
+        if (seq !== ticket || picked !== choice) return;
+        if (JSON.stringify(c.offers) !== JSON.stringify(fresh.offers)) {
+          draw(fresh, true);
+          root.querySelector<HTMLInputElement>(".pick")?.focus({ preventScroll: true });
+          return;
+        }
+        feedback.textContent = "";
+      } catch {
+        if (seq === ticket) unavailable();
+        return;
+      }
+    }
     try {
       const reply = (await (canOpen
         ? app.request("ui/open-link", { url: c.shopBase + picked.productPath })
@@ -174,7 +203,10 @@ function draw(c: Card, changed = false) {
         details.open = true;
       }
     } finally {
-      if (seq === ticket) next.disabled = false;
+      if (seq === ticket) {
+        list.disabled = false;
+        next.disabled = false;
+      }
     }
   };
   for (const o of c.offers) {
