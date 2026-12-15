@@ -1,0 +1,207 @@
+<header>
+  <div class="wrap bar">
+    <div class="brand">
+      <img width="137" height="38" alt="BORVAT" src="@wordmark@" /><span
+        data-word="nav"
+      ></span>
+    </div>
+    <div class="actions">
+      <select id="lang" data-name="language">
+        <option value="nl">Nederlands</option>
+        <option value="de">Deutsch</option>
+        <option value="fr">Français</option>
+        <option value="en">English</option>
+        <option value="ar">العربية</option>
+      </select>
+      <button id="print" data-name="print" type="button" class="outline">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-linejoin="round"
+          stroke-width="1.8"
+          aria-hidden="true"
+        >
+          <path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 13h12v8H6zM17 11h2" /></svg
+        ><span data-word="print"></span>
+      </button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="lead">
+    <div>
+      <h1 data-word="title"></h1>
+      <p data-word="hint"></p>
+    </div>
+    <button id="reset" type="button" class="outline">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M3 4v6h6M3 10a9 9 0 1 1 1 7" /></svg
+      ><span data-word="reset"></span>
+    </button>
+  </div>
+  <div class="pair big">
+    <section class="week">
+      <label for="originals" data-word="originals"></label>
+      <input
+        id="originals"
+        type="text"
+        inputmode="numeric"
+        dir="ltr"
+        autocomplete="off"
+        aria-describedby="hint-week"
+      />
+      <div id="options" class="chips" role="group" data-name="compare"></div>
+      <p data-word="only" id="hint-week"></p>
+      <p class="error" role="alert" data-word="invalid" hidden></p>
+    </section>
+    <section id="tile">
+      <div class="spread">
+        <h2 data-word="result"></h2>
+        <span class="sample" data-word="sample"></span>
+      </div>
+      <strong id="fee" aria-live="polite" dir="ltr"></strong>
+      <div class="spread">
+        <span data-word="next"></span><bdi id="next"></bdi>
+      </div>
+      <div class="spread">
+        <span data-word="saved"></span><bdi id="saved"></bdi>
+      </div>
+      <p data-word="flat"></p>
+    </section>
+  </div>
+  <div class="pair">
+    <section id="bands">
+      <h2 data-word="ranges"></h2>
+      <p data-word="limits"></p>
+      <table data-name="ranges">
+        <thead>
+          <tr>
+            <th data-word="segment" scope="col"></th>
+            <th data-word="price" scope="col"></th>
+            <th data-word="count" scope="col"></th>
+            <th data-word="amount" scope="col"></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </section>
+    <section id="costs">
+      <h2 data-word="costs"></h2>
+      <p data-word="example"></p>
+      <div class="inputs">
+        <label
+          ><span data-word="other"></span
+          ><input
+            id="other"
+            dir="ltr"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            aria-describedby="charges"
+        /></label>
+        <label
+          ><span data-word="unit"></span
+          ><span class="eur"
+            ><input
+              id="unit"
+              dir="ltr"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              aria-describedby="eur-one"
+            /><span id="eur-one">€</span></span
+          ></label
+        >
+        <label
+          ><span data-word="fixed"></span
+          ><span class="eur"
+            ><input
+              id="fixed"
+              dir="ltr"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              aria-describedby="eur-two"
+            /><span id="eur-two">€</span></span
+          ></label
+        >
+      </div>
+      <p id="charges" class="small" data-word="otherHint"></p>
+      <p class="error" role="alert" data-word="invalid" hidden></p>
+      <div class="money">
+        <div class="spread">
+          <span data-word="total"></span><bdi id="cost"></bdi>
+        </div>
+        <div class="spread result" aria-live="polite">
+          <span id="label-net"></span><bdi id="net"></bdi>
+        </div>
+        <div class="spread">
+          <span data-word="limit"></span><bdi id="limit"></bdi>
+        </div>
+      </div>
+      <p class="small" data-word="precision"></p>
+      <p id="danger" role="status" data-word="marginal" hidden></p>
+    </section>
+  </div>
+  <div class="pair">
+    <section id="compare">
+      <h2 data-word="why"></h2>
+      <p data-word="equal"></p>
+      <div class="spread comparison">
+        <span data-word="volume"></span><bdi id="repriced"></bdi>
+      </div>
+      <table data-name="why">
+        <thead>
+          <tr>
+            <th data-word="count" scope="col"></th>
+            <th data-word="progressive" scope="col"></th>
+            <th data-word="reprice" scope="col"></th>
+          </tr>
+        </thead>
+        <tbody id="cliffs"></tbody>
+      </table>
+    </section>
+    <section id="weeks">
+      <h2 data-word="multi"></h2>
+      <p data-word="cadence"></p>
+      <div class="chips">
+        <button id="steady" type="button" data-word="steady"></button
+        ><button id="peak" type="button" data-word="peak"></button>
+      </div>
+      <div id="weeks-list"></div>
+      <p class="error" role="alert" data-word="invalid" hidden></p>
+      <div class="money">
+        <div class="spread">
+          <span data-word="combined"></span><bdi id="combined"></bdi>
+        </div>
+        <div class="spread" aria-live="polite">
+          <span data-word="sum"></span><bdi id="sum"></bdi>
+        </div>
+      </div>
+    </section>
+  </div>
+  <aside class="notes">
+    <h2 data-word="boundaries"></h2>
+    <ul>
+      <li data-word="once"></li>
+      <li data-word="company"></li>
+      <li data-word="calendar"></li>
+    </ul>
+  </aside>
+</main>
+<footer class="wrap">
+  <span data-word="local"></span>
+  <details>
+    <summary data-word="licences"></summary>
+    <pre>@notices@</pre>
+  </details>
+</footer>
