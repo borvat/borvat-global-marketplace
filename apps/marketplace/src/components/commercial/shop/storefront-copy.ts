@@ -803,6 +803,12 @@ export const storefrontCopy: Translations = {
     "Enter your phone number.",
     "أدخل رقم الهاتف.",
   ],
+  "Laat contactgegevens en links weg uit dit veld.": [
+    "Bitte entferne Kontaktdaten und Links aus diesem Feld.",
+    "Retirez les coordonnées et les liens de ce champ.",
+    "Remove contact details and links from this field.",
+    "احذف بيانات التواصل والروابط من هذا الحقل.",
+  ],
   "Vul je straatnaam in.": [
     "Gib deine Straße ein.",
     "Indiquez le nom de votre rue.",

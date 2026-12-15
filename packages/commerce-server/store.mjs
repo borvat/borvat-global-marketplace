@@ -84,6 +84,13 @@ import {
   closePricesOnSuspension,
 } from "./price-sheets.mjs";
 import { supportTables, casesForOrder } from "./support.mjs";
+import {
+  buyerFields,
+  checkoutTag,
+  protectContact,
+  shippingFields,
+} from "./buyer-contact.mjs";
+import { hasContact } from "../markets/private-contact.mjs";
 import { expiredPaymentNotice } from "./expired-payment.mjs";
 import { paymentQueue, reviewTables } from "./payment-review.mjs";
 import {
@@ -732,6 +739,12 @@ export class CommerceStore {
     if (
       !person.test(checkout.firstName) ||
       !person.test(checkout.lastName) ||
+      [
+        checkout.firstName,
+        checkout.lastName,
+        checkout.street,
+        checkout.city,
+      ].some(hasContact) ||
       checkout.email.length > 120 ||
       checkout.phone.length > 30 ||
       !/^\d{1,5}$/.test(checkout.houseNumber) ||
@@ -746,13 +759,17 @@ export class CommerceStore {
       !isCountry(checkout.country)
     )
       fail("SYNTHETIC_ADDRESS_REQUIRED");
-    const bodyHash = hash(canonical({ quoteId, checkout }));
+    const requestBody = canonical({ quoteId, checkout });
+    const bodyHash = checkoutTag(token, requestBody);
     return this.tx(() => {
       const old = this.db
         .prepare("SELECT * FROM orders WHERE owner=? AND external_key=?")
         .get(p.owner, idempotencyKey);
       if (old) {
-        if (old.body_hash !== bodyHash) fail("IDEMPOTENCY_CONFLICT", 409);
+        const expected = old.body_hash.startsWith("v1.")
+          ? bodyHash
+          : hash(requestBody);
+        if (old.body_hash !== expected) fail("IDEMPOTENCY_CONFLICT", 409);
         return this.order(token, old.id);
       }
       const q = this.db
@@ -795,17 +812,23 @@ export class CommerceStore {
       )
         fail("QUOTE_CHANGED", 409);
       const orderId = "BVT-TEST-" + randomUUID();
-      this.db
-        .prepare("INSERT INTO orders VALUES (?,?,?,?,?,?,?)")
-        .run(
-          orderId,
-          p.owner,
-          idempotencyKey,
-          bodyHash,
-          quoteId,
-          canonical({ ...quote, checkout }),
-          this.now(),
-        );
+      this.db.prepare("INSERT INTO orders VALUES (?,?,?,?,?,?,?)").run(
+        orderId,
+        p.owner,
+        idempotencyKey,
+        bodyHash,
+        quoteId,
+        canonical({
+          ...quote,
+          checkout: shippingFields(checkout),
+          buyerContact: protectContact(
+            token,
+            { order: orderId, owner: p.owner, quote: quoteId },
+            checkout,
+          ),
+        }),
+        this.now(),
+      );
       for (const seller of new Set(quote.lines.map((l) => l.sellerId)))
         this.db
           .prepare(
@@ -1039,18 +1062,14 @@ export class CommerceStore {
           ? "provider:" + paymentProvider
           : "simulator-no-provider",
       },
-      checkout: sellerView
-        ? {
-            firstName: body.checkout.firstName,
-            lastName: body.checkout.lastName,
-            street: body.checkout.street,
-            houseNumber: body.checkout.houseNumber,
-            addition: body.checkout.addition,
-            postalCode: body.checkout.postalCode,
-            city: body.checkout.city,
-            country: body.checkout.country,
-          }
-        : body.checkout,
+      checkout:
+        p.role === "guest"
+          ? buyerFields(
+              token,
+              { order: orderId, owner: p.owner, quote: row.quote_id },
+              body,
+            )
+          : shippingFields(body.checkout),
     };
   }
   list(token) {

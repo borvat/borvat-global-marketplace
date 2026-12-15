@@ -1,5 +1,6 @@
 /** One private test conversation per purchased line. No warehouse or payment effects. */
 import { isLanguage } from "./index.mjs";
+import { hasContact } from "./private-contact.mjs";
 export const topics = Object.freeze([
   "delivery",
   "wrongItem",
@@ -47,12 +48,7 @@ export function actionOptions(thread, role, now = Date.now()) {
 export function caseMessage(value) {
   if (typeof value !== "string" || value.length > 1000) return null;
   const body = value.normalize("NFC").trim().replace(/\s+/gu, " ");
-  if (
-    body.length < 10 ||
-    body.length > 750 ||
-    /[@\p{Cc}]|(?:www\.|https?:\/\/)|(?:\p{Nd}[\s()+.-]*){7}/iu.test(body)
-  )
-    return null;
+  if (body.length < 10 || body.length > 750 || hasContact(body)) return null;
   return body;
 }
 /**

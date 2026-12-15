@@ -1,5 +1,6 @@
 /** The same content and moderation rules apply in both rehearsal hosts. */
 import { isLanguage } from "./index.mjs";
+import { hasContact } from "./private-contact.mjs";
 export const reasons = Object.freeze(["private", "irrelevant", "abusive"]);
 export function feedbackContent(input) {
   if (
@@ -13,11 +14,7 @@ export function feedbackContent(input) {
   )
     return null;
   const comment = input.comment.normalize("NFC").trim().replace(/\s+/gu, " ");
-  if (
-    comment.length < 10 ||
-    comment.length > 500 ||
-    /[@\p{Cc}]|(?:www\.|https?:\/\/)|(?:\d[\s()+.-]*){7}/iu.test(comment)
-  )
+  if (comment.length < 10 || comment.length > 500 || hasContact(comment))
     return null;
   return { comment, stars: input.stars, language: input.language };
 }

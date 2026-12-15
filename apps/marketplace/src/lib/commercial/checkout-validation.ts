@@ -1,3 +1,4 @@
+import { hasContact } from "../../../../../packages/markets/private-contact.mjs";
 import {
   isCountry,
   acceptsPostalCode,
@@ -61,6 +62,10 @@ export function validateCheckout(input: CheckoutInput): CheckoutErrors {
           : "Gebruik een postcode van 5 cijfers.";
   if (!v(input.city)) e.city = "Vul je woonplaats in.";
   else if (v(input.city).length > 200) e.city = "Gebruik maximaal 200 tekens voor de woonplaats.";
+  for (const field of ["firstName", "lastName", "street", "city"] as const) {
+    if (!e[field] && hasContact(input[field]))
+      e[field] = "Laat contactgegevens en links weg uit dit veld.";
+  }
   if (!isCountry(input.country)) e.country = "Kies een geldig bezorgland.";
   if (!isShippingMethod(input.shippingMethod)) e.shippingMethod = "Kies een verzendmethode.";
   if (!isCountry(input.country) || !marketPayments(input.country).includes(input.paymentMethod))
