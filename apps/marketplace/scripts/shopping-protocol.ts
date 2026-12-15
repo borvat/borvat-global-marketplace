@@ -1,6 +1,7 @@
 /** The shopping pilot has no access to the marketplace MCP router or a
  * credential. Only the public grouped catalogue can be supplied by Team Lab. */
 import { z } from "zod";
+import { selectionInput, selection } from "./shopping-cards/selection";
 import { COUNTRIES, LANGUAGES } from "../../../packages/markets/index.mjs";
 import { anonymousCatalog } from "../src/lib/commercial/public-assistant-catalog";
 import {
@@ -15,7 +16,7 @@ export const origin = "http://127.0.0.1:4175";
 export const serverInfo = {
   name: "borvat-shopping",
   title: "BORVAT Kompas · Test shop",
-  version: "0.1.0",
+  version: "0.2.0",
 };
 export const instructions =
   "Synthetic BORVAT test products only. Report prices in EUR for the chosen delivery country. Confirm the exact seller and pack on the shop page. No checkout or private account tools.";
@@ -53,6 +54,14 @@ const entry = {
     ),
 };
 const simple = z.strictObject(entry);
+const cards = z.strictObject({
+  ...common,
+  offers: z.array(simple).max(4),
+  samePack: z.boolean(),
+  omitted: z.int().min(0).max(4),
+  maxDeliveredCents: cost.nullable(),
+  arriveBy: z.iso.date().nullable(),
+});
 const full = z.strictObject({
   ...entry,
   description: text,
@@ -128,6 +137,17 @@ export const tools = (Object.keys(definitions) as ShoppingTool[]).map((name) => 
   inputSchema: z.toJSONSchema(shoppingInputs[name], { io: "input" }),
   outputSchema: z.toJSONSchema(results[name]),
 }));
+export const renderTool = {
+  name: "show_borvat_selection" as const,
+  title: "Show a BORVAT comparison",
+  description:
+    "Show the final selection of one to four BORVAT test offers in a visual card. Call after search and comparison, using only exact offer IDs from those results. Preserve the buyer's destination, language, budget in EUR cents and latest arrival date. Rechecks availability. No orders.",
+  annotations: tools[0].annotations,
+  inputSchema: z.toJSONSchema(selectionInput, { io: "input" }),
+  outputSchema: z.toJSONSchema(cards),
+};
+const inputs = { ...shoppingInputs, show_borvat_selection: selectionInput };
+const outputs = { ...results, show_borvat_selection: cards };
 
 function rejected(message: string) {
   return { content: [{ type: "text", text: message }], isError: true };
@@ -137,12 +157,12 @@ export function knownTool(name: unknown): name is ShoppingTool {
 }
 
 export async function callTool(
-  name: ShoppingTool,
+  name: keyof typeof inputs,
   args: unknown,
   team: boolean,
   signal: AbortSignal,
 ) {
-  if (!shoppingInputs[name].safeParse(args).success)
+  if (!inputs[name].safeParse(args).success)
     return rejected(
       "Invalid shopping filters. Check the destination, exact offer IDs, date and integer amounts in EUR cents. Do not include personal data.",
     );
@@ -151,6 +171,8 @@ export async function callTool(
     const desk = shoppingDesk(reference, source, Date.now());
     const result = (() => {
       switch (name) {
+        case "show_borvat_selection":
+          return selection(desk, selectionInput.parse(args));
         case "search_borvat":
           return desk.search(shoppingInputs.search_borvat.parse(args));
         case "get_borvat_product":
@@ -161,7 +183,7 @@ export async function callTool(
           return desk.pairings(shoppingInputs.find_borvat_pairings.parse(args));
       }
     })();
-    const structuredContent = results[name].parse({
+    const structuredContent = outputs[name].parse({
       ...result,
       source: team ? "team-lab" : "offline-example",
       shopBase: team ? origin : "BORVAT-Kompas.html#",

@@ -1,7 +1,14 @@
 /** Standalone shopping MCP. No public listener, credentials, persistent
  * storage, marketplace router, outbound model calls or seller sessions. */
 import { createServer } from "node:http";
-import { callTool, instructions, knownTool, serverInfo, tools } from "./shopping-protocol";
+import {
+  callTool,
+  instructions,
+  knownTool,
+  serverInfo,
+  tools,
+  renderTool,
+} from "./shopping-protocol";
 const args = process.argv.slice(2);
 if (!args.every((a) => a === "--team" || a === "--http") || new Set(args).size !== args.length) {
   console.error("Usage: node server.mjs [--team] [--http]");
@@ -15,7 +22,30 @@ const versionKey = "io.modelcontextprotocol/protocolVersion";
 const capabilitiesKey = "io.modelcontextprotocol/clientCapabilities";
 const meta = { "io.modelcontextprotocol/serverInfo": serverInfo };
 const capabilities = { tools: {} };
-const cache = { ttlMs: 300000, cacheScope: "public" };
+const resource = {
+  name: "borvat-selection",
+  title: "BORVAT Kompas",
+  uri: __BORVAT_CARD_URI__,
+  mimeType: "text/html;profile=mcp-app",
+  _meta: {
+    ui: {
+      prefersBorder: true,
+      csp: { connectDomains: [], resourceDomains: [], frameDomains: [], baseUriDomains: [] },
+    },
+  },
+};
+const cardTools = [
+  ...tools,
+  { ...renderTool, _meta: { ui: { resourceUri: resource.uri, visibility: ["model", "app"] } } },
+];
+function supportsCards(caps) {
+  const types = caps?.extensions?.["io.modelcontextprotocol/ui"]?.mimeTypes;
+  return Array.isArray(types) && types.includes(resource.mimeType);
+}
+const withResources = { ...capabilities, resources: {} };
+const cardInstructions =
+  instructions +
+  " For a visual shortlist, call show_borvat_selection once with the final exact offer IDs and the same constraints.";
 const MAX = 32768,
   CONCURRENCY = 8;
 const record = (x) => !!x && typeof x === "object" && !Array.isArray(x);
@@ -34,6 +64,7 @@ const malformed = () => error(undefined, -32600, "Invalid request");
 const busy = (id) => error(id, -32603, "Too many concurrent requests", 503);
 const noContent = { status: 202 };
 let initialized = false;
+let stdioCards = false;
 
 /** The current revision carries version and capabilities on each request.
  * Legacy clients may still connect by initialize. HTTP stays stateless. */
@@ -56,12 +87,24 @@ async function rpc(message, signal, headers) {
     version !== undefined ||
     method === "server/discover" ||
     headers?.["mcp-protocol-version"] === MODERN;
+  // Legacy HTTP is stateless. Never keep one client's capabilities for another.
+  const cards = modern ? supportsCards(params._meta?.[capabilitiesKey]) : !headers && stdioCards;
+  // Discovery varies with the client's UI support. Only the exact static
+  // content-addressed resource can be shared across clients.
+  const cache =
+    method === "resources/read"
+      ? { ttlMs: 300000, cacheScope: "public" }
+      : ["server/discover", "tools/list", "resources/list", "resources/templates/list"].includes(
+            method,
+          )
+        ? { ttlMs: 0, cacheScope: "private" }
+        : {};
   const ok = (value) => ({
     status: 200,
     body: {
       jsonrpc: "2.0",
       id,
-      result: modern ? { ...value, resultType: "complete", _meta: meta } : value,
+      result: modern ? { ...value, ...cache, resultType: "complete", _meta: meta } : value,
     },
   });
   const headerMismatch = () => error(id, -32020, "Header mismatch");
@@ -71,8 +114,8 @@ async function rpc(message, signal, headers) {
       headers &&
       (headers["mcp-protocol-version"] !== version ||
         headers["mcp-method"] !== method ||
-        (method === "tools/call"
-          ? headers["mcp-name"] !== params.name
+        (method === "tools/call" || method === "resources/read"
+          ? headers["mcp-name"] !== (method === "tools/call" ? params.name : params.uri)
           : headers["mcp-name"] !== undefined))
     )
       return headerMismatch();
@@ -83,7 +126,11 @@ async function rpc(message, signal, headers) {
       });
     if (!record(params._meta?.[capabilitiesKey])) return bad();
     if (method === "server/discover")
-      return ok({ supportedVersions: versions, capabilities, instructions, ...cache });
+      return ok({
+        supportedVersions: versions,
+        capabilities: cards ? withResources : capabilities,
+        instructions: cards ? cardInstructions : instructions,
+      });
   } else if (method === "initialize") {
     if (
       typeof params.protocolVersion !== "string" ||
@@ -91,8 +138,16 @@ async function rpc(message, signal, headers) {
       !record(params.capabilities)
     )
       return bad();
-    if (!headers) initialized = true;
-    return ok({ protocolVersion: LEGACY, capabilities, serverInfo, instructions });
+    if (!headers) {
+      initialized = true;
+      stdioCards = supportsCards(params.capabilities);
+    }
+    return ok({
+      protocolVersion: LEGACY,
+      capabilities: stdioCards && !headers ? withResources : capabilities,
+      serverInfo,
+      instructions: stdioCards && !headers ? cardInstructions : instructions,
+    });
   } else if (headers) {
     if (headers["mcp-protocol-version"] !== LEGACY) return headerMismatch();
     if (headers["mcp-method"] !== undefined && headers["mcp-method"] !== method)
@@ -105,10 +160,36 @@ async function rpc(message, signal, headers) {
       return ok({});
     case "tools/list":
       if (params.cursor !== undefined) return bad();
-      return ok({ tools, ...(modern && cache) });
+      return ok({ tools: cards ? cardTools : tools });
+    case "resources/list":
+    case "resources/templates/list":
+    case "resources/read": {
+      if (!cards) return error(id, -32601, "Method not found", modern ? 404 : 200);
+      if (method !== "resources/read") {
+        if (Object.keys(params).some((k) => k !== "_meta")) return bad();
+        return ok(
+          method === "resources/list" ? { resources: [resource] } : { resourceTemplates: [] },
+        );
+      }
+      if (
+        params.uri !== resource.uri ||
+        Object.keys(params).some((k) => k !== "uri" && k !== "_meta")
+      )
+        return bad();
+      return ok({
+        contents: [
+          {
+            uri: resource.uri,
+            mimeType: resource.mimeType,
+            _meta: resource._meta,
+            text: __BORVAT_CARD_HTML__,
+          },
+        ],
+      });
+    }
     case "tools/call":
       if (
-        !knownTool(params.name) ||
+        (!knownTool(params.name) && !(cards && params.name === renderTool.name)) ||
         Object.keys(params).some((k) => !["name", "arguments", "_meta"].includes(k))
       )
         return bad();

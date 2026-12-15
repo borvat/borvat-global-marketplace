@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "borvat-shopping",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Search the BORVAT test shop, compare exact packs with delivery and find complementary products in NL, DE, BE and FR.",
   "author": { "name": "BORVAT" },
   "keywords": ["shopping", "borvat", "delivery", "comparison"],

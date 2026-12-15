@@ -15,6 +15,7 @@
     "commerce:package:login": "npm run --silent commerce:build:login && python3 -B scripts/commerce-integration/package-login.py",
     "commerce:build:shopping": "npm run --silent commerce:build:kompas && node --import ./scripts/foundation/no-external-network.mjs apps/marketplace/scripts/build-shopping.mjs",
     "commerce:test:shopping": "node --import ./scripts/foundation/no-external-network.mjs --test --test-timeout=30000 apps/marketplace/scripts/shopping-tools.test.mjs",
+    "commerce:test:shopping-cards": "node --import ./scripts/foundation/no-external-network.mjs apps/marketplace/scripts/shopping-cards-browser.mjs",
     "commerce:package:shopping": "npm run --silent commerce:build:shopping && python3 -B scripts/commerce-integration/package-shopping.py",
     "commerce:build:kompas": "node --import ./scripts/foundation/no-external-network.mjs apps/marketplace/scripts/build-portable.mjs apps/marketplace/dist/BORVAT-Kompas.html --kompas && node --import ./scripts/foundation/no-external-network.mjs apps/marketplace/scripts/build-portable.mjs apps/marketplace/dist/BORVAT-Kompas-AR.html --kompas --ar",
     "commerce:test:kompas": "cd apps/marketplace && node --import ../../scripts/foundation/no-external-network.mjs --import tsx --test scripts/shopping-assistant.test.ts",

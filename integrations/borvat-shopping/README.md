@@ -9,6 +9,14 @@ The bundled plugin is a read-only test with fictitious offers. It contains no pr
 3. Try “Find a BORVAT thermos for Belgium with delivery for up to €25.” For a comparison ask “Compare the sellers of the same lavender headphones in the Netherlands for up to €75 delivered.”
 4. The offline server reads a reviewed baseline in memory. It cannot see edits, saved lists or a cart in your browser. The returned fragment starts with `#/product/` when appended to the filename. Open that fragment in the accompanying shop or select the same product and seller manually. Recheck the screen before continuing.
 
+## Compare in a compatible conversation
+
+The four data tools work with text-only clients. A host that advertises `io.modelcontextprotocol/ui` and the `text/html;profile=mcp-app` MIME type can request `show_borvat_selection`. The presentation step reads the latest public offers for up to four exact IDs. Use stdio or the 2026-07-28 request metadata. Legacy HTTP remains stateless and text-only.
+
+The card uses a bundled image set, needs no internet connection and can recheck the shortlist through a supporting host. Selecting a row stays within the card. Only the separate sharing button can send the selected public offer ID, country and display language to the assistant. The Team Lab button can instead ask the host to open an exact loopback product link. If either action is unavailable, the exact path is visible for manual use. No checkout runs from a card.
+
+In browsers with WebMCP enabled, public pages also register four read-only tools for the country and language shown in the shop. Kompas can disable them in the current tab. The browser manages its own tool permissions. The tools are withdrawn on private screens. Tool availability depends on the client and does not guarantee inclusion in general shopping results.
+
 ## Test a changing catalogue
 
 With the BORVAT Team Lab running on this same machine, add `--team` as a separate server argument. Only the public grouped catalogue at `http://127.0.0.1:4175/api/commerce/catalog?view=grouped` is read. There is no fallback to embedded prices when the lab is offline. Only the reviewed test identities are eligible. Synthetic sellers added for a different exercise are intentionally outside this review.

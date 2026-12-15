@@ -7,13 +7,13 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { build } from "esbuild";
 import { register } from "tsx/esm/api";
+import { selectionResource } from "./shopping-cards/bundle.mjs";
 const app = fileURLToPath(new URL("../", import.meta.url));
 const root = resolve(app, "../..");
 const folder = "integrations/borvat-shopping";
 const unregister = register();
 const { createCommercialDemoAdapter } = await import("../src/lib/commercial/demo-adapter.ts");
 const seed = createCommercialDemoAdapter().getServerSnapshot();
-unregister();
 assert.equal(seed.mode, "synthetic-memory-only");
 const offers = seed.offers
   .filter((o) => o.state === "published")
@@ -36,6 +36,8 @@ const products = seed.products
   .map((p) => ({ id: p.id, title: p.title, category: p.category, image: null }));
 assert.equal(products.length, 29);
 assert.equal(offers.length, 35);
+const resource = await selectionResource(app, products, offers);
+unregister();
 const { outputFiles, metafile } = await build({
   absWorkingDir: root,
   entryPoints: ["apps/marketplace/scripts/shopping-server.mjs"],
@@ -46,10 +48,15 @@ const { outputFiles, metafile } = await build({
   sourcemap: false,
   write: false,
   metafile: true,
-  define: { __BORVAT_REVIEWED_SHOP__: JSON.stringify({ products, offers }) },
+  define: {
+    __BORVAT_REVIEWED_SHOP__: JSON.stringify({ products, offers }),
+    __BORVAT_CARD_URI__: JSON.stringify(resource.uri),
+    __BORVAT_CARD_HTML__: JSON.stringify(resource.html),
+  },
 });
 for (const f of Object.keys(metafile.inputs)) {
   if (f === "<define:__BORVAT_REVIEWED_SHOP__>") continue;
+  if (f === "apps/marketplace/scripts/shopping-cards/selection.ts") continue;
   assert.match(
     f,
     /^(?:apps\/marketplace\/(?:node_modules\/zod\/|scripts\/shopping-(?:server|protocol)\.|src\/lib\/commercial\/)|packages\/markets\/)/,
