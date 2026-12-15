@@ -910,28 +910,51 @@ test("support keeps a scoped message history and cannot change order amounts or 
   assert.throws(() => a.updateCase!(id, "missing", "buyer", open), /bericht/);
   a.updateCase!(id, offer, "buyer", open);
   a.updateCase!(id, offer, "buyer", open);
-  assert.equal(operations(a.getSnapshot(), "demo-a").orders[0].cases.length, 1);
+  assert.equal(operations(a.getSnapshot(), "demo-a").orders[0].cases.length, 0);
   assert.equal(operations(a.getSnapshot(), "demo-b").orders[0].cases.length, 0);
+  assert.equal(operations(a.getSnapshot(), null).orders[0].cases[0].state, "waitingPlatform");
   assert.throws(
     () => a.updateCase!(id, offer, "seller", { ...open, action: "accept", version: 1 }),
     /bericht/,
   );
+  const consult = {
+    ...open,
+    action: "consult",
+    version: 1,
+    message: "Wilt u de inhoud van de doos nakijken?",
+  } as const;
+  assert.throws(
+    () => a.updateCase!(id, offer, "seller", { ...open, action: "reply", version: 1 }),
+    /bericht/,
+  );
+  assert.throws(
+    () => a.updateCase!(id, offer, "admin", { ...consult, message: open.message }),
+    /nieuw bericht/,
+  );
+  a.updateCase!(id, offer, "admin", consult);
+  const seller = operations(a.getSnapshot(), "demo-a").orders[0].cases;
+  assert.equal(seller.length, 1);
+  assert.deepEqual(
+    seller[0].events.map((e) => e.message),
+    [consult.message],
+  );
+  assert.equal(seller[0].version, 2);
   a.updateCase!(id, offer, "seller", {
     ...open,
     action: "reply",
-    version: 1,
+    version: 2,
     message: "Is de doos onbeschadigd aangekomen?",
   });
   a.updateCase!(id, offer, "buyer", {
     ...open,
     action: "escalate",
-    version: 2,
+    version: 3,
     message: "Graag hulp bij mijn bestelling.",
   });
   a.updateCase!(id, offer, "admin", {
     ...open,
     action: "accept",
-    version: 3,
+    version: 4,
     message: "Het artikel is inderdaad incompleet.",
   });
   const stored = JSON.parse(box.read()!);
@@ -940,15 +963,60 @@ test("support keeps a scoped message history and cannot change order amounts or 
   const reload = createCommercialDemoAdapter();
   reload.restore(memoryTestStorage(JSON.stringify(stored)));
   const thread = reload.getSnapshot().cases![0];
-  assert.equal(thread.events.length, 4);
+  assert.equal(thread.events.length, 5);
   assert.equal(thread.state, "decided");
   assert.ok(thread.dueAt);
   assert.deepEqual(reload.getSnapshot().orders[0], order);
-  stored.cases[0].events[1].role = "admin";
+  stored.cases[0].events[1].role = "seller";
   const malformed = createCommercialDemoAdapter();
   malformed.restore(memoryTestStorage(JSON.stringify(stored)));
   assert.deepEqual(malformed.getSnapshot().cases, []);
   assert.deepEqual(malformed.getSnapshot().orders[0], order);
+});
+
+test("A legacy direct reply is preserved for support and never becomes a new referral or a buyer-visible answer", () => {
+  const a = createCommercialDemoAdapter(undefined, ids());
+  const box = memoryTestStorage();
+  a.restore(box);
+  const offer = "demo-offer-1";
+  a.setQuantity(offer, 1);
+  const id = a.placeTestOrder(valid, "old-support");
+  const initial = {
+    action: "open",
+    version: 0,
+    topic: "wrongItem",
+    language: "nl",
+    message: "Er ontbreekt een onderdeel aan het product.",
+  } as const;
+  a.updateCase!(id, offer, "buyer", initial);
+  const old = JSON.parse(box.read()!);
+  const raw = old.cases[0];
+  raw.events.push({
+    ...raw.events[0],
+    role: "seller",
+    action: "reply",
+    message: "Kunnen wij het onderdeel nog bezorgen?",
+  });
+  const forged = createCommercialDemoAdapter();
+  forged.restore(memoryTestStorage(JSON.stringify(old)));
+  assert.deepEqual(forged.getSnapshot().cases, []);
+  delete raw.version;
+  const saved = memoryTestStorage(JSON.stringify(old));
+  const current = createCommercialDemoAdapter();
+  current.restore(saved);
+  assert.equal(operations(current.getSnapshot(), null).orders[0].cases[0].state, "waitingPlatform");
+  assert.deepEqual(operations(current.getSnapshot(), "demo-a").orders[0].cases, []);
+  current.updateCase!(id, offer, "admin", {
+    ...initial,
+    version: 2,
+    action: "reply",
+    message: "We kijken of het onderdeel nog op voorraad is.",
+  });
+  const later = createCommercialDemoAdapter();
+  later.restore(saved);
+  assert.equal(operations(later.getSnapshot(), null).orders[0].cases[0].events.length, 3);
+  assert.deepEqual(operations(later.getSnapshot(), "demo-a").orders[0].cases, []);
+  assert.equal(later.getSnapshot().cases![0].state, "waitingBuyer");
 });
 
 test("browser order filters find older receipts and follow the current support participant", () => {
@@ -975,7 +1043,7 @@ test("browser order filters find older receipts and follow the current support p
   a.updateCase!(id, offer, "buyer", open);
   const query = { ...initialOrders, queue: "reply" as const };
   assert.equal(localOrderPage(a.getSnapshot(), query).orderPage.total, 0);
-  a.updateCase!(id, offer, "seller", {
+  a.updateCase!(id, offer, "admin", {
     ...open,
     action: "reply",
     version: 1,

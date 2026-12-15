@@ -211,3 +211,34 @@ test("Older unanswered records are routed to support. No referral, message or re
   assert.deepEqual(view(seller), []);
   assert.equal(view(admin)[0].events.length, 2);
 });
+test("A legacy direct seller answer never leaves the buyer waiting on an invisible response", async (t) => {
+  const { s, send, view, count, seller, admin, guest, tick } = await setup(t);
+  send(guest, 0, "open", question);
+  send(admin, 1, "reply", answer);
+  s.db
+    .prepare(
+      "UPDATE support_events SET role='seller', actor='a',message=? WHERE version=2",
+    )
+    .run(privateReply);
+  assert.equal(count(guest), 0);
+  assert.equal(count(seller), 0);
+  assert.equal(count(admin), 1);
+  assert.equal(view(guest)[0].state, "waitingPlatform");
+  assert.ok(!JSON.stringify(view(guest)).includes(privateReply));
+  assert.deepEqual(view(seller), []);
+  const due = orderWindow(s, admin, { queue: "reply" }).orderPage.replies
+    .firstDue;
+  assert.equal(due, view(admin)[0].dueAt);
+  tick(48 * 3600000);
+  assert.equal(
+    orderWindow(s, admin, { queue: "reply" }).orderPage.replies.overdue,
+    1,
+  );
+  send(admin, 2, "reply", follow);
+  assert.equal(count(guest), 1);
+  assert.equal(count(admin), 0);
+  assert.deepEqual(
+    view(guest)[0].events.map((e) => e.message),
+    [question, follow],
+  );
+});

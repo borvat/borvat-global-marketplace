@@ -103,7 +103,7 @@ export function orderWindow(store, token, query) {
         "e.version=(SELECT max(last.version) FROM support_events last WHERE last.order_id=e.order_id AND last.offer_id=e.offer_id)",
       );
       conditions.push(
-        "e.state='waitingBuyer'", // Staff use the scoped, deadline-ordered query above.
+        "e.state='waitingBuyer' AND e.role='admin'", // Staff use the scoped, deadline-ordered query above.
       );
     }
     where.push(

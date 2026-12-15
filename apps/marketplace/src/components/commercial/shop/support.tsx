@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { MessagesSquare, Send } from "lucide-react";
+import { MessagesSquare, Send, ShieldCheck } from "lucide-react";
 import {
   actionOptions,
   responseWarningMs,
@@ -24,8 +24,9 @@ const topicNames = {
 const people = { buyer: "Koper", seller: "Verkoper", admin: "Klantenservice" };
 const options = {
   open: "Vraag stellen",
+  consult: "Vraag de verkoper om hulp",
   reply: "Antwoorden",
-  escalate: "Hulp van BORVAT vragen",
+  escalate: "Formele beoordeling vragen",
   close: "Opgelost en sluiten",
   accept: "Klacht gegrond verklaren",
   decline: "Klacht afwijzen",
@@ -35,6 +36,7 @@ const options = {
 };
 const labels = {
   open: "Vraag gesteld",
+  consult: "Vraag aan de verkoper",
   reply: "Antwoord",
   escalate: "Voorgelegd aan BORVAT",
   close: "Gesloten door de koper",
@@ -45,6 +47,7 @@ const labels = {
   revise: "Beslissing aangepast",
 };
 const states = {
+  waitingPlatform: "Wacht op BORVAT",
   waitingSeller: "Wacht op de verkoper",
   waitingBuyer: "Wacht op de koper",
   review: "In behandeling bij BORVAT",
@@ -52,6 +55,18 @@ const states = {
   appealed: "Bezwaar in behandeling",
   closed: "Afgesloten",
 };
+const privacy = {
+  buyer:
+    "Je schrijft naar BORVAT. Als we hulp nodig hebben, stellen we de verkoper een aparte vraag. Je bericht, e-mailadres en telefoonnummer blijven privé.",
+  seller: "Je antwoord gaat naar BORVAT. Alleen BORVAT schrijft terug naar de koper.",
+  admin: "Je ziet beide gesprekken. Deel alleen wat nodig is om deze vraag op te lossen.",
+};
+function recipient(role: Participant, action: Action | "") {
+  if (role !== "admin") return "Naar BORVAT";
+  if (action === "consult") return "Naar de verkoper";
+  if (action === "escalate") return "Alleen voor BORVAT";
+  return action ? "Naar de koper" : "Kies eerst de ontvanger";
+}
 type Line = { offerId: string; title: string; sellerName: string; variant?: string };
 type SendMessage = (offerId: string, input: CaseInput) => void | Promise<void>;
 type Props = {
@@ -71,17 +86,43 @@ function CaseForm({
     interfaceLanguage = useShopLanguage(),
     id = useId();
   const available = actionOptions(thread, role);
-  // Use the buyer's latest message for staff, even if the workbench uses another language.
   const buyerLanguage = thread?.events
     .slice()
     .reverse()
     .find((event) => event.role === "buyer")?.language;
+  const lastLanguage = (participant: Participant) =>
+    thread?.events
+      .slice()
+      .reverse()
+      .find((e) => e.role === participant)?.language;
   const [language, chooseLanguage] = useState<MarketLanguage>(
-    role === "buyer" ? interfaceLanguage : (buyerLanguage ?? interfaceLanguage),
+    role === "seller"
+      ? (lastLanguage("admin") ?? interfaceLanguage)
+      : role === "buyer"
+        ? interfaceLanguage
+        : (buyerLanguage ?? interfaceLanguage),
   );
   const [offer, chooseOffer] = useState(lines[0].offerId);
   const [topic, chooseTopic] = useState<Topic>(thread?.topic ?? topics[0]);
   const [action, chooseAction] = useState<Action | "">(available.length === 1 ? available[0] : "");
+  const [checked, verify] = useState(false);
+  const consulting = role === "admin" && action === "consult";
+  const selectAction = (next: Action) => {
+    if (role === "admin" && action !== next) {
+      // Changing audience must never turn a buyer draft into a seller brief.
+      setMessage("");
+      setError("");
+      verify(false);
+      chooseLanguage(
+        next === "consult"
+          ? (lastLanguage("seller") ?? interfaceLanguage)
+          : next === "escalate"
+            ? interfaceLanguage
+            : (buyerLanguage ?? interfaceLanguage),
+      );
+    }
+    chooseAction(next);
+  };
   const [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -94,7 +135,7 @@ function CaseForm({
       className="mt-3 min-w-0 space-y-3"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (!action || busy) return;
+        if (!action || busy || (consulting && !checked)) return;
         if (!caseMessage(message)) {
           setError(hint);
           return;
@@ -103,7 +144,7 @@ function CaseForm({
         setBusy(true);
         try {
           await submit(offer, {
-            version: thread?.events.length ?? 0,
+            version: thread?.version ?? thread?.events.length ?? 0,
             action,
             topic,
             message,
@@ -128,7 +169,11 @@ function CaseForm({
               data-testid="case-line"
               className={control + " h-11"}
               value={offer}
-              onChange={(e) => chooseOffer(e.target.value)}
+              onChange={(e) => {
+                chooseOffer(e.target.value);
+                setMessage("");
+                setError("");
+              }}
             >
               {lines.map((l) => (
                 <option key={l.offerId} value={l.offerId}>
@@ -164,7 +209,8 @@ function CaseForm({
             className={control + " h-11"}
             data-testid="case-action"
             value={action}
-            onChange={(e) => chooseAction(e.target.value as Action)}
+            disabled={busy}
+            onChange={(e) => selectAction(e.target.value as Action)}
             required
           >
             <option value="" disabled>
@@ -172,12 +218,26 @@ function CaseForm({
             </option>
             {available.map((a) => (
               <option key={a} value={a}>
-                {copy(options[a])}
+                {copy(a === "reply" && role === "admin" ? "Antwoord de koper" : options[a])}
               </option>
             ))}
           </select>
         </label>
       )}
+      <p
+        className="rounded-lg bg-blue-50 px-3 py-2 font-semibold text-blue-950"
+        data-testid="case-recipient"
+        role="status"
+      >
+        <ShieldCheck aria-hidden className="me-1 inline-block align-text-bottom" size={16} />
+        {copy(recipient(role, action))}
+        {consulting && (
+          <>
+            {" "}
+            · <bdi>{copy(lines[0].sellerName)}</bdi>
+          </>
+        )}
+      </p>
       <label className="block font-bold">
         {copy("Taal van het bericht")}
         <select
@@ -193,7 +253,7 @@ function CaseForm({
           ))}
         </select>
       </label>
-      {role !== "buyer" && buyerLanguage && (
+      {role === "admin" && !consulting && action !== "escalate" && buyerLanguage && (
         <p className="text-xs text-muted-foreground">
           {copy("Taal van de koper")} ·{" "}
           <bdi lang={buyerLanguage}>{languageNames[buyerLanguage]}</bdi>.{" "}
@@ -213,12 +273,33 @@ function CaseForm({
           className={control}
           data-testid="case-message"
           value={message}
-          onChange={(e) => setMessage(e.target.value)}
+          disabled={busy || (!action && role === "admin")}
+          onChange={(e) => {
+            setMessage(e.target.value);
+            verify(false);
+            setError("");
+          }}
         />
       </label>
       <p className="text-xs text-muted-foreground" id={id}>
         {copy(hint)}
       </p>
+      {consulting && (
+        <label className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 font-medium text-amber-950">
+          <input
+            type="checkbox"
+            className="mt-0.5 size-5 shrink-0"
+            required
+            data-testid="case-privacy"
+            checked={checked}
+            disabled={busy || !message.trim()}
+            onChange={(e) => verify(e.target.checked)}
+          />
+          {copy(
+            "Ik heb een aparte vraag geschreven, zonder persoonsgegevens of tekst van de koper.",
+          )}
+        </label>
+      )}
       {error && (
         <p role="alert" className="text-destructive">
           {copy(error)}
@@ -227,20 +308,29 @@ function CaseForm({
       <button
         type="submit"
         className="brv-cta"
-        disabled={busy || !action || message.trim().length < 10}
+        disabled={busy || !action || message.trim().length < 10 || (consulting && !checked)}
         data-testid="case-send"
       >
         <Send aria-hidden size={16} />
-        {copy(action ? options[action] : "Versturen")}
+        {copy(
+          action === "reply" && role === "admin"
+            ? "Antwoord de koper"
+            : action
+              ? options[action]
+              : "Versturen",
+        )}
       </button>
     </form>
   );
 }
 
-function target(thread: SupportCase, role: Participant) {
+function target(thread: SupportCase, role: Participant, reference: number) {
   if (thread.needsAnotherReviewer || thread.sellerReadOnly || !thread.dueAt) return null;
   return (role === "seller" && thread.state === "waitingSeller") ||
-    (role === "admin" && (thread.state === "review" || thread.state === "appealed"))
+    (role === "admin" &&
+      (["waitingPlatform", "review", "appealed"].includes(thread.state) ||
+        (thread.state === "waitingSeller" &&
+          (thread.sellerUnavailable || Date.parse(thread.dueAt) <= reference))))
     ? thread.dueAt
     : null;
 }
@@ -251,22 +341,28 @@ export function OrderSupport({ lines, role, cases, submit, asOf }: Props) {
   const remaining =
     role === "buyer" ? lines.filter((l) => !cases.some((c) => c.offerId === l.offerId)) : [];
   if (!cases.length && !remaining.length) return null;
+  const reference = asOf ? Date.parse(asOf) : Date.now();
   // Rank each conversation independently. Other articles on this order may already be resolved.
   const ordered =
     role === "buyer"
       ? cases
-      : [...cases].sort((a, b) => (target(a, role) ?? "Z").localeCompare(target(b, role) ?? "Z"));
+      : [...cases].sort((a, b) =>
+          (target(a, role, reference) ?? "Z").localeCompare(target(b, role, reference) ?? "Z"),
+        );
   const panel =
     "my-3 min-w-0 max-w-full rounded-xl border border-border p-3 text-sm [overflow-wrap:anywhere]";
   const summary = "cursor-pointer font-bold text-primary";
-  const hint = "Testgesprek met de verkoper en BORVAT. Geen automatische retour of terugbetaling.";
+  const hint = (
+    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+      {copy(privacy[role])} {copy("Dit testgesprek start geen retour of terugbetaling.")}
+    </p>
+  );
   return (
     <div className="mt-4 min-w-0" data-testid="order-support">
       {ordered.map((thread) => {
         const line = lines.find((l) => l.offerId === thread.offerId);
         if (!line) return null;
-        const due = target(thread, role);
-        const reference = due && asOf ? Date.parse(asOf) : Date.now();
+        const due = target(thread, role, reference);
         const expired = thread.dueAt && Date.parse(thread.dueAt) <= reference;
         const appeal = thread.state === "decided";
         const state = appeal && expired ? "closed" : thread.state;
@@ -274,7 +370,7 @@ export function OrderSupport({ lines, role, cases, submit, asOf }: Props) {
           thread.needsAnotherReviewer || thread.sellerReadOnly ? [] : actionOptions(thread, role);
         return (
           <details
-            key={thread.offerId}
+            key={role + "-" + thread.offerId}
             className={panel}
             data-testid={"case-" + thread.offerId}
             data-state={state}
@@ -326,6 +422,7 @@ export function OrderSupport({ lines, role, cases, submit, asOf }: Props) {
                 >
                   <p className="text-xs font-bold">
                     {copy(people[event.role])} · {copy(labels[event.action])}
+                    {role === "admin" && <> · {copy(recipient(event.role, event.action))}</>}
                   </p>
                   <p className="my-1" dir="auto" lang={event.language}>
                     {event.message}
@@ -335,7 +432,12 @@ export function OrderSupport({ lines, role, cases, submit, asOf }: Props) {
                   </time>
                 </div>
               ))}
-              <p className="text-xs text-muted-foreground">{copy(hint)}</p>
+              {thread.outcome && role === "seller" && (
+                <p className="font-bold" data-testid="case-outcome">
+                  {copy(labels[thread.outcome])}
+                </p>
+              )}
+              {hint}
               {thread.sellerReadOnly && role === "seller" && (
                 <p
                   role="status"
@@ -355,7 +457,7 @@ export function OrderSupport({ lines, role, cases, submit, asOf }: Props) {
               )}
               {!!actions.length && (
                 <CaseForm
-                  key={thread.events.length}
+                  key={thread.version ?? thread.events.length}
                   lines={[line]}
                   thread={thread}
                   submit={submit}
@@ -369,7 +471,7 @@ export function OrderSupport({ lines, role, cases, submit, asOf }: Props) {
       {!!remaining.length && (
         <details className={panel} data-testid="ask-about-order">
           <summary className={summary}>{copy("Vraag over een artikel stellen")}</summary>
-          <p className="mt-2 text-xs text-muted-foreground">{copy(hint)}</p>
+          {hint}
           <CaseForm key={remaining.length} lines={remaining} submit={submit} role={role} />
         </details>
       )}

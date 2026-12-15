@@ -249,6 +249,7 @@ export async function commerceApi<T>(path: string, body?: unknown): Promise<T> {
         "De dag blijft open. Controleer de ontbrekende of afwijkende bewijsstukken.",
       INVALID_ORDER_FILTER: "Controleer het bestelnummer.",
       INVALID_CASE: "Schrijf 10 tot 750 tekens zonder contactgegevens of links.",
+      WRITE_NEW_MESSAGE: "Schrijf een nieuw bericht voor deze ontvanger.",
       CASE_ACTION_UNAVAILABLE: "Controleer het laatste bericht en probeer opnieuw.",
       INVALID_APPLICATION: "Controleer de gegevens van de testwinkel.",
       STALE_APPLICATION: "Er is een nieuwere aanvraag. Vernieuw het overzicht.",

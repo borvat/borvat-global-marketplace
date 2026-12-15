@@ -12,6 +12,7 @@ import type { DemoOrder } from "../../../lib/commercial/demo-adapter";
 import { useShop } from "./shop-context";
 import { RestoringState } from "./cart-view";
 import { OrderSupport } from "./support";
+import { caseForRole } from "../../../../../../packages/markets/support.mjs";
 import { BuyerReviews } from "./product-reviews";
 import { feedbackOptions } from "../../../lib/commercial/local-feedback";
 import { TestOrderService } from "./order-service";
@@ -74,7 +75,10 @@ function OrderDetails({ order }: { order: DemoOrder }) {
             key={"service-" + order.id}
             role="buyer"
             lines={order.lines}
-            cases={(snapshot.cases ?? []).filter((c) => c.orderId === order.id)}
+            cases={(snapshot.cases ?? [])
+              .filter((c) => c.orderId === order.id)
+              .map((c) => caseForRole(c, "buyer"))
+              .filter((c) => c !== null)}
             submit={(offerId, input) => adapter.updateCase!(order.id, offerId, "buyer", input)}
           />
         )}

@@ -570,20 +570,66 @@ async function visit([country, lang, width, term, expectedMethod]) {
     await test("case-send").click();
     const thread = test("case-" + reviewOffer);
     await thread.waitFor();
-    assert.equal(await thread.getAttribute("data-state"), "waitingSeller");
+    assert.equal(await thread.getAttribute("data-state"), "waitingPlatform");
     await page.goto(origin + "/workbench" + params);
     await test("ops-seller").waitFor();
     assert.equal(await thread.count(), 0);
     await checkImagesOn(page);
     await test("ops-seller").selectOption("demo-b");
     await checkImagesOn(page);
+    assert.equal(await thread.count(), 0);
+    await test("ops-role-Beheer").click();
     await thread.locator("summary").click();
+    const [brief, internal] = {
+      nl: [
+        "Waar zit het label op deze verpakking?",
+        "Bij dit model plakken wij het label aan de zijkant.",
+      ],
+      de: [
+        "Wo ist der Aufkleber auf dieser Verpackung?",
+        "Bei diesem Modell kleben wir ihn an die Seite.",
+      ],
+      fr: [
+        "Où placez-vous l’étiquette sur cet emballage ?",
+        "Sur ce modèle, nous la plaçons sur le côté.",
+      ],
+      en: [
+        "Where is the label on this packaging?",
+        "For this model, we put it on the side.",
+      ],
+      ar: [
+        "أين تضعون الملصق على هذه العبوة؟",
+        "نضعه على الجانب في هذا الموديل.",
+      ],
+    }[locale.split("-")[0]];
+    await test("case-action").selectOption("reply");
+    await test("case-message").fill(messages[0]);
+    await test("case-action").selectOption("consult");
+    assert.equal(await test("case-message").inputValue(), "");
+    await test("case-message").fill(brief);
+    assert.equal(await test("case-send").isDisabled(), true);
+    await test("case-privacy").check();
+    await test("case-send").click();
+    assert.equal(await thread.getAttribute("data-state"), "waitingSeller");
+    await test("ops-role-Verkoper").click();
+    await thread.locator("summary").click();
+    assert.ok(!(await thread.textContent()).includes(messages[0]));
+    assert.ok((await thread.textContent()).includes(brief));
+    await test("case-action").selectOption("reply");
+    await test("case-message").fill(internal);
+    await test("case-send").click();
+    assert.equal(await thread.getAttribute("data-state"), "waitingPlatform");
+    await test("ops-role-Beheer").click();
+    await thread.locator("summary").click();
+    assert.equal(await test("case-event").count(), 3);
     await test("case-action").selectOption("reply");
     await test("case-message").fill(messages[1]);
     await test("case-send").click();
     assert.equal(await thread.getAttribute("data-state"), "waitingBuyer");
     await page.goto(origin + "/bestelling/" + orderId + params);
     await thread.locator("summary").click();
+    assert.ok(!(await thread.textContent()).includes(internal));
+    assert.ok(!(await thread.textContent()).includes(brief));
     await test("case-action").selectOption("close");
     await test("case-message").fill(messages[2]);
     await thread.evaluate((el) => el.scrollIntoView({ block: "center" }));

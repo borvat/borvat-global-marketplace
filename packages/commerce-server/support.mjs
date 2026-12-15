@@ -63,6 +63,17 @@ function timelines(db, orderId, scope, viewer) {
     // but send any outstanding question to BORVAT until a new explicit referral.
     if (item.state === "waitingSeller" && !item.events.some(isReferral))
       item.state = "waitingPlatform";
+    if (
+      item.state === "waitingBuyer" &&
+      item.events.at(-1)?.role === "seller"
+    ) {
+      // Old seller answers have no customer-safe reply or due date. Let
+      // support write one, without exposing the historic text to the buyer.
+      item.state = "waitingPlatform";
+      item.dueAt = new Date(
+        Date.parse(item.events.at(-1).at) + 48 * 3600000,
+      ).toISOString();
+    }
   }
   // Only the need for a different reviewer crosses the read boundary.
   // Keep historic actor identities, including the reviewer, out of conversations.
@@ -210,6 +221,7 @@ export function replyPage(store, principal, number, page, limit, includeRows) {
   } else if (principal.role === "admin") {
     where.push(
       `(e.state IN ('waitingPlatform','review','appealed') OR
+        (e.state='waitingBuyer' AND e.role='seller') OR
         (e.state='waitingSeller' AND (NOT ${wasReferred} OR e.due_at<=? OR
         NOT EXISTS(SELECT 1 FROM sellers s WHERE s.id=e.seller AND s.state='approved'))))`,
       "e.seller IS NOT ?",
@@ -223,7 +235,14 @@ export function replyPage(store, principal, number, page, limit, includeRows) {
     where.push("instr(upper(e.order_id),upper(?))>0");
     values.push(number);
   }
-  const from = " FROM support_events e WHERE " + where.join(" AND ");
+  const source =
+    principal.role === "admin"
+      ? `(SELECT order_id,offer_id,seller,version,state,role,
+       CASE WHEN state='waitingBuyer' AND role='seller'
+         THEN strftime('%Y-%m-%dT%H:%M:%fZ',created,'+2 days') ELSE due_at END AS due_at
+       FROM support_events)`
+      : "support_events";
+  const from = " FROM " + source + " e WHERE " + where.join(" AND ");
   const summary = store.db
     .prepare(
       `SELECT count(*) AS conversations,count(DISTINCT e.order_id) AS orders,

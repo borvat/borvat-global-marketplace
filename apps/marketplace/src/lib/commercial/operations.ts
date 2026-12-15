@@ -1,6 +1,7 @@
 import type { DemoOffer, DemoSnapshot } from "./demo-adapter";
 import { catalogText, type MarketLanguage } from "./catalog-locale";
 import { normalizeSearch } from "./product-listing";
+import { caseForRole } from "../../../../../packages/markets/support.mjs";
 
 /**
  * A local view over synthetic data, never an authorization decision.
@@ -22,9 +23,15 @@ export function operations(data: DemoSnapshot, sellerId: string | null) {
         .filter(included)
         .map((line) => ({ ...line, prepared: order.preparedSellerIds.includes(line.sellerId) }));
       if (!lines.length) return [];
-      const cases = (data.cases ?? []).filter((c) => c.orderId === order.id && included(c));
+      const cases = (data.cases ?? [])
+        .filter((c) => c.orderId === order.id && included(c))
+        .map((c) => caseForRole(c, sellerId ? "seller" : "admin"))
+        .filter((c) => c !== null);
       const needsReply = cases.some((c) =>
-        sellerId ? c.state === "waitingSeller" : c.state === "review" || c.state === "appealed",
+        sellerId
+          ? c.state === "waitingSeller"
+          : ["waitingPlatform", "review", "appealed"].includes(c.state) ||
+            (c.state === "waitingSeller" && !!c.dueAt && Date.parse(c.dueAt) <= Date.now()),
       );
       const notices = (order.returnNotices ?? []).filter(included);
       const prepared = lines.every((l) => l.prepared);

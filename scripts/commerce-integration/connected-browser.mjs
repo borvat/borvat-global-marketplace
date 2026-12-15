@@ -654,7 +654,7 @@ try {
     await tid(target, "case-send").click();
     if (state) await ticketState(p, state);
   };
-  await ticketState(guest, "waitingSeller");
+  await ticketState(guest, "waitingPlatform");
   assert.equal(await tid(guest, "reply-summary").count(), 0);
   await refresh(seller);
   const checkDesk = async (p) => {
@@ -679,11 +679,36 @@ try {
       due,
     );
   };
+  assert.equal(await ticket(seller).count(), 0);
+  assert.equal(await tid(seller, "reply-summary").count(), 0);
+  await refresh(admin);
+  const platform = await display(admin, "waitingPlatform");
+  await checkDesk(admin);
+  const customerText = "Il manque une sangle dans mon colis.";
+  const brief = "Pouvez-vous contrôler le nombre de sangles sur le bordereau ?";
+  const privateAnswer =
+    "Je demande à notre équipe de vérifier le contenu du colis.";
+  await tid(platform, "case-action").selectOption("reply");
+  await tid(platform, "case-message").fill(customerText);
+  await tid(platform, "case-action").selectOption("consult");
+  assert.equal(await tid(platform, "case-message").inputValue(), "");
+  await tid(platform, "case-language").selectOption("fr");
+  await tid(platform, "case-message").fill(brief);
+  assert.equal(await tid(platform, "case-send").isDisabled(), true);
+  await tid(platform, "case-privacy").check();
+  await platform.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await shot(admin, "nl-NL-support-consult");
+  await tid(platform, "case-send").click();
+  await ticketState(admin, "waitingSeller");
+  await refresh(seller);
   await checkDesk(seller);
   await tid(seller, "order-queue").selectOption("reply");
   await tid(seller, "filter-orders").click();
   await idle(seller);
   await display(seller, "waitingSeller");
+  assert.equal(await tid(ticket(seller), "case-event").count(), 1);
+  assert.ok(!(await ticket(seller).textContent()).includes(customerText));
+  assert.ok((await ticket(seller).textContent()).includes(brief));
   await checkDesk(seller);
   await tid(seller, "reply-summary").evaluate((el) =>
     el.scrollIntoView({ block: "center" }),
@@ -692,18 +717,29 @@ try {
   await tid(seller, "reset-orders").click();
   await idle(seller);
   await display(seller, "waitingSeller");
-  await submit(
-    seller,
-    "reply",
-    "Je demande à notre équipe de vérifier le contenu du colis.",
-    "waitingBuyer",
-  );
+  await submit(seller, "reply", privateAnswer, "waitingPlatform");
   await ticket(seller).evaluate((el) => el.scrollIntoView({ block: "center" }));
   await shot(seller, "nl-NL-support");
   assert.equal(await tid(seller, "reply-summary").count(), 0);
   assert.equal(await tid(ticket(seller), "case-target").count(), 0);
+  await refresh(admin);
+  await display(admin, "waitingPlatform");
+  await checkDesk(admin);
+  assert.equal(await tid(ticket(admin), "case-event").count(), 3);
+  await submit(
+    admin,
+    "reply",
+    "Nous avons demandé une vérification du contenu de votre colis.",
+    "waitingBuyer",
+  );
   await guest.reload();
   await display(guest, "waitingBuyer");
+  assert.equal(await tid(ticket(guest), "case-event").count(), 2);
+  assert.ok(!(await ticket(guest).textContent()).includes(brief));
+  assert.ok(!(await ticket(guest).textContent()).includes(privateAnswer));
+  check(
+    "BORVAT receives the buyer question first. The merchant only sees a separate brief. Its private answer returns to BORVAT.",
+  );
   await submit(
     guest,
     "escalate",
@@ -759,7 +795,7 @@ try {
   await submit(
     reviewer,
     "revise",
-    "Vous avez raison, la sangle a été oubliée. Le vendeur peut organiser son envoi avec vous.",
+    "Vous avez raison, la sangle a été oubliée. Notre équipe va étudier les solutions possibles.",
     "closed",
   );
   await tid(guest, "buyer-refresh").click();
