@@ -84,6 +84,7 @@ import {
   closePricesOnSuspension,
 } from "./price-sheets.mjs";
 import { supportTables, casesForOrder } from "./support.mjs";
+import { merchantSupportTables } from "./merchant-support.mjs";
 import {
   buyerFields,
   checkoutTag,
@@ -217,6 +218,7 @@ export class CommerceStore {
       ${safetyTables}
       ${feedbackTables}
       ${supportTables}
+      ${merchantSupportTables}
       ${priceTables}
       ${shipmentTables}
       ${this.testMailbox ? withdrawalTables : ""}

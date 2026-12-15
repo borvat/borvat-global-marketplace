@@ -14,6 +14,10 @@ import { CommerceError } from "./commerce-errors.mjs";
 import { orderQuery, orderWindow } from "./order-feed.mjs";
 import { priceSheets, changePrices } from "./price-sheets.mjs";
 import { updateCase } from "./support.mjs";
+import {
+  readMerchantSupport,
+  postMerchantSupport,
+} from "./merchant-support.mjs";
 import { simulateParcel } from "./test-shipments.mjs";
 import { refundCredit, testCapture } from "./refunds.mjs";
 import { commandReview, checkCommand } from "./command-review.mjs";
@@ -228,6 +232,13 @@ export function createCommerceHandler({
       if (path === "/api/commerce/logout" && request.method === "POST") {
         store.logout(token);
         return response({ loggedOut: true }, 200, "deleted");
+      }
+      if (path === "/api/commerce/merchant-support") {
+        if (request.method === "GET")
+          return response(readMerchantSupport(store, token, request.url));
+        if (request.method === "POST" && !new URL(request.url).search)
+          return response(postMerchantSupport(store, token, body));
+        throw new CommerceError("METHOD_NOT_ALLOWED", 405);
       }
       if (path === "/api/commerce/catalog" && request.method === "GET") {
         const grouped =
