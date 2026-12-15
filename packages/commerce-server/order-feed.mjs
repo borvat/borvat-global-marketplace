@@ -1,5 +1,5 @@
 /** Always restrict the search before counting, filtering or loading individual records. */
-import { replyPage } from "./support.mjs";
+import { replyPage, wasReferred } from "./support.mjs";
 import { fail } from "./commerce-errors.mjs";
 export const orderIndexes = `
  CREATE INDEX IF NOT EXISTS order_feed ON orders(created DESC,id DESC);
@@ -92,7 +92,10 @@ export function orderWindow(store, token, query) {
   if (queue === "reply" || queue === "support") {
     const conditions = ["e.order_id=o.id"];
     if (merchant) {
-      conditions.push("e.seller=?");
+      conditions.push("e.seller=?", wasReferred);
+      args.push(principal.seller);
+    } else if (principal.role === "admin" && principal.seller) {
+      conditions.push("e.seller<>?");
       args.push(principal.seller);
     }
     if (queue === "reply") {

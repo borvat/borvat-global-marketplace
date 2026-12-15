@@ -365,6 +365,10 @@ test("Escalation protects only the disputed ticket. Unrelated delivery earnings 
     });
   send(f.buyer, 0, "open");
   send(f.buyer, 1, "escalate");
+  assert.deepEqual(f.s.order(f.a, f.id).cases, []);
+  assert.ok(
+    !JSON.stringify(f.read()).includes("Controleer de gemelde teruggave."),
+  );
   f.set("2026-12-22T11:00Z");
   assert.equal(f.read().claims[0].status, "dispute");
   assert.equal(f.read().heldCents, 501);

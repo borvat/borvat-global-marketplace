@@ -1,5 +1,10 @@
 /** A service-case event is not a stock movement, carrier claim, credit or refund. */
-import { advance, responseWarningMs } from "../markets/support.mjs";
+import {
+  advance,
+  caseForRole,
+  isReferral,
+  responseWarningMs,
+} from "../markets/support.mjs";
 import { fail } from "./commerce-errors.mjs";
 export const supportTables = `
  CREATE TABLE IF NOT EXISTS support_events(
@@ -12,8 +17,13 @@ export const supportTables = `
   FOREIGN KEY(order_id,seller) REFERENCES portions(order_id,seller));
  CREATE INDEX IF NOT EXISTS support_by_seller ON support_events(seller,order_id,version);
  CREATE INDEX IF NOT EXISTS support_targets ON support_events(state,due_at,seller,order_id,offer_id,version) WHERE due_at IS NOT NULL;
+ CREATE INDEX IF NOT EXISTS support_referrals ON support_events(order_id,offer_id,seller) WHERE role='admin' AND action='consult';
 `;
-export function casesForOrder(db, orderId, scope, viewer) {
+export const wasReferred = `EXISTS(SELECT 1 FROM support_events q
+  WHERE q.order_id=e.order_id AND q.offer_id=e.offer_id AND q.seller=e.seller
+  AND q.role='admin' AND q.action='consult')`;
+
+function timelines(db, orderId, scope, viewer) {
   const rows = db
     .prepare(
       `SELECT order_id,offer_id,seller,version,topic,state,due_at,role,action,language,message,created,actor
@@ -37,6 +47,7 @@ export function casesForOrder(db, orderId, scope, viewer) {
     )
       reviewedHere.add(row.offer_id);
     item.state = row.state;
+    item.version = row.version;
     item.dueAt = row.due_at;
     item.events.push({
       action: row.action,
@@ -47,10 +58,21 @@ export function casesForOrder(db, orderId, scope, viewer) {
     });
     items.set(row.offer_id, item);
   }
+  for (const item of items.values()) {
+    // Older synthetic records went straight to the seller. Preserve the log,
+    // but send any outstanding question to BORVAT until a new explicit referral.
+    if (item.state === "waitingSeller" && !item.events.some(isReferral))
+      item.state = "waitingPlatform";
+  }
   // Only the need for a different reviewer crosses the read boundary.
   // Keep historic actor identities, including the reviewer, out of conversations.
   if (viewer?.role === "admin") {
     for (const item of items.values()) {
+      if (
+        db.prepare("SELECT state FROM sellers WHERE id=?").get(item.sellerId)
+          ?.state !== "approved"
+      )
+        item.sellerUnavailable = true;
       if (
         (item.state === "appealed" || item.state === "review") &&
         (viewer.seller === item.sellerId || reviewedHere.has(item.offerId))
@@ -66,6 +88,13 @@ export function casesForOrder(db, orderId, scope, viewer) {
   )
     for (const item of items.values()) item.sellerReadOnly = true;
   return [...items.values()];
+}
+export function casesForOrder(db, orderId, scope, viewer) {
+  const role = viewer.role === "guest" ? "buyer" : viewer.role;
+  return timelines(db, orderId, scope, viewer)
+    .filter((c) => role !== "admin" || viewer.seller !== c.sellerId)
+    .map((c) => caseForRole(c, role))
+    .filter(Boolean);
 }
 export function updateCase(store, token, orderId, input) {
   return store.tx(() => {
@@ -84,7 +113,11 @@ export function updateCase(store, token, orderId, input) {
       fail("FORBIDDEN", 403);
     if (role === "admin" && user.seller === line.sellerId)
       fail("INDEPENDENT_REVIEW_REQUIRED", 403);
-    const current = order.cases.find((row) => row.offerId === line.offerId);
+    const current = timelines(store.db, orderId, line.sellerId, user).find(
+      (row) => row.offerId === line.offerId,
+    );
+    if (role === "seller" && !current?.events.some(isReferral))
+      fail("CASE_ACTION_UNAVAILABLE", 409);
     if (role === "admin" && ["confirm", "revise"].includes(input.action)) {
       const reviewer = store.db
         .prepare(
@@ -101,9 +134,21 @@ export function updateCase(store, token, orderId, input) {
       new Date(store.now()).toISOString(),
     );
     if (result.error)
-      fail(result.error, result.error === "INVALID_CASE" ? 422 : 409);
+      fail(
+        result.error,
+        ["INVALID_CASE", "WRITE_NEW_MESSAGE"].includes(result.error)
+          ? 422
+          : 409,
+      );
     const { thread, replay } = result;
-    if (!replay) {
+    if (replay) {
+      const last = store.db
+        .prepare(
+          "SELECT actor FROM support_events WHERE order_id=? AND offer_id=? AND version=?",
+        )
+        .get(orderId, line.offerId, current.version);
+      if (last?.actor !== (user.user ?? null)) fail("STALE_CASE", 409);
+    } else {
       const e = thread.events.at(-1),
         version = thread.events.length;
       store.db
@@ -134,12 +179,11 @@ export function updateCase(store, token, orderId, input) {
         version,
       });
     }
-    return {
-      ...thread,
-      orderId,
-      offerId: line.offerId,
-      sellerId: line.sellerId,
-    };
+    const visible = casesForOrder(store.db, orderId, line.sellerId, user).find(
+      (c) => c.offerId === line.offerId,
+    );
+    if (!visible) fail("NOT_FOUND", 404);
+    return visible;
   });
 }
 
@@ -158,19 +202,22 @@ export function replyPage(store, principal, number, page, limit, includeRows) {
   if (principal.role === "seller") {
     where.push(
       "e.state='waitingSeller'",
+      wasReferred,
       "e.seller=?",
       "EXISTS(SELECT 1 FROM sellers s WHERE s.id=e.seller AND s.state='approved')",
     );
     values.push(principal.seller);
   } else if (principal.role === "admin") {
     where.push(
-      "e.state IN ('review','appealed')",
+      `(e.state IN ('waitingPlatform','review','appealed') OR
+        (e.state='waitingSeller' AND (NOT ${wasReferred} OR e.due_at<=? OR
+        NOT EXISTS(SELECT 1 FROM sellers s WHERE s.id=e.seller AND s.state='approved'))))`,
       "e.seller IS NOT ?",
       `(e.state!='appealed' OR NOT EXISTS(
        SELECT 1 FROM support_events d WHERE d.order_id=e.order_id AND d.offer_id=e.offer_id
        AND d.action IN ('accept','decline') AND d.actor=?))`,
     );
-    values.push(principal.seller ?? null, principal.user);
+    values.push(asOf, principal.seller ?? null, principal.user);
   } else return null;
   if (number) {
     where.push("instr(upper(e.order_id),upper(?))>0");

@@ -376,6 +376,13 @@ export function merchantReview(
   });
 }
 function shopStatement(store, token, shop, transfers, proofs, asOf) {
+  // An unshared dispute must protect its ticket too. Read only the current
+  // state for the calculation. The seller's own inbox remains role-filtered.
+  const statuses = store.db
+    .prepare(`SELECT seller AS sellerId, offer_id AS offerId, topic, state, due_at AS dueAt
+    FROM support_events e WHERE order_id=? AND seller=? AND NOT EXISTS(
+      SELECT 1 FROM support_events n WHERE n.order_id=e.order_id AND n.offer_id=e.offer_id
+      AND n.version>e.version)`);
   const rows = store.db
     .prepare(
       `SELECT o.id,o.body,p.company FROM portions p JOIN orders o ON o.id=p.order_id
@@ -401,7 +408,7 @@ function shopStatement(store, token, shop, transfers, proofs, asOf) {
     )
       continue;
     const fact = settlementOrder(
-      order,
+      { ...order, cases: statuses.all(order.id, shop.seller) },
       JSON.parse(row.body),
       shop,
       proofs,

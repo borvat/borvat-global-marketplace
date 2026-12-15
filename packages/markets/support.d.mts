@@ -10,6 +10,7 @@ export const topics: readonly [
 export type Topic = (typeof topics)[number];
 export type Action =
   | "open"
+  | "consult"
   | "reply"
   | "escalate"
   | "close"
@@ -27,8 +28,11 @@ export type CaseEvent = {
   at: string;
 };
 export type Conversation = {
+  version?: number;
+  sellerUnavailable?: true;
   topic: Topic;
   state:
+    | "waitingPlatform"
     | "waitingSeller"
     | "waitingBuyer"
     | "review"
@@ -44,7 +48,13 @@ export type SupportCase = Conversation & {
   sellerId: string;
   needsAnotherReviewer?: true;
   sellerReadOnly?: true;
+  outcome?: "accept" | "decline" | "confirm" | "revise";
 };
+export function caseForRole(
+  thread: SupportCase,
+  role: Participant,
+): SupportCase | null;
+export function isReferral(event: CaseEvent): boolean;
 export type CaseInput = {
   version: number;
   action: Action;
@@ -64,5 +74,11 @@ export function advance(
   input: CaseInput,
   at: string,
 ):
-  | { error: "INVALID_CASE" | "STALE_CASE" | "CASE_ACTION_UNAVAILABLE" }
+  | {
+      error:
+        | "INVALID_CASE"
+        | "STALE_CASE"
+        | "CASE_ACTION_UNAVAILABLE"
+        | "WRITE_NEW_MESSAGE";
+    }
   | { thread: Conversation; replay: boolean };

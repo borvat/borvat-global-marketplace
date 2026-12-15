@@ -1,4 +1,6 @@
-/** One private test conversation per purchased line. No warehouse or payment effects. */
+/** One timeline per purchased line. The platform is the only party that
+ * can read both sides. A referral is a new question, never a forwarded chat.
+ */
 import { isLanguage } from "./index.mjs";
 import { hasContact } from "./private-contact.mjs";
 export const topics = Object.freeze([
@@ -11,7 +13,8 @@ export const topics = Object.freeze([
 const day = 86_400_000;
 export const responseWarningMs = 6 * 3_600_000;
 const outcomes = Object.freeze({
-  open: "waitingSeller",
+  open: "waitingPlatform",
+  consult: "waitingSeller",
   escalate: "review",
   accept: "decided",
   decline: "decided",
@@ -22,15 +25,25 @@ const outcomes = Object.freeze({
 });
 export function actionOptions(thread, role, now = Date.now()) {
   if (!thread) return role === "buyer" ? ["open"] : [];
-  const exchange = thread.events.length < 40 ? ["reply"] : [];
+  const version = thread.version ?? thread.events.length;
+  const exchange = version < 40 ? ["reply"] : [];
   switch (thread.state) {
+    case "waitingPlatform":
+      if (role === "admin")
+        return [
+          ...exchange,
+          ...(version < 38 && !thread.sellerUnavailable ? ["consult"] : []),
+          "escalate",
+        ];
+      if (role === "buyer") return ["escalate", "close"];
+      break;
     case "waitingSeller":
       if (role === "seller") return [...exchange, "escalate"];
       if (role === "buyer") return ["escalate", "close"];
+      if (role === "admin") return [...exchange, "escalate"];
       break;
     case "waitingBuyer":
       if (role === "buyer") return [...exchange, "escalate", "close"];
-      if (role === "seller") return ["escalate"];
       break;
     case "review":
       if (role === "admin") return ["accept", "decline"];
@@ -45,6 +58,44 @@ export function actionOptions(thread, role, now = Date.now()) {
   }
   return [];
 }
+
+export function isReferral(event) {
+  return event.role === "admin" && event.action === "consult";
+}
+
+// Keep the full revision so a hidden reply makes an old draft stale.
+// Filtering must run on the server for list, get AND mutation responses.
+export function caseForRole(thread, role) {
+  if (role === "admin") return thread;
+  const staff = role === "seller";
+  if (staff && !thread.events.some(isReferral)) return null;
+  if (!staff && role !== "buyer") return null;
+  const events = thread.events.filter(
+    (e) =>
+      e.role === role ||
+      (e.role === "admin" &&
+        e.action !== "escalate" &&
+        isReferral(e) === staff),
+  );
+  const latestDecision = thread.events.findLast(
+    (e) =>
+      e.role === "admin" &&
+      ["accept", "decline", "confirm", "revise"].includes(e.action),
+  );
+  return {
+    orderId: thread.orderId,
+    offerId: thread.offerId,
+    sellerId: thread.sellerId,
+    topic: thread.topic,
+    state: thread.state,
+    dueAt: thread.dueAt,
+    version: thread.version ?? thread.events.length,
+    events,
+    ...(staff && thread.sellerReadOnly && { sellerReadOnly: true }),
+    ...(staff && latestDecision && { outcome: latestDecision.action }),
+    ...(staff && thread.outcome && { outcome: thread.outcome }),
+  };
+}
 export function caseMessage(value) {
   if (typeof value !== "string" || value.length > 1000) return null;
   const body = value.normalize("NFC").trim().replace(/\s+/gu, " ");
@@ -57,7 +108,7 @@ export function caseMessage(value) {
  */
 export function advance(thread, role, input, at) {
   const now = Date.parse(at);
-  const version = thread?.events.length ?? 0;
+  const version = thread?.version ?? thread?.events.length ?? 0;
   if (
     !input ||
     !Number.isSafeInteger(input.version) ||
@@ -88,16 +139,27 @@ export function advance(thread, role, input, at) {
   if (input.version !== version) return { error: "STALE_CASE" };
   if (!actionOptions(thread, role, now).includes(action))
     return { error: "CASE_ACTION_UNAVAILABLE" };
+  if (
+    role === "admin" &&
+    thread?.events.some(
+      (e) =>
+        e.role === (action === "consult" ? "buyer" : "seller") &&
+        e.message.toLowerCase() === body.toLowerCase(),
+    )
+  )
+    return { error: "WRITE_NEW_MESSAGE" };
   const state =
     action === "reply"
-      ? role === "seller"
+      ? role === "admin"
         ? "waitingBuyer"
-        : "waitingSeller"
+        : "waitingPlatform"
       : outcomes[action];
   const days =
     state === "decided"
       ? 14
-      : ["review", "appealed", "waitingSeller"].includes(state)
+      : ["review", "appealed", "waitingSeller", "waitingPlatform"].includes(
+            state,
+          )
         ? 2
         : 0;
   const prior = thread?.events ?? [];
@@ -105,6 +167,7 @@ export function advance(thread, role, input, at) {
   return {
     thread: {
       topic,
+      version: version + 1,
       state,
       dueAt: days ? new Date(now + days * day).toISOString() : null,
       events: [...prior, event],
