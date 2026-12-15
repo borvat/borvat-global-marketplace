@@ -106,3 +106,31 @@ class IndexBoundary(unittest.TestCase):
                 bench.parent.chmod(0o750)
                 with self.assertRaises(RuntimeError):
                     index._scope(bench, data)
+
+
+runner = Path(__file__).resolve().parents[2] / "scripts/commerce-integration/summarize-native-reads.py"
+stats = importlib.util.spec_from_file_location("test_aggregate", runner)
+aggregate = importlib.util.module_from_spec(stats)
+stats.loader.exec_module(aggregate)
+
+
+class Aggregation(unittest.TestCase):
+    def test_interleaving_incomplete_and_session_reconnect(self):
+        closed = {"seq": 1, "status": 200, "questions": 30, "orders": 8, "endNs": 6000000}
+        lines = list(map(json.dumps, [
+            {"seq": 2, "startNs": 2000000, "snapshot": False},
+            {"seq": 1, "startNs": 1000000, "snapshot": True},
+            closed,
+            {"seq": 3, "startNs": 7000000, "snapshot": True},
+            {"seq": 2, "endNs": 8000000, "questions": None, "orders": None, "status": 409},
+        ]))
+        report = aggregate.summarize(lines)
+        self.assertEqual(report["peakConcurrent"], 2)
+        self.assertEqual(report["snapshots"]["outstanding"], 1)
+        self.assertEqual(report["byOrderCount"]["8"]["ms"]["p50"], 5)
+        self.assertEqual(report["all"]["ms"]["p95"], 6)
+        self.assertIsNone(report["all"]["totalQuestions"])
+        self.assertEqual(report["snapshots"]["totalQuestions"], 30)
+        for extra in [lines[:1], [lines[2]], [json.dumps({"seq": 1, "raw": "private"})]]:
+            with self.assertRaises(ValueError):
+                aggregate.summarize(lines + extra)
