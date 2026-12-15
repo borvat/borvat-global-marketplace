@@ -1,4 +1,5 @@
 import { useShoppingLists } from "./shop/use-shopping-lists";
+import { useSiteTools } from "./shop/use-site-tools";
 import { StudioView } from "./shop/studio-view";
 import { studioStories } from "../../lib/commercial/studio";
 import { ListView } from "./shop/list-view";
@@ -266,6 +267,7 @@ function BuyerJourneyView({
     route.path,
   );
   const value: ShopValue = {
+    siteTools: useSiteTools({ snapshot, catalog, route, load }),
     answers,
     showCampaign,
     stories,

@@ -341,3 +341,137 @@ test("All sample product terms used for each language fit their delivered budget
     }
   }
 });
+
+import { registerShopTools, type BrowserTools } from "../src/lib/commercial/shop-site-tools";
+type SiteTool = Parameters<BrowserTools["registerTool"]>[0];
+
+test("WebMCP refuses an expanded scope before reading and withdraws a partially registered set", async () => {
+  const tools: SiteTool[] = [];
+  const controller = new AbortController();
+  let reads = 0;
+  const read = () => {
+    reads++;
+    return reference;
+  };
+  await assert.rejects(
+    registerShopTools(
+      {
+        async registerTool(tool, options) {
+          assert.deepEqual(Object.keys(options), ["signal"]);
+          if (tools.length === 2) throw Error("Registration refused by browser");
+          tools.push(tool);
+        },
+      },
+      controller,
+      reference,
+      { country: "NL", language: "nl" },
+      read,
+    ),
+    /SHOP_TOOLS_UNAVAILABLE/,
+  );
+  assert.equal(controller.signal.aborted, true);
+  assert.equal(tools.length, 2);
+  assert.deepEqual(await tools[0].execute({ query: "pot" }), {
+    error: "BORVAT_TEST_UNAVAILABLE",
+    retryInShop: true,
+  });
+  assert.equal(reads, 0);
+
+  const active = new AbortController();
+  const installed: SiteTool[] = [];
+  await registerShopTools(
+    {
+      registerTool(tool) {
+        installed.push(tool);
+      },
+    },
+    active,
+    reference,
+    { country: "DE", language: "de" },
+    read,
+  );
+  assert.equal(installed.length, 4);
+  for (const tool of installed) {
+    assert.equal(tool.annotations.readOnlyHint, true);
+    assert.equal(tool.annotations.consequentialHint, false);
+    assert.deepEqual(await tool.execute({ country: "BE", query: "pot" }), {
+      error: "INVALID_PRODUCT_FILTERS",
+    });
+  }
+  for (const query of ["shop@example.test", "https://example.test/", "<>", " "])
+    assert.deepEqual(await installed[0].execute({ query }), { error: "INVALID_PRODUCT_FILTERS" });
+  assert.equal(reads, 0);
+  const german = (await installed[0].execute({ query: "Thermosflasche" })) as Record<
+    string,
+    unknown
+  >;
+  assert.equal(german.country, "DE");
+  assert.equal(german.language, "de");
+  assert.equal(reads, 1);
+  active.abort();
+});
+
+test("Navigation, cancellation and an unavailable public catalogue cannot return a stale price to a site tool", async () => {
+  for (const why of ["buyer", "navigation", "offline"]) {
+    const tools: SiteTool[] = [];
+    const registration = new AbortController(),
+      buyer = new AbortController();
+    let resolve!: (data: typeof reference) => void, reject!: (error: Error) => void;
+    const response = new Promise<typeof reference>((ok, fail) => {
+      resolve = ok;
+      reject = fail;
+    });
+    let request: AbortSignal | undefined;
+    await registerShopTools(
+      {
+        registerTool(tool) {
+          tools.push(tool);
+        },
+      },
+      registration,
+      reference,
+      { country: "BE", language: "fr" },
+      async (signal) => {
+        request = signal;
+        return response;
+      },
+    );
+    const result = tools[0].execute({ query: "gourde" }, { signal: buyer.signal });
+    if (why === "offline") reject(Error("SENSITIVE_PROVIDER_DETAIL"));
+    else {
+      (why === "buyer" ? buyer : registration).abort();
+      assert(request?.aborted);
+      resolve(reference);
+    }
+    assert.deepEqual(await result, { error: "BORVAT_TEST_UNAVAILABLE", retryInShop: true });
+    registration.abort();
+  }
+});
+
+test("The browser uses the current offer and never substitutes another seller for a withdrawn offer", async () => {
+  const tools: SiteTool[] = [],
+    source = structuredClone(reference);
+  const c = new AbortController();
+  await registerShopTools(
+    {
+      registerTool(tool) {
+        tools.push(tool);
+      },
+    },
+    c,
+    reference,
+    { country: "NL", language: "nl" },
+    () => source,
+  );
+  const pick = () =>
+    tools[1].execute({ offerId: "demo-offer-15" }) as Promise<{
+      selected: { deliveredCents: number } | null;
+    }>;
+  const before = await pick();
+  const actual = source.offers.find((x) => x.id === "demo-offer-15")!;
+  actual.priceCents++;
+  assert.equal((await pick()).selected?.deliveredCents, before.selected!.deliveredCents + 1);
+  actual.availabilityExample = 0;
+  assert.equal((await pick()).selected, null);
+  c.abort();
+});

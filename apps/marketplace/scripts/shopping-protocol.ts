@@ -2,7 +2,7 @@
  * credential. Only the public grouped catalogue can be supplied by Team Lab. */
 import { z } from "zod";
 import { COUNTRIES, LANGUAGES } from "../../../packages/markets/index.mjs";
-import { readGroupedCatalog, type GroupedCatalog } from "../src/lib/commercial/grouped-catalog";
+import { anonymousCatalog } from "../src/lib/commercial/public-assistant-catalog";
 import {
   shoppingDesk,
   shoppingInputs,
@@ -129,44 +129,6 @@ export const tools = (Object.keys(definitions) as ShoppingTool[]).map((name) => 
   outputSchema: z.toJSONSchema(results[name]),
 }));
 
-async function teamCatalog(signal: AbortSignal) {
-  const res = await fetch(origin + "/api/commerce/catalog?view=grouped", {
-    method: "GET",
-    redirect: "error",
-    credentials: "omit",
-    cache: "no-store",
-    headers: { accept: "application/json" },
-    signal: AbortSignal.any([signal, AbortSignal.timeout(4500)]),
-  });
-  const reader = res.body?.getReader();
-  if (
-    !reader ||
-    res.status !== 200 ||
-    !/^application\/json(?:\s*;|$)/i.test(res.headers.get("content-type") ?? "")
-  ) {
-    if (reader) await reader.cancel();
-    throw Error("CATALOGUE_UNAVAILABLE");
-  }
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > 1_048_576) {
-      await reader.cancel();
-      throw Error("CATALOGUE_UNAVAILABLE");
-    }
-    chunks.push(Buffer.from(value));
-  }
-  const data = JSON.parse(
-    new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks)),
-  ) as GroupedCatalog;
-  if (!data.offers.every((o) => Array.isArray(o.countries) && o.countries.length > 0))
-    throw Error("CATALOGUE_UNAVAILABLE");
-  return readGroupedCatalog(data);
-}
-
 function rejected(message: string) {
   return { content: [{ type: "text", text: message }], isError: true };
 }
@@ -185,7 +147,7 @@ export async function callTool(
       "Invalid shopping filters. Check the destination, exact offer IDs, date and integer amounts in EUR cents. Do not include personal data.",
     );
   try {
-    const source = team ? await teamCatalog(signal) : reference;
+    const source = team ? await anonymousCatalog(signal, origin) : reference;
     const desk = shoppingDesk(reference, source, Date.now());
     const result = (() => {
       switch (name) {

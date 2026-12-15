@@ -9,7 +9,7 @@ import {
   Sparkles,
   Truck,
 } from "lucide-react";
-import { createCommercialDemoAdapter } from "../../../lib/commercial/demo-adapter";
+import { shoppingReference as reference } from "./use-site-tools";
 import { giftBudget } from "../../../lib/commercial/gift-selection";
 import {
   shoppingDesk,
@@ -25,8 +25,6 @@ import { ProductImage } from "./shop-parts";
 import { LocalLink } from "./local-link";
 import { ShopDialog } from "./shop-header";
 
-const seed = createCommercialDemoAdapter().getServerSnapshot();
-const reference = { products: seed.products, offers: seed.offers };
 type SearchRequest = ShoppingInput<"search_borvat">;
 type Details = NonNullable<ReturnType<ShoppingDesk["product"]>["selected"]>;
 const examples = [
@@ -313,7 +311,7 @@ function Selection({
           </button>
           <small>
             {copy(
-              "Kompas zoekt in de testwinkel. Er is geen AI-account gekoppeld en we sturen niets door.",
+              "Alleen jij kunt deze vraag kopiëren en delen. Je hoeft geen AI-account te koppelen.",
             )}
           </small>
         </aside>
@@ -359,7 +357,7 @@ function Selection({
 
 type Filters = { query: string; budget: string; day: string };
 export function AssistantView() {
-  const { route, catalog, snapshot, retry } = useShop(),
+  const { route, catalog, snapshot, retry, siteTools } = useShop(),
     copy = useShopCopy(),
     money = useShopMoney(),
     t = useShopText();
@@ -514,6 +512,49 @@ export function AssistantView() {
           ))}
         </div>
       </header>
+      {siteTools.status !== "unavailable" && (
+        <div className="bv-site-tools" data-testid="site-tools" data-state={siteTools.status}>
+          <div>
+            <strong role="status">
+              {siteTools.status === "active"
+                ? copy("AI-producttools beschikbaar")
+                : siteTools.status === "off"
+                  ? copy("AI-producttools uit")
+                  : copy("Je browser kon de producttools niet openen")}
+            </strong>
+            <details>
+              <summary>{copy("Wat kan mijn assistent zien?")}</summary>
+              <p>
+                {copy(
+                  "Deze tools tonen alleen openbare testproducten. Ze hebben geen toegang tot je account, mandje of bestellingen.",
+                )}
+              </p>
+            </details>
+          </div>
+          {siteTools.status === "blocked" ? (
+            <button
+              type="button"
+              className="brv-cta-quiet"
+              data-testid="site-toggle"
+              onClick={siteTools.toggle}
+            >
+              {t.retry}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="bv-site-switch"
+              role="switch"
+              aria-label={copy("Producttools voor AI")}
+              aria-checked={siteTools.status === "active"}
+              data-testid="site-toggle"
+              onClick={siteTools.toggle}
+            >
+              <span aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
       {dirty || error ? null : !active || !details ? (
         <div role="status" className="bv-empty" data-testid="compass-empty">
           <h2>

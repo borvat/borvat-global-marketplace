@@ -1,6 +1,43 @@
 import type { Translations } from "../../../lib/commercial/catalog-locale";
 
 export const assistantCopy: Translations = {
+  "Producttools voor AI": [
+    "Produkttools für KI",
+    "Outils produits pour l’IA",
+    "AI product tools",
+    "أدوات المنتجات للذكاء الاصطناعي",
+  ],
+  "AI-producttools beschikbaar": [
+    "KI-Produkttools verfügbar",
+    "Outils IA disponibles",
+    "AI product tools available",
+    "أدوات التسوّق الذكية متاحة",
+  ],
+  "AI-producttools uit": [
+    "KI-Produkttools aus",
+    "Outils IA désactivés",
+    "AI product tools off",
+    "أدوات التسوّق الذكية متوقفة",
+  ],
+  "Wat kan mijn assistent zien?": [
+    "Was sieht mein Assistent?",
+    "Que voit mon assistant ?",
+    "What can my assistant see?",
+    "ماذا يرى مساعدي؟",
+  ],
+  "Je browser kon de producttools niet openen": [
+    "Dein Browser konnte die Produkttools nicht öffnen",
+    "Votre navigateur n’a pas pu ouvrir les outils produits",
+    "Your browser couldn’t open the product tools",
+    "تعذّر على المتصفح فتح أدوات المنتجات",
+  ],
+  "Deze tools tonen alleen openbare testproducten. Ze hebben geen toegang tot je account, mandje of bestellingen.":
+    [
+      "Diese Tools zeigen nur öffentliche Testprodukte. Sie haben keinen Zugriff auf Konto, Warenkorb oder Bestellungen.",
+      "Ces outils affichent uniquement les produits de test publics. Ils n’ont aucun accès à votre compte, panier ou commandes.",
+      "These tools only show public test products. They cannot access your account, basket or orders.",
+      "تعرض الأدوات المنتجات التجريبية العامة فقط. لا يمكنها الوصول إلى حسابك أو سلّتك أو طلباتك.",
+    ],
   "Vergelijk met je AI-assistent": [
     "Mit deinem KI-Assistenten vergleichen",
     "Comparer avec votre assistant IA",
@@ -92,11 +129,11 @@ export const assistantCopy: Translations = {
     "Compare prices, delivery and features. You choose what to copy.",
     "قارن الأسعار والتوصيل والمواصفات. تختار بنفسك ما تنسخه.",
   ],
-  "Kompas zoekt in de testwinkel. Er is geen AI-account gekoppeld en we sturen niets door.": [
-    "Kompas durchsucht den Testshop. Es ist kein KI-Konto verbunden. Wir senden nichts weiter.",
-    "Kompas recherche dans la boutique de test. Aucun compte IA n’est associé. Rien n’est envoyé.",
-    "Kompas searches the test shop. No AI account is linked. Nothing is sent.",
-    "يبحث Kompas داخل المتجر التجريبي. لا يوجد حساب ذكاء اصطناعي مرتبط ولا نرسل شيئًا.",
+  "Alleen jij kunt deze vraag kopiëren en delen. Je hoeft geen AI-account te koppelen.": [
+    "Du entscheidest, ob du diese Frage kopierst und teilst. Ein verknüpftes KI-Konto ist nicht nötig.",
+    "Vous choisissez de copier et de partager cette question. Aucun compte IA à associer.",
+    "You decide whether to copy and share this question. No linked AI account is required.",
+    "أنت تختار نسخ هذا السؤال ومشاركته. لا تحتاج لربط حساب ذكاء اصطناعي.",
   ],
   "Vraag voor je AI-assistent": [
     "Frage an deinen KI-Assistenten",

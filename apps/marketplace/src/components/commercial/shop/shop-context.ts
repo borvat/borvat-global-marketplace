@@ -1,4 +1,5 @@
 import type { StudioStory } from "../../../lib/commercial/studio";
+import type { SiteState } from "./use-site-tools";
 import type { PublicFeedback } from "../../../../../../packages/markets/reviews.mjs";
 import type { useShoppingLists } from "./use-shopping-lists";
 import type { useBuyerAnswers } from "./use-buyer-answers";
@@ -18,6 +19,7 @@ export type LoadState =
   | { status: "error" }
   | { status: "ready"; catalog: Catalog };
 export type ShopValue = {
+  siteTools: SiteState;
   answers: ReturnType<typeof useBuyerAnswers>;
   shoppingLists: ReturnType<typeof useShoppingLists>;
   preferences: ReturnType<typeof useShopPreferences>;
