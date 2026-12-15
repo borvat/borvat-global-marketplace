@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import { shoppingReference as reference } from "./use-site-tools";
 import { giftBudget } from "../../../lib/commercial/gift-selection";
+import { isReferenceQuery } from "../../../lib/commercial/offer-reference";
+import { OfferCheck } from "./offer-check";
 import {
   shoppingDesk,
   shoppingInputs,
@@ -81,6 +83,7 @@ function Handoff({
         i === 0 ? copy("Je keuze") : null,
         o.seller,
         o.offerId,
+        o.shopCode && copy("Aanbodcode") + " " + o.shopCode,
         copy("Per verpakking") + " " + money(o.packCents),
         copy("Bezorging") + " " + money(o.deliveryCents),
         copy("Totaal bezorgd") + " " + money(o.deliveredCents),
@@ -374,6 +377,7 @@ export function AssistantView() {
       : null,
   );
   const [picked, setPicked] = useState<string | null>(assistantOffer);
+  const [code, setCode] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const [dirty, setDirty] = useState(false);
   const desk = useMemo(
@@ -421,6 +425,11 @@ export function AssistantView() {
   }
   function apply(event: FormEvent) {
     event.preventDefault();
+    if (isReferenceQuery(form.query)) {
+      setCode(form.query);
+      setError(false);
+      return;
+    }
     submit(form);
   }
   function change(patch: Partial<Filters>) {
@@ -455,7 +464,7 @@ export function AssistantView() {
         </div>
         <form onSubmit={apply} autoComplete="off">
           <label>
-            {copy("Product of kenmerk")}
+            {copy("Product, kenmerk of aanbodcode")}
             <input
               required
               data-testid="compass-query"
@@ -464,7 +473,7 @@ export function AssistantView() {
               dir="auto"
               value={form.query}
               onChange={(e) => change({ query: e.target.value })}
-              placeholder={copy(examples[0][0])}
+              placeholder={t.searchPlaceholder}
             />
           </label>
           <label>
@@ -512,6 +521,11 @@ export function AssistantView() {
           ))}
         </div>
       </header>
+      {code !== null && (
+        <ShopDialog title={copy("Aanbodcode")} close={() => setCode(null)}>
+          <OfferCheck input={code} close={() => setCode(null)} />
+        </ShopDialog>
+      )}
       {siteTools.status !== "unavailable" && (
         <div className="bv-site-tools" data-testid="site-tools" data-state={siteTools.status}>
           <div>

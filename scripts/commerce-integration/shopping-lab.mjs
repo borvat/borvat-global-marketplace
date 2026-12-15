@@ -166,6 +166,49 @@ export async function shoppingLab({
     const baseline = await row();
     const quote = await card(before.deliveredCents);
     assert.equal(quote.offers[0].deliveredCents, before.deliveredCents);
+    const entry = await tab(390);
+    await entry.goto(origin + "/discover?view=assistant&country=NL&lang=fr");
+    await tid(entry, "compass-result").waitFor();
+    const priorUrl = entry.url();
+    const code = quote.offers[0].shopCode;
+    await entry.evaluate(() => {
+      document.cookie = "synthetic=PRIVATE_MARKER; Path=/";
+    });
+    const anonymous = [];
+    let down = false;
+    const inspectRead = async (route) => {
+      const req = route.request(),
+        headers = await req.allHeaders();
+      anonymous.push(
+        req.method() === "GET" &&
+          !req.postData() &&
+          !headers.cookie &&
+          !headers.referer &&
+          !headers.authorization &&
+          !JSON.stringify(headers).includes(code),
+      );
+      if (down)
+        return route.fulfill({
+          status: 503,
+          contentType: "application/json",
+          body: '{"error":"PRIVATE_MARKER"}',
+        });
+      return route.continue();
+    };
+    const catalogUrl = origin + "/api/commerce/catalog?view=grouped";
+    await entry.route(catalogUrl, inspectRead);
+    const bar = tid(entry, "search-input");
+    const codeState = async (state) =>
+      entry
+        .locator('[data-testid="code-review"][data-state="' + state + '"]')
+        .waitFor();
+    const price = async () =>
+      Number((await tid(entry, "code-total").textContent()).replace(/\D/g, ""));
+    await bar.fill(code);
+    await bar.press("Enter");
+    await codeState("ready");
+    assert.equal(await price(), before.deliveredCents);
+    assert.equal(entry.url(), priorUrl);
     const term = { query: "zandbeige" };
     const query = await inspect(page, "search_borvat", term);
     assert.deepEqual(
@@ -204,6 +247,43 @@ export async function shoppingLab({
     watch(page);
     const after = await compare(3125);
     assert.equal(after.deliveredCents - before.deliveredCents, 130);
+    assert.notEqual(after.shopCode, code);
+    watch(entry);
+    await tid(entry, "code-product").click();
+    await codeState("changed");
+    assert.equal(entry.url(), priorUrl);
+    assert.equal(await price(), after.deliveredCents);
+    await shot(entry, "fr-BE-code-changed");
+    down = true;
+    await tid(entry, "code-product").click();
+    await codeState("offline");
+    assert.equal(await tid(entry, "code-total").count(), 0);
+    assert.equal(await tid(entry, "code-product").count(), 0);
+    down = false;
+    await tid(entry, "code-retry").click();
+    await codeState("changed");
+    assert.equal(entry.url(), priorUrl);
+    assert.equal(await price(), after.deliveredCents);
+    assert.deepEqual(anonymous, [true, true, true, true]);
+    await entry.unroute(catalogUrl, inspectRead);
+    await tid(entry, "code-product").click();
+    await entry.waitForURL(origin + after.productPath);
+    await tid(entry, "offer-compass").click();
+    assert.equal(
+      await tid(entry, "compass-result").getAttribute("data-offer"),
+      offerId,
+    );
+    assert.equal(
+      Number(
+        (await tid(entry, "compass-total").textContent()).replace(/\D/g, ""),
+      ),
+      after.deliveredCents,
+    );
+    await entry.close();
+    watch(page);
+    pass(
+      "A code from a Belgian comparison entered in a Dutch-market tab stays on review after repricing. A failed follow-up clears the quote. Retry, confirmation and the exact product all show the new Belgian amount.",
+    );
     const expired = await card(before.deliveredCents);
     assert.deepEqual(expired.offers, []);
     assert.equal(expired.omitted, 1);
@@ -257,6 +337,8 @@ export async function shoppingLab({
       unchangedQuantity: true,
       exactHandoff: true,
       expiredBudgetRejected: true,
+      anonymousCodeLookups: anonymous.length,
+      separatePriceConfirmation: true,
     };
   } finally {
     await client.close();

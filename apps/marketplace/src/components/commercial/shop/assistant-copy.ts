@@ -1,6 +1,55 @@
 import type { Translations } from "../../../lib/commercial/catalog-locale";
 
 export const assistantCopy: Translations = {
+  Aanbodcode: ["Angebotscode", "Code de l’offre", "Offer code", "رمز العرض"],
+  "Product, kenmerk of aanbodcode": [
+    "Produkt, Merkmal oder Angebotscode",
+    "Produit, caractéristique ou code de l’offre",
+    "Product, feature or offer code",
+    "منتج أو صفة أو رمز العرض",
+  ],
+  "Controleer de aanbodcode en kopieer hem volledig uit je gesprek.": [
+    "Prüfe den Angebotscode und kopiere ihn vollständig aus dem Gespräch.",
+    "Vérifiez le code de l’offre et copiez-le en entier depuis votre conversation.",
+    "Check the offer code and copy it in full from your conversation.",
+    "تأكّد من رمز العرض وانسخه كاملًا من المحادثة.",
+  ],
+  "Het aanbod kon niet worden gecontroleerd. Probeer het opnieuw.": [
+    "Das Angebot konnte nicht überprüft werden. Versuche es erneut.",
+    "Impossible de vérifier l’offre. Réessayez.",
+    "We couldn’t verify the offer. Please try again.",
+    "تعذّر التحقق من العرض. حاول مجددًا.",
+  ],
+  "Aanbod controleren…": [
+    "Angebot wird geprüft…",
+    "Vérification de l’offre…",
+    "Checking the offer…",
+    "جارٍ التحقق من العرض…",
+  ],
+  "De prijs of bezorging is veranderd. Controleer de nieuwe gegevens.": [
+    "Preis oder Lieferung haben sich geändert. Prüfe die neuen Angaben.",
+    "Le prix ou la livraison a changé. Vérifiez les nouvelles conditions.",
+    "The price or delivery has changed. Check the new details.",
+    "تغيّر السعر أو التوصيل. راجع التفاصيل الجديدة.",
+  ],
+  "Dit aanbod komt overeen met je code.": [
+    "Das Angebot entspricht deinem Code.",
+    "Cette offre correspond à votre code.",
+    "This offer matches your code.",
+    "هذا العرض يطابق الرمز الذي أدخلته.",
+  ],
+  "Bezorgland en taal": [
+    "Lieferland und Sprache",
+    "Pays de livraison et langue",
+    "Delivery country and language",
+    "بلد التوصيل واللغة",
+  ],
+  "De code reserveert geen prijs of voorraad. Je bestelt nog niets.": [
+    "Der Code reserviert weder Preis noch Bestand. Du gibst noch keine Bestellung auf.",
+    "Le code ne réserve ni prix ni stock. Aucune commande ne sera passée.",
+    "The code does not reserve a price or stock. No order will be placed.",
+    "الرمز لا يثبّت السعر ولا يحجز الكمية. لن يُنفّذ أي طلب.",
+  ],
   "Producttools voor AI": [
     "Produkttools für KI",
     "Outils produits pour l’IA",

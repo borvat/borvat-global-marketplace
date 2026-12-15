@@ -25,6 +25,8 @@ import {
 } from "../../../../../../packages/markets/index.mjs";
 import { packEstimates } from "../../../lib/commercial/one-pack";
 import { listProducts } from "../../../lib/commercial/product-listing";
+import { isReferenceQuery } from "../../../lib/commercial/offer-reference";
+import { OfferCheck } from "./offer-check";
 import { CONNECTED_TEST_COMMERCE } from "../../../lib/commercial/runtime-mode";
 import { SHIPPING_METHODS, marketPayments } from "../../../lib/commercial/shop-pricing";
 import { cleanSearch, productLink, useShop } from "./shop-context";
@@ -63,16 +65,18 @@ function SearchBar() {
     copy = useShopCopy(),
     money = useShopMoney();
   const [value, setValue] = useState(route.query);
+  const [reference, setReference] = useState<string | null>(null);
   const [opened, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     setValue(route.query);
+    setReference(null);
     setOpen(false);
     setActive(-1);
   }, [route.query, route.path]);
   const suggestions =
-    opened && value.trim()
+    opened && value.trim() && !isReferenceQuery(value)
       ? listProducts(catalog, {
           query: value,
           delivered: route.withDelivery
@@ -89,6 +93,11 @@ function SearchBar() {
     e.preventDefault();
     const suggestion = suggestions[active];
     setOpen(false);
+    if (isReferenceQuery(value)) {
+      setReference(value);
+      setActive(-1);
+      return;
+    }
     input.current?.blur();
     navigate(
       suggestion
@@ -101,118 +110,125 @@ function SearchBar() {
     );
   }
   return (
-    <form
-      className="bv-search"
-      role="search"
-      action="/discover"
-      method="get"
-      data-testid="header-search-form"
-      onSubmit={submit}
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) {
-          setOpen(false);
-          setActive(-1);
-        }
-      }}
-    >
-      <input type="hidden" name="country" value={route.country} />
-      <input type="hidden" name="lang" value={route.language} />
-      <div className="bv-search-field">
-        <input
-          type="search"
-          name="q"
-          role="combobox"
-          aria-label={t.searchLabel}
-          autoComplete="off"
-          ref={input}
-          maxLength={200}
-          value={value}
-          data-testid="search-input"
-          placeholder={t.searchPlaceholder}
-          aria-autocomplete="list"
-          aria-expanded={expand}
-          aria-controls={expand ? "bv-options" : undefined}
-          aria-activedescendant={suggestions[active] ? "bv-option-" + active : undefined}
-          onFocus={() => setOpen(true)}
-          onChange={(e) => {
-            setValue(e.target.value);
-            setOpen(true);
+    <>
+      <form
+        className="bv-search"
+        role="search"
+        action="/discover"
+        method="get"
+        data-testid="header-search-form"
+        onSubmit={submit}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) {
+            setOpen(false);
             setActive(-1);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") {
-              e.preventDefault();
-              setOpen(false);
-              setActive(-1);
-            }
-            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-              e.preventDefault();
+          }
+        }}
+      >
+        <input type="hidden" name="country" value={route.country} />
+        <input type="hidden" name="lang" value={route.language} />
+        <div className="bv-search-field">
+          <input
+            type="search"
+            name="q"
+            role="combobox"
+            aria-label={t.searchLabel}
+            autoComplete="off"
+            ref={input}
+            maxLength={200}
+            value={value}
+            data-testid="search-input"
+            placeholder={t.searchPlaceholder}
+            aria-autocomplete="list"
+            aria-expanded={expand}
+            aria-controls={expand ? "bv-options" : undefined}
+            aria-activedescendant={suggestions[active] ? "bv-option-" + active : undefined}
+            onFocus={() => setOpen(true)}
+            onChange={(e) => {
+              setValue(e.target.value);
               setOpen(true);
-              if (expand)
-                setActive((i) =>
-                  e.key === "ArrowDown"
-                    ? (i + 1) % suggestions.length
-                    : i <= 0
-                      ? suggestions.length - 1
-                      : i - 1,
-                );
-            }
-          }}
-        />
-        {value && (
-          <button
-            className="bv-clear"
-            type="button"
-            aria-label={copy("Wis zoekopdracht")}
-            onClick={() => {
-              setValue("");
               setActive(-1);
-              input.current?.focus();
             }}
-          >
-            <X size={18} />
-          </button>
-        )}
-        <button type="submit" data-testid="search-submit" aria-label={t.searchButton}>
-          <Search size={23} />
-        </button>
-      </div>
-      {expand && (
-        <ul
-          className="bv-options"
-          id="bv-options"
-          role="listbox"
-          aria-label={t.suggestions}
-          data-testid="search-suggestions"
-        >
-          {suggestions.map(({ product, offer, delivered }, i) => (
-            <li
-              key={product.id}
-              id={"bv-option-" + i}
-              role="option"
-              aria-selected={i === active}
-              data-testid={"search-suggestion-" + product.id}
-              className={delivered ? "bv-priced-option" : undefined}
-              data-total={delivered?.totalCents}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => {
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                e.preventDefault();
                 setOpen(false);
                 setActive(-1);
-                input.current?.blur();
-                navigate(productLink(link, offer));
+              }
+              if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                e.preventDefault();
+                setOpen(true);
+                if (expand)
+                  setActive((i) =>
+                    e.key === "ArrowDown"
+                      ? (i + 1) % suggestions.length
+                      : i <= 0
+                        ? suggestions.length - 1
+                        : i - 1,
+                  );
+              }
+            }}
+          />
+          {value && (
+            <button
+              className="bv-clear"
+              type="button"
+              aria-label={copy("Wis zoekopdracht")}
+              onClick={() => {
+                setValue("");
+                setActive(-1);
+                input.current?.focus();
               }}
             >
-              <ProductImage seed={product.id} sku={offer.skuId} title="" />
-              <span>
-                {copy(product.title)}
-                <small>{copy(delivered ? "Prijs met bezorging" : product.category)}</small>
-              </span>
-              <bdi>{money(delivered?.totalCents ?? offer.priceCents)}</bdi>
-            </li>
-          ))}
-        </ul>
+              <X size={18} />
+            </button>
+          )}
+          <button type="submit" data-testid="search-submit" aria-label={t.searchButton}>
+            <Search size={23} />
+          </button>
+        </div>
+        {expand && (
+          <ul
+            className="bv-options"
+            id="bv-options"
+            role="listbox"
+            aria-label={t.suggestions}
+            data-testid="search-suggestions"
+          >
+            {suggestions.map(({ product, offer, delivered }, i) => (
+              <li
+                key={product.id}
+                id={"bv-option-" + i}
+                role="option"
+                aria-selected={i === active}
+                data-testid={"search-suggestion-" + product.id}
+                className={delivered ? "bv-priced-option" : undefined}
+                data-total={delivered?.totalCents}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  setOpen(false);
+                  setActive(-1);
+                  input.current?.blur();
+                  navigate(productLink(link, offer));
+                }}
+              >
+                <ProductImage seed={product.id} sku={offer.skuId} title="" />
+                <span>
+                  {copy(product.title)}
+                  <small>{copy(delivered ? "Prijs met bezorging" : product.category)}</small>
+                </span>
+                <bdi>{money(delivered?.totalCents ?? offer.priceCents)}</bdi>
+              </li>
+            ))}
+          </ul>
+        )}
+      </form>
+      {reference !== null && (
+        <ShopDialog title={copy("Aanbodcode")} close={() => setReference(null)}>
+          <OfferCheck input={reference} close={() => setReference(null)} />
+        </ShopDialog>
       )}
-    </form>
+    </>
   );
 }
 

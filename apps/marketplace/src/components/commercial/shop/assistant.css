@@ -560,3 +560,74 @@
   background: #087551;
   justify-content: flex-end;
 }
+
+/* The same review is available from the global search and from Kompas. */
+.bv-offer-check {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: normal 500 15px/1.5 var(--bv-body, system-ui);
+  letter-spacing: normal;
+  color: var(--bv-ink);
+  text-align: start;
+}
+.bv-offer-story,
+.bv-offer-notice,
+.bv-offer-check dl > div,
+.bv-offer-check button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.bv-offer-notice {
+  background: #e2f7ef;
+  color: #075941;
+  border-radius: 14px;
+  padding: 13px;
+  font-weight: 750;
+}
+.bv-offer-notice svg {
+  flex-shrink: 0;
+}
+.bv-offer-check[data-state="changed"] .bv-offer-notice {
+  background: #fff1ca;
+  color: #684619;
+}
+.bv-offer-story > :first-child {
+  width: clamp(60px, 19vw, 100px);
+  flex-shrink: 0;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.bv-offer-story h3 {
+  font-weight: 800;
+  font-size: 17px;
+}
+.bv-offer-story p,
+.bv-offer-check small {
+  color: #505c78;
+  font-size: 14px;
+}
+.bv-offer-check dl {
+  display: grid;
+  gap: 7px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #dfe3ef;
+}
+.bv-offer-check dl > div {
+  justify-content: space-between;
+  align-items: baseline;
+}
+.bv-offer-check dd {
+  text-align: end;
+  font-weight: 700;
+}
+.bv-offer-check dl > div:last-child {
+  font-size: 17px;
+  font-weight: 750;
+}
+.bv-offer-check button {
+  justify-content: center;
+  min-height: 46px;
+}

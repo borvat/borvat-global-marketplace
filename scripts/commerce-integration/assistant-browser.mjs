@@ -157,6 +157,11 @@ try {
       );
       await test("preview").click();
       const note = test("note");
+      const codes = (await note.inputValue()).match(
+        /BV1-[A-Z]{4}-[A-Z0-9]{7}-[A-Z0-9]{7}-\d\d/g,
+      );
+      assert.equal(codes?.length, 2);
+      assert.notEqual(codes[0], codes[1]);
       assert.match(
         await note.inputValue(),
         /demo-offer-headphones-b[\s\S]+demo-offer-15/,
@@ -243,6 +248,71 @@ try {
       );
       await test("empty").waitFor();
       assert.equal(await test("product").count(), 0);
+      // Codes in a conversation can be pasted in either search field.
+      // They do not become URL parameters, history, account data or a cart.
+      const opened = p.getByTestId("code-review");
+      const checkCode = async (field, code, state) => {
+        const before = p.url();
+        await field.fill(code);
+        await field.press("Enter");
+        await p
+          .locator('[data-testid="code-review"][data-state="' + state + '"]')
+          .waitFor();
+        assert.equal(p.url(), before);
+        assert(
+          !JSON.stringify(
+            await p.evaluate(() => [
+              location.href,
+              localStorage,
+              sessionStorage,
+            ]),
+          ).includes("BV1-"),
+        );
+        await overflow(p);
+        assert(await opened.evaluate((e) => e.scrollWidth <= e.clientWidth));
+      };
+      const global = p.getByTestId("search-input");
+      await checkCode(
+        global,
+        codes[0].slice(0, -1) + (codes[0].endsWith("0") ? "1" : "0"),
+        "invalid",
+      );
+      assert.equal(await p.getByTestId("code-product").count(), 0);
+      if (audit) issues.push(...(await accessibility(p)));
+      await p.keyboard.press("Escape");
+      await opened.waitFor({ state: "detached" });
+      await checkCode(test("query"), codes[1], "ready");
+      assert.equal(await opened.getAttribute("data-offer"), "demo-offer-15");
+      await p.keyboard.press("Escape");
+      await opened.waitFor({ state: "detached" });
+      await p.goto(
+        origin +
+          "#/discover?view=assistant&country=" +
+          (country === "FR" ? "DE" : "FR") +
+          "&lang=" +
+          lang,
+      );
+      await test("result").waitFor();
+      await checkCode(global, codes[0].toLowerCase(), "ready");
+      assert.equal(
+        await opened.getAttribute("data-offer"),
+        "demo-offer-headphones-b",
+      );
+      assert.equal(
+        (await p.getByTestId("code-total").textContent()).replace(/\D/g, ""),
+        "7295",
+      );
+      if (audit) issues.push(...(await accessibility(p)));
+      await shot(p, "review-" + label);
+      await p.getByTestId("code-product").click();
+      await opened.waitFor({ state: "detached" });
+      const target = new URLSearchParams(p.url().split("?")[1]);
+      assert.equal(target.get("country"), country);
+      assert.equal(target.get("lang"), lang);
+      assert.equal(target.get("offer"), "demo-offer-headphones-b");
+      assert(
+        await p.getByTestId("offer-radio-demo-offer-headphones-b").isChecked(),
+      );
       await overflow(p);
       assert.deepEqual(errors, []);
       assert.deepEqual(network, []);
@@ -252,6 +322,7 @@ try {
         width,
         issues: audit ? issues : null,
         noUnexpectedNetwork: true,
+        codeChecks: ["invalid", "kompas", "second seller across markets"],
       });
     } catch (e) {
       await shot(p, "failure-" + label);
