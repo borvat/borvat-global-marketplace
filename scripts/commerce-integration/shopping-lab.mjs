@@ -1,0 +1,264 @@
+// Join the two extracted ZIPs in a disposable process. The buyer has no
+// operator identity. The merchant and reviewer each have a separate context.
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const tid = (p, id) => p.getByTestId(id);
+const offerId = "demo-offer-6-medium";
+const product = "get_borvat_product";
+const country = "BE",
+  language = "fr";
+const clean = (value) =>
+  assert.doesNotMatch(
+    JSON.stringify(value),
+    /PRIVATE_MARKER|@|cookie|checkoutKey|session|buyerId|email|address|cart=|orderId|operator|conversation|invoice/i,
+  );
+const inspect = (p, name, input) =>
+  p.evaluate(
+    async ([id, args]) => {
+      const api = document.modelContext;
+      const tool = (await api.getTools()).find((t) => t.name === id);
+      const output = await api.executeTool(tool, args);
+      return typeof output === "string" ? JSON.parse(output) : output;
+    },
+    [name, input],
+  );
+const publicTools = (p) =>
+  p.evaluate(async () =>
+    (await document.modelContext.getTools()).map((t) => t.name).sort(),
+  );
+
+export async function shoppingLab({
+  origin,
+  dir,
+  tab,
+  signIn,
+  shot,
+  pass,
+  watch,
+}) {
+  const zip = resolve("apps/marketplace/dist/BORVAT-Shopping.zip");
+  const pluginSha256 = createHash("sha256")
+    .update(await readFile(zip))
+    .digest("hex");
+  execFileSync("python3", ["-B", "-m", "zipfile", "-e", zip, dir]);
+  const m = resolve(
+    process.env.BORVAT_MCP_TEST_MODULES,
+    "@modelcontextprotocol/client",
+  );
+  const version = JSON.parse(
+    await readFile(join(m, "package.json"), "utf8"),
+  ).version;
+  assert.equal(version, "2.5.0");
+  const { Client } = await import(pathToFileURL(join(m, "dist/index.mjs")));
+  const { StdioClientTransport } = await import(
+    pathToFileURL(join(m, "dist/stdio.mjs"))
+  );
+  const client = new Client(
+    { name: "borvat-shopping-lab", version: "0.2.0" },
+    {
+      capabilities: {
+        extensions: {
+          "io.modelcontextprotocol/ui": {
+            mimeTypes: ["text/html;profile=mcp-app"],
+          },
+        },
+      },
+    },
+  );
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [
+      "--import",
+      resolve("./scripts/foundation/no-external-network.mjs"),
+      join(dir, "borvat-shopping/server.mjs"),
+      "--team",
+    ],
+    stderr: "pipe",
+    env: { PATH: process.env.PATH },
+  });
+  const call = async (name, args) => {
+    const value = await client.callTool({
+      name,
+      arguments: { country, language, ...args },
+    });
+    assert.equal(value.isError, false);
+    const data = value.structuredContent;
+    clean(data);
+    assert.equal(data.source, "team-lab");
+    assert.equal(data.shopBase, origin);
+    return data;
+  };
+  const page = await tab(390);
+  await page.goto(
+    origin + "/discover?view=assistant&country=BE&lang=fr&trace=PRIVATE_MARKER",
+  );
+  await page
+    .locator('[data-testid="site-tools"][data-state="active"]')
+    .waitFor();
+  assert.deepEqual(await publicTools(page), [
+    "compare_borvat_offers",
+    "find_borvat_pairings",
+    product,
+    "search_borvat",
+  ]);
+  await page.evaluate(() => {
+    document.cookie = "synthetic=PRIVATE_MARKER; Path=/";
+    localStorage.setItem("sample", "PRIVATE_MARKER");
+  });
+  const reads = [];
+  let blocked = false;
+  await page.route(
+    origin + "/api/commerce/catalog?view=grouped",
+    async (route) => {
+      const req = route.request(),
+        headers = await req.allHeaders();
+      reads.push({
+        get: req.method() === "GET" && !req.postData(),
+        anonymous:
+          !headers.cookie &&
+          !headers.authorization &&
+          !headers.referer &&
+          !JSON.stringify(headers).includes("PRIVATE_MARKER"),
+        blocked,
+      });
+      if (blocked)
+        return route.fulfill({
+          status: 503,
+          contentType: "application/json",
+          body: '{"error":"PRIVATE_MARKER"}',
+        });
+      await route.continue();
+    },
+  );
+  const row = async () => {
+    const r = await fetch(origin + "/api/commerce/catalog?view=grouped");
+    assert.equal(r.status, 200);
+    return (await r.json()).offers.find((o) => o.id === offerId);
+  };
+  const compare = async (cents) => {
+    const raw = await row();
+    assert.equal(raw.price, cents);
+    const browser = await inspect(page, product, { offerId });
+    clean(browser);
+    const agent = (await call(product, { offerId })).selected;
+    assert.equal(browser.country, country);
+    assert.equal(browser.language, language);
+    assert.deepEqual(browser.selected, agent);
+    assert.equal(agent.offerId, offerId);
+    assert.equal(agent.packCents, cents);
+    assert.equal(agent.deliveredCents, agent.packCents + agent.deliveryCents);
+    return agent;
+  };
+  const card = (amount) =>
+    call("show_borvat_selection", {
+      offerIds: [offerId],
+      maxDeliveredCents: amount,
+    });
+  try {
+    await client.connect(transport);
+    assert.equal((await client.listTools()).tools.length, 5);
+    const before = await compare(2995);
+    const baseline = await row();
+    const quote = await card(before.deliveredCents);
+    assert.equal(quote.offers[0].deliveredCents, before.deliveredCents);
+    const term = { query: "zandbeige" };
+    const query = await inspect(page, "search_borvat", term);
+    assert.deepEqual(
+      query.results,
+      (await call("search_borvat", term)).results,
+    );
+    assert.deepEqual(query.results[0].matchingOfferIds, [
+      "demo-offer-2-zandbeige",
+    ]);
+    pass(
+      "The extracted plugin, the browser's WebMCP registry and the public lab agree on one exact Belgian offer. Colour filters survive a French comparison.",
+    );
+
+    const seller = await signIn("demo-b", 390);
+    const admin = await signIn("admin", 1280);
+    for (const operator of [seller, admin])
+      assert.deepEqual(await publicTools(operator), []);
+    watch(seller);
+    await tid(seller, "price-new").waitFor();
+    if (!(await tid(seller, "price-editor").isVisible()))
+      await tid(seller, "price-new").click();
+    await tid(seller, "price-search").fill("sku-prd_006-medium");
+    await tid(seller, "price-entry-" + offerId).fill("31,25");
+    await tid(seller, "price-preview").click();
+    await tid(seller, "price-submit").click();
+    const pending =
+      '[data-testid="price-request-demo-b"][data-state="propose"]';
+    await seller.locator(pending).waitFor();
+    await compare(2995);
+    watch(admin);
+    await tid(admin, "operator-refresh").click();
+    await admin.locator(pending).waitFor();
+    await tid(admin, "price-check-demo-b").check();
+    await tid(admin, "price-accept-demo-b").click();
+    await tid(admin, "price-request-demo-b").waitFor({ state: "detached" });
+    watch(page);
+    const after = await compare(3125);
+    assert.equal(after.deliveredCents - before.deliveredCents, 130);
+    const expired = await card(before.deliveredCents);
+    assert.deepEqual(expired.offers, []);
+    assert.equal(expired.omitted, 1);
+    const current = await card(after.deliveredCents);
+    assert.equal(current.offers[0].productPath, after.productPath);
+    assert.equal(current.offers[0].deliveredCents, after.deliveredCents);
+    pass(
+      "The proposal is invisible before review. Both tools replace €29.95 with €31.25 after approval. The previous all-in budget now excludes the item.",
+    );
+    const link = await tab(390);
+    await link.goto(current.shopBase + current.offers[0].productPath);
+    await tid(link, "offer-compass").click();
+    assert.equal(
+      await tid(link, "compass-result").getAttribute("data-offer"),
+      offerId,
+    );
+    await shot(link, "fr-BE-assistant-link");
+    await link.close();
+    watch(page);
+
+    blocked = true;
+    const unavailable = await inspect(page, product, { offerId });
+    assert.deepEqual(unavailable, {
+      error: "BORVAT_TEST_UNAVAILABLE",
+      retryInShop: true,
+    });
+    blocked = false;
+    await compare(3125);
+    assert.equal(reads.filter((r) => r.blocked).length, 1);
+    assert.equal(reads.length, 6);
+    assert(reads.every((r) => r.get && r.anonymous));
+    await tid(page, "site-toggle").click();
+    await page
+      .locator('[data-testid="site-tools"][data-state="off"]')
+      .waitFor();
+    assert.deepEqual(await publicTools(page), []);
+    assert.equal((await row()).available, baseline.available);
+    pass(
+      "All six registry reads omit the cookie, referrer and private markers. The outage returns no old price, a retry recovers, and switching off retires all tools. No unit moved.",
+    );
+    return {
+      pluginSha256,
+      client: version,
+      country,
+      language,
+      publicOnly: reads.length,
+      oldPackCents: before.packCents,
+      newPackCents: after.packCents,
+      oldTotalCents: before.deliveredCents,
+      newTotalCents: after.deliveredCents,
+      unchangedQuantity: true,
+      exactHandoff: true,
+      expiredBudgetRejected: true,
+    };
+  } finally {
+    await client.close();
+  }
+}

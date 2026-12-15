@@ -47,6 +47,7 @@ const annualCheck = process.argv.includes("--year-check");
 const expiredCheck = process.argv.includes("--late-capture");
 const shortfallCheck = process.argv.includes("--shortfall");
 const catalogCheck = process.argv.includes("--catalog");
+const shoppingCheck = process.argv.includes("--shopping");
 const dayCheck = process.argv.includes("--day-check");
 const archive = resolve("apps/marketplace/dist/BORVAT-Team-Lab.zip");
 const origin = "http://127.0.0.1:4175";
@@ -195,8 +196,22 @@ try {
   browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
     headless: true,
+    ...(shoppingCheck ? { args: ["--enable-features=WebMCPTesting"] } : {}),
   });
-  if (receiptReview) {
+  if (shoppingCheck) {
+    evidence.scope =
+      "Extracted Team Lab and Shopping plugin. Public reads before and after a test seller's reviewed price change.";
+    const { shoppingLab } = await import("./shopping-lab.mjs");
+    evidence.shopping = await shoppingLab({
+      origin,
+      dir,
+      tab,
+      signIn,
+      shot,
+      pass,
+      watch: (page) => (active = page),
+    });
+  } else if (receiptReview) {
     evidence.scope =
       "Isolated six-shop handover correction from the extracted team lab. Synthetic provider only.";
     evidence.receiptReview = await receiptJourney({
