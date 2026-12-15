@@ -1,5 +1,11 @@
 # BORVAT marketplace completion
 
+> **15 December 2026 · voluntary invoice service.** Review [the quote and its underlying originals](2026-12-15-receipts/INVOICES.md) before considering commercial terms. The owner supplied declining rates. The pilot measures additional issues in each band and preserves the ten free originals per legal seller each week. No billing authorization, VAT mapping for the service or cost agreement follows from this test.
+
+> **15 December 2026 · private service.** [Buyer questions, optional shop consultation and merchant help](2026-12-15-receipts/SUPPORT.md) use the connected test profile. Keep real account access, mail routing, key custody, deletion policy and real customer data outside the pilot. Review [the release conditions](2026-12-15-receipts/REPORT.md) before extending it.
+
+> **15 December 2026 · receipt evidence and stock.** Review [results](2026-12-15-receipts/REPORT.md), [replay](2026-12-15-receipts/RUNBOOK.md), [carrier contract](2026-12-15-receipts/CONTRACT.md), [warehouse investigation](2026-12-15-receipts/NATIVE.md) and [merchant task comparison](../engineering/INNOVATION.md). Keep a carrier sandbox, accountancy and legal mandates, payout reconciliation, native isolation and the unindexed B01 failure open.
+
 > **14 December 2026, merchant pilot.** See the [current review](2026-12-14-merchants/REPORT.md), [hands-on guide](2026-12-14-merchants/RUNBOOK.md), [settlement contract](2026-12-14-merchants/SETTLEMENT.md), [accounting exercise and unresolved work](2026-12-14-merchants/NATIVE.md) and [remaining acceptance work](2026-12-14-continuation/ACCEPTANCE.md). The [previous review](2026-12-14-continuation/REPORT.md) and October milestones retain their original scope. The default checkout and C1 stay on hold.
 
 The owner approved [V1.1](../engineering/BORVAT-Mandate-V1.1-AR.txt) on 15 December 2026. Continue the existing multi-seller product under the [current controls](../../AGENTS.md). Benchmark specific buyer and merchant tasks against relevant services such as bol. Measure the benefits and the risks of original improvements. Validate the European retail pilot before expanding to wholesale, auctions or additional services.

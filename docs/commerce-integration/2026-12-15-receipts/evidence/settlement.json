@@ -1,0 +1,49 @@
+{
+  "calendarReplay": {
+    "profile": "synthetic EUR forecasts only",
+    "seed": "20261216",
+    "timeZone": "Europe/Amsterdam",
+    "stats": {
+      "days": 36525,
+      "calendarBoundaries": 73050,
+      "deadlines": 73050,
+      "statements": 5000,
+      "parcels": 65248,
+      "awaiting": 5482,
+      "held": 14097,
+      "released": 5189,
+      "credited": 2581,
+      "shortfalls": 1187
+    },
+    "status": "PASS"
+  },
+  "reviewReplay": {
+    "scope": "Local synthetic merchant HTTP + validated desk + CSV. No bank or carrier.",
+    "cases": [
+      {
+        "verdict": "keep",
+        "originalDue": "2026-12-16",
+        "proposedDue": "2026-12-23",
+        "effectiveDue": "2026-12-16",
+        "heldCents": 5000,
+        "paidCents": 5000,
+        "upcomingCents": 5000,
+        "laterCents": 0,
+        "unreceivedCents": 1000,
+        "shops": 6
+      },
+      {
+        "verdict": "approve",
+        "originalDue": "2026-12-16",
+        "proposedDue": "2026-12-23",
+        "effectiveDue": "2026-12-23",
+        "heldCents": 5000,
+        "paidCents": 5000,
+        "upcomingCents": 4500,
+        "laterCents": 500,
+        "unreceivedCents": 1000,
+        "shops": 6
+      }
+    ]
+  }
+}

@@ -1,9 +1,16 @@
 # BORVAT Global Marketplace
 
-**Start with the [seller and buyer pilot](docs/commerce-integration/2026-12-14-merchants/REPORT.md).** The review branch continues the existing TanStack Start marketplace and keeps production checkout closed. The Netherlands and Belgium use Dutch as the initial language, Germany uses German and France uses French. Belgium also has explicit French selection. English and Arabic are optional languages. All shopping examples are in EUR.
+**Start with the [service, receipts and warehouse review](docs/commerce-integration/2026-12-15-receipts/REPORT.md).** The review branch continues the existing TanStack Start marketplace and keeps production checkout closed. The Netherlands and Belgium use Dutch as the initial language, Germany uses German and France uses French. Belgium also has explicit French selection. English and Arabic are optional languages. All shopping examples are in EUR.
+
+Follow [a private question](docs/commerce-integration/2026-12-15-receipts/SUPPORT.md) from buyer to BORVAT, switch roles and check what a consulted shop actually sees. Review a separate merchant question with a GTIN. The portable files replay fictional examples. For independent sessions, protected contact fields and live replies on loopback use the connected team lab. Keep all data synthetic.
+
+Try [Why this Wednesday?](docs/commerce-integration/2026-12-15-receipts/RUNBOOK.md) in the stand-alone files, or run `node start-merchants.mjs --receipt-review` inside the extracted team lab for a signed synthetic correction with separate reviewers. See the [innovation register](docs/engineering/INNOVATION.md), [buyer protections](docs/commerce-integration/2026-12-15-receipts/BUYER.md), [native evidence](docs/commerce-integration/2026-12-15-receipts/NATIVE.md) and [earlier pilot](docs/commerce-integration/2026-12-14-merchants/REPORT.md).
 
 | Review path | Build and use |
 | --- | --- |
+| [Estimate the cost of delegated issuance](docs/commerce-integration/2026-12-15-receipts/INVOICES.md) | Open **Facturen** in the merchant profile for a weekly preview and per-original CSV. For a separate local pricing worksheet use the [build and test guide](docs/commerce-integration/2026-12-15-receipts/RUNBOOK.md#review-an-invoice-week). No deduction or real issue. |
+| Conversations and contact privacy | `npm run commerce:build:conversations` produces `BORVAT-Conversations.html` and `BORVAT-Conversations-AR.html` |
+| Receipt, late report and the effect on two Wednesdays | `npm run commerce:build:receipts` produces `BORVAT-Receipts.html` and the optional `BORVAT-Receipts-AR.html` |
 | Receipt weeks and return holds | `npm run commerce:build:merchants` produces `BORVAT-Merchants.html` and the Arabic entry `BORVAT-Merchants-AR.html` |
 | Compare total price, arrival and shop count | `npm run commerce:build:basket` produces `BORVAT-Basket.html` with three products and a separate test cart |
 | Portable shop | `npm run commerce:build:portable` produces a self-contained `BORVAT-Demo.html` |

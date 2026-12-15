@@ -1,0 +1,18 @@
+{
+  "build": {
+    "branch": "DETACHED",
+    "dirty_paths": [],
+    "source": {
+      "content_sha256": "9d0246377ac7f92d54446c849507dc4d10f24808b3a03a5d9576f4e0cb7b7457",
+      "head": "5d02d53fd4a9e08912921f2433ec04f8db7ba73a"
+    }
+  },
+  "zip": "2db5aa566739f0bd1894d75af036f4286c86f70c7db9a05aeab250cd82282944",
+  "sourceModules": 71,
+  "compiledFiles": 341,
+  "compiledTree": "504688de738724e10e4f9ebd315f6f4910bea1e3e159de351bedd378ef422edc",
+  "server": "a445a16cf2dbd4557e11d9e7f27912daec965272ed764f794f2c0421b4ff45db",
+  "packagedManifest": [
+    "server/_tanstack-start-manifest_v-RA4EavXM.mjs"
+  ]
+}

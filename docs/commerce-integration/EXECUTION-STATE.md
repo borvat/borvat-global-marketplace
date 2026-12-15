@@ -1,5 +1,9 @@
 # BORVAT execution state
 
+## 15 December 2026 · seller service and handover
+
+Read the [V1.1 review](2026-12-15-receipts/REPORT.md) and [runbook](2026-12-15-receipts/RUNBOOK.md) for the private V2 exercise at `5d02d53`. [The pricing study](2026-12-15-receipts/INVOICES.md) uses each company's verified issue week, while the [settlement contract](2026-12-15-receipts/CONTRACT.md) uses each customer's actual receipt. Keep the [conversation boundaries](2026-12-15-receipts/SUPPORT.md) and the [warehouse controls and timeout](2026-12-15-receipts/NATIVE.md) visible. Use the managed checkpoint below for exact source identities and open gates.
+
 ## 14 December 2026 · seller proceeds and the six-shop pilot
 
 Start with the [receipt-week implementation at `2c70e61`](2026-12-14-merchants/REPORT.md), [review steps](2026-12-14-merchants/RUNBOOK.md) and [four tasks for participants](2026-12-14-merchants/PILOT.md). A customer's handover or collection sets each parcel's payment week. The forecast keeps a return reserve within the same shop and company. The trial has simulated transfers, local carrier events and separate issuer routes. The [accounting exercise and warehouse timing findings](2026-12-14-merchants/NATIVE.md) and [formal acceptance gaps](2026-12-14-continuation/ACCEPTANCE.md) remain part of the release review. The branch stays in draft. The managed event below records the tested source and next actions.

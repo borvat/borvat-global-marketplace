@@ -1,0 +1,118 @@
+{
+  "scope": "Separate private planning handout with five editable examples and five illustrations. Fictional data only.",
+  "archive": {
+    "BORVAT-13W.zip": {
+      "sha256": "2bbc5929a0c51c8932f67e306b0501079abf7f5b6343c5f29f1cbf5e6600e242",
+      "bytes": 676270
+    }
+  },
+  "members": {
+    "BORVAT-13W-AR.pdf": {
+      "sha256": "5575f96514457827956ea10acf95b52d60fb7892fba90a3007fa5dbc81c2f4f0",
+      "bytes": 481273
+    },
+    "BORVAT-13W-AR.xlsx": {
+      "sha256": "e6929af987e967aadf11387dc0306fa98e554f31b667db45805921463f9bd14f",
+      "bytes": 32651
+    },
+    "BORVAT-13W-DE.pdf": {
+      "sha256": "b4616fd05c172a39c1c03bea80c0a07be0cf7ecf45f52030a2231ecd1c9d14a9",
+      "bytes": 449559
+    },
+    "BORVAT-13W-DE.xlsx": {
+      "sha256": "2b89c653938f41f56528c36415b5dae9f69ea9b01f6f53a005929f44779c9cd0",
+      "bytes": 31184
+    },
+    "BORVAT-13W-EN.pdf": {
+      "sha256": "2ac871cbf7b77b96697ca6ec486152d7ab06289df851ca08420018fdb5ffbc10",
+      "bytes": 447883
+    },
+    "BORVAT-13W-EN.xlsx": {
+      "sha256": "72d54fe35a4ad441c979b4d480f0271dbfe907e0832e0289045c307f6551b6c0",
+      "bytes": 31035
+    },
+    "BORVAT-13W-FR.pdf": {
+      "sha256": "36d588cc2344fd74e5a4dcd76ba348c649d8bec8f31d87bdcee9ccccb1fd8d2f",
+      "bytes": 450302
+    },
+    "BORVAT-13W-FR.xlsx": {
+      "sha256": "ee39f8dbc39a938e516593e8d36697da2a2360eb64d872709ff652ce69d0aed1",
+      "bytes": 31153
+    },
+    "BORVAT-13W-NL.pdf": {
+      "sha256": "7e56578f474b405a382e61369af099c731f56b6137e7f20bb8f959ae32fd3efe",
+      "bytes": 448548
+    },
+    "BORVAT-13W-NL.xlsx": {
+      "sha256": "1b54ea10e2a591bb4accdeab4d257a4d1819fea476c8c7bf3c5b1667a6753f1a",
+      "bytes": 31098
+    },
+    "SHA256SUMS": {
+      "sha256": "3c6d568ed7d09be18941dd4fcd004a22b1db1a06984c9bbdf5a611bf398fb120",
+      "bytes": 845
+    }
+  },
+  "layouts": {
+    "NL": {
+      "pages": 6,
+      "dates": [
+        13,
+        1,
+        26,
+        26,
+        26,
+        26
+      ],
+      "summaryAfterCents": 39834
+    },
+    "DE": {
+      "pages": 6,
+      "dates": [
+        13,
+        1,
+        26,
+        26,
+        26,
+        26
+      ],
+      "summaryAfterCents": 39834
+    },
+    "FR": {
+      "pages": 6,
+      "dates": [
+        13,
+        1,
+        26,
+        26,
+        26,
+        26
+      ],
+      "summaryAfterCents": 39834
+    },
+    "EN": {
+      "pages": 6,
+      "dates": [
+        13,
+        1,
+        26,
+        26,
+        26,
+        26
+      ],
+      "summaryAfterCents": 39834
+    },
+    "AR": {
+      "pages": 6,
+      "dates": [
+        13,
+        1,
+        26,
+        26,
+        26,
+        26
+      ],
+      "summaryAfterCents": 39834
+    }
+  },
+  "status": "PASS"
+}

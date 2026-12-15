@@ -12,27 +12,29 @@
     {
       "path": "apps/marketplace/docs/BORVAT_CURRENT_STATE_V1.md",
       "before": "b8c87fffedc85d6880b6131f1196dafddfdb0965ccd436c6cd9a2943a22743fd",
-      "after": "102fd55f06a1aad3aa58a87a167374d781d820f66f1a5cd12d6cd9f57646005e",
-      "reason": "Append the four-country implementation checkpoint, exact verification references and remaining product and release gates. Record BOR-DEC-163 and the isolated four-market continuation, including stock, payment, review scope and unresolved release requirements. Add the receipt-based seller pilot and its unresolved operational limits for BOR-DEC-164.",
+      "after": "0b1c1f115b27dd14ba2f8424e197b76f8ff92e9637b8faa287bd70b2b8934f09",
+      "reason": "Append the four-country implementation checkpoint, exact verification references and remaining product and release gates. Record BOR-DEC-163 and the isolated four-market continuation, including stock, payment, review scope and unresolved release requirements. Add the receipt-based seller pilot and its unresolved operational limits for BOR-DEC-164. Record the isolated signed receipt path, independent decision and native trial limits under BOR-DEC-165. Record privacy controls in BOR-DEC-166. Preserve BOR-DEC-165 and all earlier decisions. Document the limits of the optional weekly invoice preview and the separate pricing study in BOR-DEC-167. Keep per-original verification and the filtered whole-week download within the review boundary. Record the language-specific invoice entry and link to individual native attempts.",
       "previousReviewedAfterHashes": [
         "16cfecda1c3a3073f43b634f5c694fe03ed2ef8f77458ae22b8042a43333d72e",
         "39bb0c1839104d2f81fdcf1ad9b75e2bd2a3e85765a837e21c694c188b613968",
-        "a81af5a35c61e25058c1875c64e8f301791cd8ce664c9cdea6bb47850c946cd3"
+        "a81af5a35c61e25058c1875c64e8f301791cd8ce664c9cdea6bb47850c946cd3",
+        "102fd55f06a1aad3aa58a87a167374d781d820f66f1a5cd12d6cd9f57646005e"
       ],
-      "previousReviewedAfter": "a81af5a35c61e25058c1875c64e8f301791cd8ce664c9cdea6bb47850c946cd3",
+      "previousReviewedAfter": "102fd55f06a1aad3aa58a87a167374d781d820f66f1a5cd12d6cd9f57646005e",
       "integrationBaseAfter": "16cfecda1c3a3073f43b634f5c694fe03ed2ef8f77458ae22b8042a43333d72e"
     },
     {
       "path": "apps/marketplace/docs/BORVAT_DECISION_LOG_V1.md",
       "before": "e6d9680e2a5bfe166342a2f49f09e30eaf81658c4a723ebdba9fb433310ee621",
-      "after": "6aed62fdbdca17ed65f6b189435b4b2a1611d949b639c1e0f69cc3f757f5b6a3",
-      "reason": "Record the delegated four-country test rollout, launch languages, brand direction and boundaries of the supplier and accounting exercises. Record BOR-DEC-163 and the isolated four-market continuation, including stock, payment, review scope and unresolved release requirements. Record BOR-DEC-164 on receipt weeks, cross-week return holds, issuer continuity and the six-shop exercise.",
+      "after": "2bf957866c07dc0950897cb96c2c8fbb7c5c11a826d6421b727a528a52d8543b",
+      "reason": "Record the delegated four-country test rollout, launch languages, brand direction and boundaries of the supplier and accounting exercises. Record BOR-DEC-163 and the isolated four-market continuation, including stock, payment, review scope and unresolved release requirements. Record BOR-DEC-164 on receipt weeks, cross-week return holds, issuer continuity and the six-shop exercise. Record the isolated signed receipt path, independent decision and native trial limits under BOR-DEC-165. Record privacy controls in BOR-DEC-166. Preserve BOR-DEC-165 and all earlier decisions. Document the limits of the optional weekly invoice preview and the separate pricing study in BOR-DEC-167. Keep per-original verification and the filtered whole-week download within the review boundary. Record the language-specific invoice entry and link to individual native attempts.",
       "previousReviewedAfterHashes": [
         "95e9216c64e27ae70ed9998e272f831a73bc4289efcd123b40963774dbeb5017",
         "d53c2bdae03a91e1f12f90c8d836303e5943263eb48fc90ee18a4385b28471d5",
-        "2dc7034f4dec8ba5b62471fd31da49c56dda3ed7797d51a4b0c7e8c66653aca3"
+        "2dc7034f4dec8ba5b62471fd31da49c56dda3ed7797d51a4b0c7e8c66653aca3",
+        "6aed62fdbdca17ed65f6b189435b4b2a1611d949b639c1e0f69cc3f757f5b6a3"
       ],
-      "previousReviewedAfter": "2dc7034f4dec8ba5b62471fd31da49c56dda3ed7797d51a4b0c7e8c66653aca3",
+      "previousReviewedAfter": "6aed62fdbdca17ed65f6b189435b4b2a1611d949b639c1e0f69cc3f757f5b6a3",
       "integrationBaseAfter": "95e9216c64e27ae70ed9998e272f831a73bc4289efcd123b40963774dbeb5017"
     },
     {

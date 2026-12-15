@@ -1,0 +1,151 @@
+{
+  "v5-recovery": {
+    "status": "PASS",
+    "scope": "Synthetic three-file SQLite rehearsal. Same host. No provider, WMS, production backup, RPO or RTO claim.",
+    "countries": [
+      "NL",
+      "DE",
+      "BE",
+      "FR"
+    ],
+    "shops": 2,
+    "equalTotalWrongCompanyBlocked": true,
+    "files": 3,
+    "bytes": 1785856,
+    "backupMs": 35.23,
+    "restoreWithChecksMs": 39.15,
+    "throughForcedStopAndReconciliationMs": 1799.68,
+    "cut": {
+      "orders": 32,
+      "cancellations": 8,
+      "intents": 24,
+      "providerRefunds": 24,
+      "capturedCents": 107880,
+      "refundedCents": 51960,
+      "netCents": 55920,
+      "stockUnits": 160,
+      "quarantine": 16,
+      "released": 8,
+      "commands": 248,
+      "unknown": 24
+    },
+    "interruptedAfter": 7,
+    "second": {
+      "unknownAtStart": 17,
+      "recovered": 17,
+      "redispatches": 0,
+      "reviewQueueAtEnd": 0
+    },
+    "final": {
+      "unknownAtStart": 0,
+      "recovered": 0,
+      "redispatches": 0,
+      "reviewQueueAtEnd": 0
+    },
+    "result": {
+      "orders": 32,
+      "cancellations": 8,
+      "intents": 24,
+      "providerRefunds": 24,
+      "capturedCents": 107880,
+      "refundedCents": 51960,
+      "netCents": 55920,
+      "stockUnits": 160,
+      "quarantine": 16,
+      "released": 8,
+      "commands": 264,
+      "unknown": 0
+    },
+    "newCommands": {
+      "receipt": 8,
+      "recordSecondRefund": 8
+    }
+  },
+  "v5-capacity": {
+    "scope": "Disposable in-process test, separate inventory and payment simulations. Elapsed milliseconds under this machine's load, no network.",
+    "sellers": 100,
+    "products": 1000,
+    "offers": 10000,
+    "buyers": 50,
+    "minimumInventoryDelayMs": 1,
+    "profile": "grouped",
+    "setupMs": 1033.12,
+    "firstCatalogMs": 379.79,
+    "bytes": 2261868,
+    "firstCatalogReads": 100,
+    "gzipBytes": 76179,
+    "catalog": {
+      "calls": 50,
+      "p50Ms": 356.42,
+      "p95Ms": 358.16,
+      "maxMs": 366.46,
+      "groupMs": 366.86
+    },
+    "burstReads": 100,
+    "burstParallelism": 8,
+    "quote": {
+      "calls": 50,
+      "p50Ms": 63.48,
+      "p95Ms": 94.69,
+      "maxMs": 97.97,
+      "groupMs": 116.15
+    },
+    "placeAndReserve": {
+      "calls": 50,
+      "p50Ms": 983.99,
+      "p95Ms": 1237.79,
+      "maxMs": 1283.87,
+      "groupMs": 1283.97
+    },
+    "testCapture": {
+      "calls": 50,
+      "p50Ms": 352.95,
+      "p95Ms": 410.41,
+      "maxMs": 417.08,
+      "groupMs": 417.37
+    },
+    "backupMs": 19.77,
+    "reopenWithChecksMs": 19.41,
+    "replay": {
+      "calls": 50,
+      "p50Ms": 122.53,
+      "p95Ms": 170.05,
+      "maxMs": 175.73,
+      "groupMs": 175.9
+    },
+    "ordersAfterReplay": 50,
+    "reservations": 50,
+    "intents": 50,
+    "testReceiptCents": 125975,
+    "maxRssMiB": 325.98,
+    "status": "PASS"
+  },
+  "v5-combinations": {
+    "status": "PASS",
+    "countries": [
+      "NL",
+      "BE",
+      "DE",
+      "FR"
+    ],
+    "perMarketAndPolicy": 2500,
+    "seed": "62727674",
+    "metrics": {
+      "baskets": 20000,
+      "assignments": 916352,
+      "unchanged": 3186,
+      "single": 6503,
+      "multiple": 10311,
+      "higherGoods": 40,
+      "merged": 7595,
+      "shopCountChanged": 7440,
+      "overCapacity": 78438,
+      "stale": 150,
+      "earlier": 3942,
+      "together": 13546,
+      "combinedGoals": 4727,
+      "tradeoffs": 5540
+    },
+    "scope": "Synthetic baskets. Whole-line changes within the combination bound. No payment, stock or carrier calls."
+  }
+}
