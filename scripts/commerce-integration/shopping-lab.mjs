@@ -32,6 +32,69 @@ const publicTools = (p) =>
     (await document.modelContext.getTools()).map((t) => t.name).sort(),
   );
 
+// Measure the initial response separately from the interactive application.
+// The connected lab has no verified public listings. Never publish test stock.
+async function initialResponse(browser, origin, item) {
+  const url = new URL(item.productPath, origin);
+  assert.equal(url.origin, origin);
+  assert.equal(url.pathname, "/product/" + item.productId);
+  const page = await browser.newPage({
+    javaScriptEnabled: false,
+    serviceWorkers: "block",
+  });
+  const requests = [];
+  try {
+    await page.route("**/*", async (route) => {
+      const request = route.request();
+      if (request.resourceType() !== "document") return route.abort();
+      const headers = await request.allHeaders();
+      if (
+        request.url() !== url.href ||
+        request.method() !== "GET" ||
+        headers.cookie ||
+        headers.authorization ||
+        headers.referer
+      )
+        return route.abort();
+      requests.push(request.method());
+      await route.continue();
+    });
+    const response = await page.goto(url.href);
+    assert.equal(response.status(), 200);
+    assert.deepEqual(requests, ["GET"]);
+    const heading = await page.locator("h1").allTextContents();
+    const body = await page.locator("body").innerText();
+    const report = {
+      status: response.status(),
+      scripts: false,
+      namedTitle: (await page.title()).includes(item.title),
+      namedHeading: heading.some((text) => text.includes(item.title)),
+      namedSeller: body.includes(item.seller),
+      exactTotal:
+        (await page
+          .locator(
+            `[data-testid="single-total"][data-cents="${item.deliveredCents}"]`,
+          )
+          .count()) === 1,
+      canonical: await page.locator('head link[rel="canonical"]').count(),
+      linkedData: await page
+        .locator('script[type="application/ld+json"]')
+        .count(),
+      alternate: await page
+        .locator('head link[rel="alternate"][hreflang]')
+        .count(),
+    };
+    assert.equal(
+      report.linkedData,
+      0,
+      "The test shop must not advertise fictitious listings",
+    );
+    return report;
+  } finally {
+    await page.close();
+  }
+}
+
 export async function shoppingLab({
   origin,
   dir,
@@ -163,6 +226,11 @@ export async function shoppingLab({
     await client.connect(transport);
     assert.equal((await client.listTools()).tools.length, 5);
     const before = await compare(2995);
+    const initial = await initialResponse(
+      page.context().browser(),
+      origin,
+      before,
+    );
     const baseline = await row();
     const quote = await card(before.deliveredCents);
     assert.equal(quote.offers[0].deliveredCents, before.deliveredCents);
@@ -326,6 +394,7 @@ export async function shoppingLab({
     );
     return {
       pluginSha256,
+      initial,
       client: version,
       country,
       language,
