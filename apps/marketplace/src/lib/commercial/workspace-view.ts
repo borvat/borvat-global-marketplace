@@ -1,4 +1,4 @@
-/** A single tab of the synthetic operator app. The cookie stays HttpOnly.
+/** A single tab of the synthetic buyer or operator app. The cookie stays HttpOnly.
  * The label is an extra precondition, never an identity. No browser storage.
  * A retired tab stays closed until a full navigation discards all drafts.
  */

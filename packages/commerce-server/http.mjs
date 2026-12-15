@@ -24,11 +24,16 @@ import { commandReview, checkCommand } from "./command-review.mjs";
 import { lateCases, settleExpired } from "./expired-payment.mjs";
 import { reviewPayment } from "./payment-review.mjs";
 
-// A stale-tab precondition for the synthetic operator app. This label is
+// A stale-tab precondition for the synthetic connected app. This label is
 // neither the HttpOnly cookie nor its database digest. Possession grants
 // no access. Each handler still checks the current session and its scope.
 const workspaceField = "x-borvat-test-workspace";
 function workspaceLabel(token, principal) {
+  if (principal?.role === "guest")
+    return createHmac("sha256", token)
+      .update("borvat-test-buyer-view-v1\n")
+      .update(principal.owner)
+      .digest("hex");
   if (!principal?.user) return null;
   return createHmac("sha256", token)
     .update("borvat-test-workspace-v1\n")
@@ -118,12 +123,19 @@ export function createCommerceHandler({
           : {}),
       },
     });
-  const sessionReply = (request, principal, token, issue = false) => {
-    const result = response(principal, 200, issue ? token : undefined);
+  const sessionReply = (
+    request,
+    principal,
+    token,
+    issue = false,
+    status = 200,
+  ) => {
+    const result = response(principal, status, issue ? token : undefined);
     // Connected support outside the six-shop lab also opts in. Existing
     // non-UI clients do not need an extra cookie or an extra request.
     const bind =
-      merchantDesk || request.headers.get("x-borvat-test-bind") === "workspace";
+      (merchantDesk && principal.role !== "guest") ||
+      request.headers.get("x-borvat-test-bind") === "workspace";
     const view = bind && workspaceLabel(token, principal);
     if (view) result.headers.set(workspaceField, view);
     return result;
@@ -218,7 +230,13 @@ export function createCommerceHandler({
         const current = store.identity(token);
         if (current) return sessionReply(request, current, token);
         const session = store.createSession();
-        return response(session.principal, 201, session.token);
+        return sessionReply(
+          request,
+          session.principal,
+          session.token,
+          true,
+          201,
+        );
       }
       if (path === "/api/commerce/session" && request.method === "GET")
         return sessionReply(request, store.require(token), token);

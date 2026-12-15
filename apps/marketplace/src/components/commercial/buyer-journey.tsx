@@ -37,6 +37,7 @@ import { useShopPreferences } from "./shop/preferences";
 import { soldIn } from "../../lib/commercial/product-listing";
 import { CONNECTED_TEST_COMMERCE } from "../../lib/commercial/runtime-mode";
 import { ServerOrders, ServerWorkspace } from "./server-workspace";
+import { BuyerSessionBoundary } from "./shop/buyer-session";
 import { CountryContext, ShopLanguageContext, useShopCopy, useShopText } from "./shop/i18n";
 
 type BuyerJourneyProps = {
@@ -53,12 +54,17 @@ export function BuyerJourney({ navigation = browserBuyerNavigation, ...props }: 
     navigation.getSnapshot,
     navigation.getServerSnapshot,
   );
-  const { country, language } = buyerLocation(href);
+  const { country, language, path } = buyerLocation(href);
+  const page = <BuyerJourneyView navigation={navigation} {...props} />;
   return (
     <ShopLanguageContext.Provider value={language}>
       <CountryContext.Provider value={country}>
         <NavigationContext.Provider value={navigation}>
-          <BuyerJourneyView navigation={navigation} {...props} />
+          {CONNECTED_TEST_COMMERCE && path !== "/workbench" ? (
+            <BuyerSessionBoundary>{page}</BuyerSessionBoundary>
+          ) : (
+            page
+          )}
         </NavigationContext.Provider>
       </CountryContext.Provider>
     </ShopLanguageContext.Provider>

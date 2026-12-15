@@ -95,6 +95,29 @@ export async function shopChangeJourney({
   pass(
     "A stale issuer draft from a tab without notifications received a conflict before a write. Each shop retained its previous issuer.",
   );
+  const buyer = await tab(320);
+  const created = buyer.waitForResponse(
+    (r) => r.url().endsWith("/api/commerce/session") && r.status() === 201,
+  );
+  await buyer.goto(origin + "/requests?country=BE&lang=fr");
+  await item(buyer, "buyer-refresh").waitFor();
+  assert.ok((await created).headers()["x-borvat-test-workspace"]);
+  const staffTab = await tab(1000, buyer.context());
+  await staffTab.goto(origin + "/workbench?country=BE&lang=fr");
+  await enter(staffTab, "demo-a");
+  await item(staffTab, "merchant-today").waitFor();
+  watch(buyer);
+  await buyer.bringToFront();
+  await item(buyer, "buyer-session-changed").waitFor();
+  assert.equal(await item(buyer, "buyer-refresh").count(), 0);
+  assert.equal(await item(buyer, "order-support").count(), 0);
+  await shot(buyer, "buyer-session-locked");
+  await item(buyer, "buyer-reopen").click();
+  await item(buyer, "staff-shopping-info").waitFor();
+  assert.equal(await item(buyer, "buyer-refresh").count(), 0);
+  pass(
+    "After another tab signs in as a seller the buyer view is removed. Reopening shows the staff boundary and no customer order form.",
+  );
   return {
     shops: 2,
     previousCheck: "1 / 2",

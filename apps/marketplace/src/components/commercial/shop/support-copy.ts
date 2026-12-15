@@ -1,6 +1,25 @@
 import type { Translations } from "../../../lib/commercial/catalog-locale";
 
 export const supportCopy: Translations = {
+  "Je testsessie is gewijzigd": [
+    "Deine Testsitzung hat sich geändert",
+    "Votre session de test a changé",
+    "Your test session has changed",
+    "تغيّرت جلستك التجريبية",
+  ],
+  "We hebben dit tabblad afgesloten om je gegevens te beschermen. Open de winkel opnieuw om de huidige sessie te gebruiken.":
+    [
+      "Zum Schutz deiner Daten haben wir diesen Tab gesperrt. Öffne den Shop erneut, um die aktuelle Sitzung zu verwenden.",
+      "Pour protéger vos données, nous avons bloqué cet onglet. Rouvrez la boutique pour utiliser la session en cours.",
+      "We locked this tab to protect your details. Reopen the shop to use the current session.",
+      "أوقفنا العمل في هذه الصفحة لحماية بياناتك. أعد فتح المتجر لاستخدام الجلسة الحالية.",
+    ],
+  "Winkel opnieuw openen": [
+    "Shop erneut öffnen",
+    "Rouvrir la boutique",
+    "Reopen shop",
+    "إعادة فتح المتجر",
+  ],
   "Je verkoper krijgt je naam en bezorgadres. BORVAT houdt je e-mailadres en telefoonnummer privé. Vragen gaan via BORVAT.":
     [
       "Der Verkäufer erhält deinen Namen und deine Lieferadresse. BORVAT schützt deine E-Mail-Adresse und Telefonnummer. Fragen laufen über BORVAT.",

@@ -113,3 +113,73 @@ test("Connected staff outside the merchant rehearsal can bind a support draft to
     assert.deepEqual(await stale.json(), { error: "STALE_TEST_WORKSPACE" });
   }
 });
+
+test("Guest opt-in binds a buyer draft to the original browser session. A later guest or shop cannot inherit it", async (t) => {
+  const { s, buyer, a, admin, options, call } = lab(t);
+  const serve = createCommerceHandler({ ...options, testMerchants: null });
+  const session = async (token) =>
+    serve(
+      new Request(origin + "/api/commerce/session", {
+        headers: {
+          cookie: "borvat-test=" + token,
+          "x-borvat-test-bind": "workspace",
+        },
+      }),
+    );
+  const first = await session(buyer);
+  const v = first.headers.get(field);
+  assert.match(v, /^[0-9a-f]{64}$/);
+  assert.notEqual(v, buyer);
+  assert.ok(!(await first.text()).includes(v));
+  assert.equal(first.headers.has("set-cookie"), false);
+  assert.equal((await session(buyer)).headers.get(field), v);
+  const other = s.createSession().token;
+  assert.notEqual((await session(other)).headers.get(field), v);
+  assert.equal((await call(buyer, "orders", v, "GET", serve)).status, 200);
+  for (const token of [other, a, admin, null]) {
+    for (const [path, method] of [
+      ["orders", "GET"],
+      ["orders/old/support", "POST"],
+      ["questions", "POST"],
+      ["session", "POST"],
+    ]) {
+      const r = await call(token, path, v, method, serve);
+      assert.equal(r.status, 409);
+      assert.deepEqual(await r.json(), { error: "STALE_TEST_WORKSPACE" });
+      assert.equal(r.headers.has("set-cookie"), false);
+    }
+  }
+  s.logout(buyer);
+  assert.equal((await call(buyer, "session", v, "GET", serve)).status, 409);
+});
+
+test("The very first guest POST returns both HttpOnly cookie and precondition when the UI opts in", async (t) => {
+  const { options, call } = lab(t);
+  const serve = createCommerceHandler(options);
+  const start = () =>
+    serve(
+      new Request(origin + "/api/commerce/session", {
+        method: "POST",
+        headers: {
+          origin,
+          "content-type": "application/json",
+          "x-borvat-test-bind": "workspace",
+        },
+        body: "{}",
+      }),
+    );
+  const r = await start();
+  assert.equal(r.status, 201);
+  const cookie = r.headers.get("set-cookie");
+  assert.match(cookie, /HttpOnly/);
+  const view = r.headers.get(field);
+  assert.match(view, /^[0-9a-f]{64}$/);
+  assert.ok(!cookie.includes(view));
+  const buyer = cookie.split(";")[0].split("=")[1];
+  assert.equal((await call(buyer, "orders", view)).status, 200);
+  assert.notEqual((await start()).headers.get(field), view);
+  assert.equal(
+    (await call(null, "session", undefined, "POST")).headers.has(field),
+    false,
+  );
+});
