@@ -32,6 +32,20 @@ class RetryObservation(unittest.TestCase):
                  message.replace('123', '122'), message.replace('tabBin', 'OtherTabBin'), 'unknown']
         self.assertEqual(case._database_signal(lines, 24), 1)
         self.assertEqual(case._database_signal(lines, 2), 0)
+        lines.append(message.replace("tabBin", "tabSales@0020Order"))
+        self.assertEqual(case._database_signal(lines, 24, "tabSales@0020Order"), 1)
+        self.assertEqual(case._database_signal(lines, 24), 1)
+        with self.assertRaises(RuntimeError):
+            case._database_signal(lines, 24, ".*")
+
+    def test_only_the_dedicated_synthetic_component_and_original_order_are_allowed(self):
+        self.assertEqual(case._command(case._STALE)["payload"]["lines"],
+                         [{"product_id": "TEST-LAST-UNIT", "quantity": 1}])
+        self.assertEqual(case._command(case._PICK, "fixture")["operation"], "pick")
+        self.assertEqual(case._command(case._CANCEL, "fixture")["operation"], "cancel")
+        for key, order in [(case._PICK, None), (case._CANCEL, ""), ("other", "x"), (case._WON, "x")]:
+            with self.assertRaises(RuntimeError):
+                case._command(key, order)
 
     def test_one_reservation_belongs_to_the_winner_and_nothing_to_the_failed_attempt(self):
         order = "example"

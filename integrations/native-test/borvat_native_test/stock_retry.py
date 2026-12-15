@@ -14,7 +14,7 @@ import sys
 from .read_index import _DB, _SITE, _scope
 
 _ITEM = "TEST-LAST-UNIT"
-_WON, _STALE, _CANCEL = ("borvat-retry-" + suffix for suffix in ("winner", "stale", "cancel"))
+_WON, _STALE, _CANCEL, _PICK = ("borvat-retry-" + suffix for suffix in ("winner", "stale", "cancel", "pick"))
 
 
 def require(condition):
@@ -38,8 +38,9 @@ def _remote(token, command):
 
 
 def _command(key, order=None):
+    require((order is None and key in (_WON, _STALE)) or (bool(order) and key in (_CANCEL, _PICK)))
     return {"company": "TEST-A", "source": "lab-manual", "request_id": key,
-            "operation": "cancel" if order else "order",
+            "operation": "pick" if key == _PICK else "cancel" if order else "order",
             "payload": {"order_id": order} if order else {"lines": [{"product_id": _ITEM, "quantity": 1}]}}
 
 
@@ -54,7 +55,7 @@ def _state(db, warehouse):
     movements = db.sql("SELECT count(*),sum(actual_qty),sum(stock_value_difference) "
                        "FROM `tabStock Ledger Entry` WHERE item_code=%s AND is_cancelled=0", _ITEM)
     writes = db.sql("SELECT request_id FROM `tabSurooh Native Command` WHERE "
-                    "request_id IN (%s,%s,%s) ORDER BY request_id", (_WON, _STALE, _CANCEL))
+                    "request_id IN (%s,%s,%s,%s) ORDER BY request_id", (_WON, _STALE, _CANCEL, _PICK))
     return (balance[0], tuple(sales), tuple(holds), movements[0], tuple(row[0] for row in writes))
 
 
@@ -67,10 +68,11 @@ def _verify(state, order=None, cancelled=False):
             "stockValueEUR": 10, "stockLedgerEntries": 1, "committedCommands": len(state[4])}
 
 
-def _database_signal(lines, connection):
+def _database_signal(lines, connection, table="tabBin"):
     # This file stays private. Match the precise connection and exact handler
     # diagnostic only. Store neither the log line nor the database session id.
-    pattern = rf"\s{int(connection)} \[ERROR\] Got error 123 when reading table '(?:[^']*/)?tabBin'$"
+    require(table in ("tabBin", "tabSales@0020Order"))
+    pattern = rf"\s{int(connection)} \[ERROR\] Got error 123 when reading table '(?:[^']*/)?{table}'$"
     return sum(bool(re.search(pattern, line)) for line in lines)
 
 
@@ -88,8 +90,30 @@ def _require_site(frappe):
             and frappe.conf.db_name == _DB)
 
 
-def _exercise(frappe, token, directory, report):
+def _stale(frappe, command, token, message):
+    """Observe the original transaction handler. The callback never logs exception text."""
     from surooh_accounting.native_lab.api import _execute
+    rollbacks = []
+    frappe.db.after_rollback.add(
+        lambda: rollbacks.append(_rollback_code(sys.exception(), frappe.QueryDeadlockError)))
+    try:
+        _execute(command, token)
+    except frappe.ValidationError as exc:
+        rejected = bool(re.search(message, str(exc), re.I))
+    else:
+        rejected = False
+    observed = rollbacks.copy()
+    frappe.db.rollback()  # Discard the failed request, like the HTTP error boundary.
+    return observed, rejected
+
+
+def _signal_since(log, offset, connection, table):
+    with log.open("rb") as stream:
+        stream.seek(offset)
+        return _database_signal(stream.read().decode("utf-8", "replace").splitlines(), connection, table)
+
+
+def _exercise(frappe, token, directory, report):
 
     report["step"] = "validate_site"
     _require_site(frappe)
@@ -115,32 +139,33 @@ def _exercise(frappe, token, directory, report):
     report["winnerReplayIdentical"] = True
     report["step"] = "confirm_stale_view"
     require(report["before"] == _verify(_state(db, warehouse)))
-    rollbacks = []
-    db.after_rollback.add(lambda: rollbacks.append(_rollback_code(sys.exception(), frappe.QueryDeadlockError)))
     report["step"] = "attempt_stale_order"
-    try:
-        _execute(_command(_STALE), token)
-    except frappe.ValidationError as exc:
-        # Distinguish a stock rejection from an identity or malformed input error.
-        rejection = bool(re.search("reserv|available|stock", str(exc), re.I))
-    else:
-        rejection = False
-    report.update(step="check_rollback", rollbackCauses=rollbacks.copy(), stockRejected=rejection)
-    db.rollback()  # Discard the failed request, like the HTTP error boundary.
-    with log.open("rb") as stream:
-        stream.seek(offset)
-        report["sameConnectionBin123"] = _database_signal(
-            stream.read().decode("utf-8", "replace").splitlines(), connection)
+    codes, rejection = _stale(frappe, _command(_STALE), token, "reserv|available|stock")
+    report.update(step="check_rollback", rollbackCauses=codes, stockRejected=rejection)
+    report["sameConnectionBin123"] = _signal_since(log, offset, connection, "tabBin")
     report["reserved"] = _verify(_state(db, warehouse), order)
+    # Keep a second repeatable read view, this time of a submitted order.
+    # No locks are held while a separate HTTP transaction cancels it.
+    def status():
+        return db.sql("SELECT docstatus FROM `tabSales Order` WHERE name=%s", order)[0][0]
+    require(status() == 1 and db.sql("SELECT CONNECTION_ID()")[0][0] == connection)
+    offset = log.stat().st_size
     report["step"] = "cancel_winner"
-    db.rollback()
     cancelled = _remote(token, _command(_CANCEL, order))
     require(_remote(token, _command(_CANCEL, order)) == cancelled)
     report["cancellationReplayIdentical"] = True
-    db.rollback()
+    report["step"] = "pick_after_cancellation"
+    require(status() == 1)
+    pick_codes, refused = _stale(frappe, _command(_PICK, order), token, "Order is not submitted")
+    report.update(pickRollbackCauses=pick_codes, cancelledPickRejected=refused)
+    report["sameConnectionSalesOrder123"] = _signal_since(log, offset, connection, "tabSales@0020Order")
+    require(status() == 2 and not db.sql(
+        "SELECT name FROM `tabPick List Item` WHERE sales_order=%s LIMIT 1", order))
+    report["pickListItems"] = 0
     report["after"] = _verify(_state(db, warehouse), cancelled=True)
     report["step"] = "match_evidence"
     require(report["rollbackCauses"] == [1020] and report["sameConnectionBin123"] == 1 and rejection)
+    require(pick_codes == [1020] and report["sameConnectionSalesOrder123"] == 1 and refused)
 
 
 def run(directory, token):
