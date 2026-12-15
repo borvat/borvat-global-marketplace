@@ -9,7 +9,7 @@ import { createHash } from "node:crypto";
 const engine = process.env.BORVAT_TEST_BROWSER || "chromium";
 const driver = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE));
 assert.ok(["chromium", "firefox", "webkit"].includes(engine));
-assert.ok(process.argv[2], "Pass the extracted BORVAT-Review-V3 directory");
+assert.ok(process.argv[2], "Pass the extracted BORVAT-Review-V3.1 directory");
 const root = resolve(process.argv[2]);
 const sums = (await readFile(join(root, "SHA256SUMS"), "utf8"))
   .trim()

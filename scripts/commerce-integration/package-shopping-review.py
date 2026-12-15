@@ -15,7 +15,7 @@ REVIEW = HERE / "review"
 APP = HERE.parents[1] / "apps/marketplace"
 DIST = APP / "dist"
 PUBLIC = APP / "public"
-NAME = "BORVAT-Review-V3"
+NAME = "BORVAT-Review-V3.1"
 PREVIEWS = ("Chat-Demo", "Kompas", "Conversations", "Merchants", "Receipts")
 BUNDLES = ("BORVAT-Login.zip", "BORVAT-Kompas.mcpb", "BORVAT-Shopping.zip", "BORVAT-Team-Lab.zip")
 ASSETS = {
@@ -80,7 +80,7 @@ def start_pages():
 def inventory():
     yield from start_pages()
     yield "START.txt", (
-        "BORVAT Kompas | interne proef | تجربة داخلية\n\n"
+        "BORVAT Kompas 3.1 | interne proef | تجربة داخلية\n\n"
         "Pak alles uit. Begin met START.html. Gebruik alleen testgegevens.\n"
         "فكّ الضغط أولاً. افتح START-AR.html. استخدم البيانات التجريبية فقط.\n"
         "Extract everything. Open START.html or START-AR.html. Use test data only.\n"
