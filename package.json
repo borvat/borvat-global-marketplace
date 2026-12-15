@@ -6,6 +6,10 @@
     "node": ">=24 <25"
   },
   "scripts": {
+    "commerce:build:login": "node --import ./scripts/foundation/no-external-network.mjs apps/marketplace/scripts/build-portable.mjs apps/marketplace/dist/borvat-login/identity-store.html --kompas --identity && node --import ./scripts/foundation/no-external-network.mjs apps/marketplace/scripts/identity-lab/build.mjs",
+    "commerce:test:login": "node --import ./scripts/foundation/no-external-network.mjs --test --test-timeout=20000 apps/marketplace/scripts/identity-lab/sign-in.test.mjs",
+    "commerce:test:login-browser": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/identity-browser.mjs",
+    "commerce:package:login": "npm run --silent commerce:build:login && python3 -B scripts/commerce-integration/package-login.py",
     "commerce:build:shopping": "npm run --silent commerce:build:kompas && node --import ./scripts/foundation/no-external-network.mjs apps/marketplace/scripts/build-shopping.mjs",
     "commerce:test:shopping": "node --import ./scripts/foundation/no-external-network.mjs --test --test-timeout=30000 apps/marketplace/scripts/shopping-tools.test.mjs",
     "commerce:package:shopping": "npm run --silent commerce:build:shopping && python3 -B scripts/commerce-integration/package-shopping.py",

@@ -60,6 +60,8 @@ function starter() {
 }
 const example = starter();
 const compass = process.argv.includes("--kompas");
+const identity = process.argv.includes("--identity");
+assert.ok(!identity || compass, "The identity rehearsal uses the Kompas example");
 const arabic = process.argv.includes("--ar");
 assert.ok(!compass || example === null, "Choose one start page");
 assert.ok(!arabic || compass, "--ar is available for the Kompas example");
@@ -113,6 +115,7 @@ const result = await build({
     "process.env.NODE_ENV": JSON.stringify("production"),
     __BORVAT_CART_SAMPLE__: JSON.stringify(example),
     __BORVAT_START_PAGE__: JSON.stringify(initialPage),
+    __BORVAT_IDENTITY_LAB__: JSON.stringify(identity),
     "import.meta.env.VITE_BORVAT_RUNTIME": JSON.stringify("isolated"),
   },
   build: {
@@ -165,7 +168,13 @@ mkdirSync(dirname(output), { recursive: true });
 writeFileSync(output, html);
 console.log(
   JSON.stringify({
-    profile: compass ? "portable-kompas" : example ? "portable-basket" : "portable-isolated",
+    profile: identity
+      ? "identity-lab"
+      : compass
+        ? "portable-kompas"
+        : example
+          ? "portable-basket"
+          : "portable-isolated",
     initialPage,
     files: files.size,
     bytes: Buffer.byteLength(html),

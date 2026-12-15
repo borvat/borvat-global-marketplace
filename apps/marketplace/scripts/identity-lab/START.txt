@@ -1,0 +1,29 @@
+BORVAT · Local sign-in rehearsal · Node.js 24
+
+NL   Pak de map uit. Open een terminal in de map borvat-login en voer de opdracht hieronder uit.
+DE   Entpacke die Dateien. Öffne ein Terminal im Ordner borvat-login und führe den folgenden Befehl aus.
+FR   Décompressez l’archive. Dans le dossier borvat-login, ouvrez un terminal et exécutez la commande ci-dessous.
+EN   Extract the folder. Run this command in a terminal in the borvat-login directory.
+AR   فك ضغط الملف وافتح الطرفية داخل مجلد borvat-login ثم نفّذ الأمر التالي.
+
+node start.mjs
+
+NL   http://127.0.0.1:4196/borvat-identity/account?country=NL&lang=nl
+BE   http://127.0.0.1:4196/borvat-identity/account?country=BE&lang=nl
+BE   http://127.0.0.1:4196/borvat-identity/account?country=BE&lang=fr
+DE   http://127.0.0.1:4196/borvat-identity/account?country=DE&lang=de
+FR   http://127.0.0.1:4196/borvat-identity/account?country=FR&lang=fr
+EN   http://127.0.0.1:4196/borvat-identity/account?country=NL&lang=en
+AR   http://127.0.0.1:4196/borvat-identity/account?country=NL&lang=ar
+
+NL   Kies een link. Alle accounts en producten zijn fictief. Gebruik geen echte gegevens. Stop met Ctrl+C.
+DE   Öffne einen Link. Alle Konten und Produkte sind fiktiv. Keine echten Daten verwenden. Mit Strg+C beenden.
+FR   Ouvrez un lien. Tous les comptes et articles sont fictifs. N’utilisez aucune donnée réelle. Arrêtez avec Ctrl+C.
+EN   Open a link. All profiles and products are examples. Never enter real information. Stop with Ctrl+C.
+AR   افتح الرابط المناسب. كل الحسابات والمنتجات تجريبية. لا تستخدم أي بيانات حقيقية. للإيقاف اضغط Ctrl+C.
+
+Try the guest path, select a product and add a single pack. Open the account link beneath the shop header. Try the email test account and add the simulated identity. Confirm the original test method and the link separately. Sign out and choose the same simulated identity to return. You can also decline, create a separate example profile or unlink after confirming the original test method.
+
+The browser redirection, public-client code exchange, PKCE and signed identity checks run locally on two loopback origins. Email, password, Google and ChatGPT accounts are simulated. No actual provider, payment, legal document or external app is enabled. No real credentials are requested. Do not publish, tunnel or expose either local port.
+
+Signing out closes this browser’s test session. Disconnecting a linked profile also closes other test sessions of that linked profile. The demo basket belongs to this browser and does not sync to an account. Restarting clears the in-memory identity directory and keys. Clear the browser's site data for this local origin after testing if you wish to remove local sample purchases.

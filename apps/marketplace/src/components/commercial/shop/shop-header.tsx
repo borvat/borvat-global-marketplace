@@ -41,6 +41,7 @@ import { visibleDepartments } from "./demo-media";
 
 import { PreferenceControls } from "./preference-controls";
 import { BorvatMark } from "./brand";
+declare const __BORVAT_IDENTITY_LAB__: boolean;
 export function Wordmark() {
   const { link } = useShop(),
     copy = useShopCopy();
@@ -670,6 +671,28 @@ export function ShopHeader() {
           <MarketControls />
         </nav>
       </div>
+      {typeof __BORVAT_IDENTITY_LAB__ !== "undefined" && __BORVAT_IDENTITY_LAB__ && (
+        <div className="bv-shell" style={{ paddingBlock: 5, textAlign: "end" }}>
+          <a
+            data-testid="account-trial"
+            className="bv-link"
+            style={{ minHeight: 40, fontSize: 14 }}
+            href={
+              "/borvat-identity/account?" +
+              new URLSearchParams({
+                country: route.country,
+                lang: route.language,
+                ...(route.productId && route.offerId && route.skuId
+                  ? { offer: route.offerId, sku: route.skuId, product: route.productId }
+                  : {}),
+              }).toString()
+            }
+          >
+            <UserRound size={17} aria-hidden />
+            {copy("Mijn BORVAT")} · {copy("Inloggen")} · {test}
+          </a>
+        </div>
+      )}
       {panel === "categories" ? (
         <CategoryMenu close={close} />
       ) : panel ? (
