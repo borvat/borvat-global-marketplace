@@ -14,7 +14,11 @@ parser=argparse.ArgumentParser(add_help=False)
 parser.add_argument('--wms-root',type=Path,required=True)
 parser.add_argument('--measure-reads',action='store_true',
                     help='Record isolated B01 request timing and MariaDB question counts')
+parser.add_argument('--trial-index',action='store_true',
+                    help='Trial a reversible virtual index during measured B01 only')
 args,remaining=parser.parse_known_args()
+if args.trial_index and not args.measure_reads:
+    parser.error("--trial-index requires --measure-reads")
 wms=args.wms_root.resolve()
 sys.path.insert(0,str(wms/'verification/native_integration'))
 source=(wms/'verification/native_integration/bootstrap.py').read_text()
@@ -40,6 +44,8 @@ shutil.rmtree=remove_owned
 installer=repr(str(root/'scripts/commerce-integration/native-installer.py'))
 if args.measure_reads:
     installer += ', "--measure-reads"'
+if args.trial_index:
+    installer += ', "--trial-index"'
 source=source.replace(old,installer)
 sys.argv=[sys.argv[0],*remaining]
 namespace={'__name__':'borvat_composed_bootstrap','__file__':str(wms/'verification/native_integration/bootstrap.py')}

@@ -15,7 +15,12 @@ WMS = Path(os.environ["SUROOH_WMS_ROOT"])
 sys.path.insert(0, str(WMS / "verification/native_integration"))
 if os.environ.get("WMS_TEST_ISOLATED") != "true" or os.environ.get("SUROOH_NATIVE_INTEGRATION") != "true":
     raise RuntimeError("Run only through the disposable WMS native bootstrap")
+index_trial = "--trial-index" in sys.argv
 measure = "--measure-reads" in sys.argv
+if index_trial:
+    sys.argv.remove("--trial-index")
+    if not measure:
+        raise RuntimeError("Index diagnostics require a measured run")
 if measure:
     sys.argv.remove("--measure-reads")
     os.environ["BORVAT_TEST_TIMING"] = "1"
@@ -124,6 +129,10 @@ def commerce_then_browser(browser_config, output):
     if not measure:
         return original_browser(browser_config,output)
     from borvat_native_test.read_probe import window
+    from borvat_native_test.read_index import trial
+    if index_trial:
+        with trial(output.parent), window(output.parent):
+            return original_browser(browser_config, output)
     with window(output.parent):
         return original_browser(browser_config,output)
 

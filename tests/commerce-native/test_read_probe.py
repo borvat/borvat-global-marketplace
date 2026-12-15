@@ -73,3 +73,36 @@ class Measure(unittest.TestCase):
         self.assertIsNone(end["status"])
         self.assertNotIn("endNs", unfinished)
         self.assertFalse(probe._file().exists())
+
+
+idx = importlib.util.spec_from_file_location("test_index", path.with_name("read_index.py"))
+index = importlib.util.module_from_spec(idx)
+idx.loader.exec_module(index)
+
+
+class IndexBoundary(unittest.TestCase):
+    def test_scoped_temp_directory_and_cleanup_even_on_failure(self):
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work).resolve()
+            data = folder / "evidence"
+            bench = folder / "surooh-new-native-private" / "bench"
+            sites = bench / "sites"
+            sites.mkdir(parents=True)
+            data.mkdir()
+            bench.parent.chmod(0o700)
+            env = dict(WMS_TEST_ISOLATED="true", SUROOH_NATIVE_INTEGRATION="true",
+                       FRAPPE_BENCH_ROOT=str(bench), BORVAT_TEST_TIMING="1")
+            with patch.dict(os.environ, env), patch.object(Path, "cwd", return_value=sites):
+                index._scope(bench, data)
+                with patch.dict(os.environ, {"SUROOH_NATIVE_INTEGRATION": "false"}):
+                    with self.assertRaises(RuntimeError):
+                        index._scope(bench, data)
+                with self.assertRaises(RuntimeError):
+                    index._scope(bench, folder.parent / "other")
+                with patch.object(index, "_change", side_effect=[{}, {}]) as change:
+                    with self.assertRaisesRegex(ValueError, "test failed"), index.trial(data):
+                        raise ValueError("test failed")
+                    self.assertEqual([x.args[0] for x in change.call_args_list], [True, False])
+                bench.parent.chmod(0o750)
+                with self.assertRaises(RuntimeError):
+                    index._scope(bench, data)
