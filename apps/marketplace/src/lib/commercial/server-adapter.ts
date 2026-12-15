@@ -5,6 +5,7 @@ import {
   type DeliveryWindow,
 } from "../../../../../packages/markets/delivery-calendar.mjs";
 import type { SupportCase } from "../../../../../packages/markets/support.mjs";
+import { workspaceView } from "./workspace-view";
 import { readGroupedCatalog, type GroupedCatalog } from "./grouped-catalog";
 import type { FeedbackOptions } from "../../../../../packages/markets/reviews.mjs";
 import { type CheckoutPolicy } from "../../../../../packages/markets/delivery.mjs";
@@ -215,6 +216,9 @@ export class CommerceApiError extends Error {
   }
 }
 export async function commerceApi<T>(path: string, body?: unknown): Promise<T> {
+  const view = workspaceView?.request();
+  const retired = () => new CommerceApiError("STALE_TEST_WORKSPACE", "Open de werkplek opnieuw.");
+  if (view?.closed) throw retired();
   const unavailable = () =>
     new CommerceApiError(
       "NO_RESPONSE",
@@ -224,7 +228,7 @@ export async function commerceApi<T>(path: string, body?: unknown): Promise<T> {
     method: body === undefined ? "GET" : "POST",
     credentials: "same-origin",
     redirect: "error",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...view?.headers },
     body: body === undefined ? undefined : JSON.stringify(body),
   }).catch(() => {
     throw unavailable();
@@ -232,6 +236,7 @@ export async function commerceApi<T>(path: string, body?: unknown): Promise<T> {
   const value = await r.json().catch(() => {
     throw unavailable();
   });
+  if (view && !view.accept(path, r, value?.error)) throw retired();
   if (!r.ok) {
     const errors: Record<string, string> = {
       EXPIRED_PAYMENT_CHANGED: "De betaalmelding is gewijzigd. Controleer de laatste gegevens.",

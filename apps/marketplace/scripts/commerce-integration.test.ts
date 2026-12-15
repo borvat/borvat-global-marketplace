@@ -628,3 +628,54 @@ test("An inconsistent scan cannot unlock a seller estimate in the reader", () =>
     assert.throws(() => readDesk(copy, "demo-a"));
   }
 });
+
+import { createWorkspaceView, workspaceField } from "../src/lib/commercial/workspace-view";
+
+test("A session change closes the old workspace, even if a pending response arrives after the switch", () => {
+  const view = createWorkspaceView();
+  const ok = (label: string) => new Response(null, { headers: { [workspaceField]: label } });
+  const a = "a".repeat(64),
+    b = "b".repeat(64);
+  const completed = view.request();
+  assert.deepEqual(completed.headers, {});
+  assert.equal(completed.accept("session", ok(a)), true);
+  const sheet = view.request();
+  assert.deepEqual(sheet.headers, { [workspaceField]: a });
+  let closed = 0;
+  const remove = view.subscribe(() => {
+    closed++;
+  });
+  assert.equal(view.request().accept("session", ok(b)), false);
+  assert.equal(view.isClosed(), true);
+  assert.equal(view.request().closed, true);
+  assert.equal(sheet.accept("offers", ok(a)), false);
+  assert.deepEqual(view.request().headers, {});
+  assert.equal(closed, 1);
+  remove();
+});
+
+test("The active tab can log out and sign in again. Delayed responses cannot restore its previous label", () => {
+  const view = createWorkspaceView();
+  const result = (v: string) => new Response(null, { headers: { [workspaceField]: v } });
+  const first = result("0".repeat(64)),
+    second = result("1".repeat(64));
+  assert.equal(view.request().accept("login", first), true);
+  const old = view.request();
+  assert.equal(view.request().accept("logout", new Response()), true);
+  assert.deepEqual(view.request().headers, {});
+  assert.equal(view.request().accept("login", second), true);
+  assert.equal(old.accept("session", first), false);
+  assert.equal(
+    old.accept("orders", new Response(null, { status: 409 }), "STALE_TEST_WORKSPACE"),
+    false,
+  );
+  assert.equal(view.isClosed(), false);
+  assert.equal(view.request().headers[workspaceField], "1".repeat(64));
+  assert.equal(view.request().accept("orders", new Response(null, { status: 503 })), true);
+  assert.equal(view.isClosed(), false);
+  assert.equal(
+    view.request().accept("orders", new Response(null, { status: 409 }), "STALE_TEST_WORKSPACE"),
+    false,
+  );
+  assert.equal(view.isClosed(), true);
+});

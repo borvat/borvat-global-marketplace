@@ -1,6 +1,7 @@
 /** Exercise the exported, disposable team shop with separate browser profiles. */
 import { merchantJourney } from "./merchant-browser.mjs";
 import { receiptJourney } from "./receipt-review-browser.mjs";
+import { shopChangeJourney } from "./shop-change-browser.mjs";
 import { annualJourney } from "./annual-browser.mjs";
 import { expiredJourney } from "./expired-browser.mjs";
 import { shortfallJourney } from "./shortfall-browser.mjs";
@@ -30,7 +31,9 @@ import { once } from "node:events";
 import { checkImagesOn } from "./shop-navigation.mjs";
 const lostReceipt = process.argv.includes("--receipt-loss");
 const receiptReview = lostReceipt || process.argv.includes("--receipt-review");
-const merchantCheck = receiptReview || process.argv.includes("--merchants");
+const shopChange = process.argv.includes("--shop-change");
+const merchantCheck =
+  receiptReview || shopChange || process.argv.includes("--merchants");
 const recovery = process.argv.includes("--recovery");
 const annualCheck = process.argv.includes("--year-check");
 const expiredCheck = process.argv.includes("--late-capture");
@@ -124,6 +127,9 @@ async function shot(page, name) {
 async function signIn(id, width) {
   const page = await tab(width);
   await page.goto(origin + "/workbench?country=NL");
+  return enter(page, id);
+}
+async function enter(page, id) {
   const actor = users.find((u) => u.id === id);
   const form = tid(page, "server-login");
   await form.locator("input[name=email]").fill(actor.email);
@@ -190,6 +196,18 @@ try {
       shot,
       pass,
       lostReceipt,
+      watch: (page) => (active = page),
+    });
+  } else if (shopChange) {
+    evidence.scope =
+      "Three tabs sharing one disposable profile, two successive shops and an independent issuer check. No commercial accounts.";
+    evidence.shopChange = await shopChangeJourney({
+      signIn,
+      enter,
+      tab,
+      origin,
+      shot,
+      pass,
       watch: (page) => (active = page),
     });
   } else if (merchantCheck) {

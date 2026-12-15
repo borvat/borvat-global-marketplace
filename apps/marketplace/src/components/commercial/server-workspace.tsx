@@ -4,7 +4,8 @@ import { ReceiptReviews } from "./operations/merchant/receipt-review";
 import { ProductWorkspace, Picking } from "./operations/merchant/stock";
 import { readStock, type StockData } from "../../lib/commercial/merchant-stock";
 import { ConnectedInvoices, DocumentReceipt } from "./operations/merchant/invoices";
-import { RefreshCw, LogOut } from "lucide-react";
+import { RefreshCw, LogOut, Store } from "lucide-react";
+import { workspaceView } from "../../lib/commercial/workspace-view";
 import { ReceiptTrace } from "./operations/merchant/receipt-trace";
 import { MerchantNav, MerchantFinance, MerchantToday } from "./operations/merchant/desk";
 import { useMerchant } from "./operations/merchant/format";
@@ -32,7 +33,14 @@ import {
   type OrderResponse,
   type OrderQuery,
 } from "../../lib/commercial/order-feed";
-import { useCallback, useEffect, useState, useRef, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useState,
+  useRef,
+  useSyncExternalStore,
+  type FormEvent,
+} from "react";
 import { commerceApi, type ServerOrder } from "../../lib/commercial/server-adapter";
 import { useShopCopy, useShopDate, useShopMoney, useShopText } from "./shop/i18n";
 import { OrderRoute, OrderEvidence, Inspection, ProviderRefund } from "./operations/order-evidence";
@@ -565,7 +573,49 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
   );
 }
 
+const listenToView = (f: () => void) => workspaceView?.subscribe(f) ?? (() => {});
+const viewClosed = () => workspaceView?.isClosed() ?? false;
 export function ServerWorkspace() {
+  const closed = useSyncExternalStore(listenToView, viewClosed, () => false);
+  const { t } = useMerchant();
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (closed) {
+      title.current?.focus();
+      return;
+    }
+    return workspaceView?.observe(() => commerceApi("session"));
+  }, [closed]);
+  // Unmount the whole former session, including order drafts, counts, modal
+  // portals and refresh hooks. Continue only from a new document.
+  if (!closed) return <ActiveWorkspace />;
+  return (
+    <div className="ops">
+      <OperationsHeader />
+      <main className="bv-shell" data-testid="shop-changed">
+        <section className="md-paper md-reopen">
+          <Store aria-hidden size={32} />
+          <h1 className="md-heading" ref={title} tabIndex={-1}>
+            {t("changedTitle")}
+          </h1>
+          <p>{t("changedReason")}</p>
+          <p>{t("changedDrafts")}</p>
+          <button
+            type="button"
+            className="md-primary"
+            data-testid="shop-reopen"
+            onClick={() => window.location.reload()}
+          >
+            <RefreshCw aria-hidden size={18} />
+            {t("reopenShop")}
+          </button>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+function ActiveWorkspace() {
   const { t: word } = useMerchant();
   const [desk, setDesk] = useState<DeskData | null>(null);
   const [stock, setStock] = useState<StockData | null>(null);

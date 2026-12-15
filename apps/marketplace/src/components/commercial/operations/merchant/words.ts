@@ -1,4 +1,32 @@
 export const lexicon = {
+  changedTitle: [
+    "Open je werkplek opnieuw",
+    "Arbeitsbereich neu öffnen",
+    "Rouvrez votre espace de travail",
+    "Reopen your workspace",
+    "افتح مساحة العمل من جديد",
+  ],
+  changedReason: [
+    "Je aanmelding is gewijzigd. De vorige winkel is in dit tabblad gesloten. Controleer de winkel en de laatste orderstatus voordat je verdergaat.",
+    "Deine Anmeldung hat sich geändert. Der vorherige Shop wurde in diesem Tab geschlossen. Prüfe den Shop und den aktuellen Bestellstatus, bevor du fortfährst.",
+    "Votre session a changé. La boutique précédente a été fermée dans cet onglet. Vérifiez la boutique et l’état de la commande avant de continuer.",
+    "Your sign-in has changed. The previous shop is closed in this tab. Check the shop and the latest order status before continuing.",
+    "تغيّرت جلسة الدخول فأغلقنا المتجر السابق في علامة التبويب هذه. تأكّد من اسم المتجر وآخر حالة للطلب قبل المتابعة.",
+  ],
+  changedDrafts: [
+    "Begin een open telling opnieuw. Niet-opgeslagen wijzigingen gaan niet mee.",
+    "Starte eine offene Zählung neu. Ungespeicherte Änderungen werden nicht übernommen.",
+    "Recommencez tout comptage en cours. Les modifications non enregistrées ne sont pas reprises.",
+    "Restart any unfinished count. Unsaved changes do not carry over.",
+    "أعِد عدّ العبوات إذا لم تنتهِ منه. لن نَنقل التغييرات غير المحفوظة.",
+  ],
+  reopenShop: [
+    "Naar de huidige werkplek",
+    "Zum aktuellen Arbeitsbereich",
+    "Accéder à l’espace actuel",
+    "Open current workspace",
+    "فتح مساحة العمل الحالية",
+  ],
   whyWeek: [
     "Waarom deze woensdag?",
     "Warum dieser Mittwoch?",
