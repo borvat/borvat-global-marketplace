@@ -303,7 +303,7 @@ function BuyerJourneyView({
         >
           {CONNECTED_TEST_COMMERCE ? (
             <>
-              {snapshot.restored ? (
+              {snapshot.serverSessionReady || snapshot.restored ? (
                 <ServerWorkspace />
               ) : (
                 <main className="bv-shell" role="main">

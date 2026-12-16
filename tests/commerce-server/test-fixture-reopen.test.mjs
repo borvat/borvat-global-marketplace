@@ -16,6 +16,9 @@ import {
   testCapture,
 } from "../../packages/commerce-server/refunds.mjs";
 import { checkout } from "./_payments-support.mjs";
+import { simulateParcel } from "../../packages/commerce-server/test-shipments.mjs";
+import { buyerOrderLinkLab } from "../../scripts/commerce-integration/lab/buyer-order-link.mjs";
+import { accounts } from "../../apps/marketplace/scripts/identity-lab/accounts.mjs";
 
 const catalog = {
   mode: "synthetic-memory-only",
@@ -201,7 +204,7 @@ test("the reopen fixture never claims or overwrites an unrelated storage directo
 });
 
 test("protected HTTPS rehearsal runs one synthetic checkout, invoice and partial return across restart", async (t) => {
-  const { createPrivateSyntheticHandler } =
+  const { createCommerceHandler, createPrivateSyntheticHandler } =
     await import("../../packages/commerce-server/http.mjs");
   const dir = mkdtempSync(join(tmpdir(), "borvat-https-rehearsal-"));
   const key = () => randomBytes(32).toString("hex");
@@ -278,6 +281,10 @@ test("protected HTTPS rehearsal runs one synthetic checkout, invoice and partial
     ).status,
     403,
   );
+  // The buyer UI deliberately hides Studio/curated collections without the
+  // explicit fixture capability, even when the regular catalogue is healthy.
+  const protectedCatalog = await ok("catalog");
+  assert.equal(protectedCatalog.collections, true);
   const guestResponse = await send("session", {});
   assert.equal(guestResponse.status, 201);
   const cookie = guestResponse.headers.get("set-cookie");
@@ -287,6 +294,23 @@ test("protected HTTPS rehearsal runs one synthetic checkout, invoice and partial
   const admin = await login("admin");
   const a = await login("seller-a");
   const b = await login("seller-b");
+  const weekly = "seller-weekly-preview";
+  const standard = createCommerceHandler({ store: lab.store, origin });
+  assert.equal((await ok("offers", undefined, a)).weeklyPreview, true);
+  assert.equal((await ok("offers", undefined, admin)).weeklyPreview, undefined);
+  const normalOffers = await standard(new Request(origin + "/api/commerce/offers", {
+    headers: { cookie: a },
+  }));
+  assert.equal(normalOffers.status, 200);
+  assert.equal((await normalOffers.json()).weeklyPreview, undefined);
+  assert.equal((await standard(new Request(origin + "/api/commerce/" + weekly, {
+    headers: { cookie: a },
+  }))).status, 404);
+  assert.equal((await send(weekly, undefined, a, { allowed: false })).status, 401);
+  assert.equal((await send(weekly, undefined, buyer)).status, 403);
+  assert.equal((await send(weekly, undefined, admin)).status, 403);
+  assert.equal((await send(weekly, {}, a)).status, 405);
+  assert.equal((await send(weekly + "?seller=seller-b", undefined, a)).status, 422);
   const quote = await ok(
     "quote",
     {
@@ -336,12 +360,50 @@ test("protected HTTPS rehearsal runs one synthetic checkout, invoice and partial
       (part) => part.state === "invoiced" && part.references.invoice.reference,
     ),
   );
+  const notice = {
+    sellerId: "seller-a", revision: 0, items: [{ offerId: "offer-a", units: 1 }], language: "en",
+  };
+  const noticePath = base + "/withdraw";
+  assert.equal((await standard(new Request(origin + "/api/commerce/" + noticePath, {
+    method: "POST", headers: { cookie: buyer, origin, "content-type": "application/json" },
+    body: JSON.stringify(notice),
+  }))).status, 404);
+  const receipt = await ok(noticePath, notice, buyer);
+  assert.equal((await ok(noticePath, notice, buyer)).id, receipt.id);
+  assert.equal((await send(base + "/withdrawal-seen", { id: receipt.id }, b)).status, 404);
+  const confirmed = await ok(base + "/withdrawal-seen", { id: receipt.id }, a);
+  assert.equal(confirmed.seenBy, "seller");
+  const proof = await ok(base + "/withdrawal-receipt", { id: receipt.id }, buyer);
+  const plain = proof.message.match(/Content-Type: text\/plain[^\r]*\r\nContent-Transfer-Encoding: base64\r\n\r\n([\s\S]+?)\r\n--/);
+  assert.ok(plain);
+  assert.match(Buffer.from(plain[1], "base64").toString("utf8"), /no email was sent/i);
+  const withNotice = await ok(base, undefined, buyer);
+  assert.deepEqual(withNotice.portions[1], both.portions[1]);
   lab.close();
   lab = setupLab(catalog, options);
   handle = createHandler();
-  assert.deepEqual((await ok(base, undefined, buyer)).portions, both.portions);
+  assert.deepEqual((await ok(base, undefined, buyer)).portions, withNotice.portions);
+  assert.deepEqual(await ok(base + "/withdrawal-receipt", { id: receipt.id }, buyer), proof);
   assert.equal((await ok(base, undefined, b)).portions.length, 1);
+  const deliver = (sellerId) => {
+    // Carrier events are seeded by the local fixture, not enabled over HTTPS.
+    const token = admin.slice(admin.indexOf("=") + 1);
+    const parcel = lab.store.order(token, saved.id).portions
+      .find((p) => p.sellerId === sellerId).shipment;
+    for (const [i, stage] of ["collected", "transit", "out", "delivered"].entries())
+      simulateParcel(lab.store, token, saved.id, {
+        sellerId, parcel: parcel.id, version: parcel.version + i, stage,
+      });
+  };
+  await step("seller-b", b, "receipt");
+  deliver("seller-b");
+  const bBefore = await ok(weekly, undefined, b);
+  assert.equal(bBefore.seller, "seller-b");
+  assert.equal(bBefore.simulation, true);
+  assert.equal(bBefore.grossCents, 2000);
+  assert.equal(bBefore.weeks.length, 1);
   await step("seller-a", a, "receipt");
+  deliver("seller-a");
   await ok(base + "/return-notice", { offerId: "offer-a", units: 1 }, buyer);
   await ok(base + "/return-seen", { sellerId: "seller-a" }, a);
   await step("seller-a", a, "return", {
@@ -358,5 +420,42 @@ test("protected HTTPS rehearsal runs one synthetic checkout, invoice and partial
   const after = await ok(base, undefined, buyer);
   assert.equal(after.portions[0].references.credit.totalCents, 2000);
   assert.equal(after.portions[0].state, "refund_recorded");
-  assert.deepEqual(after.portions[1], both.portions[1]);
+  assert.equal(after.portions[1].references.invoice.reference, both.portions[1].references.invoice.reference);
+  const aAfter = await ok(weekly, undefined, a);
+  const bAfter = await ok(weekly, undefined, b);
+  assert.equal(aAfter.seller, "seller-a");
+  assert.equal(aAfter.grossCents, 4000);
+  assert.equal(aAfter.creditedCents, 2000);
+  assert.equal(aAfter.weeks.length, 1);
+  assert.deepEqual(bAfter.weeks, bBefore.weeks);
+  assert.equal(bAfter.creditedCents, 0);
+});
+
+test("the explicitly linked synthetic order stays visible to the same buyer after reopening SQLite", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "borvat-buyer-reopen-"));
+  const options = { persistent: { dir, fixtureKey: randomBytes(32).toString("hex") } };
+  let lab = setupLab(catalog, options);
+  t.after(() => {
+    lab.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const guest = lab.store.createSession().token;
+  const quote = await lab.store.quote(guest, { lines: [{ offerId: "offer-a", quantity: 1 }] });
+  const { id } = lab.store.place(guest, { quoteId: quote.id, checkout, idempotencyKey: "buyer-link-reopen" });
+  const ctx = { country: "NL", language: "nl", destination: "/discover" };
+  let book = accounts();
+  const previous = book.original(book.guest(ctx), "mail");
+  assert.equal(buyerOrderLinkLab(lab.store, book).link({ account: previous, guest, orderId: id }), true);
+  lab.close();
+
+  lab = setupLab(catalog, options);
+  book = accounts();
+  const after = buyerOrderLinkLab(lab.store, book);
+  assert.equal(after.read(previous, id), null);
+  const second = book.original(book.guest(ctx), "google");
+  assert.equal(after.read(second, id), null);
+  assert.equal(after.link({ account: second, orderId: id, guest }), false);
+  const same = book.original(book.guest(ctx), "mail");
+  assert.deepEqual(after.read(same, id), { id, paymentStatus: "not_started", simulation: true });
+  assert.equal(lab.store.order(guest, id).id, id);
 });

@@ -4,6 +4,7 @@ import { withdraw, captureNotice, seeWithdrawal } from "./withdrawal.mjs";
 import { writeReview, decideReview } from "./product-reviews.mjs";
 import { applications, changeApplication } from "./seller-applications.mjs";
 import { sellerReport } from "./seller-report.mjs";
+import { sellerOverview } from "./seller-settlement.mjs";
 import { operatorRates, reviewRate } from "./delivery-review.mjs";
 import { publicCatalog } from "./catalog.mjs";
 import {
@@ -124,7 +125,14 @@ export function createPrivateSyntheticHandler({
       digestAuthorization(request.headers.get("authorization") ?? ""),
     );
   return commerceHandler(
-    { store, origin, payments: { provider, enableTestCapture: true } },
+    {
+      store,
+      origin,
+      // Synthetic gated catalogue uses the same curated surfaces as the
+      // offline Team Lab. The default HTTPS handler does not opt in.
+      collections: true,
+      payments: { provider, enableTestCapture: true },
+    },
     privateAccess,
   );
 }
@@ -421,6 +429,16 @@ function commerceHandler(
       }
       if (path === "/api/commerce/seller-report" && request.method === "GET")
         return response(sellerReport(store, token, request.url));
+      // Expose only the read-only projection in the protected rehearsal.
+      // The loopback desk's carrier, payment and transfer tools stay closed.
+      if (privateAccess && path === "/api/commerce/seller-weekly-preview") {
+        if (request.method !== "GET")
+          throw new CommerceError("METHOD_NOT_ALLOWED", 405);
+        if (new URL(request.url).search)
+          throw new CommerceError("INVALID_SCOPE", 422);
+        const { summary } = sellerOverview(store, token);
+        return response(summary);
+      }
       if (path === "/api/commerce/delivery-rates" && request.method === "GET")
         return response(operatorRates(store, token));
       if (path === "/api/commerce/delivery-rates" && request.method === "POST")
@@ -554,6 +572,8 @@ function commerceHandler(
       if (path === "/api/commerce/offers" && request.method === "GET")
         return response({
           offers: store.operatorOffers(token),
+          ...(privateAccess && store.identity(token)?.role === "seller" &&
+            { weeklyPreview: true }),
           ...(merchantDesk &&
             testMerchants.enabled(token) && { merchantDesk: true }),
           priceSheets: priceSheets(store, token),
@@ -626,8 +646,10 @@ function commerceHandler(
         if (secure) throw new CommerceError("NOT_FOUND", 404);
         return response(simulateParcel(store, token, match[1], body));
       }
+      // Allow the existing notice UI in the gated rehearsal only when its
+      // receipt is captured locally, never through an outbound mail provider.
       if (
-        !secure &&
+        (!secure || (privateAccess && store.testMailbox?.capture === "local-only")) &&
         match &&
         request.method === "POST" &&
         ["withdraw", "withdrawal-receipt", "withdrawal-seen"].includes(match[2])

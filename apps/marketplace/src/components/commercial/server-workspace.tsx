@@ -60,6 +60,7 @@ import { PaymentReviewPanel, type ReviewQueue } from "./operations/payment-revie
 import { ApplicationPanel, type Application } from "./operations/application-panel";
 import { YearPanel, type YearCard } from "./operations/year-panel";
 import { SellerReport } from "./operations/seller-report";
+import { SellerWeeklyPreview } from "./operations/seller-weekly-preview";
 import { SellerCalculation } from "./operations/seller-calculation";
 import { ServerStep } from "./operations/server-step";
 import { OperationsHeader } from "./workspace";
@@ -695,6 +696,7 @@ function ActiveWorkspace() {
   const [stock, setStock] = useState<StockData | null>(null);
   const [section, setSection] = useState<ShopSection>("overview");
   const [deskMissing, setDeskMissing] = useState(false);
+  const [weeklyPreview, setWeeklyPreview] = useState(false);
   const visible = (item: ShopSection) => !desk || section === item;
   const copy = useShopCopy(),
     date = useShopDate();
@@ -746,6 +748,7 @@ function ActiveWorkspace() {
     ) => {
       const s = await commerceApi<Session>("session");
       if (s.role === "guest") {
+        setWeeklyPreview(false);
         setDesk(null);
         setStock(null);
         setDeskMissing(false);
@@ -774,6 +777,7 @@ function ActiveWorkspace() {
           offers: OperatorOffer[];
           priceSheets?: PriceSheet[];
           merchantDesk?: boolean;
+          weeklyPreview?: boolean;
           matches?: MatchCard[];
           annual?: YearCard[];
           applications?: Application[];
@@ -829,6 +833,7 @@ function ActiveWorkspace() {
       }
       setStock(supply);
       setDesk(data);
+      setWeeklyPreview(s.role === "seller" && inventory.weeklyPreview === true);
       setDeskMissing(active && !data);
       setSession(s);
       const page = admin?.orderPage ?? list?.orderPage ?? null;
@@ -859,7 +864,8 @@ function ActiveWorkspace() {
     setError("");
     try {
       await fn();
-      await adapter.refresh?.();
+      // Merchant controls depend on their own response, not the buyer catalogue.
+      void adapter.refresh?.();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Actie mislukt");
     } finally {
@@ -935,6 +941,7 @@ function ActiveWorkspace() {
                       setDesk(null);
                       setStock(null);
                       setDeskMissing(false);
+                      setWeeklyPreview(false);
                       setSection("overview");
                       currentOrders.current = initialOrders;
                       setWindowPage(null);
@@ -1201,6 +1208,9 @@ function ActiveWorkspace() {
                   key={"annual/" + session.role + "/" + (session.seller ?? "")}
                   rows={annual}
                 />
+              )}
+              {weeklyPreview && session.role === "seller" && session.seller && visible("payments") && (
+                <SellerWeeklyPreview key={"weekly-preview/" + session.seller} seller={session.seller} version={orders} />
               )}
               {visible("payments") && (
                 <SellerReport

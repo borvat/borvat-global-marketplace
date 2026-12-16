@@ -235,15 +235,34 @@ export function returnClaims(
 export function settlementOrder(order, body, shop, proofs, asOf) {
   const { seller, company } = shop;
   const [part] = order.portions;
+  const lines = body.lines.filter((l) => l.sellerId === seller);
+  const separate =
+    body.checkoutPolicy === "separate" && body.lines.length === lines.length;
+  // Joined checkout can contribute only independently reconciled seller
+  // merchandise. Until freight has a seller allocation, do not infer one.
+  const joined =
+    body.checkoutPolicy === "combined" &&
+    body.shippingCents === 0 &&
+    body.deliveryRate === undefined;
   ensure(
     part?.sellerId === seller &&
       part.company === company &&
       order.portions.length === 1 &&
-      body.checkoutPolicy === "separate" &&
+      (separate || joined) &&
       body.currency === "EUR" &&
-      body.lines.length === order.lines.length &&
-      body.lines.every((l) => l.sellerId === seller && l.company === company),
+      lines.length === order.lines.length &&
+      lines.every((l, i) => {
+        const row = order.lines[i];
+        return l.company === company &&
+          ["sellerId", "company", "offerId", "skuId", "quantity", "unitPriceCents", "packQuantity"]
+            .every((key) => l[key] === row[key]);
+      }),
   );
+  const shippingCents = joined ? 0 : body.shippingCents;
+  const grossCents = joined
+    ? lines.reduce((sum, line) => sum + line.quantity * line.unitPriceCents, 0)
+    : body.totalCents;
+  ensure(Number.isSafeInteger(grossCents) && grossCents > 0);
   const terms = body.illustrativeTerms?.find(
     (p) => p.sellerId === seller && p.company === company,
   );
@@ -259,8 +278,8 @@ export function settlementOrder(order, body, shop, proofs, asOf) {
   const invoice = part.references.invoice ?? {
     reference: "TEST-ORDER-" + order.id,
     currency: "EUR",
-    totalCents: body.totalCents,
-    shippingCents: body.shippingCents,
+    totalCents: grossCents,
+    shippingCents,
     ...(body.deliveryRate && {
       shippingBasis: { rate: body.deliveryRate, method: body.shippingMethod },
     }),
@@ -270,7 +289,7 @@ export function settlementOrder(order, body, shop, proofs, asOf) {
     : returnClaims(order, part, invoice, shares, proofs, asOf);
   const feeCents = shares.reduce((a, b) => a + b.feeCents, 0);
   if (state === "matched") {
-    ensure(v.invoiceCents === body.totalCents && v.grossFeeCents === feeCents);
+    ensure(v.invoiceCents === grossCents && v.grossFeeCents === feeCents);
     if (v.state === "matched") {
       const credits = claims.filter((c) => c.status === "credited");
       ensure(
@@ -287,9 +306,9 @@ export function settlementOrder(order, body, shop, proofs, asOf) {
     order: order.id,
     createdAt: Date.parse(order.createdAt),
     state,
-    grossCents: body.totalCents,
+    grossCents,
     feeCents,
-    parts: deliveredParts(order, part, shares, body.shippingCents),
+    parts: deliveredParts(order, part, shares, shippingCents),
     claims,
   };
 }

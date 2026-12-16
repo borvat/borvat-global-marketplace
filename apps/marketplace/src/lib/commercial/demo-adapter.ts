@@ -122,6 +122,8 @@ export type DemoSnapshot = {
   publicFeedback?: PublicFeedback;
   /** False until browser test storage has been read (always false during SSR). */
   restored?: boolean;
+  /** The connected session exists even while the shop catalogue is loading. */
+  serverSessionReady?: boolean;
   storageStatus?: "memory" | "saved" | "unavailable";
   connectionError?: string;
   recoveredOrder?: string;

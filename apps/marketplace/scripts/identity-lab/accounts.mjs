@@ -32,6 +32,11 @@ export function accounts(now = Date.now) {
     );
   }
   return {
+    // Server-only identity for another local fixture; never sent to the browser.
+    verifiedProfile(cookie) {
+      const s = sessions.read(cookie);
+      return s?.buyer && !s.pending && !s.waiting ? s.buyer : null;
+    },
     guest(context) {
       return issue({ context, buyer: null });
     },

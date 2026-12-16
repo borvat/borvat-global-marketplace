@@ -496,7 +496,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { OrderRoute } from "../src/components/commercial/operations/order-evidence";
 import { ShopLanguageContext } from "../src/components/commercial/shop/i18n";
-import type { ParcelStage } from "../src/lib/commercial/server-adapter";
+import { createServerCommerceAdapter, type ParcelStage } from "../src/lib/commercial/server-adapter";
 
 test("the active order step in every language distinguishes the pickup point from customer receipt", () => {
   for (const [language, ready, received] of [
@@ -678,4 +678,33 @@ test("The active tab can log out and sign in again. Delayed responses cannot res
     false,
   );
   assert.equal(view.isClosed(), true);
+});
+
+test("connected workbench can start after session establishment while the catalogue is still loading", async () => {
+  let enteredCatalog!: () => void;
+  let finishCatalog!: (response: Response) => void;
+  const entered = new Promise<void>((resolve) => { enteredCatalog = resolve; });
+  const held = new Promise<Response>((resolve) => { finishCatalog = resolve; });
+  const original = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const path = String(input);
+    if (path === "/api/commerce/session") return Response.json({ role: "guest" });
+    if (path === "/api/commerce/catalog?view=grouped") {
+      enteredCatalog();
+      return held;
+    }
+    throw Error("Unexpected request: " + path);
+  };
+  const adapter = createServerCommerceAdapter();
+  try {
+    assert.equal(adapter.getServerSnapshot().serverSessionReady, undefined);
+    adapter.restore(null);
+    await entered;
+    assert.equal(adapter.getSnapshot().serverSessionReady, true);
+    assert.equal(adapter.getSnapshot().restored, false);
+    assert.deepEqual(adapter.getSnapshot().offers, []);
+  } finally {
+    finishCatalog(Response.json({ error: "WMS_NOT_CONNECTED" }, { status: 503 }));
+    globalThis.fetch = original;
+  }
 });
