@@ -9,6 +9,7 @@ import {
 } from "@/lib/reels/domain";
 import { recordReelEvent } from "@/lib/reels/repository";
 import { shoppableReelState } from "@/lib/reels/shoppable";
+import { TrustBadge } from "@/components/trust/trust-badge";
 
 function sessionId(): string {
   const key = "borvat-reel-session";
@@ -135,6 +136,7 @@ export function ReelCard({ reel }: { reel: ProductReel }) {
                   : "Kies een variant voor prijs en voorraad"}
               </p>
               {inCart > 0 && <p className="text-xs text-white/70">{inCart} in je mandje</p>}
+              <TrustBadge commerceSellerId={reel.commerceSellerId} compact />
             </div>
           </div>
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Variant">
