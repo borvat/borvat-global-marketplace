@@ -94,7 +94,11 @@ function SellerReelsPage() {
     if (!product) return;
     setBusy(true);
     try {
-      await queueVipGeneration({ product });
+      await queueVipGeneration({
+        commerceSellerId: product.commerceSellerId,
+        offerId: product.offerId,
+        sellerId,
+      });
       toast.success("VIP generation queued: introduction, real use, pre-purchase question");
     } catch (cause) {
       toast.error(cause instanceof Error ? cause.message : "VIP generation failed");

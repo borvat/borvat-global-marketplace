@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   assertCanLinkProduct,
@@ -13,6 +14,12 @@ import {
   type ApprovedOfferSnapshot,
 } from "../src/lib/reels/domain";
 import { buildVipGenerationPlan } from "../src/lib/reels/generation";
+import {
+  aggregateReelMetrics,
+  approvedOfferFromTrustedRecord,
+  rankVipVariants,
+  vipIdempotencyKey,
+} from "../src/lib/reels/vip";
 import { buildSyncJobs, DisabledReelChannelAdapter } from "../src/lib/reels/sync";
 
 const product: ApprovedOfferSnapshot = {
@@ -296,4 +303,89 @@ test("shoppable reel requires explicit variant and uses live price/stock", () =>
     }).visible,
     false,
   );
+});
+
+test("VIP idempotency is stable and ranking uses clicks adds orders", () => {
+  expect(vipIdempotencyKey("s", "o")).toBe(vipIdempotencyKey("s", "o"));
+  const reels = [{ id: "a" }, { id: "b" }] as never[];
+  const metrics = new Map([
+    ["a", { views: 100, completes: 0, productClicks: 1, addToCarts: 0, purchases: 0, returns: 0 }],
+    ["b", { views: 10, completes: 0, productClicks: 2, addToCarts: 1, purchases: 1, returns: 0 }],
+  ]);
+  expect(rankVipVariants(reels, metrics)[0].id).toBe("b");
+});
+
+test("VIP generation input comes only from trusted approved-offer record", () => {
+  const offer = approvedOfferFromTrustedRecord(
+    {
+      seller_id: "seller-a",
+      commerce_seller_id: "commerce-a",
+      product_id: "product-1",
+      offer_id: "offer-1",
+      sku_id: "sku-1",
+      variant_name: "Black",
+      pack_quantity: 1,
+      title: "Trusted title",
+      description: null,
+      image_url: "https://example.invalid/trusted.jpg",
+      price_cents: 1495,
+      stock_quantity: 4,
+      offer_state: "published",
+      highlights: ["Trusted highlight"],
+      approved_claims: ["Trusted claim"],
+      pre_purchase_answer: null,
+      approved_at: "2026-12-17T00:00:00.000Z",
+      approved_until: null,
+    },
+    "seller-a",
+  );
+  assert.equal(offer.title, "Trusted title");
+  assert.deepEqual(offer.approvedClaims, ["Trusted claim"]);
+  assert.throws(
+    () => approvedOfferFromTrustedRecord({ ...offer, seller_id: "seller-b" } as never, "seller-a"),
+    /another_sellers/,
+  );
+});
+
+test("visitor ranking receives aggregate counts without private order details", () => {
+  const aggregate = aggregateReelMetrics(
+    ["a", "b"],
+    [
+      { reel_id: "a", event_type: "view", session_id: "private-session" },
+      { reel_id: "b", event_type: "product_click" },
+    ] as never[],
+    [{ reel_id: "b", order_id: "private-order" }] as never[],
+  );
+  assert.deepEqual(aggregate.b, {
+    views: 0,
+    completes: 0,
+    productClicks: 1,
+    addToCarts: 0,
+    purchases: 1,
+    returns: 0,
+  });
+  assert.equal(JSON.stringify(aggregate).includes("private-order"), false);
+  assert.equal(JSON.stringify(aggregate).includes("private-session"), false);
+});
+
+test("legacy VIP enqueue stores only drafts built from the approved record", () => {
+  const migration = readFileSync(
+    new URL(
+      "../supabase/migrations/20261217120000_borvat_reels_approved_offers.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  assert.match(migration, /create or replace function public\.enqueue_vip_reel_generation/);
+  assert.match(migration, /from public\.reel_approved_offers/);
+  // Request drafts are ignored: canonical drafts are built server-side
+  // from reel_approved_offers and are the only drafts stored in reels/jobs.
+  assert.match(migration, /v_drafts := jsonb_build_array\(/);
+  assert.match(migration, /'variant', 'introduction'/);
+  assert.match(migration, /'variant', 'real_use'/);
+  assert.match(migration, /'variant', 'pre_purchase_question'/);
+  assert.match(migration, /'approvedClaims', to_jsonb\(v_claims\)/);
+  assert.match(migration, /for v_draft in select value from jsonb_array_elements\(v_drafts\) loop/);
+  assert.doesNotMatch(migration, /jsonb_array_elements\(p_drafts\)/);
+  assert.doesNotMatch(migration, /approved_offer_draft_not_approved/);
 });

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ProductReel } from "@/lib/reels/domain";
-import { listPublishedReelsForProduct } from "@/lib/reels/repository";
+import { listRankedPublishedReelsForProduct } from "@/lib/reels/repository";
 import { ReelCard } from "./reel-card";
 
 export function ProductReels({ productId }: { productId: string }) {
@@ -8,7 +8,7 @@ export function ProductReels({ productId }: { productId: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    listPublishedReelsForProduct(productId)
+    listRankedPublishedReelsForProduct(productId)
       .then((items) => {
         if (!cancelled) setReels(items);
       })

@@ -3,10 +3,13 @@ import { assertVisitorEventType, type ApprovedOfferSnapshot, type ProductReel } 
 import {
   completeReelUploadIntent,
   getPublishedReelMediaUrls,
+  getPublishedReelRankingMetrics,
   queueVipReelGeneration,
   requestReelUploadIntent,
 } from "./media.functions";
 import { REELS_PRIVATE_BUCKET, type UploadIntentRequest } from "./media";
+import { vipIdempotencyKey, rankVipVariants } from "./vip";
+import type { ReelMetrics } from "./domain";
 
 // Generated Supabase types do not include Reels tables until the approved
 // staging migration is applied and types are regenerated there.
@@ -174,15 +177,28 @@ export async function uploadSellerReel(input: {
 }
 
 export async function queueVipGeneration(input: {
-  product: ApprovedOfferSnapshot;
+  commerceSellerId: string;
+  offerId: string;
+  sellerId: string;
   idempotencyKey?: string;
 }) {
   return queueVipReelGeneration({
     data: {
-      offer: input.product,
-      idempotencyKey: input.idempotencyKey ?? crypto.randomUUID(),
+      commerceSellerId: input.commerceSellerId,
+      offerId: input.offerId,
+      idempotencyKey: input.idempotencyKey ?? vipIdempotencyKey(input.sellerId, input.offerId),
     },
   });
+}
+
+export async function listRankedPublishedReelsForProduct(productId: string) {
+  const reels = await listPublishedReelsForProduct(productId);
+  if (!reels.length) return reels;
+  const aggregate = await getPublishedReelRankingMetrics({
+    data: { reelIds: reels.map((reel) => reel.id) },
+  });
+  const metrics = new Map<string, ReelMetrics>(Object.entries(aggregate));
+  return rankVipVariants(reels, metrics);
 }
 
 export async function recordReelEvent(event: {

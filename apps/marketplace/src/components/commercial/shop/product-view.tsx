@@ -42,6 +42,7 @@ import { ProductRail } from "./home";
 import { inspiration, demoMedia } from "./demo-media";
 import { LoadError } from "./discovery-view";
 import { ShopDialog } from "./shop-header";
+import { VipGenerateButton } from "../../reels/vip-generate-button";
 
 function Gallery({ id, title, sku }: { id: string; title: string; sku: string }) {
   const copy = useShopCopy(),
@@ -355,7 +356,10 @@ function Product({ row, items }: { row: ProductListing; items: ProductListing[] 
               {copy("Kies deze aanbieding")}
             </button>
           ) : (
-            <OrderAction key={active.id} offer={active} />
+            <>
+              <OrderAction key={active.id} offer={active} />
+              <VipGenerateButton commerceSellerId={active.sellerId} offerId={active.id} />
+            </>
           )}
           {!changed && active.availabilityExample > 0 && (
             <LocalLink

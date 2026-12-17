@@ -4,6 +4,11 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { ApprovedOfferSnapshot } from "./domain";
 import { buildVipGenerationPlan } from "./generation";
 import {
+  aggregateReelMetrics,
+  approvedOfferFromTrustedRecord,
+  type TrustedApprovedOfferRecord,
+} from "./vip";
+import {
   assertUploadIntentAllowed,
   REELS_PRIVATE_BUCKET,
   REEL_UPLOAD_LIMITS,
@@ -139,13 +144,24 @@ export const completeReelUploadIntent = createServerFn({ method: "POST" })
 
 export const queueVipReelGeneration = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { offer: ApprovedOfferSnapshot; idempotencyKey: string }) => data)
+  .inputValidator(
+    (data: { commerceSellerId: string; offerId: string; idempotencyKey: string }) => data,
+  )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const db = supabase as UntypedClient;
-    if (data.offer.sellerId !== userId) {
-      throw new Error("seller_cannot_link_another_sellers_product");
-    }
+    // Page-supplied copy/claims are never accepted. The only generation
+    // input is the server-owned approved-offer registry row for this seller.
+    const { data: record, error: recordError } = await db
+      .from("reel_approved_offers")
+      .select("*")
+      .eq("seller_id", userId)
+      .eq("commerce_seller_id", data.commerceSellerId)
+      .eq("offer_id", data.offerId)
+      .maybeSingle();
+    if (recordError) throw recordError;
+    if (!record) throw new Error("approved_offer_record_missing");
+    const offer = approvedOfferFromTrustedRecord(record as TrustedApprovedOfferRecord, userId);
     const { data: entitlement, error: entitlementError } = await db
       .from("seller_reel_entitlements")
       .select("*")
@@ -155,7 +171,7 @@ export const queueVipReelGeneration = createServerFn({ method: "POST" })
 
     const drafts = buildVipGenerationPlan({
       actorSellerId: userId,
-      product: data.offer,
+      product: offer,
       entitlement: entitlement
         ? {
             sellerId: userId,
@@ -168,18 +184,51 @@ export const queueVipReelGeneration = createServerFn({ method: "POST" })
     });
 
     const { data: batch, error } = await db.rpc("enqueue_vip_reel_generation", {
-      p_commerce_seller_id: data.offer.commerceSellerId,
-      p_product_id: data.offer.id,
-      p_offer_id: data.offer.offerId,
-      p_sku_id: data.offer.skuId,
-      p_variant_name: data.offer.variantName,
-      p_pack_quantity: data.offer.packQuantity,
-      p_price_cents_snapshot: data.offer.priceCents,
+      p_commerce_seller_id: offer.commerceSellerId,
+      p_product_id: offer.id,
+      p_offer_id: offer.offerId,
+      p_sku_id: offer.skuId,
+      p_variant_name: offer.variantName,
+      p_pack_quantity: offer.packQuantity,
+      p_price_cents_snapshot: offer.priceCents,
       p_drafts: drafts,
       p_idempotency_key: data.idempotencyKey,
     });
     if (error) throw error;
     return batch;
+  });
+
+/**
+ * Visitor-safe ranking aggregates. Private event/order rows are read only
+ * on the server and reduced to counts for published reels; no session,
+ * order, buyer or seller-private detail is returned.
+ */
+export const getPublishedReelRankingMetrics = createServerFn({ method: "POST" })
+  .inputValidator((data: { reelIds: string[] }) => ({
+    reelIds: [...new Set(data.reelIds)].slice(0, 30),
+  }))
+  .handler(async ({ data }) => {
+    if (data.reelIds.length === 0) return {};
+    const admin = await adminClient();
+    const { data: published, error: publishedError } = await admin
+      .from("product_reels")
+      .select("id")
+      .in("id", data.reelIds)
+      .eq("status", "published")
+      .eq("offer_state", "published")
+      .gt("stock_quantity", 0)
+      .not("offer_state_checked_at", "is", null);
+    if (publishedError) throw publishedError;
+    const ids = (published ?? []).map((row: Record<string, unknown>) => String(row.id));
+    if (ids.length === 0) return {};
+    const [{ data: events, error: eventsError }, { data: orders, error: ordersError }] =
+      await Promise.all([
+        admin.from("reel_events").select("reel_id,event_type").in("reel_id", ids),
+        admin.from("reel_order_attributions").select("reel_id").in("reel_id", ids),
+      ]);
+    if (eventsError) throw eventsError;
+    if (ordersError) throw ordersError;
+    return aggregateReelMetrics(ids, events ?? [], orders ?? []);
   });
 
 export const getPublishedReelMediaUrls = createServerFn({ method: "POST" })
