@@ -87,6 +87,7 @@ export function ProductForm({ productId }: { productId?: string }) {
         category_id: form.category_id || null,
         image_url: form.image_url || null,
         is_active: form.is_active,
+        is_draft: !form.is_active,
         seller_id: u.user!.id,
       };
       if (productId) {
