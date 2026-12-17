@@ -142,6 +142,35 @@ test("migration is server-owned, seller-isolated and not applied", () => {
   assert.doesNotMatch(migration, /\[A-Z\]\{3\}/);
 });
 
+test("corrective migration creates missing settings and repairs currency check idempotently", () => {
+  const corrective = readFileSync(
+    new URL(
+      "../supabase/migrations/20261217160000_fix_seller_profitability_settings_currency.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  assert.match(
+    corrective,
+    /create table if not exists public\.seller_profitability_settings/,
+  );
+  assert.match(corrective, /seller_id = auth\.uid\(\)/);
+  assert.match(
+    corrective,
+    /revoke insert, update, delete on public\.seller_profitability_settings/,
+  );
+  assert.match(
+    corrective,
+    /to_regclass\('public\.seller_profitability_ledger'\) is null/,
+  );
+  assert.match(
+    corrective,
+    /add constraint seller_profitability_ledger_currency_check/,
+  );
+  assert.doesNotMatch(corrective, /\[A-Z\]\{3\}/);
+  assert.doesNotMatch(corrective, /drop table|delete from|truncate/i);
+});
+
 test("costs must match every order: 1 of 10 shipping entries stays غير مثبت", () => {
   const ledger: ProfitabilityLedgerEntry[] = [];
   for (let i = 1; i <= 10; i += 1) {
