@@ -385,10 +385,7 @@ test("legacy VIP enqueue stores only drafts built from the approved record", () 
   assert.match(migration, /'variant', 'real_use'/);
   assert.match(migration, /'variant', 'pre_purchase_question'/);
   assert.match(migration, /'approvedClaims', to_jsonb\(v_claims\)/);
-  assert.match(
-    migration,
-    /for v_draft in select value from jsonb_array_elements\(v_drafts\) loop/,
-  );
+  assert.match(migration, /for v_draft in select value from jsonb_array_elements\(v_drafts\) loop/);
   assert.doesNotMatch(migration, /jsonb_array_elements\(p_drafts\)/);
   assert.doesNotMatch(migration, /approved_offer_draft_not_approved/);
 });
