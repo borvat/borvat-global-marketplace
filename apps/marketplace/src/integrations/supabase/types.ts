@@ -6006,6 +6006,198 @@ export type Database = {
         };
         Relationships: [];
       };
+      sourcing_lots: {
+        Row: {
+          category: string;
+          country_origin: string;
+          created_at: string;
+          currency: string;
+          id: string;
+          incoterm: string | null;
+          lead_time_days: number | null;
+          moq: number;
+          ready_stock_quantity: number;
+          review_reason: string | null;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          status: string;
+          supplier_code: string;
+          supplier_contact_private: string | null;
+          supplier_name_private: string | null;
+          title: string;
+          unit_price_cents: number;
+          updated_at: string;
+          valid_until: string | null;
+          warehouse_country: string;
+        };
+        Insert: {
+          category: string;
+          country_origin: string;
+          created_at?: string;
+          currency?: string;
+          id?: string;
+          incoterm?: string | null;
+          lead_time_days?: number | null;
+          moq: number;
+          ready_stock_quantity: number;
+          review_reason?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          status?: string;
+          supplier_code: string;
+          supplier_contact_private?: string | null;
+          supplier_name_private?: string | null;
+          title: string;
+          unit_price_cents: number;
+          updated_at?: string;
+          valid_until?: string | null;
+          warehouse_country: string;
+        };
+        Update: {
+          category?: string;
+          country_origin?: string;
+          created_at?: string;
+          currency?: string;
+          id?: string;
+          incoterm?: string | null;
+          lead_time_days?: number | null;
+          moq?: number;
+          ready_stock_quantity?: number;
+          review_reason?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          status?: string;
+          supplier_code?: string;
+          supplier_contact_private?: string | null;
+          supplier_name_private?: string | null;
+          title?: string;
+          unit_price_cents?: number;
+          updated_at?: string;
+          valid_until?: string | null;
+          warehouse_country?: string;
+        };
+        Relationships: [];
+      };
+      sourcing_lot_costs: {
+        Row: {
+          computed_at: string;
+          duty_cents_per_unit: number | null;
+          evidence_ref_private: string | null;
+          freight_cents_per_unit: number | null;
+          handling_cents_per_unit: number | null;
+          insurance_cents_per_unit: number | null;
+          lot_id: string;
+          payment_fee_cents_per_unit: number | null;
+          platform_fee_cents_per_unit: number | null;
+          source: string;
+          target_sale_price_cents: number | null;
+          updated_at: string;
+          warehousing_cents_per_unit: number | null;
+        };
+        Insert: {
+          computed_at?: string;
+          duty_cents_per_unit?: number | null;
+          evidence_ref_private?: string | null;
+          freight_cents_per_unit?: number | null;
+          handling_cents_per_unit?: number | null;
+          insurance_cents_per_unit?: number | null;
+          lot_id: string;
+          payment_fee_cents_per_unit?: number | null;
+          platform_fee_cents_per_unit?: number | null;
+          source?: string;
+          target_sale_price_cents?: number | null;
+          updated_at?: string;
+          warehousing_cents_per_unit?: number | null;
+        };
+        Update: {
+          computed_at?: string;
+          duty_cents_per_unit?: number | null;
+          evidence_ref_private?: string | null;
+          freight_cents_per_unit?: number | null;
+          handling_cents_per_unit?: number | null;
+          insurance_cents_per_unit?: number | null;
+          lot_id?: string;
+          payment_fee_cents_per_unit?: number | null;
+          platform_fee_cents_per_unit?: number | null;
+          source?: string;
+          target_sale_price_cents?: number | null;
+          updated_at?: string;
+          warehousing_cents_per_unit?: number | null;
+        };
+        Relationships: [];
+      };
+      sourcing_lot_evidence: {
+        Row: {
+          created_at: string;
+          expires_at: string | null;
+          id: string;
+          issuer_private: string | null;
+          kind: string;
+          lot_id: string;
+          reference_private: string | null;
+          status: string;
+          updated_at: string;
+          verified_at: string | null;
+          verified_by: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          expires_at?: string | null;
+          id?: string;
+          issuer_private?: string | null;
+          kind: string;
+          lot_id: string;
+          reference_private?: string | null;
+          status?: string;
+          updated_at?: string;
+          verified_at?: string | null;
+          verified_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          expires_at?: string | null;
+          id?: string;
+          issuer_private?: string | null;
+          kind?: string;
+          lot_id?: string;
+          reference_private?: string | null;
+          status?: string;
+          updated_at?: string;
+          verified_at?: string | null;
+          verified_by?: string | null;
+        };
+        Relationships: [];
+      };
+      sourcing_seller_interests: {
+        Row: {
+          created_at: string;
+          id: string;
+          lot_id: string;
+          quantity: number;
+          seller_id: string;
+          status: string;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          lot_id: string;
+          quantity: number;
+          seller_id: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          lot_id?: string;
+          quantity?: number;
+          seller_id?: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       seller_vip_plans: {
         Row: {
           active: boolean;
@@ -7308,6 +7500,90 @@ export type Database = {
         };
         Relationships: [];
       };
+      sourcing_lots_seller: {
+        Row: {
+          category: string | null;
+          certificate_expires_at: string | null;
+          certificate_status: string | null;
+          cost_source: string | null;
+          country_origin: string | null;
+          duty_cents_per_unit: number | null;
+          evidence_total_count: number | null;
+          evidence_verified_count: number | null;
+          freight_cents_per_unit: number | null;
+          handling_cents_per_unit: number | null;
+          id: string | null;
+          incoterm: string | null;
+          insurance_cents_per_unit: number | null;
+          lead_time_days: number | null;
+          moq: number | null;
+          payment_fee_cents_per_unit: number | null;
+          platform_fee_cents_per_unit: number | null;
+          ready_stock_quantity: number | null;
+          supplier_code: string | null;
+          target_sale_price_cents: number | null;
+          title: string | null;
+          unit_price_cents: number | null;
+          valid_until: string | null;
+          warehouse_country: string | null;
+          warehousing_cents_per_unit: number | null;
+        };
+        Insert: {
+          category?: string | null;
+          certificate_expires_at?: string | null;
+          certificate_status?: string | null;
+          cost_source?: string | null;
+          country_origin?: string | null;
+          duty_cents_per_unit?: number | null;
+          evidence_total_count?: number | null;
+          evidence_verified_count?: number | null;
+          freight_cents_per_unit?: number | null;
+          handling_cents_per_unit?: number | null;
+          id?: string | null;
+          incoterm?: string | null;
+          insurance_cents_per_unit?: number | null;
+          lead_time_days?: number | null;
+          moq?: number | null;
+          payment_fee_cents_per_unit?: number | null;
+          platform_fee_cents_per_unit?: number | null;
+          ready_stock_quantity?: number | null;
+          supplier_code?: string | null;
+          target_sale_price_cents?: number | null;
+          title?: string | null;
+          unit_price_cents?: number | null;
+          valid_until?: string | null;
+          warehouse_country?: string | null;
+          warehousing_cents_per_unit?: number | null;
+        };
+        Update: {
+          category?: string | null;
+          certificate_expires_at?: string | null;
+          certificate_status?: string | null;
+          cost_source?: string | null;
+          country_origin?: string | null;
+          duty_cents_per_unit?: number | null;
+          evidence_total_count?: number | null;
+          evidence_verified_count?: number | null;
+          freight_cents_per_unit?: number | null;
+          handling_cents_per_unit?: number | null;
+          id?: string | null;
+          incoterm?: string | null;
+          insurance_cents_per_unit?: number | null;
+          lead_time_days?: number | null;
+          moq?: number | null;
+          payment_fee_cents_per_unit?: number | null;
+          platform_fee_cents_per_unit?: number | null;
+          ready_stock_quantity?: number | null;
+          supplier_code?: string | null;
+          target_sale_price_cents?: number | null;
+          title?: string | null;
+          unit_price_cents?: number | null;
+          valid_until?: string | null;
+          warehouse_country?: string | null;
+          warehousing_cents_per_unit?: number | null;
+        };
+        Relationships: [];
+      };
       seller_trust_badge_public: {
         Row: {
           active: boolean | null;
@@ -7562,6 +7838,18 @@ export type Database = {
           isOneToOne: false;
           isSetofReturn: true;
         };
+      };
+      set_sourcing_seller_interest: {
+        Args: { p_lot_id: string; p_quantity: number; p_submit?: boolean };
+        Returns: Database["public"]["Tables"]["sourcing_seller_interests"]["Row"];
+      };
+      transition_sourcing_lot: {
+        Args: { p_action: string; p_lot_id: string; p_reason?: string | null };
+        Returns: Database["public"]["Tables"]["sourcing_lots"]["Row"];
+      };
+      upsert_sourcing_lot: {
+        Args: { p_record: Json };
+        Returns: Database["public"]["Tables"]["sourcing_lots"]["Row"];
       };
       create_seller_ad_campaign_draft: {
         Args: { p_daily_budget_cents: number; p_offer_id: string };

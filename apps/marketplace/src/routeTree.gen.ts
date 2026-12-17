@@ -42,6 +42,7 @@ import { Route as AuthenticatedSellerVipRouteImport } from './routes/_authentica
 import { Route as AuthenticatedSellerSuggestionsRouteImport } from './routes/_authenticated/seller.suggestions'
 import { Route as AuthenticatedSellerStoresRouteImport } from './routes/_authenticated/seller.stores'
 import { Route as AuthenticatedSellerStoreRouteImport } from './routes/_authenticated/seller.store'
+import { Route as AuthenticatedSellerSourcingRouteImport } from './routes/_authenticated/seller.sourcing'
 import { Route as AuthenticatedSellerShippingRouteImport } from './routes/_authenticated/seller.shipping'
 import { Route as AuthenticatedSellerSettingsRouteImport } from './routes/_authenticated/seller.settings'
 import { Route as AuthenticatedSellerReviewsRouteImport } from './routes/_authenticated/seller.reviews'
@@ -266,6 +267,12 @@ const AuthenticatedSellerStoreRoute =
   AuthenticatedSellerStoreRouteImport.update({
     id: '/seller/store',
     path: '/seller/store',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedSellerSourcingRoute =
+  AuthenticatedSellerSourcingRouteImport.update({
+    id: '/seller/sourcing',
+    path: '/seller/sourcing',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedSellerShippingRoute =
@@ -641,6 +648,7 @@ export interface FileRoutesByFullPath {
   '/seller/reviews': typeof AuthenticatedSellerReviewsRoute
   '/seller/settings': typeof AuthenticatedSellerSettingsRoute
   '/seller/shipping': typeof AuthenticatedSellerShippingRoute
+  '/seller/sourcing': typeof AuthenticatedSellerSourcingRoute
   '/seller/store': typeof AuthenticatedSellerStoreRoute
   '/seller/stores': typeof AuthenticatedSellerStoresRouteWithChildren
   '/seller/suggestions': typeof AuthenticatedSellerSuggestionsRoute
@@ -724,6 +732,7 @@ export interface FileRoutesByTo {
   '/seller/reviews': typeof AuthenticatedSellerReviewsRoute
   '/seller/settings': typeof AuthenticatedSellerSettingsRoute
   '/seller/shipping': typeof AuthenticatedSellerShippingRoute
+  '/seller/sourcing': typeof AuthenticatedSellerSourcingRoute
   '/seller/store': typeof AuthenticatedSellerStoreRoute
   '/seller/stores': typeof AuthenticatedSellerStoresRouteWithChildren
   '/seller/suggestions': typeof AuthenticatedSellerSuggestionsRoute
@@ -812,6 +821,7 @@ export interface FileRoutesById {
   '/_authenticated/seller/reviews': typeof AuthenticatedSellerReviewsRoute
   '/_authenticated/seller/settings': typeof AuthenticatedSellerSettingsRoute
   '/_authenticated/seller/shipping': typeof AuthenticatedSellerShippingRoute
+  '/_authenticated/seller/sourcing': typeof AuthenticatedSellerSourcingRoute
   '/_authenticated/seller/store': typeof AuthenticatedSellerStoreRoute
   '/_authenticated/seller/stores': typeof AuthenticatedSellerStoresRouteWithChildren
   '/_authenticated/seller/suggestions': typeof AuthenticatedSellerSuggestionsRoute
@@ -900,6 +910,7 @@ export interface FileRouteTypes {
     | '/seller/reviews'
     | '/seller/settings'
     | '/seller/shipping'
+    | '/seller/sourcing'
     | '/seller/store'
     | '/seller/stores'
     | '/seller/suggestions'
@@ -983,6 +994,7 @@ export interface FileRouteTypes {
     | '/seller/reviews'
     | '/seller/settings'
     | '/seller/shipping'
+    | '/seller/sourcing'
     | '/seller/store'
     | '/seller/stores'
     | '/seller/suggestions'
@@ -1070,6 +1082,7 @@ export interface FileRouteTypes {
     | '/_authenticated/seller/reviews'
     | '/_authenticated/seller/settings'
     | '/_authenticated/seller/shipping'
+    | '/_authenticated/seller/sourcing'
     | '/_authenticated/seller/store'
     | '/_authenticated/seller/stores'
     | '/_authenticated/seller/suggestions'
@@ -1350,6 +1363,13 @@ declare module '@tanstack/react-router' {
       path: '/seller/store'
       fullPath: '/seller/store'
       preLoaderRoute: typeof AuthenticatedSellerStoreRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/seller/sourcing': {
+      id: '/_authenticated/seller/sourcing'
+      path: '/seller/sourcing'
+      fullPath: '/seller/sourcing'
+      preLoaderRoute: typeof AuthenticatedSellerSourcingRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/seller/shipping': {
@@ -1874,6 +1894,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSellerReviewsRoute: typeof AuthenticatedSellerReviewsRoute
   AuthenticatedSellerSettingsRoute: typeof AuthenticatedSellerSettingsRoute
   AuthenticatedSellerShippingRoute: typeof AuthenticatedSellerShippingRoute
+  AuthenticatedSellerSourcingRoute: typeof AuthenticatedSellerSourcingRoute
   AuthenticatedSellerStoreRoute: typeof AuthenticatedSellerStoreRoute
   AuthenticatedSellerStoresRoute: typeof AuthenticatedSellerStoresRouteWithChildren
   AuthenticatedSellerSuggestionsRoute: typeof AuthenticatedSellerSuggestionsRoute
@@ -1915,6 +1936,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSellerReviewsRoute: AuthenticatedSellerReviewsRoute,
   AuthenticatedSellerSettingsRoute: AuthenticatedSellerSettingsRoute,
   AuthenticatedSellerShippingRoute: AuthenticatedSellerShippingRoute,
+  AuthenticatedSellerSourcingRoute: AuthenticatedSellerSourcingRoute,
   AuthenticatedSellerStoreRoute: AuthenticatedSellerStoreRoute,
   AuthenticatedSellerStoresRoute: AuthenticatedSellerStoresRouteWithChildren,
   AuthenticatedSellerSuggestionsRoute: AuthenticatedSellerSuggestionsRoute,
