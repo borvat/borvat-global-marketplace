@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useContext, useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { BuyerJourney } from "./buyer-journey";
 import {
@@ -9,8 +9,8 @@ import { createTanStackBuyerNavigation } from "../../lib/commercial/tanstack-nav
 import { browserTestStorage } from "../../lib/commercial/test-storage";
 import { CONNECTED_TEST_COMMERCE } from "../../lib/commercial/runtime-mode";
 import { createServerCommerceAdapter } from "../../lib/commercial/server-adapter";
+import { ApplicationContext } from "./application-context";
 
-const ApplicationContext = createContext<CommercialDemoAdapter | null>(null);
 let browserTabAdapter: CommercialDemoAdapter | undefined;
 
 function createIsolatedAdapter() {

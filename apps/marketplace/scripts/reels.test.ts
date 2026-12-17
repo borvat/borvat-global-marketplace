@@ -1,0 +1,215 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  assertCanLinkProduct,
+  assertOfferSellable,
+  assertVisitorEventType,
+  buildTrackingEvent,
+  sellerUploadStatus,
+  canManageReel,
+  moderateReel,
+  rankScore,
+  visibilityDecision,
+  type ApprovedOfferSnapshot,
+} from "../src/lib/reels/domain";
+import { buildVipGenerationPlan } from "../src/lib/reels/generation";
+import { buildSyncJobs, DisabledReelChannelAdapter } from "../src/lib/reels/sync";
+
+const product: ApprovedOfferSnapshot = {
+  id: "product-1",
+  sellerId: "seller-a",
+  title: "Wardrobe organizer",
+  description: "Nine compartments",
+  priceCents: 1495,
+  stock: 10,
+  isActive: true,
+  imageUrl: "https://example.invalid/product.jpg",
+  highlights: ["Nine compartments"],
+  approvedClaims: ["Nine compartments"],
+  prePurchaseAnswer: "Check the 36 cm width before ordering.",
+  offerId: "demo-offer-1",
+  skuId: "sku-1",
+  variantName: "Grey",
+  packQuantity: 2,
+  commerceSellerId: "commerce-seller-a",
+  offerState: "published",
+};
+
+test("seller isolation: only the owning seller can link or manage a reel", () => {
+  assert.equal(canManageReel("seller-a", { sellerId: "seller-a" }), true);
+  assert.equal(canManageReel("seller-b", { sellerId: "seller-a" }), false);
+  assert.throws(() => assertCanLinkProduct("seller-b", product), /another_sellers_product/);
+});
+
+test("moderation blocks rights, external contact, non-vertical media and unapproved claims", () => {
+  const reasons = moderateReel(
+    {
+      title: "Call me on WhatsApp",
+      caption: "Best in the world",
+      mediaUrl: "https://example.invalid/reel.mp4",
+      durationSeconds: 20,
+      width: 1920,
+      height: 1080,
+      rightsConsent: false,
+      claimedBenefits: ["Best in the world"],
+    },
+    product,
+  );
+  assert.ok(reasons.includes("rights_consent_missing"));
+  assert.ok(reasons.includes("external_contact_forbidden"));
+  assert.ok(reasons.includes("media_not_vertical"));
+  assert.ok(reasons.some((reason) => reason.startsWith("unapproved_claim:")));
+});
+
+test("visibility stops on stock, inactive product and price change", () => {
+  const reel = { status: "published" as const, priceCentsSnapshot: 1495 };
+  assert.deepEqual(visibilityDecision(reel, product), { visible: true, reason: null });
+  assert.equal(visibilityDecision(reel, { ...product, stock: 0 }).reason, "out_of_stock");
+  assert.equal(
+    visibilityDecision(reel, { ...product, isActive: false }).reason,
+    "product_inactive",
+  );
+  assert.equal(visibilityDecision(reel, { ...product, priceCents: 1595 }).reason, "price_changed");
+});
+
+test("VIP generation creates exactly three approved-data variants with BORVAT closing", () => {
+  const drafts = buildVipGenerationPlan({
+    actorSellerId: "seller-a",
+    product,
+    entitlement: {
+      sellerId: "seller-a",
+      tier: "vip",
+      monthlyGenerationLimit: 30,
+      generationsUsedThisMonth: 0,
+      active: true,
+    },
+  });
+  assert.equal(drafts.length, 3);
+  assert.deepEqual(
+    drafts.map((draft) => draft.variant),
+    ["introduction", "real_use", "pre_purchase_question"],
+  );
+  assert.ok(drafts.every((draft) => draft.script.endsWith("شوف المنتج على بورفات.")));
+});
+
+test("VIP entitlement and monthly limit are enforced", () => {
+  assert.throws(
+    () => buildVipGenerationPlan({ actorSellerId: "seller-a", product, entitlement: null }),
+    /vip_entitlement_required/,
+  );
+  assert.throws(
+    () =>
+      buildVipGenerationPlan({
+        actorSellerId: "seller-a",
+        product,
+        entitlement: {
+          sellerId: "seller-a",
+          tier: "vip",
+          monthlyGenerationLimit: 3,
+          generationsUsedThisMonth: 1,
+          active: true,
+        },
+      }),
+    /vip_monthly_limit_reached/,
+  );
+});
+
+test("tracking and ranking reward sales and penalize returns", () => {
+  const event = buildTrackingEvent({
+    reelId: "reel-1",
+    productId: product.id,
+    offerId: product.offerId,
+    sellerId: product.sellerId,
+    type: "product_click",
+    sessionId: "session-1",
+    occurredAt: "2026-12-17T00:00:00.000Z",
+  });
+  assert.equal(event.channel, "borvat");
+  assert.match(event.idempotencyKey, /^reel-1:product_click:session-1:/);
+  const good = rankScore({
+    views: 100,
+    completes: 80,
+    productClicks: 20,
+    addToCarts: 5,
+    purchases: 2,
+    returns: 0,
+  });
+  const bad = rankScore({
+    views: 100,
+    completes: 80,
+    productClicks: 20,
+    addToCarts: 5,
+    purchases: 2,
+    returns: 2,
+  });
+  assert.ok(good > bad);
+});
+
+test("external sync only queues published reels and disabled adapters cannot publish", async () => {
+  const reel = {
+    id: "reel-1",
+    sellerId: "seller-a",
+    commerceSellerId: product.commerceSellerId,
+    productId: product.id,
+    offerId: product.offerId,
+    skuId: product.skuId,
+    variantName: product.variantName,
+    packQuantity: product.packQuantity,
+    source: "seller_upload" as const,
+    variant: null,
+    status: "published" as const,
+    title: "Organizer",
+    caption: "Nine compartments",
+    mediaUrl: "https://example.invalid/reel.mp4",
+    posterUrl: null,
+    durationSeconds: 20,
+    width: 1080,
+    height: 1920,
+    priceCentsSnapshot: 1495,
+    rightsConsent: true,
+    moderationReasons: [],
+    createdAt: "2026-12-17T00:00:00.000Z",
+    updatedAt: "2026-12-17T00:00:00.000Z",
+  };
+  const jobs = buildSyncJobs({ reel, origin: "https://borvat.example" });
+  assert.deepEqual(
+    jobs.map((job) => job.channel),
+    ["facebook", "instagram", "youtube", "tiktok"],
+  );
+  assert.ok(jobs.every((job) => job.productUrl.includes("/product/product-1?offer=demo-offer-1")));
+  await assert.rejects(
+    () => new DisabledReelChannelAdapter("tiktok").publish(jobs[3], reel),
+    /reel_sync_disabled:tiktok/,
+  );
+  assert.throws(
+    () => buildSyncJobs({ reel: { ...reel, status: "draft" }, origin: "https://borvat.example" }),
+    /only_published/,
+  );
+});
+
+test("seller upload always enters pending_review, never self-published", () => {
+  assert.equal(sellerUploadStatus(), "pending_review");
+});
+
+test("visitor tracking cannot create purchase or return facts", () => {
+  assert.doesNotThrow(() => assertVisitorEventType("add_to_cart"));
+  assert.throws(() => assertVisitorEventType("purchase"), /visitor_event_forbidden/);
+  assert.throws(() => assertVisitorEventType("return"), /visitor_event_forbidden/);
+});
+
+test("reel is bound to one offer and revalidates price/stock/variant at add time", () => {
+  const reel = {
+    offerId: product.offerId,
+    productId: product.id,
+    skuId: product.skuId,
+    priceCentsSnapshot: product.priceCents,
+  };
+  assert.equal(assertOfferSellable(reel, product, 0).offerId, "demo-offer-1");
+  assert.throws(() => assertOfferSellable(reel, { ...product, offerId: "other" }), /mismatch/);
+  assert.throws(() => assertOfferSellable(reel, { ...product, priceCents: 1595 }), /price_changed/);
+  assert.throws(() => assertOfferSellable(reel, { ...product, stock: 1 }, 1), /out_of_stock/);
+  assert.throws(
+    () => assertOfferSellable(reel, { ...product, offerState: "draft" }),
+    /not_published/,
+  );
+});
