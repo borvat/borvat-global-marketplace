@@ -136,21 +136,63 @@ async function renderJob(job, font, latinFont, durationSeconds) {
       `drawtext=fontfile=${latinFont}:textfile=${priceFile}:fontcolor=white:fontsize=64:x=(w-text_w)/2:y=1090:box=1:boxcolor=0xe11d2e@0.9:boxborderw=24`,
     ].join(",");
     await run("ffmpeg", [
-      "-y", "-v", "error", "-f", "lavfi", "-i", `color=c=${color}:s=720x1280`,
-      "-vf", draw, "-frames:v", "1", frame,
+      "-y",
+      "-v",
+      "error",
+      "-f",
+      "lavfi",
+      "-i",
+      `color=c=${color}:s=720x1280`,
+      "-vf",
+      draw,
+      "-frames:v",
+      "1",
+      frame,
     ]);
     const video = join(dir, "reel.mp4");
     await run("ffmpeg", [
-      "-y", "-v", "error", "-loop", "1", "-i", frame,
-      "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100",
-      "-t", String(durationSeconds),
-      "-vf", "zoompan=z='min(zoom+0.0008,1.06)':d=200:s=720x1280:fps=25,fade=t=in:st=0:d=0.4",
-      "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "25",
-      "-c:a", "aac", "-shortest", "-movflags", "+faststart", video,
+      "-y",
+      "-v",
+      "error",
+      "-loop",
+      "1",
+      "-i",
+      frame,
+      "-f",
+      "lavfi",
+      "-i",
+      "anullsrc=channel_layout=stereo:sample_rate=44100",
+      "-t",
+      String(durationSeconds),
+      "-vf",
+      "zoompan=z='min(zoom+0.0008,1.06)':d=200:s=720x1280:fps=25,fade=t=in:st=0:d=0.4",
+      "-c:v",
+      "libx264",
+      "-pix_fmt",
+      "yuv420p",
+      "-r",
+      "25",
+      "-c:a",
+      "aac",
+      "-shortest",
+      "-movflags",
+      "+faststart",
+      video,
     ]);
     const poster = join(dir, "poster.jpg");
     await run("ffmpeg", [
-      "-y", "-v", "error", "-ss", "1", "-i", video, "-frames:v", "1", "-q:v", "3", poster,
+      "-y",
+      "-v",
+      "error",
+      "-ss",
+      "1",
+      "-i",
+      video,
+      "-frames:v",
+      "1",
+      "-q:v",
+      "3",
+      poster,
     ]);
     // Scan/probe: full decode + stream probe (ClamAV when available).
     await run("ffmpeg", ["-v", "error", "-i", video, "-f", "null", "-"]);
@@ -162,9 +204,17 @@ async function renderJob(job, font, latinFont, durationSeconds) {
       if (error.code !== "ENOENT") throw error;
     }
     const { stdout } = await run("ffprobe", [
-      "-v", "error", "-select_streams", "v:0",
-      "-show_entries", "stream=width,height,codec_name",
-      "-show_entries", "format=duration,size", "-of", "json", video,
+      "-v",
+      "error",
+      "-select_streams",
+      "v:0",
+      "-show_entries",
+      "stream=width,height,codec_name",
+      "-show_entries",
+      "format=duration,size",
+      "-of",
+      "json",
+      video,
     ]);
     const probe = JSON.parse(stdout);
     const stream = probe.streams?.[0] ?? {};
@@ -174,7 +224,9 @@ async function renderJob(job, font, latinFont, durationSeconds) {
     const bucket = input.outputBucket ?? "borvat-reels-private";
     const upload = (path, bytes, type) =>
       api(`/storage/v1/object/${bucket}/${path.split("/").map(encodeURIComponent).join("/")}`, {
-        method: "POST", body: bytes, contentType: type,
+        method: "POST",
+        body: bytes,
+        contentType: type,
       });
     await upload(input.outputPath, videoBytes, "video/mp4");
     await upload(input.posterPath, await readFile(poster), "image/jpeg");
@@ -209,11 +261,9 @@ async function main() {
   const maxJobs = Number(env("VIP_RENDER_MAX_JOBS", false) ?? 20);
   const workerId = env("VIP_RENDER_WORKER_ID", false) ?? "borvat-vip-render-worker";
   const font =
-    env("VIP_RENDER_FONT", false) ??
-    "/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf";
+    env("VIP_RENDER_FONT", false) ?? "/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf";
   const latinFont =
-    env("VIP_RENDER_LATIN_FONT", false) ??
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf";
+    env("VIP_RENDER_LATIN_FONT", false) ?? "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf";
   const durationSeconds = Number(env("VIP_RENDER_DURATION_SECONDS", false) ?? 8);
   const results = [];
   for (let i = 0; i < maxJobs; i += 1) {
@@ -236,17 +286,24 @@ async function main() {
         body: { p_job_id: job.id, p_output: output, p_moderation_reasons: reasons },
       });
       results.push({
-        jobId: job.id, reelId: job.reel_id, variant: job.variant,
-        batchId: job.input?.batchId ?? null, status: done.status,
-        objectPath: output.objectPath, posterPath: output.posterPath,
-        checksumSha256: output.checksumSha256, sizeBytes: output.sizeBytes,
-        durationSeconds: output.durationSeconds, scan: output.scan,
+        jobId: job.id,
+        reelId: job.reel_id,
+        variant: job.variant,
+        batchId: job.input?.batchId ?? null,
+        status: done.status,
+        objectPath: output.objectPath,
+        posterPath: output.posterPath,
+        checksumSha256: output.checksumSha256,
+        sizeBytes: output.sizeBytes,
+        durationSeconds: output.durationSeconds,
+        scan: output.scan,
         moderationReasons: reasons,
       });
       console.log(JSON.stringify(results[results.length - 1]));
     } catch (error) {
       await api("/rest/v1/rpc/fail_reel_media_job", {
-        method: "POST", body: { p_job_id: job.id, p_error: String(error.message ?? error) },
+        method: "POST",
+        body: { p_job_id: job.id, p_error: String(error.message ?? error) },
       }).catch(() => {});
       throw error;
     }

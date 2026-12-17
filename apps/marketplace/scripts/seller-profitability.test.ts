@@ -150,23 +150,14 @@ test("corrective migration creates missing settings and repairs currency check i
     ),
     "utf8",
   );
-  assert.match(
-    corrective,
-    /create table if not exists public\.seller_profitability_settings/,
-  );
+  assert.match(corrective, /create table if not exists public\.seller_profitability_settings/);
   assert.match(corrective, /seller_id = auth\.uid\(\)/);
   assert.match(
     corrective,
     /revoke insert, update, delete on public\.seller_profitability_settings/,
   );
-  assert.match(
-    corrective,
-    /to_regclass\('public\.seller_profitability_ledger'\) is null/,
-  );
-  assert.match(
-    corrective,
-    /add constraint seller_profitability_ledger_currency_check/,
-  );
+  assert.match(corrective, /to_regclass\('public\.seller_profitability_ledger'\) is null/);
+  assert.match(corrective, /add constraint seller_profitability_ledger_currency_check/);
   assert.doesNotMatch(corrective, /\[A-Z\]\{3\}/);
   assert.doesNotMatch(corrective, /drop table|delete from|truncate/i);
 });
