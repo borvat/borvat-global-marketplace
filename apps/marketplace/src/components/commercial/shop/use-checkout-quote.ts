@@ -8,6 +8,7 @@ import {
 import { rateForLines, type ShippingMethodId } from "../../../lib/commercial/shop-pricing";
 import { deliveryProfile } from "../../../../../../packages/markets/delivery-rates.mjs";
 import { useShop } from "./shop-context";
+import { useBundleTiers } from "../../bundles/use-bundle-tiers";
 
 type Result = { agreement: PriceAgreement; quote?: ServerQuote; error?: string };
 /** A new destination, method, cart or refreshed catalogue invalidates the displayed quote immediately.
@@ -20,8 +21,9 @@ export function useCheckoutQuote(method: ShippingMethodId) {
   } = useShop();
   const [result, setResult] = useState<Result | null>(null);
   const [revision, setRevision] = useState(0);
+  const bundles = useBundleTiers(snapshot.cart.map((line) => line.offerId));
   const selection = useMemo(() => {
-    const lines = cartLines(snapshot, country, checkoutSeller);
+    const lines = cartLines(snapshot, country, checkoutSeller, bundles);
     const split =
       snapshot.checkoutPolicy === "separate" &&
       new Set(lines.map((l) => l.offer?.sellerId)).size > 1;
@@ -33,7 +35,7 @@ export function useCheckoutQuote(method: ShippingMethodId) {
         ? priceAgreement(lines, service, country, snapshot.checkoutPolicy)
         : null;
     return { lines, split, blocked, agreement, service, rate };
-  }, [snapshot, country, checkoutSeller, method, adapter]);
+  }, [snapshot, country, checkoutSeller, method, adapter, bundles]);
   const { agreement } = selection;
   useEffect(() => {
     if (!agreement || !adapter.previewQuote) return;

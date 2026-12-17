@@ -4501,6 +4501,50 @@ export type Database = {
         };
         Relationships: [];
       };
+      offer_quantity_tiers: {
+        Row: {
+          active: boolean;
+          commerce_seller_id: string;
+          created_at: string;
+          min_quantity: number;
+          offer_id: string;
+          seller_id: string;
+          unit_price_cents: number;
+          updated_at: string;
+          version: number;
+        };
+        Insert: {
+          active?: boolean;
+          commerce_seller_id: string;
+          created_at?: string;
+          min_quantity: number;
+          offer_id: string;
+          seller_id: string;
+          unit_price_cents: number;
+          updated_at?: string;
+          version?: number;
+        };
+        Update: {
+          active?: boolean;
+          commerce_seller_id?: string;
+          created_at?: string;
+          min_quantity?: number;
+          offer_id?: string;
+          seller_id?: string;
+          unit_price_cents?: number;
+          updated_at?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "offer_quantity_tiers_seller_id_offer_id_fkey";
+            columns: ["seller_id", "offer_id"];
+            isOneToOne: false;
+            referencedRelation: "offer_inventory_snapshots";
+            referencedColumns: ["seller_id", "offer_id"];
+          },
+        ];
+      };
       order_items: {
         Row: {
           cancelled_at: string | null;
@@ -7093,6 +7137,45 @@ export type Database = {
         };
         Relationships: [];
       };
+      offer_quantity_tiers_public: {
+        Row: {
+          available_quantity: number | null;
+          base_unit_price_cents: number | null;
+          commerce_seller_id: string | null;
+          is_low_stock: boolean | null;
+          min_quantity: number | null;
+          offer_id: string | null;
+          pack_quantity: number | null;
+          product_id: string | null;
+          sku_id: string | null;
+          tier_unit_price_cents: number | null;
+        };
+        Insert: {
+          available_quantity?: number | null;
+          base_unit_price_cents?: number | null;
+          commerce_seller_id?: string | null;
+          is_low_stock?: boolean | null;
+          min_quantity?: number | null;
+          offer_id?: string | null;
+          pack_quantity?: number | null;
+          product_id?: string | null;
+          sku_id?: string | null;
+          tier_unit_price_cents?: number | null;
+        };
+        Update: {
+          available_quantity?: number | null;
+          base_unit_price_cents?: number | null;
+          commerce_seller_id?: string | null;
+          is_low_stock?: boolean | null;
+          min_quantity?: number | null;
+          offer_id?: string | null;
+          pack_quantity?: number | null;
+          product_id?: string | null;
+          sku_id?: string | null;
+          tier_unit_price_cents?: number | null;
+        };
+        Relationships: [];
+      };
       seller_trust_badge_public: {
         Row: {
           active: boolean | null;
@@ -8108,6 +8191,18 @@ export type Database = {
           _support_phone?: string;
         };
         Returns: undefined;
+      };
+      deactivate_offer_quantity_tier: {
+        Args: { p_min_quantity: number; p_offer_id: string };
+        Returns: Database["public"]["Tables"]["offer_quantity_tiers"]["Row"];
+      };
+      quote_bundle_cart: {
+        Args: { p_lines: Json; p_shipping_method?: string };
+        Returns: Json;
+      };
+      upsert_offer_quantity_tier: {
+        Args: { p_record: Json };
+        Returns: Database["public"]["Tables"]["offer_quantity_tiers"]["Row"];
       };
       upsert_offer_inventory_snapshot: {
         Args: { p_record: Json };

@@ -14,6 +14,7 @@ import {
 } from "./shop-pricing";
 import { soldIn } from "./product-listing";
 import type { BuyerCountry } from "./buyer-discovery";
+import { tierPricing, type BundleResolution } from "../bundles/domain";
 
 export function cartSelection(snapshot: DemoSnapshot, sellerId: string | null = null) {
   if (sellerId === null) return snapshot.cart;
@@ -26,6 +27,7 @@ export function cartLines(
   snapshot: DemoSnapshot,
   country: BuyerCountry,
   sellerId: string | null = null,
+  bundles?: BundleResolution,
 ) {
   const offers = new Map(snapshot.offers.map((o) => [o.id, o]));
   const products = new Map(snapshot.products.map((p) => [p.id, p]));
@@ -50,7 +52,19 @@ export function cartLines(
               : line.quantity > max
                 ? "Pas het aantal aan de beschikbare voorraad aan."
                 : "";
-    const unitPriceCents = offer?.priceCents ?? 0;
+    const baseUnitPriceCents = offer?.priceCents ?? 0;
+    const bundle =
+      offer && bundles
+        ? tierPricing({
+            offerId: offer.id,
+            sellerId: offer.sellerId,
+            baseUnitPriceCents,
+            quantity: line.quantity,
+            availableQuantity: available,
+            resolution: bundles,
+          })
+        : null;
+    const unitPriceCents = bundle?.unitPriceCents ?? baseUnitPriceCents;
     return {
       ...line,
       offer,
@@ -58,6 +72,8 @@ export function cartLines(
       issue,
       priceChanged,
       max,
+      baseUnitPriceCents,
+      bundle,
       unitPriceCents,
       lineTotal: lineTotalCents(unitPriceCents, line.quantity),
     };
@@ -157,7 +173,11 @@ export function priceAgreement(
     subtotalCents: totals.subtotalCents,
     shippingCents: totals.shippingCents,
     totalCents: totals.totalCents,
-    lines: lines.map(({ offer, quantity, unitPriceCents }) => ({
+    // Arithmetic saving from seller quantity tiers actually applied above;
+    // zero when no tier was reached. The server quote must echo the tier
+    // fields per line or matchesQuote fails closed.
+    bundleSavingCents: lines.reduce((sum, line) => sum + (line.bundle?.savingCents ?? 0), 0),
+    lines: lines.map(({ offer, quantity, unitPriceCents, baseUnitPriceCents, bundle }) => ({
       offerId: offer!.id,
       productId: offer!.productId,
       skuId: offer!.skuId,
@@ -165,6 +185,13 @@ export function priceAgreement(
       packQuantity: offer!.packQuantity,
       unitPriceCents,
       quantity,
+      ...(bundle?.tierMinQuantity != null
+        ? {
+            baseUnitPriceCents,
+            tierMinQuantity: bundle.tierMinQuantity,
+            bundleSavingCents: bundle.savingCents,
+          }
+        : {}),
     })),
   };
 }
@@ -203,6 +230,7 @@ export function matchesQuote(quote: ServerQuote, agreement: PriceAgreement) {
     quote.subtotalCents !== agreement.subtotalCents ||
     quote.totalCents !== agreement.totalCents ||
     quote.shippingCents !== agreement.shippingCents ||
+    (agreement.bundleSavingCents > 0 && quote.bundleSavingCents !== agreement.bundleSavingCents) ||
     quote.lines.length !== agreement.lines.length
   )
     return false;
