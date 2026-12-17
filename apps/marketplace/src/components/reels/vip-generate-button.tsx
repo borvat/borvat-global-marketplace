@@ -1,15 +1,14 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import type { ApprovedOfferSnapshot } from "@/lib/reels/domain";
 import { listOwnCommerceSellerIds, queueVipGeneration } from "@/lib/reels/repository";
 import { vipIdempotencyKey } from "@/lib/reels/vip";
 
 export function VipGenerateButton({
-  product,
+  offerId,
   commerceSellerId,
 }: {
-  product: Omit<ApprovedOfferSnapshot, "sellerId" | "commerceSellerId">;
+  offerId: string;
   commerceSellerId: string;
 }) {
   const [sellerId, setSellerId] = useState("");
@@ -30,8 +29,10 @@ export function VipGenerateButton({
     setBusy(true);
     try {
       await queueVipGeneration({
-        product: { ...product, sellerId, commerceSellerId },
-        idempotencyKey: vipIdempotencyKey(sellerId, product.offerId, attempt),
+        commerceSellerId,
+        offerId,
+        sellerId,
+        idempotencyKey: vipIdempotencyKey(sellerId, offerId, attempt),
       });
       toast.success("VIP: 3 نسخ قيد الإنشاء وستذهب للمراجعة قبل النشر");
     } catch (e) {

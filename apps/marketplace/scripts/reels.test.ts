@@ -13,7 +13,12 @@ import {
   type ApprovedOfferSnapshot,
 } from "../src/lib/reels/domain";
 import { buildVipGenerationPlan } from "../src/lib/reels/generation";
-import { rankVipVariants, vipIdempotencyKey } from "../src/lib/reels/vip";
+import {
+  aggregateReelMetrics,
+  approvedOfferFromTrustedRecord,
+  rankVipVariants,
+  vipIdempotencyKey,
+} from "../src/lib/reels/vip";
 import { buildSyncJobs, DisabledReelChannelAdapter } from "../src/lib/reels/sync";
 
 const product: ApprovedOfferSnapshot = {
@@ -307,4 +312,57 @@ test("VIP idempotency is stable and ranking uses clicks adds orders", () => {
     ["b", { views: 10, completes: 0, productClicks: 2, addToCarts: 1, purchases: 1, returns: 0 }],
   ]);
   expect(rankVipVariants(reels, metrics)[0].id).toBe("b");
+});
+
+test("VIP generation input comes only from trusted approved-offer record", () => {
+  const offer = approvedOfferFromTrustedRecord(
+    {
+      seller_id: "seller-a",
+      commerce_seller_id: "commerce-a",
+      product_id: "product-1",
+      offer_id: "offer-1",
+      sku_id: "sku-1",
+      variant_name: "Black",
+      pack_quantity: 1,
+      title: "Trusted title",
+      description: null,
+      image_url: "https://example.invalid/trusted.jpg",
+      price_cents: 1495,
+      stock_quantity: 4,
+      offer_state: "published",
+      highlights: ["Trusted highlight"],
+      approved_claims: ["Trusted claim"],
+      pre_purchase_answer: null,
+      approved_at: "2026-12-17T00:00:00.000Z",
+      approved_until: null,
+    },
+    "seller-a",
+  );
+  assert.equal(offer.title, "Trusted title");
+  assert.deepEqual(offer.approvedClaims, ["Trusted claim"]);
+  assert.throws(
+    () => approvedOfferFromTrustedRecord({ ...offer, seller_id: "seller-b" } as never, "seller-a"),
+    /another_sellers/,
+  );
+});
+
+test("visitor ranking receives aggregate counts without private order details", () => {
+  const aggregate = aggregateReelMetrics(
+    ["a", "b"],
+    [
+      { reel_id: "a", event_type: "view", session_id: "private-session" },
+      { reel_id: "b", event_type: "product_click" },
+    ] as never[],
+    [{ reel_id: "b", order_id: "private-order" }] as never[],
+  );
+  assert.deepEqual(aggregate.b, {
+    views: 0,
+    completes: 0,
+    productClicks: 1,
+    addToCarts: 0,
+    purchases: 1,
+    returns: 0,
+  });
+  assert.equal(JSON.stringify(aggregate).includes("private-order"), false);
+  assert.equal(JSON.stringify(aggregate).includes("private-session"), false);
 });

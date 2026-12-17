@@ -53,6 +53,7 @@ function evidenceIsCurrent(evidence: TrustEvidence, now: Date): boolean {
 export function decideTrustBadge(
   evidence: TrustEvidence[],
   now: Date = new Date(),
+  revocationActive = false,
 ): TrustBadgeDecision {
   const reasons: string[] = [];
   const criteria: TrustCriterion[] = [];
@@ -78,11 +79,12 @@ export function decideTrustBadge(
     }
   }
 
+  if (revocationActive) reasons.push("badge_revoked_until_reactivation");
   return {
-    active: missing.length === 0,
+    active: missing.length === 0 && !revocationActive,
     criteria,
     missing,
-    expiresAt: missing.length === 0 ? earliestExpiry : null,
+    expiresAt: missing.length === 0 && !revocationActive ? earliestExpiry : null,
     reasons,
   };
 }

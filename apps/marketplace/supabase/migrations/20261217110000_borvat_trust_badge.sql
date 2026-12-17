@@ -39,11 +39,15 @@ create table if not exists public.seller_trust_badges (
   expires_at timestamptz,
   revoked_at timestamptz,
   revoked_reason text,
+  revocation_active boolean not null default false,
+  reactivated_by uuid references auth.users(id) on delete set null,
+  reactivated_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   primary key (seller_id, commerce_seller_id),
   check (not active or (expires_at is not null and revoked_at is null
-    and cardinality(criteria) = 5))
+    and not revocation_active and cardinality(criteria) = 5)),
+  check (not revocation_active or (not active and revoked_at is not null))
 );
 
 create index if not exists seller_trust_evidence_seller_idx
@@ -79,7 +83,7 @@ create or replace view public.seller_trust_badge_public
 with (security_invoker = false) as
 select seller_id, commerce_seller_id, active, criteria, expires_at
 from public.seller_trust_badges
-where active and revoked_at is null and expires_at > now();
+where active and not revocation_active and revoked_at is null and expires_at > now();
 
 revoke all on public.seller_trust_badge_public from public;
 grant select on public.seller_trust_badge_public to anon, authenticated, service_role;
@@ -95,6 +99,9 @@ declare
   v_criteria text[];
   v_expires timestamptz;
   v_badge public.seller_trust_badges;
+  v_revocation_active boolean := false;
+  v_revoked_at timestamptz;
+  v_revoked_reason text;
 begin
   if auth.role() <> 'service_role' and not public.reels_is_admin() then
     raise exception 'trust_badge_decision_forbidden';
@@ -107,6 +114,12 @@ begin
   ) then
     raise exception 'trust_badge_identity_not_linked';
   end if;
+
+  select revocation_active, revoked_at, revoked_reason
+    into v_revocation_active, v_revoked_at, v_revoked_reason
+  from public.seller_trust_badges
+  where seller_id = p_seller_id and commerce_seller_id = p_commerce_seller_id;
+  v_revocation_active := coalesce(v_revocation_active, false);
 
   select array_agg(criterion order by criterion), min(expires_at)
     into v_criteria, v_expires
@@ -122,11 +135,11 @@ begin
     decided_by, decided_at, expires_at, revoked_at, revoked_reason, updated_at
   ) values (
     p_seller_id, p_commerce_seller_id,
-    coalesce(cardinality(v_criteria), 0) = 5,
+    coalesce(cardinality(v_criteria), 0) = 5 and not v_revocation_active,
     coalesce(v_criteria, '{}'),
     auth.uid(), now(),
-    case when coalesce(cardinality(v_criteria), 0) = 5 then v_expires end,
-    null, null, now()
+    case when coalesce(cardinality(v_criteria), 0) = 5 and not v_revocation_active then v_expires end,
+    v_revoked_at, v_revoked_reason, now()
   )
   on conflict (seller_id, commerce_seller_id) do update set
     active = excluded.active,
@@ -134,8 +147,8 @@ begin
     decided_by = excluded.decided_by,
     decided_at = excluded.decided_at,
     expires_at = excluded.expires_at,
-    revoked_at = null,
-    revoked_reason = null,
+    revoked_at = case when seller_trust_badges.revocation_active then seller_trust_badges.revoked_at else null end,
+    revoked_reason = case when seller_trust_badges.revocation_active then seller_trust_badges.revoked_reason else null end,
     updated_at = now()
   returning * into v_badge;
   return v_badge;
@@ -216,6 +229,7 @@ begin
   end if;
   update public.seller_trust_badges
      set active = false, revoked_at = now(), revoked_reason = p_reason,
+         revocation_active = true, reactivated_by = null, reactivated_at = null,
          decided_by = auth.uid(), decided_at = now(), updated_at = now()
    where seller_id = p_seller_id and commerce_seller_id = p_commerce_seller_id
    returning * into v_badge;
@@ -225,4 +239,38 @@ end;
 $$;
 revoke execute on function public.revoke_seller_trust_badge(uuid, text, text) from public, anon;
 grant execute on function public.revoke_seller_trust_badge(uuid, text, text)
+  to authenticated, service_role;
+
+
+-- Explicit reactivation decision. Recompute/evidence verification never
+-- clears an active revocation; only this admin/service decision does.
+create or replace function public.reactivate_seller_trust_badge(
+  p_seller_id uuid,
+  p_commerce_seller_id text,
+  p_reason text default null
+)
+returns public.seller_trust_badges
+language plpgsql security definer set search_path = public as $$
+declare
+  v_badge public.seller_trust_badges;
+begin
+  if auth.role() <> 'service_role' and not public.reels_is_admin() then
+    raise exception 'trust_badge_reactivation_forbidden';
+  end if;
+  update public.seller_trust_badges
+     set revocation_active = false, revoked_at = null, revoked_reason = null,
+         reactivated_by = auth.uid(), reactivated_at = now(),
+         decided_by = auth.uid(), decided_at = now(), updated_at = now()
+   where seller_id = p_seller_id and commerce_seller_id = p_commerce_seller_id
+     and revocation_active
+   returning * into v_badge;
+  if v_badge.seller_id is null then
+    raise exception 'trust_badge_not_revoked';
+  end if;
+  return public.decide_seller_trust_badge(p_seller_id, p_commerce_seller_id);
+end;
+$$;
+revoke execute on function public.reactivate_seller_trust_badge(uuid, text, text)
+  from public, anon;
+grant execute on function public.reactivate_seller_trust_badge(uuid, text, text)
   to authenticated, service_role;

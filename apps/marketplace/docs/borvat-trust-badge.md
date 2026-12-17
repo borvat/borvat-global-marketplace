@@ -18,7 +18,9 @@ Rules:
   `revoke_seller_trust_badge`). Authenticated sellers have no write
   grants on evidence or badge tables.
 - The badge expires at the earliest evidence expiry and can be revoked
-  immediately; expired/revoked/partial badges render nothing.
+  immediately; expired/revoked/partial badges render nothing. Revocation
+  remains effective through evidence verification and recompute until an
+  explicit admin/service reactivation decision.
 - Display surfaces: product page, reel card (compact), seller page.
 - No claim beyond the five checked criteria may be shown.
 

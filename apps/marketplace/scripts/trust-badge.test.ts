@@ -66,3 +66,15 @@ test("display fails closed for inactive, expired or partial badges", () => {
   assert.equal(isBadgeDisplayable({ ...badge, criteria: ["identity"] }, now), false);
   assert.equal(isBadgeDisplayable(null, now), false);
 });
+
+test("revocation stays effective until explicit reactivation", () => {
+  const all = TRUST_CRITERIA.map(verified);
+  const revoked = decideTrustBadge(all, now, true);
+  assert.equal(revoked.active, false);
+  assert.equal(revoked.expiresAt, null);
+  assert.ok(revoked.reasons.includes("badge_revoked_until_reactivation"));
+  // Recompute with the same five current criteria still cannot restore it.
+  assert.equal(decideTrustBadge(all, now, true).active, false);
+  // Only clearing the revocation through reactivation allows activation.
+  assert.equal(decideTrustBadge(all, now, false).active, true);
+});
