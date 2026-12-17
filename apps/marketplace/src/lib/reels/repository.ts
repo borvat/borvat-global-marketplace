@@ -10,6 +10,8 @@ import {
 import { REELS_PRIVATE_BUCKET, type UploadIntentRequest } from "./media";
 import { vipIdempotencyKey, rankVipVariants } from "./vip";
 import type { ReelMetrics } from "./domain";
+import { reelPromotionDecision } from "@/lib/inventory/domain";
+import { fetchInventorySnapshots } from "@/lib/inventory/repository";
 
 // Generated Supabase types do not include Reels tables until the approved
 // staging migration is applied and types are regenerated there.
@@ -44,6 +46,20 @@ function mapReel(row: Record<string, unknown>): ProductReel {
   };
 }
 
+/** Hide reels whose server inventory snapshot pauses promotion. */
+async function withPromotingInventory(reels: ProductReel[]): Promise<ProductReel[]> {
+  if (reels.length === 0) return reels;
+  const snapshots = await fetchInventorySnapshots(reels.map((reel) => reel.offerId));
+  if (snapshots.length === 0) return reels;
+  const byOffer = new Map(snapshots.map((snapshot) => [snapshot.offerId, snapshot]));
+  return reels.filter((reel) => {
+    const snapshot = byOffer.get(reel.offerId);
+    if (!snapshot) return true;
+    return reelPromotionDecision({ reelPriceCentsSnapshot: reel.priceCentsSnapshot, snapshot })
+      .promoting;
+  });
+}
+
 async function withSignedMedia(reels: ProductReel[]): Promise<ProductReel[]> {
   if (reels.length === 0) return reels;
   const urls = await getPublishedReelMediaUrls({
@@ -73,7 +89,7 @@ export async function listPublishedReels(limit = 30): Promise<ProductReel[]> {
     .order("created_at", { ascending: false })
     .limit(limit);
   if (error) throw error;
-  return withSignedMedia((data ?? []).map(mapReel));
+  return withSignedMedia(await withPromotingInventory((data ?? []).map(mapReel)));
 }
 
 export async function listPublishedReelsForProduct(productId: string): Promise<ProductReel[]> {
@@ -85,7 +101,7 @@ export async function listPublishedReelsForProduct(productId: string): Promise<P
     .order("created_at", { ascending: false })
     .limit(12);
   if (error) throw error;
-  return withSignedMedia((data ?? []).map(mapReel));
+  return withSignedMedia(await withPromotingInventory((data ?? []).map(mapReel)));
 }
 
 async function sha256Hex(file: File): Promise<string> {

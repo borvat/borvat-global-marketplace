@@ -12,6 +12,8 @@ import { Arrival } from "./delivery-info";
 import { orderTotals, rateForLines } from "../../../lib/commercial/shop-pricing";
 
 import { useShop } from "./shop-context";
+import { useInventorySnapshots } from "../../inventory/use-inventory";
+import { applyInventorySnapshots } from "../../../lib/inventory/domain";
 import { ProductMedia, QuantityStepper, TotalsBlock, SellerCount } from "./shop-parts";
 export function RestoringState() {
   const copy = useShopCopy();
@@ -33,8 +35,12 @@ export function CartView() {
   const { adapter, snapshot, link, navigate, route } = useShop();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const clock = useDeliveryClock();
+  const inventory = useInventorySnapshots(snapshot.cart.map((line) => line.offerId));
   if (!snapshot.restored) return <RestoringState />;
-  const lines = cartLines(snapshot, route.country);
+  const lines = cartLines(
+    { ...snapshot, offers: applyInventorySnapshots(snapshot.offers, inventory) },
+    route.country,
+  );
   const change = (offerId: string, quantity: number) => {
     try {
       adapter.setQuantity(offerId, quantity);
