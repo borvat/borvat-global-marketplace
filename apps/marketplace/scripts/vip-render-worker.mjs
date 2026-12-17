@@ -56,6 +56,13 @@ export function wrapText(text, maxChars = 26) {
   return lines.slice(0, 6);
 }
 
+export function vipRenderClaimRequest(workerId) {
+  return {
+    path: "/rest/v1/rpc/claim_reel_media_job_lane",
+    body: { p_worker_id: workerId, p_lane: "vip_render" },
+  };
+}
+
 export function moderationReasons(draft) {
   const reasons = [];
   const text = `${draft.title} ${draft.caption} ${draft.script}`;
@@ -216,16 +223,8 @@ async function main() {
       );
       if (batchJobs.length && batchJobs.every((j) => j.status === "succeeded")) break;
     }
-    const queued = await api(
-      "/rest/v1/reel_media_jobs?status=in.(queued,retry)&select=id,job_type&order=available_at.asc,created_at.asc&limit=1",
-    );
-    if (!queued.length) break;
-    if (queued[0].job_type !== "vip_render") {
-      throw new Error(`vip_render_queue_blocked_by:${queued[0].job_type}`);
-    }
-    const job = await api("/rest/v1/rpc/claim_reel_media_job", {
-      method: "POST", body: { p_worker_id: workerId },
-    });
+    const claim = vipRenderClaimRequest(workerId);
+    const job = await api(claim.path, { method: "POST", body: claim.body });
     if (!job) break;
     try {
       const { output, reasons } = await renderJob(job, font, latinFont, durationSeconds);
