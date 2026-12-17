@@ -47,7 +47,7 @@ test("publish mode fails closed and seller mismatch is rejected", () => {
 
 test("migration is approved-only, idempotent, retryable and service-only", () => {
   const sql = readFileSync(
-    new URL("../supabase/migrations/20261217170000_borvat_reel_channel_sync.sql", import.meta.url),
+    new URL("../supabase/migrations/20261217190000_borvat_reel_channel_sync.sql", import.meta.url),
     "utf8",
   );
   assert.match(sql, /reel_not_approved_for_channel_sync/);
