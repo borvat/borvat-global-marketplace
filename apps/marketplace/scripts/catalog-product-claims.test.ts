@@ -74,11 +74,12 @@ test("catalog and product pages make no stale delivery, payment or discount clai
     "../src/routes/product.$id.tsx",
     "../src/routes/index.tsx",
     "../src/routes/__root.tsx",
+    "../src/components/site-header.tsx",
   ]) {
     const source = read(path);
     assert.doesNotMatch(
       source,
-      /Gratis verzending|Veilig(?: achteraf)? betalen|Snelle bezorging|original_price_cents/,
+      /Gratis verzending|Veilig(?: achteraf)? betalen|Snelle bezorging|original_price_cents|Verkocht en geleverd|Betaalmethoden|iDEAL, creditcard, achteraf betalen/,
       path,
     );
   }

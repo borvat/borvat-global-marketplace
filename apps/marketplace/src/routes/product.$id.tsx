@@ -248,9 +248,7 @@ function LegacyProductPage() {
           <div className="space-y-2 text-sm mb-5">
             <div className="flex items-center gap-2">
               <Store className="w-4 h-4 text-brand" />
-              {shopName
-                ? `Verkocht en geleverd door ${shopName}`
-                : "Verkocht en geleverd door de verkoper"}
+              {shopName ? `Verkocht door ${shopName}` : "Verkocht door de verkoper"}
             </div>
             <div className="flex items-center gap-2">
               <Truck className="w-4 h-4 text-brand" /> Verzend- en retourvoorwaarden van de verkoper
