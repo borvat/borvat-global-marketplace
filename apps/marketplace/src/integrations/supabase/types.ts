@@ -4620,6 +4620,126 @@ export type Database = {
         };
         Relationships: [];
       };
+      product_reels: {
+        Row: {
+          id: string;
+          seller_id: string;
+          commerce_seller_id: string;
+          product_id: string;
+          offer_id: string;
+          sku_id: string;
+          variant_name: string;
+          pack_quantity: number;
+          source: string;
+          variant: string | null;
+          status: string;
+          title: string;
+          caption: string;
+          media_url: string | null;
+          poster_url: string | null;
+          duration_seconds: number | null;
+          width: number | null;
+          height: number | null;
+          price_cents_snapshot: number;
+          offer_state: string;
+          current_price_cents: number | null;
+          stock_quantity: number;
+          offer_state_checked_at: string | null;
+          rights_consent: boolean;
+          moderation_reasons: string[];
+          created_at: string;
+          updated_at: string;
+          media_bucket: string | null;
+          media_object_path: string | null;
+          media_checksum_sha256: string | null;
+          media_content_type: string | null;
+          media_size_bytes: number | null;
+          media_state: string;
+          upload_intent_id: string | null;
+          generation_batch_id: string | null;
+          poster_object_path: string | null;
+          captions_object_path: string | null;
+        };
+        Insert: {
+          id: string;
+          seller_id: string;
+          commerce_seller_id: string;
+          product_id: string;
+          offer_id: string;
+          sku_id: string;
+          variant_name: string;
+          pack_quantity: number;
+          source: string;
+          variant?: string | null;
+          status: string;
+          title: string;
+          caption: string;
+          media_url?: string | null;
+          poster_url?: string | null;
+          duration_seconds?: number | null;
+          width?: number | null;
+          height?: number | null;
+          price_cents_snapshot: number;
+          offer_state: string;
+          current_price_cents?: number | null;
+          stock_quantity: number;
+          offer_state_checked_at?: string | null;
+          rights_consent: boolean;
+          moderation_reasons: string[];
+          created_at: string;
+          updated_at: string;
+          media_bucket?: string | null;
+          media_object_path?: string | null;
+          media_checksum_sha256?: string | null;
+          media_content_type?: string | null;
+          media_size_bytes?: number | null;
+          media_state: string;
+          upload_intent_id?: string | null;
+          generation_batch_id?: string | null;
+          poster_object_path?: string | null;
+          captions_object_path?: string | null;
+        };
+        Update: {
+          id: string;
+          seller_id: string;
+          commerce_seller_id: string;
+          product_id: string;
+          offer_id: string;
+          sku_id: string;
+          variant_name: string;
+          pack_quantity: number;
+          source: string;
+          variant?: string | null;
+          status: string;
+          title: string;
+          caption: string;
+          media_url?: string | null;
+          poster_url?: string | null;
+          duration_seconds?: number | null;
+          width?: number | null;
+          height?: number | null;
+          price_cents_snapshot: number;
+          offer_state: string;
+          current_price_cents?: number | null;
+          stock_quantity: number;
+          offer_state_checked_at?: string | null;
+          rights_consent: boolean;
+          moderation_reasons: string[];
+          created_at: string;
+          updated_at: string;
+          media_bucket?: string | null;
+          media_object_path?: string | null;
+          media_checksum_sha256?: string | null;
+          media_content_type?: string | null;
+          media_size_bytes?: number | null;
+          media_state: string;
+          upload_intent_id?: string | null;
+          generation_batch_id?: string | null;
+          poster_object_path?: string | null;
+          captions_object_path?: string | null;
+        };
+        Relationships: [];
+      };
       product_suggestions: {
         Row: {
           applied_at: string | null;
@@ -4786,6 +4906,339 @@ export type Database = {
           id?: string;
           seller_shop_name?: string | null;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      reel_events: {
+        Row: {
+          id: string;
+          reel_id: string;
+          product_id: string;
+          offer_id: string;
+          seller_id: string;
+          event_type: string;
+          channel: string;
+          session_id: string;
+          idempotency_key: string;
+          created_at: string;
+        };
+        Insert: {
+          id: string;
+          reel_id: string;
+          product_id: string;
+          offer_id: string;
+          seller_id: string;
+          event_type: string;
+          channel: string;
+          session_id: string;
+          idempotency_key: string;
+          created_at: string;
+        };
+        Update: {
+          id: string;
+          reel_id: string;
+          product_id: string;
+          offer_id: string;
+          seller_id: string;
+          event_type: string;
+          channel: string;
+          session_id: string;
+          idempotency_key: string;
+          created_at: string;
+        };
+        Relationships: [];
+      };
+      reel_generation_batches: {
+        Row: {
+          id: string;
+          seller_id: string;
+          commerce_seller_id: string;
+          product_id: string;
+          offer_id: string;
+          sku_id: string;
+          idempotency_key: string;
+          status: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          seller_id: string;
+          commerce_seller_id: string;
+          product_id: string;
+          offer_id: string;
+          sku_id: string;
+          idempotency_key: string;
+          status: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Update: {
+          id: string;
+          seller_id: string;
+          commerce_seller_id: string;
+          product_id: string;
+          offer_id: string;
+          sku_id: string;
+          idempotency_key: string;
+          status: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Relationships: [];
+      };
+      reel_media_jobs: {
+        Row: {
+          id: string;
+          reel_id: string | null;
+          upload_intent_id: string | null;
+          generation_batch_id: string | null;
+          seller_id: string;
+          job_type: string;
+          variant: string | null;
+          status: string;
+          attempts: number;
+          max_attempts: number;
+          available_at: string;
+          locked_at: string | null;
+          locked_by: string | null;
+          idempotency_key: string;
+          input: Json;
+          output: Json | null;
+          last_error: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          reel_id?: string | null;
+          upload_intent_id?: string | null;
+          generation_batch_id?: string | null;
+          seller_id: string;
+          job_type: string;
+          variant?: string | null;
+          status: string;
+          attempts: number;
+          max_attempts: number;
+          available_at: string;
+          locked_at?: string | null;
+          locked_by?: string | null;
+          idempotency_key: string;
+          input: Json;
+          output?: Json | null;
+          last_error?: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Update: {
+          id: string;
+          reel_id?: string | null;
+          upload_intent_id?: string | null;
+          generation_batch_id?: string | null;
+          seller_id: string;
+          job_type: string;
+          variant?: string | null;
+          status: string;
+          attempts: number;
+          max_attempts: number;
+          available_at: string;
+          locked_at?: string | null;
+          locked_by?: string | null;
+          idempotency_key: string;
+          input: Json;
+          output?: Json | null;
+          last_error?: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Relationships: [];
+      };
+      reel_order_attributions: {
+        Row: {
+          id: string;
+          reel_id: string;
+          seller_id: string;
+          product_id: string;
+          offer_id: string;
+          order_id: string;
+          units: number;
+          returned_units: number;
+          recorded_at: string;
+        };
+        Insert: {
+          id: string;
+          reel_id: string;
+          seller_id: string;
+          product_id: string;
+          offer_id: string;
+          order_id: string;
+          units: number;
+          returned_units: number;
+          recorded_at: string;
+        };
+        Update: {
+          id: string;
+          reel_id: string;
+          seller_id: string;
+          product_id: string;
+          offer_id: string;
+          order_id: string;
+          units: number;
+          returned_units: number;
+          recorded_at: string;
+        };
+        Relationships: [];
+      };
+      reel_sync_jobs: {
+        Row: {
+          id: string;
+          reel_id: string;
+          seller_id: string;
+          product_id: string;
+          offer_id: string;
+          channel: string;
+          status: string;
+          tracking_code: string;
+          product_url: string;
+          caption: string;
+          idempotency_key: string;
+          external_id: string | null;
+          external_url: string | null;
+          last_error: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          reel_id: string;
+          seller_id: string;
+          product_id: string;
+          offer_id: string;
+          channel: string;
+          status: string;
+          tracking_code: string;
+          product_url: string;
+          caption: string;
+          idempotency_key: string;
+          external_id?: string | null;
+          external_url?: string | null;
+          last_error?: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Update: {
+          id: string;
+          reel_id: string;
+          seller_id: string;
+          product_id: string;
+          offer_id: string;
+          channel: string;
+          status: string;
+          tracking_code: string;
+          product_url: string;
+          caption: string;
+          idempotency_key: string;
+          external_id?: string | null;
+          external_url?: string | null;
+          last_error?: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Relationships: [];
+      };
+      reel_upload_intents: {
+        Row: {
+          id: string;
+          seller_id: string;
+          commerce_seller_id: string;
+          product_id: string;
+          offer_id: string;
+          sku_id: string;
+          variant_name: string;
+          pack_quantity: number;
+          price_cents_snapshot: number;
+          title: string;
+          caption: string;
+          rights_consent: boolean;
+          file_name: string;
+          content_type: string;
+          size_bytes: number;
+          checksum_sha256: string;
+          duration_seconds: number;
+          width: number;
+          height: number;
+          bucket: string;
+          object_path: string;
+          signed_token_hash: string | null;
+          status: string;
+          reel_id: string | null;
+          idempotency_key: string;
+          expires_at: string;
+          completed_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          seller_id: string;
+          commerce_seller_id: string;
+          product_id: string;
+          offer_id: string;
+          sku_id: string;
+          variant_name: string;
+          pack_quantity: number;
+          price_cents_snapshot: number;
+          title: string;
+          caption: string;
+          rights_consent: boolean;
+          file_name: string;
+          content_type: string;
+          size_bytes: number;
+          checksum_sha256: string;
+          duration_seconds: number;
+          width: number;
+          height: number;
+          bucket: string;
+          object_path: string;
+          signed_token_hash?: string | null;
+          status: string;
+          reel_id?: string | null;
+          idempotency_key: string;
+          expires_at: string;
+          completed_at?: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Update: {
+          id: string;
+          seller_id: string;
+          commerce_seller_id: string;
+          product_id: string;
+          offer_id: string;
+          sku_id: string;
+          variant_name: string;
+          pack_quantity: number;
+          price_cents_snapshot: number;
+          title: string;
+          caption: string;
+          rights_consent: boolean;
+          file_name: string;
+          content_type: string;
+          size_bytes: number;
+          checksum_sha256: string;
+          duration_seconds: number;
+          width: number;
+          height: number;
+          bucket: string;
+          object_path: string;
+          signed_token_hash?: string | null;
+          status: string;
+          reel_id?: string | null;
+          idempotency_key: string;
+          expires_at: string;
+          completed_at?: string | null;
+          created_at: string;
+          updated_at: string;
         };
         Relationships: [];
       };
@@ -4999,6 +5452,60 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           user_id?: string;
+        };
+        Relationships: [];
+      };
+      seller_commerce_identities: {
+        Row: {
+          seller_id: string;
+          commerce_seller_id: string;
+          active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          seller_id: string;
+          commerce_seller_id: string;
+          active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Update: {
+          seller_id: string;
+          commerce_seller_id: string;
+          active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Relationships: [];
+      };
+      seller_reel_entitlements: {
+        Row: {
+          seller_id: string;
+          tier: string;
+          monthly_generation_limit: number;
+          generations_used_this_month: number;
+          active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          seller_id: string;
+          tier: string;
+          monthly_generation_limit: number;
+          generations_used_this_month: number;
+          active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Update: {
+          seller_id: string;
+          tier: string;
+          monthly_generation_limit: number;
+          generations_used_this_month: number;
+          active: boolean;
+          created_at: string;
+          updated_at: string;
         };
         Relationships: [];
       };
@@ -6316,6 +6823,7 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      claim_reel_media_job: { Args: { p_worker_id: string }; Returns: Json };
       claim_shipment_outbox_batch: {
         Args: {
           _batch_size: number;
@@ -6384,6 +6892,8 @@ export type Database = {
         Args: { _claim_token: string; _event_id: string };
         Returns: Json;
       };
+      complete_reel_media_job: { Args: { p_job_id: string; p_moderation_reasons: string[]; p_output: Json }; Returns: Json };
+      complete_reel_upload_intent: { Args: { p_checksum_sha256: string; p_intent_id: string; p_size_bytes: number }; Returns: Json };
       complete_shipment_outbox_event: {
         Args: { _event_id: string; _external_ref?: Json };
         Returns: undefined;
@@ -6414,6 +6924,7 @@ export type Database = {
         };
         Returns: string;
       };
+      create_reel_upload_intent: { Args: { p_caption: string; p_checksum_sha256: string; p_commerce_seller_id: string; p_content_type: string; p_duration_seconds: number; p_file_name: string; p_height: number; p_idempotency_key: string; p_offer_id: string; p_pack_quantity: number; p_price_cents_snapshot: number; p_product_id: string; p_rights_consent: boolean; p_size_bytes: number; p_sku_id: string; p_title: string; p_variant_name: string; p_width: number }; Returns: Json };
       create_reservation: {
         Args: {
           _company_id: string;
@@ -6423,6 +6934,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      decide_product_reel: { Args: { p_decision: string; p_reasons: string[]; p_reel_id: string }; Returns: Json };
       decide_product_suggestion: {
         Args: { _accept: boolean; _feedback?: string; _suggestion_id: string };
         Returns: Json;
@@ -6450,10 +6962,12 @@ export type Database = {
         };
         Returns: string;
       };
+      enqueue_vip_reel_generation: { Args: { p_commerce_seller_id: string; p_drafts: Json; p_idempotency_key: string; p_offer_id: string; p_pack_quantity: number; p_price_cents_snapshot: number; p_product_id: string; p_sku_id: string; p_variant_name: string }; Returns: Json };
       fail_outbox_event: {
         Args: { _claim_token: string; _error: string; _event_id: string };
         Returns: Json;
       };
+      fail_reel_media_job: { Args: { p_error: string; p_job_id: string }; Returns: Json };
       fail_shipment_outbox_event: {
         Args: { _error: string; _event_id: string; _transient: boolean };
         Returns: Json;
@@ -6682,10 +7196,12 @@ export type Database = {
         Returns: number;
       };
       recover_expired_shipment_leases: { Args: never; Returns: number };
+      reels_is_admin: { Args: {  }; Returns: Json };
       reenqueue_drift_finding: {
         Args: { _finding_id: string };
         Returns: string;
       };
+      refresh_product_reel_offer_state: { Args: { p_current_price_cents: number; p_offer_state: string; p_reel_id: string; p_stock_quantity: number }; Returns: Json };
       reject_imported_offer: {
         Args: {
           _imported_offer_id: string;

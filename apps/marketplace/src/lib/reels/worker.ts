@@ -330,7 +330,7 @@ export async function processMediaJob(input: {
     return {
       job: completed,
       reelStatus: nextReelStatusAfterMedia({
-        source: claimed.type === "vip_render" ? "vip_generated" : "seller_upload",
+        source: "seller_upload",
         jobType: claimed.type,
         moderationReasons,
       }),
