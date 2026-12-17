@@ -13,6 +13,7 @@ import {
   type ApprovedOfferSnapshot,
 } from "../src/lib/reels/domain";
 import { buildVipGenerationPlan } from "../src/lib/reels/generation";
+import { rankVipVariants, vipIdempotencyKey } from "../src/lib/reels/vip";
 import { buildSyncJobs, DisabledReelChannelAdapter } from "../src/lib/reels/sync";
 
 const product: ApprovedOfferSnapshot = {
@@ -296,4 +297,14 @@ test("shoppable reel requires explicit variant and uses live price/stock", () =>
     }).visible,
     false,
   );
+});
+
+test("VIP idempotency is stable and ranking uses clicks adds orders", () => {
+  expect(vipIdempotencyKey("s", "o")).toBe(vipIdempotencyKey("s", "o"));
+  const reels = [{ id: "a" }, { id: "b" }] as never[];
+  const metrics = new Map([
+    ["a", { views: 100, completes: 0, productClicks: 1, addToCarts: 0, purchases: 0, returns: 0 }],
+    ["b", { views: 10, completes: 0, productClicks: 2, addToCarts: 1, purchases: 1, returns: 0 }],
+  ]);
+  expect(rankVipVariants(reels, metrics)[0].id).toBe("b");
 });

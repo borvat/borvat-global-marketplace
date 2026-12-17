@@ -7,6 +7,8 @@ import {
   requestReelUploadIntent,
 } from "./media.functions";
 import { REELS_PRIVATE_BUCKET, type UploadIntentRequest } from "./media";
+import { vipIdempotencyKey, rankVipVariants } from "./vip";
+import type { ReelMetrics } from "./domain";
 
 // Generated Supabase types do not include Reels tables until the approved
 // staging migration is applied and types are regenerated there.
@@ -180,9 +182,43 @@ export async function queueVipGeneration(input: {
   return queueVipReelGeneration({
     data: {
       offer: input.product,
-      idempotencyKey: input.idempotencyKey ?? crypto.randomUUID(),
+      idempotencyKey:
+        input.idempotencyKey ?? vipIdempotencyKey(input.product.sellerId, input.product.offerId),
     },
   });
+}
+
+export async function listRankedPublishedReelsForProduct(productId: string) {
+  const reels = await listPublishedReelsForProduct(productId);
+  if (!reels.length) return reels;
+  const ids = reels.map((r) => r.id);
+  const [{ data: events }, { data: orders }] = await Promise.all([
+    db.from("reel_events").select("reel_id,event_type").in("reel_id", ids),
+    db.from("reel_order_attributions").select("reel_id").in("reel_id", ids),
+  ]);
+  const metrics = new Map<string, ReelMetrics>();
+  for (const id of ids)
+    metrics.set(id, {
+      views: 0,
+      completes: 0,
+      productClicks: 0,
+      addToCarts: 0,
+      purchases: 0,
+      returns: 0,
+    });
+  for (const e of events ?? []) {
+    const m = metrics.get(String(e.reel_id));
+    if (!m) continue;
+    if (e.event_type === "view") m.views++;
+    if (e.event_type === "complete") m.completes++;
+    if (e.event_type === "product_click") m.productClicks++;
+    if (e.event_type === "add_to_cart") m.addToCarts++;
+  }
+  for (const o of orders ?? []) {
+    const m = metrics.get(String(o.reel_id));
+    if (m) m.purchases++;
+  }
+  return rankVipVariants(reels, metrics);
 }
 
 export async function recordReelEvent(event: {

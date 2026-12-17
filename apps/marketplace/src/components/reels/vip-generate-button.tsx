@@ -1,45 +1,55 @@
-import { useState } from "react";
-import type { ApprovedOfferSnapshot, VipEntitlement } from "@/lib/reels/domain";
-import { buildVipGenerationPlan, type GeneratedReelDraft } from "@/lib/reels/generation";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import type { ApprovedOfferSnapshot } from "@/lib/reels/domain";
+import { listOwnCommerceSellerIds, queueVipGeneration } from "@/lib/reels/repository";
+import { vipIdempotencyKey } from "@/lib/reels/vip";
 
-export function VipGenerateReelsButton({
-  actorSellerId,
+export function VipGenerateButton({
   product,
-  entitlement,
-  onPlan,
+  commerceSellerId,
 }: {
-  actorSellerId: string;
-  product: ApprovedOfferSnapshot;
-  entitlement: VipEntitlement | null;
-  onPlan: (drafts: GeneratedReelDraft[]) => Promise<void>;
+  product: Omit<ApprovedOfferSnapshot, "sellerId" | "commerceSellerId">;
+  commerceSellerId: string;
 }) {
+  const [sellerId, setSellerId] = useState("");
+  const [own, setOwn] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
+  const [attempt, setAttempt] = useState(1);
+  useEffect(() => {
+    void Promise.all([
+      supabase.auth.getUser(),
+      listOwnCommerceSellerIds().catch((): string[] => []),
+    ]).then(([{ data }, ids]) => {
+      setSellerId(data.user?.id ?? "");
+      setOwn(ids.includes(commerceSellerId));
+    });
+  }, [commerceSellerId]);
+  if (!sellerId || !own) return null;
   async function generate() {
     setBusy(true);
-    setError(null);
     try {
-      const drafts = buildVipGenerationPlan({ actorSellerId, product, entitlement });
-      await onPlan(drafts);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "generation_failed");
+      await queueVipGeneration({
+        product: { ...product, sellerId, commerceSellerId },
+        idempotencyKey: vipIdempotencyKey(sellerId, product.offerId, attempt),
+      });
+      toast.success("VIP: 3 نسخ قيد الإنشاء وستذهب للمراجعة قبل النشر");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "VIP generation failed");
+      setAttempt((a) => a);
     } finally {
       setBusy(false);
     }
   }
-
   return (
-    <div className="space-y-2">
-      <button
-        type="button"
-        disabled={busy}
-        onClick={generate}
-        className="rounded-xl bg-brand px-4 py-3 font-bold text-brand-foreground disabled:opacity-50"
-      >
-        {busy ? "…" : "إنشاء ريلز تلقائي"}
-      </button>
-      {error && <p className="text-sm text-destructive">{error}</p>}
-    </div>
+    <button
+      type="button"
+      disabled={busy}
+      onClick={generate}
+      className="brv-cta"
+      data-testid="vip-generate-reels"
+    >
+      {busy ? "…" : "إنشاء 3 ريلز VIP تلقائياً"}
+    </button>
   );
 }
