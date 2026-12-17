@@ -6892,8 +6892,14 @@ export type Database = {
         Args: { _claim_token: string; _event_id: string };
         Returns: Json;
       };
-      complete_reel_media_job: { Args: { p_job_id: string; p_moderation_reasons: string[]; p_output: Json }; Returns: Json };
-      complete_reel_upload_intent: { Args: { p_checksum_sha256: string; p_intent_id: string; p_size_bytes: number }; Returns: Json };
+      complete_reel_media_job: {
+        Args: { p_job_id: string; p_moderation_reasons: string[]; p_output: Json };
+        Returns: Json;
+      };
+      complete_reel_upload_intent: {
+        Args: { p_checksum_sha256: string; p_intent_id: string; p_size_bytes: number };
+        Returns: Json;
+      };
       complete_shipment_outbox_event: {
         Args: { _event_id: string; _external_ref?: Json };
         Returns: undefined;
@@ -6924,7 +6930,29 @@ export type Database = {
         };
         Returns: string;
       };
-      create_reel_upload_intent: { Args: { p_caption: string; p_checksum_sha256: string; p_commerce_seller_id: string; p_content_type: string; p_duration_seconds: number; p_file_name: string; p_height: number; p_idempotency_key: string; p_offer_id: string; p_pack_quantity: number; p_price_cents_snapshot: number; p_product_id: string; p_rights_consent: boolean; p_size_bytes: number; p_sku_id: string; p_title: string; p_variant_name: string; p_width: number }; Returns: Json };
+      create_reel_upload_intent: {
+        Args: {
+          p_caption: string;
+          p_checksum_sha256: string;
+          p_commerce_seller_id: string;
+          p_content_type: string;
+          p_duration_seconds: number;
+          p_file_name: string;
+          p_height: number;
+          p_idempotency_key: string;
+          p_offer_id: string;
+          p_pack_quantity: number;
+          p_price_cents_snapshot: number;
+          p_product_id: string;
+          p_rights_consent: boolean;
+          p_size_bytes: number;
+          p_sku_id: string;
+          p_title: string;
+          p_variant_name: string;
+          p_width: number;
+        };
+        Returns: Json;
+      };
       create_reservation: {
         Args: {
           _company_id: string;
@@ -6934,7 +6962,10 @@ export type Database = {
         };
         Returns: Json;
       };
-      decide_product_reel: { Args: { p_decision: string; p_reasons: string[]; p_reel_id: string }; Returns: Json };
+      decide_product_reel: {
+        Args: { p_decision: string; p_reasons: string[]; p_reel_id: string };
+        Returns: Json;
+      };
       decide_product_suggestion: {
         Args: { _accept: boolean; _feedback?: string; _suggestion_id: string };
         Returns: Json;
@@ -6962,7 +6993,20 @@ export type Database = {
         };
         Returns: string;
       };
-      enqueue_vip_reel_generation: { Args: { p_commerce_seller_id: string; p_drafts: Json; p_idempotency_key: string; p_offer_id: string; p_pack_quantity: number; p_price_cents_snapshot: number; p_product_id: string; p_sku_id: string; p_variant_name: string }; Returns: Json };
+      enqueue_vip_reel_generation: {
+        Args: {
+          p_commerce_seller_id: string;
+          p_drafts: Json;
+          p_idempotency_key: string;
+          p_offer_id: string;
+          p_pack_quantity: number;
+          p_price_cents_snapshot: number;
+          p_product_id: string;
+          p_sku_id: string;
+          p_variant_name: string;
+        };
+        Returns: Json;
+      };
       fail_outbox_event: {
         Args: { _claim_token: string; _error: string; _event_id: string };
         Returns: Json;
@@ -7196,12 +7240,20 @@ export type Database = {
         Returns: number;
       };
       recover_expired_shipment_leases: { Args: never; Returns: number };
-      reels_is_admin: { Args: {  }; Returns: Json };
+      reels_is_admin: { Args: never; Returns: Json };
       reenqueue_drift_finding: {
         Args: { _finding_id: string };
         Returns: string;
       };
-      refresh_product_reel_offer_state: { Args: { p_current_price_cents: number; p_offer_state: string; p_reel_id: string; p_stock_quantity: number }; Returns: Json };
+      refresh_product_reel_offer_state: {
+        Args: {
+          p_current_price_cents: number;
+          p_offer_state: string;
+          p_reel_id: string;
+          p_stock_quantity: number;
+        };
+        Returns: Json;
+      };
       reject_imported_offer: {
         Args: {
           _imported_offer_id: string;

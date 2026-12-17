@@ -108,8 +108,8 @@ function SellerReelsPage() {
       <header>
         <h1 className="text-2xl font-bold">BORVAT Reels</h1>
         <p className="text-muted-foreground">
-          ارفع ريلز عمودياً لعرض محدد عبر رفع آمن إلى منطقة حجر خاصة. تتم المعالجة والمراجعة
-          خادمياً قبل أي نشر.
+          ارفع ريلز عمودياً لعرض محدد عبر رفع آمن إلى منطقة حجر خاصة. تتم المعالجة والمراجعة خادمياً
+          قبل أي نشر.
         </p>
       </header>
       {commerceSellerIds.length === 0 && (

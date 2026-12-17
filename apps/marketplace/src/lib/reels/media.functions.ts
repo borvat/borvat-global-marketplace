@@ -101,9 +101,7 @@ export const requestReelUploadIntent = createServerFn({ method: "POST" })
 
 export const completeReelUploadIntent = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(
-    (data: { intentId: string; checksumSha256: string; sizeBytes: number }) => data,
-  )
+  .inputValidator((data: { intentId: string; checksumSha256: string; sizeBytes: number }) => data)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const db = supabase as UntypedClient;
@@ -188,34 +186,36 @@ export const getPublishedReelMediaUrls = createServerFn({ method: "POST" })
   .inputValidator((data: { reelIds: string[] }) => ({
     reelIds: [...new Set(data.reelIds)].slice(0, 30),
   }))
-  .handler(async ({ data }): Promise<Record<string, { mediaUrl: string; posterUrl: string | null }>> => {
-    if (data.reelIds.length === 0) return {};
-    const admin = await adminClient();
-    const { data: rows, error } = await admin
-      .from("product_reels")
-      .select("id,media_bucket,media_object_path,poster_object_path,poster_url")
-      .in("id", data.reelIds)
-      .eq("status", "published")
-      .eq("offer_state", "published")
-      .gt("stock_quantity", 0)
-      .not("offer_state_checked_at", "is", null);
-    if (error) throw error;
+  .handler(
+    async ({ data }): Promise<Record<string, { mediaUrl: string; posterUrl: string | null }>> => {
+      if (data.reelIds.length === 0) return {};
+      const admin = await adminClient();
+      const { data: rows, error } = await admin
+        .from("product_reels")
+        .select("id,media_bucket,media_object_path,poster_object_path,poster_url")
+        .in("id", data.reelIds)
+        .eq("status", "published")
+        .eq("offer_state", "published")
+        .gt("stock_quantity", 0)
+        .not("offer_state_checked_at", "is", null);
+      if (error) throw error;
 
-    const result: Record<string, { mediaUrl: string; posterUrl: string | null }> = {};
-    for (const row of rows ?? []) {
-      if (row.media_bucket !== REELS_PRIVATE_BUCKET || !row.media_object_path) continue;
-      const { data: signed, error: signedError } = await admin.storage
-        .from(REELS_PRIVATE_BUCKET)
-        .createSignedUrl(row.media_object_path, 3600);
-      if (signedError || !signed?.signedUrl) continue;
-      let posterUrl = (row.poster_url as string | null) ?? null;
-      if (row.poster_object_path) {
-        const { data: poster } = await admin.storage
+      const result: Record<string, { mediaUrl: string; posterUrl: string | null }> = {};
+      for (const row of rows ?? []) {
+        if (row.media_bucket !== REELS_PRIVATE_BUCKET || !row.media_object_path) continue;
+        const { data: signed, error: signedError } = await admin.storage
           .from(REELS_PRIVATE_BUCKET)
-          .createSignedUrl(row.poster_object_path, 3600);
-        posterUrl = poster?.signedUrl ?? posterUrl;
+          .createSignedUrl(row.media_object_path, 3600);
+        if (signedError || !signed?.signedUrl) continue;
+        let posterUrl = (row.poster_url as string | null) ?? null;
+        if (row.poster_object_path) {
+          const { data: poster } = await admin.storage
+            .from(REELS_PRIVATE_BUCKET)
+            .createSignedUrl(row.poster_object_path, 3600);
+          posterUrl = poster?.signedUrl ?? posterUrl;
+        }
+        result[String(row.id)] = { mediaUrl: signed.signedUrl, posterUrl };
       }
-      result[String(row.id)] = { mediaUrl: signed.signedUrl, posterUrl };
-    }
-    return result;
-  });
+      return result;
+    },
+  );

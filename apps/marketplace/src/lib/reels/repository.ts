@@ -1,9 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import {
-  assertVisitorEventType,
-  type ApprovedOfferSnapshot,
-  type ProductReel,
-} from "./domain";
+import { assertVisitorEventType, type ApprovedOfferSnapshot, type ProductReel } from "./domain";
 import {
   completeReelUploadIntent,
   getPublishedReelMediaUrls,
@@ -132,7 +128,10 @@ export async function uploadSellerReel(input: {
   rightsConsent: boolean;
   idempotencyKey?: string;
 }): Promise<ProductReel> {
-  const [checksumSha256, probe] = await Promise.all([sha256Hex(input.file), probeVideo(input.file)]);
+  const [checksumSha256, probe] = await Promise.all([
+    sha256Hex(input.file),
+    probeVideo(input.file),
+  ]);
   const request: UploadIntentRequest = {
     actorSellerId: input.actorSellerId,
     commerceSellerId: input.product.commerceSellerId,

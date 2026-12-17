@@ -19,18 +19,8 @@ export type ReelMediaState =
   | "processing"
   | "ready_for_review"
   | "rejected";
-export type ReelMediaJobType =
-  | "transcode"
-  | "poster"
-  | "final_moderation"
-  | "vip_render";
-export type ReelMediaJobStatus =
-  | "queued"
-  | "running"
-  | "retry"
-  | "succeeded"
-  | "failed"
-  | "dead";
+export type ReelMediaJobType = "transcode" | "poster" | "final_moderation" | "vip_render";
+export type ReelMediaJobStatus = "queued" | "running" | "retry" | "succeeded" | "failed" | "dead";
 
 export interface UploadFileDescriptor {
   fileName: string;
@@ -230,11 +220,7 @@ export function completeMediaJob(
   return { ...job, status: "succeeded", output, lastError: null, lockedAt: null, lockedBy: null };
 }
 
-export function failMediaJob(
-  job: MediaJobRecord,
-  error: string,
-  now = new Date(),
-): MediaJobRecord {
+export function failMediaJob(job: MediaJobRecord, error: string, now = new Date()): MediaJobRecord {
   if (job.status === "succeeded" || job.status === "dead") return job;
   if (job.attempts >= job.maxAttempts) {
     return { ...job, status: "dead", lastError: error, lockedAt: null, lockedBy: null };
