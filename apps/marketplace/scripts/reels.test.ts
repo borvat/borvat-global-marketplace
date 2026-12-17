@@ -368,7 +368,7 @@ test("visitor ranking receives aggregate counts without private order details", 
   assert.equal(JSON.stringify(aggregate).includes("private-session"), false);
 });
 
-test("legacy VIP enqueue accepts only drafts matching the approved record", () => {
+test("legacy VIP enqueue stores only drafts built from the approved record", () => {
   const migration = readFileSync(
     new URL(
       "../supabase/migrations/20261217120000_borvat_reels_approved_offers.sql",
@@ -378,7 +378,17 @@ test("legacy VIP enqueue accepts only drafts matching the approved record", () =
   );
   assert.match(migration, /create or replace function public\.enqueue_vip_reel_generation/);
   assert.match(migration, /from public\.reel_approved_offers/);
-  assert.match(migration, /approved_offer_draft_not_approved/);
-  assert.match(migration, /v_draft ->> 'caption' <> v_expected_caption/);
-  assert.match(migration, /generationInput,approvedClaims/);
+  // Request drafts are ignored: canonical drafts are built server-side
+  // from reel_approved_offers and are the only drafts stored in reels/jobs.
+  assert.match(migration, /v_drafts := jsonb_build_array\(/);
+  assert.match(migration, /'variant', 'introduction'/);
+  assert.match(migration, /'variant', 'real_use'/);
+  assert.match(migration, /'variant', 'pre_purchase_question'/);
+  assert.match(migration, /'approvedClaims', to_jsonb\(v_claims\)/);
+  assert.match(
+    migration,
+    /for v_draft in select value from jsonb_array_elements\(v_drafts\) loop/,
+  );
+  assert.doesNotMatch(migration, /jsonb_array_elements\(p_drafts\)/);
+  assert.doesNotMatch(migration, /approved_offer_draft_not_approved/);
 });

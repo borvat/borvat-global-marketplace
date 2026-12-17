@@ -121,9 +121,10 @@ grant execute on function public.upsert_reel_approved_offer(jsonb)
 
 -- Restrict the legacy enqueue entry point to approved content only.
 -- Authenticated sellers may still call it (the server function does), but
--- every draft field must exactly match text reconstructed here from the
--- server-owned reel_approved_offers record. Seller-supplied titles,
--- captions, highlights or claims that differ fail closed.
+-- p_drafts is ignored entirely for compatibility: the three drafts stored
+-- in product_reels and reel_media_jobs are built here, server-side, from
+-- the server-owned reel_approved_offers record. Missing, extra, or
+-- different seller-supplied draft fields can never leak into a media job.
 create or replace function public.enqueue_vip_reel_generation(
   p_commerce_seller_id text,
   p_product_id text,
@@ -142,19 +143,15 @@ declare
   v_record public.reel_approved_offers;
   v_batch public.reel_generation_batches;
   v_draft jsonb;
+  v_drafts jsonb;
   v_reel public.product_reels;
   v_reserved integer;
   v_highlights text[];
   v_claims text[];
   v_first_highlight text;
   v_question_answer text;
-  v_expected_title text;
-  v_expected_caption text;
 begin
   if v_seller is null then raise exception 'reel_generation_auth_required'; end if;
-  if jsonb_typeof(p_drafts) <> 'array' or jsonb_array_length(p_drafts) <> 3 then
-    raise exception 'vip_generation_requires_three_variants';
-  end if;
   if not exists (
     select 1 from public.seller_commerce_identities identity
     where identity.seller_id = v_seller
@@ -200,45 +197,82 @@ begin
     'راجع المقاس والمواصفات والسعر والتوصيل بصفحة المنتج قبل الطلب.'
   );
 
-  if (select count(distinct value ->> 'variant') from jsonb_array_elements(p_drafts)) <> 3 then
-    raise exception 'vip_generation_variants_invalid';
-  end if;
-  for v_draft in select value from jsonb_array_elements(p_drafts) loop
-    case v_draft ->> 'variant'
-      when 'introduction' then
-        v_expected_title := v_record.title;
-        v_expected_caption := v_record.title || '. ' || v_first_highlight || '. شوف المنتج على بورفات.';
-      when 'real_use' then
-        v_expected_title := v_record.title || ' — الاستخدام';
-        v_expected_caption := 'شوف ' || v_record.title || ' بالاستخدام الحقيقي، من البداية للنتيجة. شوف المنتج على بورفات.';
-      when 'pre_purchase_question' then
-        v_expected_title := v_record.title || ' — قبل ما تشتري';
-        v_expected_caption := 'قبل ما تشتري: ' || v_question_answer || ' شوف المنتج على بورفات.';
-      else
-        raise exception 'vip_generation_variants_invalid';
-    end case;
-    if v_draft ->> 'sellerId' <> v_seller::text
-       or v_draft ->> 'commerceSellerId' <> v_record.commerce_seller_id
-       or v_draft ->> 'productId' <> v_record.product_id
-       or v_draft ->> 'offerId' <> v_record.offer_id
-       or v_draft ->> 'skuId' <> v_record.sku_id
-       or v_draft ->> 'variantName' <> v_record.variant_name
-       or (v_draft ->> 'packQuantity')::integer <> v_record.pack_quantity
-       or v_draft ->> 'source' <> 'vip_generated'
-       or v_draft ->> 'status' <> 'queued_generation'
-       or v_draft ->> 'title' <> v_expected_title
-       or v_draft ->> 'caption' <> v_expected_caption
-       or v_draft ->> 'script' <> v_expected_caption
-       or v_draft ->> 'posterUrl' <> v_record.image_url
-       or (v_draft ->> 'priceCentsSnapshot')::integer <> v_record.price_cents
-       or (v_draft ->> 'rightsConsent')::boolean is not true
-       or v_draft #>> '{generationInput,approvedTitle}' <> v_record.title
-       or v_draft #> '{generationInput,approvedHighlights}' <> to_jsonb(v_highlights)
-       or v_draft #> '{generationInput,approvedClaims}' <> to_jsonb(v_claims)
-       or v_draft #>> '{generationInput,closing}' <> 'شوف المنتج على بورفات' then
-      raise exception 'approved_offer_draft_not_approved';
-    end if;
-  end loop;
+  -- Canonical drafts: every stored field comes from v_record (and the
+  -- seller identity already authenticated above), never from p_drafts.
+  v_drafts := jsonb_build_array(
+    jsonb_build_object(
+      'sellerId', v_seller::text,
+      'commerceSellerId', v_record.commerce_seller_id,
+      'productId', v_record.product_id,
+      'offerId', v_record.offer_id,
+      'skuId', v_record.sku_id,
+      'variantName', v_record.variant_name,
+      'packQuantity', v_record.pack_quantity,
+      'source', 'vip_generated',
+      'variant', 'introduction',
+      'status', 'queued_generation',
+      'title', v_record.title,
+      'caption', v_record.title || '. ' || v_first_highlight || '. شوف المنتج على بورفات.',
+      'script', v_record.title || '. ' || v_first_highlight || '. شوف المنتج على بورفات.',
+      'posterUrl', v_record.image_url,
+      'priceCentsSnapshot', v_record.price_cents,
+      'rightsConsent', true,
+      'generationInput', jsonb_build_object(
+        'approvedTitle', v_record.title,
+        'approvedHighlights', to_jsonb(v_highlights),
+        'approvedClaims', to_jsonb(v_claims),
+        'closing', 'شوف المنتج على بورفات'
+      )
+    ),
+    jsonb_build_object(
+      'sellerId', v_seller::text,
+      'commerceSellerId', v_record.commerce_seller_id,
+      'productId', v_record.product_id,
+      'offerId', v_record.offer_id,
+      'skuId', v_record.sku_id,
+      'variantName', v_record.variant_name,
+      'packQuantity', v_record.pack_quantity,
+      'source', 'vip_generated',
+      'variant', 'real_use',
+      'status', 'queued_generation',
+      'title', v_record.title || ' — الاستخدام',
+      'caption', 'شوف ' || v_record.title || ' بالاستخدام الحقيقي، من البداية للنتيجة. شوف المنتج على بورفات.',
+      'script', 'شوف ' || v_record.title || ' بالاستخدام الحقيقي، من البداية للنتيجة. شوف المنتج على بورفات.',
+      'posterUrl', v_record.image_url,
+      'priceCentsSnapshot', v_record.price_cents,
+      'rightsConsent', true,
+      'generationInput', jsonb_build_object(
+        'approvedTitle', v_record.title,
+        'approvedHighlights', to_jsonb(v_highlights),
+        'approvedClaims', to_jsonb(v_claims),
+        'closing', 'شوف المنتج على بورفات'
+      )
+    ),
+    jsonb_build_object(
+      'sellerId', v_seller::text,
+      'commerceSellerId', v_record.commerce_seller_id,
+      'productId', v_record.product_id,
+      'offerId', v_record.offer_id,
+      'skuId', v_record.sku_id,
+      'variantName', v_record.variant_name,
+      'packQuantity', v_record.pack_quantity,
+      'source', 'vip_generated',
+      'variant', 'pre_purchase_question',
+      'status', 'queued_generation',
+      'title', v_record.title || ' — قبل ما تشتري',
+      'caption', 'قبل ما تشتري: ' || v_question_answer || ' شوف المنتج على بورفات.',
+      'script', 'قبل ما تشتري: ' || v_question_answer || ' شوف المنتج على بورفات.',
+      'posterUrl', v_record.image_url,
+      'priceCentsSnapshot', v_record.price_cents,
+      'rightsConsent', true,
+      'generationInput', jsonb_build_object(
+        'approvedTitle', v_record.title,
+        'approvedHighlights', to_jsonb(v_highlights),
+        'approvedClaims', to_jsonb(v_claims),
+        'closing', 'شوف المنتج على بورفات'
+      )
+    )
+  );
 
   select * into v_batch
   from public.reel_generation_batches
@@ -264,7 +298,7 @@ begin
   returning * into v_batch;
 
   perform set_config('app.reels_server_write', 'on', true);
-  for v_draft in select value from jsonb_array_elements(p_drafts) loop
+  for v_draft in select value from jsonb_array_elements(v_drafts) loop
     insert into public.product_reels (
       seller_id, commerce_seller_id, product_id, offer_id, sku_id, variant_name,
       pack_quantity, source, variant, status, title, caption, poster_url,
