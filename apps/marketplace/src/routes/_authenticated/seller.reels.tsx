@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { ApprovedOfferSnapshot } from "@/lib/reels/domain";
 import { useIsolatedCommerceAdapter } from "@/components/commercial/use-isolated-commerce";
-import { createSellerUploadReel } from "@/lib/reels/repository";
+import { createSellerUploadReel, listOwnCommerceSellerIds } from "@/lib/reels/repository";
 
 export const Route = createFileRoute("/_authenticated/seller/reels")({
   head: () => ({ meta: [{ title: "BORVAT Reels — Seller" }] }),
@@ -18,7 +18,10 @@ function SellerReelsPage() {
     adapter.getSnapshot,
     adapter.getServerSnapshot,
   );
-  const offers = snapshot.offers.filter((offer) => offer.state === "published");
+  const [commerceSellerIds, setCommerceSellerIds] = useState<string[]>([]);
+  const offers = snapshot.offers.filter(
+    (offer) => offer.state === "published" && commerceSellerIds.includes(offer.sellerId),
+  );
   const [sellerId, setSellerId] = useState("");
   const [offerId, setOfferId] = useState("");
   const [title, setTitle] = useState("");
@@ -29,6 +32,9 @@ function SellerReelsPage() {
 
   useEffect(() => {
     void supabase.auth.getUser().then(({ data }) => setSellerId(data.user?.id ?? ""));
+    void listOwnCommerceSellerIds()
+      .then(setCommerceSellerIds)
+      .catch(() => setCommerceSellerIds([]));
   }, []);
   useEffect(() => {
     if (!offerId && offers[0]) setOfferId(offers[0].id);
@@ -81,6 +87,12 @@ function SellerReelsPage() {
           ارفع ريلز عمودياً لعرض محدد. يدخل الريلز مراجعة خادمية قبل أي نشر.
         </p>
       </header>
+      {commerceSellerIds.length === 0 && (
+        <p className="rounded-2xl border border-border bg-card p-5 text-sm text-muted-foreground">
+          حسابك غير مربوط بعد بهوية بائع تجارية معتمدة من الخادم، لذلك لا تظهر عروض قابلة للربط
+          بالريلز.
+        </p>
+      )}
       <form onSubmit={submit} className="space-y-4 rounded-2xl border border-border bg-card p-5">
         <label className="block space-y-1">
           <span className="text-sm font-medium">Offer / variant</span>

@@ -41,6 +41,15 @@ function mapReel(row: Record<string, unknown>): ProductReel {
   };
 }
 
+export async function listOwnCommerceSellerIds(): Promise<string[]> {
+  const { data, error } = await db
+    .from("seller_commerce_identities")
+    .select("commerce_seller_id")
+    .eq("active", true);
+  if (error) throw error;
+  return (data ?? []).map((row: Record<string, unknown>) => String(row.commerce_seller_id));
+}
+
 export async function listPublishedReels(limit = 30): Promise<ProductReel[]> {
   const { data, error } = await db
     .from("product_reels")
