@@ -39,6 +39,7 @@ create table if not exists public.offer_inventory_reservations (
   status text not null default 'active'
     check (status in ('active','committed','released','expired')),
   buyer_id uuid references auth.users(id) on delete set null,
+  order_id text not null check (length(trim(order_id)) > 0),
   idempotency_key text not null check (length(trim(idempotency_key)) > 0),
   expires_at timestamptz not null,
   created_at timestamptz not null default now(),
@@ -276,6 +277,8 @@ grant execute on function public.upsert_offer_inventory_snapshot(jsonb) to authe
 -- Atomic reservation: lock the snapshot, expire stale holds, then check
 -- availability. Idempotent on the caller key.
 create or replace function public.reserve_offer_inventory(
+  p_order_id text,
+  p_buyer_id uuid,
   p_offer_id text,
   p_quantity integer,
   p_expected_price_cents integer,
@@ -288,24 +291,39 @@ declare
   v_snapshot public.offer_inventory_snapshots;
   v_reservation public.offer_inventory_reservations;
 begin
+  -- Reservations are created only by the order server (service role) as
+  -- part of placing an order. Browser/buyer/seller clients cannot call this.
+  if auth.role() <> 'service_role' then
+    raise exception 'inventory_reservation_order_server_only';
+  end if;
+  if p_order_id is null or length(trim(p_order_id)) = 0 then
+    raise exception 'inventory_reservation_order_required';
+  end if;
   if p_quantity is null or p_quantity < 1 then
     raise exception 'inventory_reservation_quantity_invalid';
   end if;
   if p_idempotency_key is null or length(trim(p_idempotency_key)) = 0 then
     raise exception 'inventory_reservation_key_required';
   end if;
-  select * into v_reservation from public.offer_inventory_reservations
-  where idempotency_key = p_idempotency_key;
-  if v_reservation.id is not null then
-    if v_reservation.offer_id <> p_offer_id or v_reservation.quantity <> p_quantity then
-      raise exception 'inventory_reservation_key_conflict';
-    end if;
-    return v_reservation;
-  end if;
-
+  -- Lock first: concurrent order-server calls for the last unit serialize
+  -- here, so only the first can reserve it and the second sees available=0.
   select * into v_snapshot from public.offer_inventory_snapshots
   where offer_id = p_offer_id for update;
   if v_snapshot.offer_id is null then raise exception 'inventory_snapshot_missing'; end if;
+
+  select * into v_reservation from public.offer_inventory_reservations
+  where idempotency_key = p_idempotency_key;
+  if v_reservation.id is not null then
+    if v_reservation.order_id <> p_order_id
+       or v_reservation.offer_id <> p_offer_id
+       or v_reservation.quantity <> p_quantity then
+      raise exception 'inventory_reservation_key_conflict';
+    end if;
+    if v_reservation.status = 'active' and v_reservation.expires_at <= now() then
+      raise exception 'inventory_reservation_expired';
+    end if;
+    return v_reservation;
+  end if;
 
   update public.offer_inventory_reservations
      set status = 'expired', updated_at = now()
@@ -328,11 +346,11 @@ begin
 
   insert into public.offer_inventory_reservations (
     seller_id, commerce_seller_id, product_id, offer_id, sku_id, quantity,
-    price_cents, buyer_id, idempotency_key, expires_at
+    price_cents, buyer_id, order_id, idempotency_key, expires_at
   ) values (
     v_snapshot.seller_id, v_snapshot.commerce_seller_id, v_snapshot.product_id,
     p_offer_id, v_snapshot.sku_id, p_quantity, v_snapshot.price_cents,
-    auth.uid(), p_idempotency_key,
+    p_buyer_id, p_order_id, p_idempotency_key,
     now() + make_interval(secs => least(greatest(coalesce(p_ttl_seconds, 900), 60), 86400))
   ) returning * into v_reservation;
 
@@ -345,10 +363,10 @@ begin
   return v_reservation;
 end;
 $$;
-revoke execute on function public.reserve_offer_inventory(text, integer, integer, text, integer)
-  from public;
-grant execute on function public.reserve_offer_inventory(text, integer, integer, text, integer)
-  to anon, authenticated, service_role;
+revoke execute on function public.reserve_offer_inventory(text, uuid, text, integer, integer, text, integer)
+  from public, anon, authenticated;
+grant execute on function public.reserve_offer_inventory(text, uuid, text, integer, integer, text, integer)
+  to service_role;
 
 create or replace function public.release_offer_inventory_reservation(p_reservation_id uuid)
 returns public.offer_inventory_reservations
@@ -359,10 +377,8 @@ begin
   select * into v_reservation from public.offer_inventory_reservations
   where id = p_reservation_id for update;
   if v_reservation.id is null then raise exception 'inventory_reservation_not_found'; end if;
-  if auth.role() <> 'service_role' and not public.reels_is_admin()
-     and auth.uid() is distinct from v_reservation.buyer_id
-     and auth.uid() is distinct from v_reservation.seller_id then
-    raise exception 'inventory_reservation_release_forbidden';
+  if auth.role() <> 'service_role' then
+    raise exception 'inventory_reservation_order_server_only';
   end if;
   if v_reservation.status <> 'active' then return v_reservation; end if;
   update public.offer_inventory_reservations
@@ -376,24 +392,41 @@ begin
   return v_reservation;
 end;
 $$;
-revoke execute on function public.release_offer_inventory_reservation(uuid) from public, anon;
+revoke execute on function public.release_offer_inventory_reservation(uuid)
+  from public, anon, authenticated;
 grant execute on function public.release_offer_inventory_reservation(uuid)
-  to authenticated, service_role;
+  to service_role;
 
--- Commit on confirmed order only (admin/service): stock leaves on-hand.
+-- Commit on confirmed order only (order server/service role): stock leaves on-hand.
 create or replace function public.commit_offer_inventory_reservation(p_reservation_id uuid)
 returns public.offer_inventory_reservations
 language plpgsql security definer set search_path = public as $$
 declare
   v_reservation public.offer_inventory_reservations;
 begin
-  if auth.role() <> 'service_role' and not public.reels_is_admin() then
-    raise exception 'inventory_reservation_commit_forbidden';
+  if auth.role() <> 'service_role' then
+    raise exception 'inventory_reservation_order_server_only';
   end if;
   select * into v_reservation from public.offer_inventory_reservations
   where id = p_reservation_id for update;
   if v_reservation.id is null then raise exception 'inventory_reservation_not_found'; end if;
   if v_reservation.status <> 'active' then return v_reservation; end if;
+  if v_reservation.expires_at <= now() then
+    -- Still marked active but past its deadline: never commit. Free the
+    -- hold and return the expired row; the order-server helper treats any
+    -- non-committed result as a rejection. (Raising here would roll back
+    -- the expiry cleanup in the same transaction.)
+    update public.offer_inventory_reservations
+       set status = 'expired', updated_at = now()
+     where id = p_reservation_id returning * into v_reservation;
+    update public.offer_inventory_snapshots
+       set reserved_quantity = greatest(0, reserved_quantity - v_reservation.quantity),
+           version = version + 1, updated_at = now()
+     where offer_id = v_reservation.offer_id;
+    perform public.refresh_reel_promotion_for_offer(v_reservation.offer_id);
+    perform public.record_inventory_alert(v_reservation.offer_id);
+    return v_reservation;
+  end if;
   update public.offer_inventory_reservations
      set status = 'committed', updated_at = now()
    where id = p_reservation_id returning * into v_reservation;
@@ -407,6 +440,7 @@ begin
   return v_reservation;
 end;
 $$;
-revoke execute on function public.commit_offer_inventory_reservation(uuid) from public, anon;
+revoke execute on function public.commit_offer_inventory_reservation(uuid)
+  from public, anon, authenticated;
 grant execute on function public.commit_offer_inventory_reservation(uuid)
-  to authenticated, service_role;
+  to service_role;

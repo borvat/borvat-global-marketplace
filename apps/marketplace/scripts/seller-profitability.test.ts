@@ -24,6 +24,7 @@ function entry(
     productId: "product-1",
     offerId: "offer-1",
     reelId: "reel-1",
+    orderId: "order-1",
     entryType,
     amountCents,
     currency: "EUR",
@@ -137,4 +138,48 @@ test("migration is server-owned, seller-isolated and not applied", () => {
   assert.match(migration, /profitability_reel_not_owned/);
   assert.match(migration, /vat_treatment/);
   assert.match(migration, /confirmed_zero/);
+});
+
+test("costs must match every order: 1 of 10 shipping entries stays غير مثبت", () => {
+  const ledger: ProfitabilityLedgerEntry[] = [];
+  for (let i = 1; i <= 10; i += 1) {
+    ledger.push(entry("revenue", 12100, { orderId: `order-${i}` }));
+  }
+  // Every category exists once, matched only to order-1.
+  ledger.push(
+    entry("vat", 2100),
+    entry("cogs", 4000),
+    entry("commission", 1000),
+    entry("shipping", 500),
+    entry("returns_refunds", 0),
+    entry("ad_spend", 300),
+  );
+  const [summary] = summarizeProfitability(ledger);
+  assert.equal(summary.orderCount, 10);
+  assert.equal(summary.fullyMatchedOrderCount, 1);
+  assert.equal(summary.unmatchedOrderIds.shipping.length, 9);
+  assert.equal(summary.costsCents.shipping, null);
+  assert.equal(summary.complete, false);
+  assert.equal(summary.netProfitCents, null);
+  assert.equal(summary.marginRatio, null);
+  assert.ok(summary.missingCategories.includes("shipping"));
+
+  // Matching every category to every order completes the same group.
+  const full: ProfitabilityLedgerEntry[] = [];
+  for (let i = 1; i <= 10; i += 1) {
+    const orderId = `order-${i}`;
+    full.push(
+      entry("revenue", 12100, { orderId }),
+      entry("vat", 2100, { orderId }),
+      entry("cogs", 4000, { orderId }),
+      entry("commission", 1000, { orderId }),
+      entry("shipping", 500, { orderId }),
+      entry("returns_refunds", 0, { orderId }),
+      entry("ad_spend", 300, { orderId }),
+    );
+  }
+  const [complete] = summarizeProfitability(full);
+  assert.equal(complete.fullyMatchedOrderCount, 10);
+  assert.equal(complete.complete, true);
+  assert.equal(complete.netProfitCents, 42000);
 });

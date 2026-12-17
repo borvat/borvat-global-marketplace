@@ -3,7 +3,9 @@
 -- commission, shipping, returns/refunds, ad spend and VAT. A missing cost
 -- category is غير مثبت (unproven) and is never treated as zero; only an
 -- explicit confirmed_zero entry counts as zero. VAT treatment is explicit
--- on every entry and is never inferred.
+-- on every entry and is never inferred. Every entry is bound to an order:
+-- a cost category proves a period/group only when it is matched to every
+-- revenue order in that group, not when one entry exists for one order.
 
 create table if not exists public.seller_profitability_ledger (
   id uuid primary key default gen_random_uuid(),
@@ -12,6 +14,7 @@ create table if not exists public.seller_profitability_ledger (
   product_id text not null check (length(trim(product_id)) > 0),
   offer_id text,
   reel_id uuid references public.product_reels(id) on delete set null,
+  order_id text not null check (length(trim(order_id)) > 0),
   entry_type text not null check (entry_type in (
     'revenue','cogs','commission','shipping','returns_refunds','ad_spend','vat'
   )),
@@ -39,6 +42,8 @@ create index if not exists seller_profitability_ledger_seller_period_idx
   on public.seller_profitability_ledger (seller_id, occurred_at desc);
 create index if not exists seller_profitability_ledger_product_idx
   on public.seller_profitability_ledger (seller_id, product_id, occurred_at desc);
+create index if not exists seller_profitability_ledger_order_idx
+  on public.seller_profitability_ledger (seller_id, order_id, entry_type);
 create index if not exists seller_profitability_ledger_reel_idx
   on public.seller_profitability_ledger (seller_id, reel_id, occurred_at desc)
   where reel_id is not null;
@@ -92,7 +97,7 @@ begin
   end if;
 
   insert into public.seller_profitability_ledger (
-    seller_id, commerce_seller_id, product_id, offer_id, reel_id,
+    seller_id, commerce_seller_id, product_id, offer_id, reel_id, order_id,
     entry_type, amount_cents, currency, vat_treatment, confirmed_zero,
     source, external_ref, occurred_at, recorded_by
   ) values (
@@ -101,6 +106,7 @@ begin
     p_record ->> 'product_id',
     nullif(p_record ->> 'offer_id', ''),
     nullif(p_record ->> 'reel_id', '')::uuid,
+    p_record ->> 'order_id',
     v_type,
     (p_record ->> 'amount_cents')::bigint,
     coalesce(nullif(p_record ->> 'currency', ''), 'EUR'),

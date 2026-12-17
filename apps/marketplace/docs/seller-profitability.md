@@ -6,12 +6,14 @@ The dashboard (Seller Manager → Finances → Profitability) reads only the
 server-owned `seller_profitability_ledger`. Each entry is one proven input:
 revenue, COGS, commission, shipping, returns/refunds, ad spend or VAT, with
 product, optional offer/reel, currency, source, external reference and an
-explicit VAT treatment (`included_in_revenue`, `excluded_from_revenue`,
+order id and an explicit VAT treatment (`included_in_revenue`, `excluded_from_revenue`,
 `reverse_charge`, `exempt` or `unknown`).
 
 - Net profit and margin are shown per product or per reel and per month
-  period only when every required category has a ledger record. Margin is
-  net profit divided by net-of-VAT revenue.
+  period only when every required cost category is matched, order by
+  order, to every revenue order in the group. One entry per category is
+  not enough: shipping proven for 1 of 10 orders leaves the group
+  **غير مثبت**. Margin is net profit divided by net-of-VAT revenue.
 - A missing cost category is **غير مثبت** (unproven): it is never treated
   as zero, and it blocks net profit/margin. Only an explicit
   `confirmed_zero` entry (for example, confirmed no returns in the period)

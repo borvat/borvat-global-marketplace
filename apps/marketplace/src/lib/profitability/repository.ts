@@ -18,6 +18,7 @@ function mapEntry(row: Record<string, unknown>): ProfitabilityLedgerEntry {
     productId: String(row.product_id),
     offerId: row.offer_id ? String(row.offer_id) : null,
     reelId: row.reel_id ? String(row.reel_id) : null,
+    orderId: row.order_id ? String(row.order_id) : null,
     entryType: row.entry_type as ProfitabilityLedgerEntry["entryType"],
     amountCents: Number(row.amount_cents),
     currency: String(row.currency),

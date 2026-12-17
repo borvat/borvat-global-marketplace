@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   applyInventorySnapshots,
+  assertCommitAllowed,
   assertReservationAllowed,
   availableQuantity,
   canSellerManageInventory,
@@ -128,4 +129,47 @@ test("seller isolation and migration guards", () => {
   assert.match(migration, /reel_promotion_pauses/);
   assert.match(migration, /offer_inventory_alerts/);
   assert.match(migration, /NOT applied by this PR/);
+});
+
+test("last unit cannot be reserved twice and expired active hold cannot commit", () => {
+  const lastUnit = { ...snapshot, onHandQuantity: 1, reservedQuantity: 0, availableQuantity: 1 };
+  const first = assertReservationAllowed({ snapshot: lastUnit, quantity: 1 });
+  assert.equal(first.availableQuantity, 0);
+  assert.throws(() => assertReservationAllowed({ snapshot: first, quantity: 1 }), /out_of_stock/);
+  assert.throws(
+    () =>
+      assertCommitAllowed(
+        { status: "active", quantity: 1, expiresAt: "2026-12-17T11:00:00Z" },
+        new Date("2026-12-17T12:00:00Z"),
+      ),
+    /inventory_reservation_expired/,
+  );
+  const migration = readFileSync(
+    new URL("../supabase/migrations/20261217130000_borvat_unified_inventory.sql", import.meta.url),
+    "utf8",
+  );
+  // Order-server only: no browser/buyer/seller execute grants remain.
+  assert.match(migration, /inventory_reservation_order_server_only/);
+  assert.doesNotMatch(
+    migration,
+    /to anon, authenticated, service_role;\s*\n\ncreate or replace function public\.release/,
+  );
+  assert.match(
+    migration,
+    /revoke execute on function public\.reserve_offer_inventory[\s\S]*?from public, anon, authenticated;/,
+  );
+  assert.match(
+    migration,
+    /revoke execute on function public\.commit_offer_inventory_reservation\(uuid\)\s*from public, anon, authenticated;/,
+  );
+  // Expiry is checked before the committed update in the commit function.
+  const commit = migration.slice(
+    migration.indexOf("commit_offer_inventory_reservation(p_reservation_id"),
+  );
+  assert.ok(commit.indexOf("expires_at <= now()") < commit.indexOf("set status = 'committed'"));
+  const reelCard = readFileSync(
+    new URL("../src/components/reels/reel-card.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.doesNotMatch(reelCard, /reserveInventory/);
 });

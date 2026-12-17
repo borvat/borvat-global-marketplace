@@ -26,6 +26,8 @@ export interface ProfitabilityLedgerEntry {
   productId: string;
   offerId: string | null;
   reelId: string | null;
+  /** Order this entry belongs to. Costs must match every revenue order. */
+  orderId: string | null;
   entryType: ProfitabilityEntryType;
   /** Non-negative magnitude in cents; direction is derived from entryType. */
   amountCents: number;
@@ -58,6 +60,12 @@ export interface ProfitabilitySummary {
   vatTreatments: VatTreatment[];
   /** Categories with no ledger record at all: غير مثبت, never assumed zero. */
   missingCategories: Array<CostCategory | "revenue" | "vat_treatment">;
+  /** Distinct orders with revenue in this group. */
+  orderCount: number;
+  /** Orders with every required cost category matched to that order. */
+  fullyMatchedOrderCount: number;
+  /** Per-category revenue orders still lacking a matched cost entry. */
+  unmatchedOrderIds: Record<CostCategory, string[]>;
   complete: boolean;
   /** Null unless every required input is proven. */
   netProfitCents: number | null;
@@ -123,17 +131,46 @@ export function summarizeProfitability(
       if (rows.length === 0) return null;
       return rows.reduce((total, e) => total + e.amountCents, 0);
     };
+    const revenueRows = list.filter((e) => e.entryType === "revenue");
     const revenueCents = sum("revenue");
-    const rawCosts = Object.fromEntries(REQUIRED_COST_CATEGORIES.map((c) => [c, sum(c)])) as Record<
-      CostCategory,
-      number | null
-    >;
+    // Completeness is per order, not per category: one shipping entry for
+    // one of ten orders does not prove shipping for the other nine.
+    const revenueOrderIds = [
+      ...new Set(revenueRows.map((e) => e.orderId).filter((id): id is string => Boolean(id))),
+    ];
+    const revenueWithoutOrder = revenueRows.some((e) => !e.orderId);
+    const unmatchedOrderIds = Object.fromEntries(
+      REQUIRED_COST_CATEGORIES.map((category) => {
+        const covered = new Set(
+          list.filter((e) => e.entryType === category && e.orderId).map((e) => e.orderId as string),
+        );
+        return [category, revenueOrderIds.filter((orderId) => !covered.has(orderId))];
+      }),
+    ) as Record<CostCategory, string[]>;
+    const fullyMatchedOrderCount = revenueOrderIds.filter((orderId) =>
+      REQUIRED_COST_CATEGORIES.every((category) => !unmatchedOrderIds[category].includes(orderId)),
+    ).length;
+    const rawCosts = Object.fromEntries(
+      REQUIRED_COST_CATEGORIES.map((c) => {
+        // Only costs matched to a revenue order in this group count. A
+        // category is proven only when it covers every revenue order;
+        // partial coverage stays غير مثبت (null), never a partial sum
+        // presented as the group total.
+        if (revenueOrderIds.length === 0 || unmatchedOrderIds[c].length > 0) return [c, null];
+        const rows = list.filter(
+          (e) => e.entryType === c && e.orderId && revenueOrderIds.includes(e.orderId),
+        );
+        return [c, rows.reduce((total, e) => total + e.amountCents, 0)];
+      }),
+    ) as Record<CostCategory, number | null>;
     const vatTreatments = [...new Set(list.map((e) => e.vatTreatment))];
     const vat = vatCostCents(rawCosts.vat, vatTreatments);
     const costsCents: Record<CostCategory, number | null> = { ...rawCosts, vat: vat.cost };
 
     const missing: ProfitabilitySummary["missingCategories"] = [];
-    if (revenueCents === null) missing.push("revenue");
+    if (revenueCents === null || revenueWithoutOrder || revenueOrderIds.length === 0) {
+      missing.push("revenue");
+    }
     for (const category of REQUIRED_COST_CATEGORIES) {
       if (costsCents[category] === null) missing.push(category);
     }
@@ -162,6 +199,9 @@ export function summarizeProfitability(
       costsCents,
       vatTreatments,
       missingCategories: missing,
+      orderCount: revenueOrderIds.length,
+      fullyMatchedOrderCount,
+      unmatchedOrderIds,
       complete,
       netProfitCents,
       marginRatio,

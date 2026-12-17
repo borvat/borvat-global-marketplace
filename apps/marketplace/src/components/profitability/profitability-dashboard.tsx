@@ -80,7 +80,8 @@ export function ProfitabilityDashboard() {
           </button>
         ))}
         <span className="ml-auto text-muted-foreground">
-          Server ledger only · missing costs are {UNPROVEN_LABEL}, never zero
+          Server ledger only · costs must match every order · missing costs are {UNPROVEN_LABEL},
+          never zero
         </span>
       </div>
 
@@ -116,7 +117,8 @@ export function ProfitabilityDashboard() {
                 {summary.productId}
                 {groupBy === "reel" ? ` / ${summary.reelId ?? "no reel"}` : ""}
                 <div className="text-muted-foreground">
-                  VAT: {summary.vatTreatments.join(", ") || UNPROVEN_LABEL}
+                  VAT: {summary.vatTreatments.join(", ") || UNPROVEN_LABEL} · Orders matched{" "}
+                  {summary.fullyMatchedOrderCount}/{summary.orderCount}
                 </div>
               </Cell>
               <Cell className="tabular-nums">{money(summary.revenueCents)}</Cell>

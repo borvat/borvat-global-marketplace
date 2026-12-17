@@ -11,7 +11,6 @@ import { recordReelEvent } from "@/lib/reels/repository";
 import { shoppableReelState } from "@/lib/reels/shoppable";
 import { TrustBadge } from "@/components/trust/trust-badge";
 import { applyInventorySnapshots } from "@/lib/inventory/domain";
-import { reserveInventory } from "@/lib/inventory/repository";
 import { useInventorySnapshots } from "@/components/inventory/use-inventory";
 
 function sessionId(): string {
@@ -91,14 +90,9 @@ export function ReelCard({ reel }: { reel: ProductReel }) {
       // MVP: only the reel's linked offer is purchasable here, matching the
       // attribution rule. Other options remain on the product page.
       assertOfferSellable(reel, offer, inCart);
-      if (inventory.length > 0) {
-        await reserveInventory({
-          offerId: selected.id,
-          quantity: 1,
-          expectedPriceCents: selected.priceCents,
-          idempotencyKey: `reel:${reel.id}:${sessionId()}:${inCart + 1}`,
-        });
-      }
+      // Adding to cart does not reserve stock. Reservation happens only on
+      // the order server when the order is placed, so the last unit cannot
+      // be held or sold twice from browser clients.
       adapter.setQuantity(selected.id, inCart + 1);
       track("add_to_cart");
       setMessage("Toegevoegd aan je mandje.");

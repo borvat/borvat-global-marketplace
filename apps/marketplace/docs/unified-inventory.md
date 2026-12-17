@@ -8,9 +8,14 @@ publication state. Product, reel and cart surfaces apply the same public
 snapshot when one exists, so price and availability cannot diverge between
 them.
 
-- Reservations lock the snapshot row in SQL, expire stale holds, check the
-  expected price and available quantity, and are idempotent on the caller
-  key. Concurrent buyers cannot oversell the last units.
+- Reservations are created, committed and released only by the order
+  server (service-role-only SQL functions; browser, buyer and seller
+  clients cannot call them, and adding to cart does not reserve). They
+  lock the snapshot row in SQL, expire stale holds, check the expected
+  price and available quantity, and are idempotent per order. Concurrent
+  orders cannot oversell the last unit: the first reserves it, the second
+  sees zero available. A hold that is still marked active but past its
+  expiry can never commit; the order server must re-reserve.
 - Reel promotion pauses automatically when the linked offer is unpublished,
   out of available stock, or priced differently from the reel snapshot. It
   resumes automatically when the offer is sellable at the reel price again.

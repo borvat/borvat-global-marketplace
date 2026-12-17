@@ -48,56 +48,6 @@ export async function fetchInventorySnapshots(offerIds: string[]): Promise<Inven
   }
 }
 
-export interface InventoryReservation {
-  id: string;
-  offerId: string;
-  quantity: number;
-  status: "active" | "committed" | "released" | "expired";
-  priceCents: number;
-  expiresAt: string;
-}
-
-/**
- * Atomic server reservation (row lock + availability check in SQL).
- * Returns null only when the inventory migration is not applied yet;
- * real refusals (out_of_stock / price_changed) throw.
- */
-export async function reserveInventory(input: {
-  offerId: string;
-  quantity: number;
-  expectedPriceCents: number;
-  idempotencyKey: string;
-  ttlSeconds?: number;
-}): Promise<InventoryReservation | null> {
-  const { data, error } = await db.rpc("reserve_offer_inventory", {
-    p_offer_id: input.offerId,
-    p_quantity: input.quantity,
-    p_expected_price_cents: input.expectedPriceCents,
-    p_idempotency_key: input.idempotencyKey,
-    p_ttl_seconds: input.ttlSeconds ?? 900,
-  });
-  if (error) {
-    const message = String(error.message ?? error);
-    if (/reserve_offer_inventory|offer_inventory|schema cache|does not exist/i.test(message)) {
-      return null;
-    }
-    throw new Error(message);
-  }
-  const row = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null;
-  if (!row) return null;
-  return {
-    id: String(row.id),
-    offerId: String(row.offer_id),
-    quantity: Number(row.quantity),
-    status: row.status as InventoryReservation["status"],
-    priceCents: Number(row.price_cents),
-    expiresAt: String(row.expires_at),
-  };
-}
-
-export async function releaseInventoryReservation(reservationId: string): Promise<void> {
-  const { error } = await db.rpc("release_offer_inventory_reservation", {
-    p_reservation_id: reservationId,
-  });
-  if (error) throw new Error(String(error.message ?? error));
-}
+// Reservations are intentionally NOT exposed to browser clients. Only the
+// order server may reserve/commit/release, via order-reservation.server.ts
+// and the service-role-only SQL functions.
