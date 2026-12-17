@@ -267,10 +267,9 @@ test("shoppable reel requires explicit variant and uses live price/stock", () =>
     offers,
     selectedOfferId: "offer-other-seller",
   });
-  assert.deepEqual(
-    otherSeller.visible && otherSeller.offers.map((offer) => offer.id),
-    [product.offerId],
-  );
+  assert.deepEqual(otherSeller.visible && otherSeller.offers.map((offer) => offer.id), [
+    product.offerId,
+  ]);
   assert.equal(otherSeller.visible && otherSeller.selected, null);
   assert.equal(otherSeller.visible && otherSeller.canAdd, false);
   assert.equal(otherSeller.visible && otherSeller.reason, "variant_required");
