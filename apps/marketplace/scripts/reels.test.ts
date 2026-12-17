@@ -213,3 +213,71 @@ test("reel is bound to one offer and revalidates price/stock/variant at add time
     /not_published/,
   );
 });
+
+import { shoppableReelState } from "../src/lib/reels/shoppable";
+
+test("shoppable reel requires explicit variant and uses live price/stock", () => {
+  const reel = {
+    status: "published" as const,
+    productId: product.id,
+    offerId: product.offerId,
+    priceCentsSnapshot: product.priceCents,
+  };
+  const offers = [
+    {
+      id: product.offerId,
+      productId: product.id,
+      sellerId: product.commerceSellerId,
+      sellerName: "Seller A",
+      skuId: product.skuId,
+      variant: "Grey",
+      packQuantity: 2,
+      priceCents: product.priceCents,
+      availabilityExample: 3,
+      state: "published" as const,
+    },
+    {
+      id: "offer-white",
+      productId: product.id,
+      sellerId: product.commerceSellerId,
+      sellerName: "Seller A",
+      skuId: "sku-white",
+      variant: "White",
+      packQuantity: 2,
+      priceCents: 1595,
+      availabilityExample: 0,
+      state: "published" as const,
+    },
+  ];
+  assert.equal(
+    shoppableReelState({ reel, offers, selectedOfferId: null }).visible &&
+      shoppableReelState({ reel, offers, selectedOfferId: null }).reason,
+    "variant_required",
+  );
+  const selected = shoppableReelState({
+    reel,
+    offers,
+    selectedOfferId: product.offerId,
+    quantityInCart: 1,
+  });
+  assert.equal(selected.visible && selected.canAdd, true);
+  assert.equal(selected.visible && selected.remainingStock, 2);
+  const soldOut = shoppableReelState({ reel, offers, selectedOfferId: "offer-white" });
+  assert.equal(soldOut.visible && soldOut.reason, "out_of_stock");
+  assert.equal(
+    shoppableReelState({
+      reel: { ...reel, status: "pending_review" },
+      offers,
+      selectedOfferId: null,
+    }).visible,
+    false,
+  );
+  assert.equal(
+    shoppableReelState({
+      reel,
+      offers: offers.map((offer) => ({ ...offer, state: "draft" as const })),
+      selectedOfferId: null,
+    }).visible,
+    false,
+  );
+});
