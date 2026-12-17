@@ -16,6 +16,7 @@ import { demoInvoices } from "@/demo/ops";
 import { PayoutPractice } from "@/components/commercial/operations/merchant/example/practice";
 import { ShopLanguageContext } from "@/components/commercial/shop/i18n";
 import { formatEur } from "@/lib/format";
+import { ProfitabilityDashboard } from "@/components/profitability/profitability-dashboard";
 
 export const Route = createFileRoute("/_authenticated/seller/finances")({
   ssr: false,
@@ -54,6 +55,7 @@ function SellerFinances() {
         <Tabs
           tabs={[
             { id: "calculation", label: "Payout calculator" },
+            { id: "profitability", label: "Profitability" },
             { id: "all", label: "Sample documents", count: demoInvoices.length },
             { id: "payout", label: "Payouts" },
             { id: "commission", label: "Commission" },
@@ -65,7 +67,9 @@ function SellerFinances() {
         />
       }
     >
-      {tab === "calculation" ? (
+      {tab === "profitability" ? (
+        <ProfitabilityDashboard />
+      ) : tab === "calculation" ? (
         <ShopLanguageContext.Provider value="en">
           <div className="bv" lang="en">
             <PayoutPractice />

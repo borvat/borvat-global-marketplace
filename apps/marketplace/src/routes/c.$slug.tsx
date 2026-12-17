@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ProductCard, type ProductCardData } from "@/components/product-card";
 import { ArrowDownUp, SlidersHorizontal } from "lucide-react";
+import { categoryImage } from "@/lib/category-images";
 
 export const Route = createFileRoute("/c/$slug")({
   head: ({ params }) => ({
@@ -64,7 +65,7 @@ function CategoryPage() {
     <div className="max-w-7xl mx-auto px-3 py-4">
       <div className="relative rounded-2xl overflow-hidden mb-6 h-40 md:h-52 flex items-end">
         <img
-          src={`/images/categories/${slug}.jpg`}
+          src={categoryImage(slug)}
           alt={cat?.name ?? slug}
           className="absolute inset-0 w-full h-full object-cover"
           loading="lazy"

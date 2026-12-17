@@ -306,13 +306,13 @@ test("shoppable reel requires explicit variant and uses live price/stock", () =>
 });
 
 test("VIP idempotency is stable and ranking uses clicks adds orders", () => {
-  expect(vipIdempotencyKey("s", "o")).toBe(vipIdempotencyKey("s", "o"));
+  assert.equal(vipIdempotencyKey("s", "o"), vipIdempotencyKey("s", "o"));
   const reels = [{ id: "a" }, { id: "b" }] as never[];
   const metrics = new Map([
     ["a", { views: 100, completes: 0, productClicks: 1, addToCarts: 0, purchases: 0, returns: 0 }],
     ["b", { views: 10, completes: 0, productClicks: 2, addToCarts: 1, purchases: 1, returns: 0 }],
   ]);
-  expect(rankVipVariants(reels, metrics)[0].id).toBe("b");
+  assert.equal(rankVipVariants(reels, metrics)[0].id, "b");
 });
 
 test("VIP generation input comes only from trusted approved-offer record", () => {
