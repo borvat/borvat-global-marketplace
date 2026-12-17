@@ -9,6 +9,7 @@ import {
   failMediaJob,
   finalMediaModerationReasons,
   REELS_PRIVATE_BUCKET,
+  selectNextMediaJob,
   type MediaJobRecord,
   type UploadIntentRequest,
 } from "../src/lib/reels/media";
@@ -350,4 +351,28 @@ test("storage.objects RLS enablement is owner-safe and fail-closed", () => {
   // than create ineffective policies on private storage objects.
   assert.match(migration, /when insufficient_privilege then/);
   assert.match(migration, /storage\.objects row level security must be enabled by its owner/);
+});
+
+test("ordinary upload at queue head does not block VIP lane claim", () => {
+  const ordinary = { ...job, id: "ordinary-first", type: "transcode" as const };
+  const vip = {
+    ...job,
+    id: "vip-second",
+    type: "vip_render" as const,
+    variant: "introduction" as const,
+    availableAt: "2026-12-17T00:00:01.000Z",
+  };
+  const now = new Date("2026-12-17T00:00:02.000Z");
+  assert.equal(selectNextMediaJob([ordinary, vip], "vip_render", now)?.id, "vip-second");
+  assert.equal(selectNextMediaJob([ordinary, vip], "seller_upload", now)?.id, "ordinary-first");
+  const migration = readFileSync(
+    new URL(
+      "../supabase/migrations/20261217170000_borvat_reels_media_queue_lanes.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  assert.match(migration, /p_lane = 'vip_render' and job_type = 'vip_render'/);
+  assert.match(migration, /p_lane = 'seller_upload' and job_type in/);
+  assert.match(migration, /for update skip locked/);
 });

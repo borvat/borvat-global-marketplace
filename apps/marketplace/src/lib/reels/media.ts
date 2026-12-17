@@ -184,6 +184,37 @@ export function mediaJobIdempotencyKey(input: {
   return [owner, input.type, input.variant ?? "seller", input.sourceChecksum ?? "v1"].join(":");
 }
 
+export type ReelMediaQueueLane = "vip_render" | "seller_upload";
+
+export function mediaJobLane(type: ReelMediaJobType): ReelMediaQueueLane {
+  return type === "vip_render" ? "vip_render" : "seller_upload";
+}
+
+export function selectNextMediaJob(
+  jobs: MediaJobRecord[],
+  lane: ReelMediaQueueLane,
+  now = new Date(),
+): MediaJobRecord | null {
+  return (
+    jobs
+      .filter(
+        (job) =>
+          mediaJobLane(job.type) === lane &&
+          job.attempts < job.maxAttempts &&
+          (((job.status === "queued" || job.status === "retry") &&
+            new Date(job.availableAt).getTime() <= now.getTime()) ||
+            (job.status === "running" &&
+              job.lockedAt !== null &&
+              now.getTime() - new Date(job.lockedAt).getTime() >= 15 * 60 * 1000)),
+      )
+      .sort(
+        (a, b) =>
+          new Date(a.availableAt).getTime() - new Date(b.availableAt).getTime() ||
+          a.id.localeCompare(b.id),
+      )[0] ?? null
+  );
+}
+
 export function claimMediaJob(
   job: MediaJobRecord,
   workerId: string,
