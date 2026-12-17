@@ -47,12 +47,13 @@ function mapReel(row: Record<string, unknown>): ProductReel {
 /** Hide reels whose server inventory snapshot pauses promotion. */
 async function withPromotingInventory(reels: ProductReel[]): Promise<ProductReel[]> {
   if (reels.length === 0) return reels;
-  const snapshots = await fetchInventorySnapshots(reels.map((reel) => reel.offerId));
-  if (snapshots.length === 0) return reels;
-  const byOffer = new Map(snapshots.map((snapshot) => [snapshot.offerId, snapshot]));
+  const resolution = await fetchInventorySnapshots(reels.map((reel) => reel.offerId));
+  if (resolution.status !== "loaded") return reels;
+  const byOffer = new Map(resolution.snapshots.map((snapshot) => [snapshot.offerId, snapshot]));
   return reels.filter((reel) => {
     const snapshot = byOffer.get(reel.offerId);
-    if (!snapshot) return true;
+    // Loaded absence means the linked offer is no longer published/public.
+    if (!snapshot) return false;
     return reelPromotionDecision({ reelPriceCentsSnapshot: reel.priceCentsSnapshot, snapshot })
       .promoting;
   });

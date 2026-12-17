@@ -2,34 +2,40 @@ import { useEffect, useMemo, useState } from "react";
 import {
   applyInventorySnapshots,
   type InventoryOfferLike,
-  type InventorySnapshot,
+  type InventoryResolution,
 } from "@/lib/inventory/domain";
 import { fetchInventorySnapshots } from "@/lib/inventory/repository";
 
 /** Shared server inventory state for product, reel and cart surfaces. */
-export function useInventorySnapshots(offerIds: string[]): InventorySnapshot[] {
+export function useInventorySnapshots(offerIds: string[]): InventoryResolution {
   const key = useMemo(() => [...new Set(offerIds.filter(Boolean))].sort().join(","), [offerIds]);
-  const [snapshots, setSnapshots] = useState<InventorySnapshot[]>([]);
+  const [resolution, setResolution] = useState<InventoryResolution>({
+    status: "loading",
+    requestedOfferIds: [],
+    snapshots: [],
+  });
 
   useEffect(() => {
     let cancelled = false;
     const ids = key ? key.split(",") : [];
+    setResolution({ status: "loading", requestedOfferIds: ids, snapshots: [] });
     fetchInventorySnapshots(ids)
       .then((items) => {
-        if (!cancelled) setSnapshots(items);
+        if (!cancelled) setResolution(items);
       })
       .catch(() => {
-        if (!cancelled) setSnapshots([]);
+        if (!cancelled)
+          setResolution({ status: "unavailable", requestedOfferIds: ids, snapshots: [] });
       });
     return () => {
       cancelled = true;
     };
   }, [key]);
 
-  return snapshots;
+  return resolution;
 }
 
 export function useInventoryOffers<T extends InventoryOfferLike>(offers: T[]): T[] {
-  const snapshots = useInventorySnapshots(offers.map((offer) => offer.id));
-  return useMemo(() => applyInventorySnapshots(offers, snapshots), [offers, snapshots]);
+  const resolution = useInventorySnapshots(offers.map((offer) => offer.id));
+  return useMemo(() => applyInventorySnapshots(offers, resolution), [offers, resolution]);
 }

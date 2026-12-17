@@ -247,9 +247,13 @@ function Product({ row, items }: { row: ProductListing; items: ProductListing[] 
         <Gallery id={product.id} title={title} sku={active.skuId} />
         <div className="bv-buy">
           <div className="bv-product-price" data-testid="product-price">
-            <bdi>{money(active.priceCents)}</bdi>
+            {active.state === "published" ? (
+              <bdi>{money(active.priceCents)}</bdi>
+            ) : (
+              <span>{t.outOfStock}</span>
+            )}
           </div>
-          {single && (
+          {active.state === "published" && single && (
             <p
               className="bv-cost-assurance"
               data-testid="single-total"
@@ -285,7 +289,8 @@ function Product({ row, items }: { row: ProductListing; items: ProductListing[] 
               >
                 {variants.map((o) => (
                   <option key={o.skuId} value={o.skuId}>
-                    {variantName(o)} · {money(o.priceCents)}
+                    {variantName(o)}
+                    {o.state === "published" ? " · " + money(o.priceCents) : ""}
                     {o.sellerId !== active.sellerId ? " · " + copy(o.sellerName) : ""}
                     {o.availabilityExample < 1 ? " · " + t.outOfStock : ""}
                   </option>
@@ -326,7 +331,7 @@ function Product({ row, items }: { row: ProductListing; items: ProductListing[] 
                     </small>
                   </span>
                   <span className="bv-delivery-price">
-                    <bdi>{money(o.priceCents)}</bdi>
+                    {o.state === "published" && <bdi>{money(o.priceCents)}</bdi>}
                     {o.availabilityExample > 0 && (
                       <small data-testid={"delivered-price-" + o.id} data-cents={delivered(o)}>
                         {t.total} <bdi>{money(delivered(o))}</bdi>

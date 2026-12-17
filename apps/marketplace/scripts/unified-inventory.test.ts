@@ -11,6 +11,7 @@ import {
   reelPromotionDecision,
   releaseReservation,
   type InventorySnapshot,
+  type PublicInventorySnapshot,
 } from "../src/lib/inventory/domain";
 
 const snapshot: InventorySnapshot = {
@@ -56,29 +57,45 @@ test("reservation guard prevents oversell and stale-price purchase", () => {
   assert.equal(released.availableQuantity, 2);
 });
 
+const publicSnapshot: PublicInventorySnapshot = {
+  commerceSellerId: "commerce-a",
+  productId: "product-1",
+  offerId: "offer-1",
+  skuId: "sku-1",
+  variantName: "Black",
+  packQuantity: 1,
+  priceCents: 1999,
+  availableQuantity: 3,
+  isLowStock: true,
+  offerState: "published",
+};
+
 test("reel promotion pauses on stock/price and resumes when sellable again", () => {
-  assert.deepEqual(reelPromotionDecision({ reelPriceCentsSnapshot: 1999, snapshot }), {
-    promoting: true,
-    reason: null,
-  });
+  assert.deepEqual(
+    reelPromotionDecision({ reelPriceCentsSnapshot: 1999, snapshot: publicSnapshot }),
+    {
+      promoting: true,
+      reason: null,
+    },
+  );
   assert.equal(
     reelPromotionDecision({
       reelPriceCentsSnapshot: 1999,
-      snapshot: { ...snapshot, reservedQuantity: 5 },
+      snapshot: { ...publicSnapshot, availableQuantity: 0 },
     }).reason,
     "out_of_stock",
   );
   assert.equal(
     reelPromotionDecision({
       reelPriceCentsSnapshot: 1999,
-      snapshot: { ...snapshot, priceCents: 2099 },
+      snapshot: { ...publicSnapshot, priceCents: 2099 },
     }).reason,
     "price_changed",
   );
   assert.equal(
     reelPromotionDecision({
       reelPriceCentsSnapshot: 2099,
-      snapshot: { ...snapshot, priceCents: 2099, reservedQuantity: 1 },
+      snapshot: { ...publicSnapshot, priceCents: 2099, availableQuantity: 4 },
     }).promoting,
     true,
   );
@@ -109,11 +126,76 @@ test("same snapshot overrides product, reel and cart offer state", () => {
       state: "published" as const,
     },
   ];
-  const applied = applyInventorySnapshots(offers, [snapshot]);
+  const applied = applyInventorySnapshots(offers, {
+    status: "loaded",
+    requestedOfferIds: ["offer-1"],
+    snapshots: [publicSnapshot],
+  });
   assert.equal(applied[0].priceCents, 1999);
   assert.equal(applied[0].availabilityExample, 3);
   assert.equal(applied[0].variant, "Black");
+  // Offer-2 was not requested, so this resolution says nothing about it.
   assert.deepEqual(applied[1], offers[1]);
+});
+
+test("loaded absence clears stale price and availability for unpublished offers", () => {
+  const offers = [
+    {
+      id: "offer-1",
+      productId: "product-1",
+      sellerId: "commerce-a",
+      skuId: "sku-1",
+      variant: "Black",
+      packQuantity: 1,
+      priceCents: 1999,
+      availabilityExample: 3,
+      state: "published" as const,
+    },
+  ];
+  const [cleared] = applyInventorySnapshots(offers, {
+    status: "loaded",
+    requestedOfferIds: ["offer-1"],
+    snapshots: [],
+  });
+  assert.equal(cleared.state, "draft");
+  assert.equal(cleared.priceCents, 0);
+  assert.equal(cleared.availabilityExample, 0);
+
+  // A failed/unavailable lookup is not proof of unpublishing.
+  const [preserved] = applyInventorySnapshots(offers, {
+    status: "unavailable",
+    requestedOfferIds: ["offer-1"],
+    snapshots: [],
+  });
+  assert.deepEqual(preserved, offers[0]);
+});
+
+test("public inventory privacy migration is published-only and minimal", () => {
+  const migration = readFileSync(
+    new URL(
+      "../supabase/migrations/20261217200000_borvat_inventory_public_privacy.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  assert.match(migration, /where offer_state = 'published'/);
+  assert.match(migration, /security_barrier = true/);
+  assert.match(migration, /is_low_stock/);
+  assert.doesNotMatch(migration, /^\s*seller_id,/m);
+  assert.doesNotMatch(migration, /^\s*on_hand_quantity,/m);
+  assert.doesNotMatch(migration, /^\s*reserved_quantity,/m);
+  assert.doesNotMatch(migration, /^\s*low_stock_threshold,/m);
+  assert.doesNotMatch(migration, /vat_treatment|seller_profitability_settings/);
+  assert.match(
+    migration,
+    /revoke all on public\.offer_inventory_public[\s\S]*from public, anon, authenticated, service_role;/,
+  );
+  const repository = readFileSync(
+    new URL("../src/lib/inventory/repository.ts", import.meta.url),
+    "utf8",
+  );
+  assert.doesNotMatch(repository, /select\("\*"\)/);
+  assert.match(repository, /is_low_stock,offer_state/);
 });
 
 test("seller isolation and migration guards", () => {

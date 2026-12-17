@@ -16,6 +16,32 @@ export interface InventorySnapshot {
   updatedAt: string;
 }
 
+/** Minimal buyer-facing projection from offer_inventory_public. */
+export interface PublicInventorySnapshot {
+  commerceSellerId: string;
+  productId: string;
+  offerId: string;
+  skuId: string;
+  variantName: string;
+  packQuantity: number;
+  priceCents: number;
+  availableQuantity: number;
+  isLowStock: boolean;
+  offerState: "published";
+}
+
+/**
+ * A loaded resolution is authoritative for the requested offer IDs: an ID
+ * absent from snapshots is unpublished (or has no public snapshot) and must
+ * not retain stale commerce price/availability. Loading/unavailable is not
+ * authoritative, so pre-migration/demo surfaces keep their commerce state.
+ */
+export interface InventoryResolution {
+  status: "loading" | "loaded" | "unavailable";
+  requestedOfferIds: string[];
+  snapshots: PublicInventorySnapshot[];
+}
+
 export type PromotionPauseReason = "out_of_stock" | "price_changed" | "offer_unpublished";
 
 export interface PromotionDecision {
@@ -67,13 +93,13 @@ export function isLowStock(
  */
 export function reelPromotionDecision(input: {
   reelPriceCentsSnapshot: number;
-  snapshot: InventorySnapshot | null | undefined;
+  snapshot: PublicInventorySnapshot | null | undefined;
 }): PromotionDecision {
   const snapshot = input.snapshot;
   if (!snapshot || snapshot.offerState !== "published") {
     return { promoting: false, reason: "offer_unpublished" };
   }
-  if (availableQuantity(snapshot) < 1) return { promoting: false, reason: "out_of_stock" };
+  if (snapshot.availableQuantity < 1) return { promoting: false, reason: "out_of_stock" };
   if (snapshot.priceCents !== input.reelPriceCentsSnapshot) {
     return { promoting: false, reason: "price_changed" };
   }
@@ -121,32 +147,41 @@ export function releaseReservation(
 }
 
 /**
- * One state for product, reel and cart: when a server snapshot exists for an
- * offer it overrides price, availability and publication state everywhere.
- * Offers without a snapshot keep their commerce value (pre-migration only).
+ * One state for product, reel and cart. A loaded public-inventory resolution
+ * is authoritative for its requested IDs: present rows override price and
+ * availability; absent rows are unpublished and are cleared to draft/0/0 so
+ * no stale price or stock can be displayed or purchased. IDs outside the
+ * request, and loading/unavailable resolutions, keep commerce state.
  */
 export function applyInventorySnapshots<T extends InventoryOfferLike>(
   offers: T[],
-  snapshots: InventorySnapshot[],
+  resolution: InventoryResolution,
 ): T[] {
-  if (snapshots.length === 0) return offers;
-  const byOffer = new Map(snapshots.map((snapshot) => [snapshot.offerId, snapshot]));
+  if (resolution.status !== "loaded") return offers;
+  const requested = new Set(resolution.requestedOfferIds);
+  const byOffer = new Map(resolution.snapshots.map((snapshot) => [snapshot.offerId, snapshot]));
   return offers.map((offer) => {
+    if (!requested.has(offer.id)) return offer;
     const snapshot = byOffer.get(offer.id);
-    if (!snapshot) return offer;
     if (
+      !snapshot ||
       snapshot.productId !== offer.productId ||
       snapshot.skuId !== offer.skuId ||
       snapshot.commerceSellerId !== offer.sellerId
     ) {
-      return { ...offer, availabilityExample: 0, state: "draft" as const };
+      return {
+        ...offer,
+        priceCents: 0,
+        availabilityExample: 0,
+        state: "draft" as const,
+      };
     }
     return {
       ...offer,
       variant: snapshot.variantName,
       packQuantity: snapshot.packQuantity,
       priceCents: snapshot.priceCents,
-      availabilityExample: availableQuantity(snapshot),
+      availabilityExample: snapshot.availableQuantity,
       state: snapshot.offerState,
     };
   });
