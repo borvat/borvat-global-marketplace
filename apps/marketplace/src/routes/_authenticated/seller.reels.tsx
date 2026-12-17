@@ -4,7 +4,11 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { ApprovedOfferSnapshot } from "@/lib/reels/domain";
 import { useIsolatedCommerceAdapter } from "@/components/commercial/use-isolated-commerce";
-import { createSellerUploadReel, listOwnCommerceSellerIds } from "@/lib/reels/repository";
+import {
+  listOwnCommerceSellerIds,
+  queueVipGeneration,
+  uploadSellerReel,
+} from "@/lib/reels/repository";
 
 export const Route = createFileRoute("/_authenticated/seller/reels")({
   head: () => ({ meta: [{ title: "BORVAT Reels — Seller" }] }),
@@ -26,7 +30,7 @@ function SellerReelsPage() {
   const [offerId, setOfferId] = useState("");
   const [title, setTitle] = useState("");
   const [caption, setCaption] = useState("");
-  const [mediaUrl, setMediaUrl] = useState("");
+  const [file, setFile] = useState<File | null>(null);
   const [rightsConsent, setRightsConsent] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -40,12 +44,11 @@ function SellerReelsPage() {
     if (!offerId && offers[0]) setOfferId(offers[0].id);
   }, [offerId, offers]);
 
-  async function submit(event: React.FormEvent) {
-    event.preventDefault();
+  function selectedProduct(): ApprovedOfferSnapshot | null {
     const offer = offers.find((item) => item.id === offerId);
     const productRow = snapshot.products.find((item) => item.id === offer?.productId);
-    if (!offer || !productRow || !sellerId) return;
-    const product: ApprovedOfferSnapshot = {
+    if (!offer || !productRow || !sellerId) return null;
+    return {
       id: offer.productId,
       sellerId,
       commerceSellerId: offer.sellerId,
@@ -55,25 +58,46 @@ function SellerReelsPage() {
       packQuantity: offer.packQuantity,
       offerState: offer.state,
       title: productRow.title,
+      imageUrl: productRow.image,
       priceCents: offer.priceCents,
       stock: offer.availabilityExample,
       isActive: offer.state === "published",
       highlights: [offer.variant],
       approvedClaims: [offer.variant],
     };
+  }
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    const product = selectedProduct();
+    if (!product || !file) return;
     setBusy(true);
     try {
-      await createSellerUploadReel({
+      await uploadSellerReel({
         actorSellerId: sellerId,
         product,
         title,
         caption,
-        mediaUrl,
+        file,
         rightsConsent,
       });
-      toast.success("Reel ingediend voor controle (pending review)");
+      toast.success("Reel uploaded to quarantine for processing and server review");
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "Reel creation failed");
+      toast.error(cause instanceof Error ? cause.message : "Reel upload failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function generateVip() {
+    const product = selectedProduct();
+    if (!product) return;
+    setBusy(true);
+    try {
+      await queueVipGeneration({ product });
+      toast.success("VIP generation queued: introduction, real use, pre-purchase question");
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : "VIP generation failed");
     } finally {
       setBusy(false);
     }
@@ -84,7 +108,8 @@ function SellerReelsPage() {
       <header>
         <h1 className="text-2xl font-bold">BORVAT Reels</h1>
         <p className="text-muted-foreground">
-          ارفع ريلز عمودياً لعرض محدد. يدخل الريلز مراجعة خادمية قبل أي نشر.
+          ارفع ريلز عمودياً لعرض محدد عبر رفع آمن إلى منطقة حجر خاصة. تتم المعالجة والمراجعة
+          خادمياً قبل أي نشر.
         </p>
       </header>
       {commerceSellerIds.length === 0 && (
@@ -129,11 +154,13 @@ function SellerReelsPage() {
           />
         </label>
         <label className="block space-y-1">
-          <span className="text-sm font-medium">Vertical video URL</span>
+          <span className="text-sm font-medium">
+            Vertical video file (MP4/MOV/WebM, max 100 MB, 5–60 seconds)
+          </span>
           <input
-            type="url"
-            value={mediaUrl}
-            onChange={(e) => setMediaUrl(e.target.value)}
+            type="file"
+            accept="video/mp4,video/quicktime,video/webm"
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
             className="w-full rounded-lg border border-border bg-background px-3 py-2"
             required
           />
@@ -150,12 +177,22 @@ function SellerReelsPage() {
             نشره ترويجياً.
           </span>
         </label>
-        <button
-          disabled={busy || offers.length === 0}
-          className="rounded-xl bg-brand px-4 py-3 font-bold text-brand-foreground disabled:opacity-50"
-        >
-          {busy ? "…" : "إنشاء الريلز"}
-        </button>
+        <div className="flex flex-wrap gap-3">
+          <button
+            disabled={busy || offers.length === 0 || !file}
+            className="rounded-xl bg-brand px-4 py-3 font-bold text-brand-foreground disabled:opacity-50"
+          >
+            {busy ? "…" : "رفع آمن للريلز"}
+          </button>
+          <button
+            type="button"
+            disabled={busy || offers.length === 0}
+            onClick={generateVip}
+            className="rounded-xl border border-border px-4 py-3 font-bold disabled:opacity-50"
+          >
+            إنشاء ريلز VIP تلقائي
+          </button>
+        </div>
       </form>
     </main>
   );

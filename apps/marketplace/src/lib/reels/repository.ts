@@ -1,15 +1,19 @@
 import { supabase } from "@/integrations/supabase/client";
 import {
-  assertCanLinkProduct,
   assertVisitorEventType,
-  moderateReel,
-  sellerUploadStatus,
   type ApprovedOfferSnapshot,
   type ProductReel,
 } from "./domain";
+import {
+  completeReelUploadIntent,
+  getPublishedReelMediaUrls,
+  queueVipReelGeneration,
+  requestReelUploadIntent,
+} from "./media.functions";
+import { REELS_PRIVATE_BUCKET, type UploadIntentRequest } from "./media";
 
-// Generated Supabase types do not include the new Reels tables until the
-// migration is applied and types are regenerated.
+// Generated Supabase types do not include Reels tables until the approved
+// staging migration is applied and types are regenerated there.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any;
 
@@ -41,6 +45,18 @@ function mapReel(row: Record<string, unknown>): ProductReel {
   };
 }
 
+async function withSignedMedia(reels: ProductReel[]): Promise<ProductReel[]> {
+  if (reels.length === 0) return reels;
+  const urls = await getPublishedReelMediaUrls({
+    data: { reelIds: reels.map((reel) => reel.id) },
+  });
+  return reels.map((reel) => ({
+    ...reel,
+    mediaUrl: urls[reel.id]?.mediaUrl ?? null,
+    posterUrl: urls[reel.id]?.posterUrl ?? reel.posterUrl,
+  }));
+}
+
 export async function listOwnCommerceSellerIds(): Promise<string[]> {
   const { data, error } = await db
     .from("seller_commerce_identities")
@@ -58,7 +74,7 @@ export async function listPublishedReels(limit = 30): Promise<ProductReel[]> {
     .order("created_at", { ascending: false })
     .limit(limit);
   if (error) throw error;
-  return (data ?? []).map(mapReel);
+  return withSignedMedia((data ?? []).map(mapReel));
 }
 
 export async function listPublishedReelsForProduct(productId: string): Promise<ProductReel[]> {
@@ -70,66 +86,104 @@ export async function listPublishedReelsForProduct(productId: string): Promise<P
     .order("created_at", { ascending: false })
     .limit(12);
   if (error) throw error;
-  return (data ?? []).map(mapReel);
+  return withSignedMedia((data ?? []).map(mapReel));
 }
 
-export async function createSellerUploadReel(input: {
+async function sha256Hex(file: File): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function probeVideo(file: File): Promise<{
+  durationSeconds: number;
+  width: number;
+  height: number;
+}> {
+  const url = URL.createObjectURL(file);
+  try {
+    return await new Promise((resolve, reject) => {
+      const video = document.createElement("video");
+      video.preload = "metadata";
+      video.onloadedmetadata = () =>
+        resolve({
+          durationSeconds: video.duration,
+          width: video.videoWidth,
+          height: video.videoHeight,
+        });
+      video.onerror = () => reject(new Error("reel_upload_metadata_invalid"));
+      video.src = url;
+    });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/**
+ * Secure seller upload: server issues an intent + signed private-bucket URL,
+ * the file uploads directly to quarantine, then completion creates a
+ * quarantined reel and media jobs. Arbitrary video URLs are not accepted.
+ */
+export async function uploadSellerReel(input: {
   actorSellerId: string;
   product: ApprovedOfferSnapshot;
   title: string;
   caption: string;
-  mediaUrl: string;
-  posterUrl?: string | null;
-  durationSeconds?: number | null;
-  width?: number | null;
-  height?: number | null;
+  file: File;
   rightsConsent: boolean;
-  claimedBenefits?: string[];
+  idempotencyKey?: string;
 }): Promise<ProductReel> {
-  assertCanLinkProduct(input.actorSellerId, input.product);
-  if (input.product.offerState !== "published") throw new Error("offer_not_published");
-  // Client-side checks are advisory only. Upload always enters pending_review;
-  // publication is a server/service-role or authorized-admin decision.
-  moderateReel(
-    {
-      title: input.title,
-      caption: input.caption,
-      mediaUrl: input.mediaUrl,
-      durationSeconds: input.durationSeconds ?? null,
-      width: input.width ?? null,
-      height: input.height ?? null,
-      rightsConsent: input.rightsConsent,
-      claimedBenefits: input.claimedBenefits,
+  const [checksumSha256, probe] = await Promise.all([sha256Hex(input.file), probeVideo(input.file)]);
+  const request: UploadIntentRequest = {
+    actorSellerId: input.actorSellerId,
+    commerceSellerId: input.product.commerceSellerId,
+    productId: input.product.id,
+    offerId: input.product.offerId,
+    skuId: input.product.skuId,
+    variantName: input.product.variantName,
+    packQuantity: input.product.packQuantity,
+    priceCentsSnapshot: input.product.priceCents,
+    title: input.title,
+    caption: input.caption,
+    rightsConsent: input.rightsConsent,
+    idempotencyKey: input.idempotencyKey ?? crypto.randomUUID(),
+    fileName: input.file.name,
+    contentType: input.file.type,
+    sizeBytes: input.file.size,
+    checksumSha256,
+    durationSeconds: probe.durationSeconds,
+    width: probe.width,
+    height: probe.height,
+  };
+  const signed = await requestReelUploadIntent({
+    data: { request, offer: input.product },
+  });
+  const { error: uploadError } = await db.storage
+    .from(REELS_PRIVATE_BUCKET)
+    .uploadToSignedUrl(signed.objectPath, signed.token, input.file, {
+      contentType: input.file.type,
+      upsert: false,
+    });
+  if (uploadError) throw uploadError;
+  const reel = await completeReelUploadIntent({
+    data: {
+      intentId: signed.intentId,
+      checksumSha256,
+      sizeBytes: input.file.size,
     },
-    input.product,
-  );
-  const { data, error } = await db
-    .from("product_reels")
-    .insert({
-      seller_id: input.actorSellerId,
-      commerce_seller_id: input.product.commerceSellerId,
-      product_id: input.product.id,
-      offer_id: input.product.offerId,
-      sku_id: input.product.skuId,
-      variant_name: input.product.variantName,
-      pack_quantity: input.product.packQuantity,
-      source: "seller_upload",
-      status: sellerUploadStatus(),
-      title: input.title,
-      caption: input.caption,
-      media_url: input.mediaUrl,
-      poster_url: input.posterUrl ?? input.product.imageUrl ?? null,
-      duration_seconds: input.durationSeconds ?? null,
-      width: input.width ?? null,
-      height: input.height ?? null,
-      price_cents_snapshot: input.product.priceCents,
-      rights_consent: input.rightsConsent,
-      moderation_reasons: [],
-    })
-    .select("*")
-    .single();
-  if (error) throw error;
-  return mapReel(data);
+  });
+  return mapReel(reel as Record<string, unknown>);
+}
+
+export async function queueVipGeneration(input: {
+  product: ApprovedOfferSnapshot;
+  idempotencyKey?: string;
+}) {
+  return queueVipReelGeneration({
+    data: {
+      offer: input.product,
+      idempotencyKey: input.idempotencyKey ?? crypto.randomUUID(),
+    },
+  });
 }
 
 export async function recordReelEvent(event: {
