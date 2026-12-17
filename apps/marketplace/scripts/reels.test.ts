@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   assertCanLinkProduct,
@@ -365,4 +366,19 @@ test("visitor ranking receives aggregate counts without private order details", 
   });
   assert.equal(JSON.stringify(aggregate).includes("private-order"), false);
   assert.equal(JSON.stringify(aggregate).includes("private-session"), false);
+});
+
+test("legacy VIP enqueue accepts only drafts matching the approved record", () => {
+  const migration = readFileSync(
+    new URL(
+      "../supabase/migrations/20261217120000_borvat_reels_approved_offers.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  assert.match(migration, /create or replace function public\.enqueue_vip_reel_generation/);
+  assert.match(migration, /from public\.reel_approved_offers/);
+  assert.match(migration, /approved_offer_draft_not_approved/);
+  assert.match(migration, /v_draft ->> 'caption' <> v_expected_caption/);
+  assert.match(migration, /generationInput,approvedClaims/);
 });
