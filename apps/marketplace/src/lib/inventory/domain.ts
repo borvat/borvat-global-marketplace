@@ -158,3 +158,24 @@ export function canSellerManageInventory(
 ): boolean {
   return actorSellerId.length > 0 && actorSellerId === snapshot.sellerId;
 }
+
+export interface InventoryReservationState {
+  status: "active" | "committed" | "released" | "expired";
+  quantity: number;
+  expiresAt: string;
+}
+
+/**
+ * Pure mirror of the SQL commit rule: an active-but-expired hold can never
+ * commit. The order server must re-reserve instead of selling the unit.
+ */
+export function assertCommitAllowed(
+  reservation: InventoryReservationState,
+  now: Date = new Date(),
+): void {
+  if (reservation.status === "committed") return;
+  if (reservation.status !== "active") throw new Error("inventory_reservation_not_active");
+  if (Date.parse(reservation.expiresAt) <= now.getTime()) {
+    throw new Error("inventory_reservation_expired");
+  }
+}
