@@ -9,6 +9,7 @@ import { IsolatedBuyerApplication } from "../components/commercial/application-p
 import { ISOLATED_COMMERCE, CONNECTED_TEST_COMMERCE } from "../lib/commercial/runtime-mode";
 import { InitialOfferSummary } from "../components/commercial/shop/initial-offer";
 import type { InitialOffer } from "../lib/commercial/product-document";
+import { ProductReels } from "@/components/reels/product-reels";
 
 type Product = {
   id: string;
@@ -360,6 +361,8 @@ function LegacyProductPage() {
           )}
         </div>
       </div>
+
+      <ProductReels productId={p.id} />
 
       {related.length > 0 && (
         <section>
