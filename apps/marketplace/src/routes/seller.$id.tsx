@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ProductCard, type ProductCardData } from "@/components/product-card";
+import { TrustBadge } from "@/components/trust/trust-badge";
 
 export const Route = createFileRoute("/seller/$id")({
   head: () => ({
@@ -41,6 +42,9 @@ function SellerPublic() {
       <div className="bg-card border border-border rounded p-4 mb-4">
         <div className="text-xs text-muted-foreground">Verkoper</div>
         <h1 className="text-2xl font-bold">{shop?.name}</h1>
+        <div className="mt-3">
+          <TrustBadge sellerId={id} />
+        </div>
       </div>
       {products.length === 0 ? (
         <p className="text-muted-foreground">Deze verkoper heeft nog geen actieve producten.</p>

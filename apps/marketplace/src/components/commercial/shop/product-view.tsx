@@ -43,6 +43,7 @@ import { inspiration, demoMedia } from "./demo-media";
 import { LoadError } from "./discovery-view";
 import { ShopDialog } from "./shop-header";
 import { VipGenerateButton } from "../../reels/vip-generate-button";
+import { TrustBadge } from "../../trust/trust-badge";
 
 function Gallery({ id, title, sku }: { id: string; title: string; sku: string }) {
   const copy = useShopCopy(),
@@ -346,6 +347,7 @@ function Product({ row, items }: { row: ProductListing; items: ProductListing[] 
               {copy(active.sellerName)}
             </LocalLink>
           </p>
+          <TrustBadge commerceSellerId={active.sellerId} />
           {changed ? (
             <button
               className="brv-cta"
