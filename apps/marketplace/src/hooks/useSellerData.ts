@@ -137,6 +137,21 @@ export function useCreateSellerCompany() {
         .select("id,name,slug")
         .single();
       if (error) throw error;
+
+      // The public product page reads profiles.seller_shop_name. Fill it
+      // from the linked company only when the seller has not chosen a shop
+      // name yet, so the offer is attributed to the seller/store and never
+      // falls back to BORVAT. This does not approve the seller.
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("seller_shop_name")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (!profile?.seller_shop_name?.trim()) {
+        await supabase
+          .from("profiles")
+          .upsert({ id: user.id, seller_shop_name: companyName }, { onConflict: "id" });
+      }
       return data;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["seller", "workspaces"] }),

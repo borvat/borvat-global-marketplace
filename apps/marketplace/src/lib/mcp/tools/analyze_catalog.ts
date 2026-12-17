@@ -14,7 +14,7 @@ export default defineTool({
     if (!role) return err("Alleen verkopers kunnen dit gebruiken");
     const { data, error } = await supabaseForUser(ctx)
       .from("products")
-      .select("id,price_cents,stock,image_url,description,is_active,is_draft,rating")
+      .select("id,price_cents,stock,image_url,description,is_active,is_draft")
       .eq("seller_id", ctx.getUserId());
     if (error) return err(error.message);
     const total = data.length;

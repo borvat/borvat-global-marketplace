@@ -1,22 +1,29 @@
 import { Link } from "@tanstack/react-router";
-import { Star, Heart } from "lucide-react";
+import { Star, Heart, Store } from "lucide-react";
 import { formatEur, productImage } from "@/lib/format";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { publicSellerName, verifiedProductRating } from "@/lib/catalog/public-product-claims";
 
 export type ProductCardData = {
   id: string;
   title: string;
   price_cents: number;
-  original_price_cents: number | null;
   image_url: string | null;
-  rating: number | null;
-  review_count: number | null;
+  seller_id?: string | null;
+  seller_name?: string | null;
+  /** Only a verified-review aggregate may populate these fields. */
+  verified_rating?: number | null;
+  verified_review_count?: number | null;
 };
 
 export function ProductCard({ p }: { p: ProductCardData }) {
-  const hasDiscount = p.original_price_cents && p.original_price_cents > p.price_cents;
+  const sellerName = publicSellerName(p.seller_name);
+  const rating = verifiedProductRating({
+    average: p.verified_rating,
+    verifiedReviewCount: p.verified_review_count,
+  });
   const [inWishlist, setInWishlist] = useState(false);
   const [session, setSession] = useState(false);
 
@@ -84,18 +91,21 @@ export function ProductCard({ p }: { p: ProductCardData }) {
         />
       </div>
       <h3 className="text-sm line-clamp-2 min-h-[2.5rem] mb-1 font-medium">{p.title}</h3>
-      <div className="flex items-center gap-1 text-xs text-muted-foreground mb-2">
-        <Star className="w-3 h-3 fill-accent-yellow text-accent-yellow" />
-        <span>{p.rating?.toFixed(1) ?? "—"}</span>
-        <span>({p.review_count ?? 0})</span>
+      <div className="mb-2 flex items-center gap-1 text-xs text-muted-foreground">
+        <Store className="h-3 w-3 shrink-0" aria-hidden />
+        <span className="truncate">
+          {sellerName ? `Verkocht door ${sellerName}` : "Verkoper op BORVAT"}
+        </span>
       </div>
+      {rating && (
+        <div className="mb-2 flex items-center gap-1 text-xs text-muted-foreground">
+          <Star className="h-3 w-3 fill-accent-yellow text-accent-yellow" aria-hidden />
+          <span>{rating.average.toFixed(1)}</span>
+          <span>({rating.reviewCount} geverifieerde reviews)</span>
+        </div>
+      )}
       <div className="mt-auto flex items-end gap-2">
         <div className="text-lg font-bold text-price">{formatEur(p.price_cents)}</div>
-        {hasDiscount && (
-          <div className="text-xs text-muted-foreground line-through mb-1">
-            {formatEur(p.original_price_cents!)}
-          </div>
-        )}
       </div>
     </Link>
   );

@@ -12,6 +12,7 @@ import {
 import { listPublishedReelsForSeller } from "@/lib/reels/repository";
 import type { ProductReel } from "@/lib/reels/domain";
 import { buildSellerTrustSummary } from "@/lib/trust/storefront";
+import { publicSellerName } from "@/lib/catalog/public-product-claims";
 
 export const Route = createFileRoute("/seller/$id")({
   head: () => ({
@@ -50,7 +51,7 @@ function SellerPublic() {
     ]).then(([profile, productResult, reelResult]) => {
       if (cancelled) return;
       if (profile.status === "fulfilled" && !profile.value.error) {
-        setShopName(profile.value.data?.seller_shop_name || "Verkoper");
+        setShopName(publicSellerName(profile.value.data?.seller_shop_name) || "Verkoper");
       } else {
         setShopName("Verkoper");
       }

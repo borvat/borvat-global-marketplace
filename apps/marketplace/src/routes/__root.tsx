@@ -78,13 +78,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
             {
               name: "description",
               content:
-                "Ontdek deals op boeken, elektronica, mode en meer. Snelle bezorging, veilig betalen.",
+                "Ontdek producten van verkopers op BORVAT: boeken, elektronica, mode en meer.",
             },
             { property: "og:title", content: "BORVAT — ontdek en vergelijk aanbiedingen" },
             {
               property: "og:description",
               content:
-                "Ontdek deals op boeken, elektronica, mode en meer. Snelle bezorging, veilig betalen.",
+                "Ontdek producten van verkopers op BORVAT: boeken, elektronica, mode en meer.",
             },
             { property: "og:type", content: "website" },
             { name: "twitter:card", content: "summary_large_image" },
@@ -92,7 +92,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
             {
               name: "twitter:description",
               content:
-                "Ontdek deals op boeken, elektronica, mode en meer. Snelle bezorging, veilig betalen.",
+                "Ontdek producten van verkopers op BORVAT: boeken, elektronica, mode en meer.",
             },
             {
               property: "og:image",

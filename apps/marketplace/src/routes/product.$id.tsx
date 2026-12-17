@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Star, Truck, ShieldCheck, RotateCcw, Heart, Share2, Minus, Plus } from "lucide-react";
+import { Truck, Store, Heart, Share2, Minus, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatEur, productImage } from "@/lib/format";
 import { toast } from "sonner";
@@ -10,23 +10,22 @@ import { ISOLATED_COMMERCE, CONNECTED_TEST_COMMERCE } from "../lib/commercial/ru
 import { InitialOfferSummary } from "../components/commercial/shop/initial-offer";
 import type { InitialOffer } from "../lib/commercial/product-document";
 import { ProductReels } from "@/components/reels/product-reels";
+import { publicSellerName } from "@/lib/catalog/public-product-claims";
+import { withPublicSellerNames } from "@/lib/catalog/public-seller-names";
 
 type Product = {
   id: string;
   title: string;
   description: string | null;
   price_cents: number;
-  original_price_cents: number | null;
   stock: number;
   image_url: string | null;
-  rating: number | null;
-  review_count: number | null;
   seller_id: string;
   category_id: string | null;
   brand: string | null;
   highlights: string[] | null;
   specs: Record<string, string> | null;
-  profiles?: { seller_shop_name: string | null; full_name: string | null } | null;
+  profiles?: { seller_shop_name: string | null } | null;
   categories?: { slug: string; name: string } | null;
 };
 
@@ -98,13 +97,19 @@ function LegacyProductPage() {
   useEffect(() => {
     (async () => {
       setLoading(true);
-      const { data: prod } = await supabase.from("products").select("*").eq("id", id).maybeSingle();
+      const { data: prod } = await supabase
+        .from("products")
+        .select(
+          "id,title,description,price_cents,stock,image_url,seller_id,category_id,brand,highlights,specs",
+        )
+        .eq("id", id)
+        .maybeSingle();
       if (prod) {
         const [profRes, catRes] = await Promise.all([
           prod.seller_id
             ? supabase
                 .from("profiles")
-                .select("seller_shop_name, full_name")
+                .select("seller_shop_name")
                 .eq("id", prod.seller_id)
                 .maybeSingle()
             : Promise.resolve({ data: null }),
@@ -120,12 +125,12 @@ function LegacyProductPage() {
         if (prod.category_id) {
           supabase
             .from("products")
-            .select("id,title,price_cents,original_price_cents,image_url,rating,review_count")
+            .select("id,title,price_cents,image_url,seller_id")
             .eq("category_id", prod.category_id)
             .neq("id", id)
             .eq("is_active", true)
             .limit(6)
-            .then(({ data: rel }) => setRelated(rel ?? []));
+            .then(async ({ data: rel }) => setRelated(await withPublicSellerNames(rel ?? [])));
         }
         const { data: sess } = await supabase.auth.getSession();
         if (sess.session) {
@@ -197,11 +202,7 @@ function LegacyProductPage() {
   if (loading) return <div className="max-w-7xl mx-auto px-3 py-4">Laden…</div>;
   if (!p) return <div className="max-w-7xl mx-auto px-3 py-4">Product niet gevonden.</div>;
 
-  const shopName = p.profiles?.seller_shop_name || p.profiles?.full_name || "Borvat";
-  const discount =
-    p.original_price_cents && p.original_price_cents > p.price_cents
-      ? Math.round(((p.original_price_cents - p.price_cents) / p.original_price_cents) * 100)
-      : 0;
+  const shopName = publicSellerName(p.profiles?.seller_shop_name);
 
   return (
     <div className="max-w-7xl mx-auto px-3 py-4 space-y-8">
@@ -234,41 +235,25 @@ function LegacyProductPage() {
             params={{ id: p.seller_id }}
             className="text-sm text-muted-foreground hover:text-brand"
           >
-            Verkocht door {shopName}
+            {shopName ? `Verkocht door ${shopName}` : "Verkoper op BORVAT"}
           </Link>
-          <div className="flex items-center gap-1 text-sm my-3">
-            <Star className="w-4 h-4 fill-accent-yellow text-accent-yellow" />
-            <span className="font-medium">{p.rating?.toFixed(1) ?? "—"}</span>
-            <span className="text-muted-foreground">({p.review_count ?? 0} reviews)</span>
-          </div>
+          <p className="my-3 text-sm text-muted-foreground">Nog geen geverifieerde reviews</p>
 
           <div className="my-4 flex items-end gap-3">
             <div className="text-3xl md:text-4xl font-bold text-price">
               {formatEur(p.price_cents)}
             </div>
-            {p.original_price_cents && p.original_price_cents > p.price_cents && (
-              <>
-                <div className="text-lg text-muted-foreground line-through mb-1">
-                  {formatEur(p.original_price_cents)}
-                </div>
-                {discount > 0 && (
-                  <div className="bg-destructive text-destructive-foreground text-xs font-bold px-2 py-1 rounded mb-1">
-                    -{discount}%
-                  </div>
-                )}
-              </>
-            )}
           </div>
 
           <div className="space-y-2 text-sm mb-5">
             <div className="flex items-center gap-2">
-              <Truck className="w-4 h-4 text-brand" /> Levertijd en bezorgkosten bij het afrekenen
+              <Store className="w-4 h-4 text-brand" />
+              {shopName
+                ? `Verkocht en geleverd door ${shopName}`
+                : "Verkocht en geleverd door de verkoper"}
             </div>
             <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-brand" /> Veilig betalen
-            </div>
-            <div className="flex items-center gap-2">
-              <RotateCcw className="w-4 h-4 text-brand" /> Retour volgens voorwaarden
+              <Truck className="w-4 h-4 text-brand" /> Verzend- en retourvoorwaarden van de verkoper
             </div>
             <div className={p.stock > 0 ? "text-success" : "text-destructive"}>
               {p.stock > 0 ? `✓ Op voorraad (${p.stock} beschikbaar)` : "Uitverkocht"}

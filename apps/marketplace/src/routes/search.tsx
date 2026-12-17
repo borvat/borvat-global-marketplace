@@ -4,6 +4,7 @@ import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { ProductCard, type ProductCardData } from "@/components/product-card";
 import { Search, SlidersHorizontal, ArrowDownUp } from "lucide-react";
+import { withPublicSellerNames } from "@/lib/catalog/public-seller-names";
 
 const searchSchema = z.object({ q: z.string().optional(), cat: z.string().optional() });
 
@@ -24,7 +25,6 @@ const sorts = [
   { label: "Relevantie", value: "relevance" },
   { label: "Prijs: laag-hoog", value: "price_asc" },
   { label: "Prijs: hoog-laag", value: "price_desc" },
-  { label: "Beste beoordeling", value: "rating" },
 ];
 
 function SearchPage() {
@@ -49,17 +49,16 @@ function SearchPage() {
       setLoading(true);
       let query = supabase
         .from("products")
-        .select("id,title,price_cents,original_price_cents,image_url,rating,review_count")
+        .select("id,title,price_cents,image_url,seller_id")
         .eq("is_active", true);
       if (q) query = query.ilike("title", `%${q}%`);
       if (cat) query = query.eq("category_id", cat);
       if (priceMax) query = query.lte("price_cents", priceMax * 100);
       if (sort === "price_asc") query = query.order("price_cents", { ascending: true });
       else if (sort === "price_desc") query = query.order("price_cents", { ascending: false });
-      else if (sort === "rating") query = query.order("rating", { ascending: false });
-      else query = query.order("review_count", { ascending: false });
+      else query = query.order("created_at", { ascending: false });
       const { data } = await query.limit(48);
-      setResults(data ?? []);
+      setResults(await withPublicSellerNames(data ?? []));
       setLoading(false);
     })();
   }, [q, cat, sort, priceMax]);

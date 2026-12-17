@@ -33,13 +33,11 @@ export default defineTool({
 
     let q = sb
       .from("products")
-      .select("id,title,price_cents,rating")
+      .select("id,title,price_cents,seller_id")
       .eq("is_active", true)
       .eq("is_draft", false);
     if (seenCats.length) q = q.in("category_id", seenCats);
-    const { data, error } = await q
-      .order("rating", { ascending: false, nullsFirst: false })
-      .limit(limit ?? 10);
+    const { data, error } = await q.order("created_at", { ascending: false }).limit(limit ?? 10);
     if (error) return err(error.message);
 
     await logAudit(ctx, "get_recommendations", "success", { role, output: { count: data.length } });

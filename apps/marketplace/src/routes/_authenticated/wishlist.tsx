@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ProductCard, type ProductCardData } from "@/components/product-card";
 import { Heart } from "lucide-react";
+import { withPublicSellerNames } from "@/lib/catalog/public-seller-names";
 
 export const Route = createFileRoute("/_authenticated/wishlist")({
   head: () => ({
@@ -34,15 +35,15 @@ function WishlistPage() {
       if (!user) throw new Error("Geen aangemelde gebruiker");
       const { data, error } = await supabase
         .from("wishlist_items")
-        .select("products(id,title,price_cents,original_price_cents,image_url,rating,review_count)")
+        .select("products(id,title,price_cents,image_url,seller_id)")
         .eq("user_id", user.id)
         .order("created_at", { ascending: false });
       if (cancelled) return;
       if (error) throw error;
       const mapped = (data ?? [])
         .map((d) => d.products)
-        .filter((product): product is ProductCardData => product !== null);
-      setItems(mapped);
+        .filter((product): product is NonNullable<typeof product> => product !== null);
+      setItems(await withPublicSellerNames(mapped));
     })()
       .catch(() => {
         if (!cancelled) {
