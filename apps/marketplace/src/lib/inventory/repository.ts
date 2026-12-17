@@ -1,10 +1,8 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { InventorySnapshot } from "./domain";
 
-// Inventory tables are added by a Draft migration that is not applied yet;
-// generated types will include them after staging application + regeneration.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
+// Types are derived from the 12 Reels migrations (not drifted staging).
+const db = supabase;
 
 function mapSnapshot(row: Record<string, unknown>): InventorySnapshot {
   const onHandQuantity = Number(row.on_hand_quantity);
@@ -32,8 +30,7 @@ function mapSnapshot(row: Record<string, unknown>): InventorySnapshot {
 }
 
 /**
- * Public read of the server-owned snapshot. Returns [] before the migration
- * is applied so existing surfaces keep their commerce state; once snapshots
+ * Public read of the server-owned snapshot. Returns [] when no snapshots exist so existing surfaces keep their commerce state; once snapshots
  * exist they override price/stock on product, reel and cart alike.
  */
 export async function fetchInventorySnapshots(offerIds: string[]): Promise<InventorySnapshot[]> {

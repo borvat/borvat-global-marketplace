@@ -1,10 +1,8 @@
 import { supabase } from "@/integrations/supabase/client";
 import { isBadgeDisplayable, type PublicTrustBadge, type TrustCriterion } from "./domain";
 
-// Trust tables are added by a Draft migration that is not applied yet;
-// generated types will include them after staging application + regeneration.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
+// Types are derived from the 12 Reels migrations (not drifted staging).
+const db = supabase;
 
 function mapBadge(row: Record<string, unknown>): PublicTrustBadge {
   return {

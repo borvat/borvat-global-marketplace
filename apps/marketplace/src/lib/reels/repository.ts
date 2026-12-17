@@ -13,10 +13,8 @@ import type { ReelMetrics } from "./domain";
 import { reelPromotionDecision } from "@/lib/inventory/domain";
 import { fetchInventorySnapshots } from "@/lib/inventory/repository";
 
-// Generated Supabase types do not include Reels tables until the approved
-// staging migration is applied and types are regenerated there.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
+// Types are derived from the 12 Reels migrations (not drifted staging).
+const db = supabase;
 
 function mapReel(row: Record<string, unknown>): ProductReel {
   return {

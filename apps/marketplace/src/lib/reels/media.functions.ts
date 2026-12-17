@@ -15,15 +15,10 @@ import {
   type UploadIntentRequest,
 } from "./media";
 
-// Reels tables are not in generated Supabase types until the approved staging
-// migration is applied and types are regenerated there. Do not generate types
-// from the incomplete historical rebuild.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type UntypedClient = any;
-
-async function adminClient(): Promise<UntypedClient> {
+// Types are derived from the 12 Reels migrations (not drifted staging).
+async function adminClient() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  return supabaseAdmin as UntypedClient;
+  return supabaseAdmin;
 }
 
 export interface SignedReelUpload {
@@ -41,7 +36,7 @@ export const requestReelUploadIntent = createServerFn({ method: "POST" })
   .inputValidator((data: { request: UploadIntentRequest; offer: ApprovedOfferSnapshot }) => data)
   .handler(async ({ data, context }): Promise<SignedReelUpload> => {
     const { supabase, userId } = context;
-    const db = supabase as UntypedClient;
+    const db = supabase;
     if (data.request.actorSellerId !== userId || data.offer.sellerId !== userId) {
       throw new Error("seller_cannot_link_another_sellers_product");
     }
@@ -109,7 +104,7 @@ export const completeReelUploadIntent = createServerFn({ method: "POST" })
   .inputValidator((data: { intentId: string; checksumSha256: string; sizeBytes: number }) => data)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const db = supabase as UntypedClient;
+    const db = supabase;
     const { data: intent, error: intentError } = await db
       .from("reel_upload_intents")
       .select("*")
@@ -149,7 +144,7 @@ export const queueVipReelGeneration = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const db = supabase as UntypedClient;
+    const db = supabase;
     // Page-supplied copy/claims are never accepted. The only generation
     // input is the server-owned approved-offer registry row for this seller.
     const { data: record, error: recordError } = await db
@@ -175,7 +170,7 @@ export const queueVipReelGeneration = createServerFn({ method: "POST" })
       entitlement: entitlement
         ? {
             sellerId: userId,
-            tier: entitlement.tier,
+            tier: entitlement.tier as "standard" | "vip",
             monthlyGenerationLimit: Number(entitlement.monthly_generation_limit),
             generationsUsedThisMonth: Number(entitlement.generations_used_this_month),
             active: Boolean(entitlement.active),
@@ -191,7 +186,7 @@ export const queueVipReelGeneration = createServerFn({ method: "POST" })
       p_variant_name: offer.variantName,
       p_pack_quantity: offer.packQuantity,
       p_price_cents_snapshot: offer.priceCents,
-      p_drafts: drafts,
+      p_drafts: drafts as unknown as import("@/integrations/supabase/types").Json,
       p_idempotency_key: data.idempotencyKey,
     });
     if (error) throw error;

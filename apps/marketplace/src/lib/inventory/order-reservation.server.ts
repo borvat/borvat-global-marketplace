@@ -6,8 +6,7 @@ import { assertCommitAllowed } from "./domain";
 // underlying SQL functions grant execute to service_role only. Cart and
 // reel surfaces only read the public snapshot; stock is reserved when the
 // order server places the order, then committed on confirmation.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabaseAdmin as any;
+const db = supabaseAdmin;
 
 export interface OrderInventoryReservation {
   id: string;

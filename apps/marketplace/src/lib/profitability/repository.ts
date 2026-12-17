@@ -1,10 +1,9 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { ProfitabilityLedgerEntry } from "./domain";
 
-// Profitability tables are added by a Draft migration that is not applied
-// yet; generated types will include them after staging + regeneration.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
+// Types are derived from the 12 Reels migrations (not drifted staging).
+// Note: staging profitability settings drift remains a corrective item.
+const db = supabase;
 
 export type ProfitabilityLoadResult =
   | { state: "ready"; entries: ProfitabilityLedgerEntry[] }
@@ -33,7 +32,7 @@ function mapEntry(row: Record<string, unknown>): ProfitabilityLedgerEntry {
 /**
  * Own-ledger read only: RLS restricts rows to seller_id = auth.uid(), and
  * the explicit verified-user filter mirrors the buyer-account pattern.
- * Returns "unavailable" before the migration is applied so the dashboard
+ * Returns "unavailable" when the ledger is unreachable so the dashboard
  * shows غير مثبت instead of inventing figures.
  */
 export async function fetchOwnProfitabilityEntries(input: {
