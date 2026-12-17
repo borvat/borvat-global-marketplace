@@ -5,9 +5,9 @@ import { ProductCard, type ProductCardData } from "@/components/product-card";
 import { Truck, ShieldCheck, RotateCcw, Sparkles, ArrowRight } from "lucide-react";
 import { IsolatedBuyerApplication } from "../components/commercial/application-provider";
 import { CONNECTED_TEST_COMMERCE, ISOLATED_COMMERCE } from "../lib/commercial/runtime-mode";
-// Public media keeps its original URL. Missing media is tracked by the asset gate,
-// rather than being a compile-time module or silently replaced with another image.
-const heroImage = "/images/hero.jpg";
+import { categoryImage } from "@/lib/category-images";
+// Approved BORVAT signature scene; historical hero.jpg was not recovered.
+const heroImage = "/demo/signature/weekend.webp";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -146,7 +146,7 @@ function LegacyHome() {
             >
               <div className="aspect-square mx-auto mb-2 rounded-lg overflow-hidden bg-muted">
                 <img
-                  src={`/images/categories/${c.slug}.jpg`}
+                  src={categoryImage(c.slug)}
                   alt={c.name}
                   className="w-full h-full object-cover group-hover:scale-105 transition"
                   loading="lazy"
