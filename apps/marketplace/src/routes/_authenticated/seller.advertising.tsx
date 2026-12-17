@@ -1,158 +1,143 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
-import {
-  ManagerShell,
-  DataTable,
-  Row,
-  Cell,
-  StatusBadge,
-  Metric,
-  Card,
-  Tabs,
-  DemoAction,
-  BarChart,
-} from "@/components/demo/shell";
-import { SELLER_NAV, toneForStatus } from "@/components/demo/shell-data";
-import { demoActiveStoreId, storeById } from "@/demo/companies";
-import { demoAdCampaigns } from "@/demo/ops";
-import { formatEur } from "@/lib/format";
+import { useEffect, useState } from "react";
+import { SponsoredLabel } from "@/components/ads/sponsored-label";
+import { supabase } from "@/integrations/supabase/client";
+import { AD_RANKING_WEIGHTS, scoreAdCandidate, type AdScore } from "@/lib/ads/ranking";
 
 export const Route = createFileRoute("/_authenticated/seller/advertising")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Advertising — Borvat Seller Manager" },
-      {
-        name: "description",
-        content: "Campaign overview, budget, reports and media plan for Borvat advertising.",
-      },
+      { title: "Transparent internal ads — BORVAT Seller" },
       { name: "robots", content: "noindex" },
-      { property: "og:title", content: "Advertising — Borvat Seller Manager" },
-      { property: "og:description", content: "Ad campaigns, budget and reports." },
     ],
   }),
   component: SellerAdvertising,
 });
 
+interface CampaignRow {
+  id: string;
+  product_id: string;
+  offer_id: string;
+  daily_budget_cents: number;
+  status: string;
+  created_at: string;
+}
+
 function SellerAdvertising() {
-  const store = storeById(demoActiveStoreId)!;
-  const [tab, setTab] = useState("overview");
-  const spent = demoAdCampaigns.reduce((s, c) => s + c.spentCents, 0);
-  const budget = demoAdCampaigns.reduce((s, c) => s + c.budgetCents, 0);
-  const clicks = demoAdCampaigns.reduce((s, c) => s + c.clicks, 0);
+  const [campaigns, setCampaigns] = useState<CampaignRow[] | null>(null);
+  const [score, setScore] = useState<AdScore | null>(null);
+
+  useEffect(() => {
+    void (async () => {
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) {
+        setCampaigns([]);
+        return;
+      }
+      // Own campaigns and own server metrics only (RLS select-own).
+      const [{ data: rows }, { data: metrics }] = await Promise.all([
+        supabase
+          .from("seller_ad_campaigns")
+          .select("id,product_id,offer_id,daily_budget_cents,status,created_at")
+          .eq("seller_id", auth.user.id)
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("seller_ad_quality_metrics")
+          .select("rating_average,review_count,delivered_orders,returned_orders,source")
+          .eq("seller_id", auth.user.id)
+          .maybeSingle(),
+      ]);
+      const own = (rows ?? []) as CampaignRow[];
+      setCampaigns(own);
+      const first = own[0];
+      setScore(
+        first
+          ? scoreAdCandidate({
+              campaignId: first.id,
+              offerId: first.offer_id,
+              status: first.status as never,
+              offerState: "published",
+              availableQuantity: 1,
+              dailyBudgetCents: first.daily_budget_cents,
+              metrics: metrics
+                ? {
+                    ratingAverage: metrics.rating_average,
+                    reviewCount: metrics.review_count,
+                    deliveredOrders: metrics.delivered_orders,
+                    returnedOrders: metrics.returned_orders,
+                    source: metrics.source,
+                  }
+                : null,
+            })
+          : null,
+      );
+    })().catch(() => setCampaigns([]));
+  }, []);
 
   return (
-    <ManagerShell
-      workspace="seller"
-      navTitle="Seller Manager"
-      shopName={store.name}
-      nav={SELLER_NAV}
-      title="Advertising"
-      subtitle="Sponsored placements inside the Borvat marketplace"
-      actions={<DemoAction label="New campaign" size="sm" variant="primary" />}
-      tabs={
-        <Tabs
-          tabs={[
-            { id: "overview", label: "Overview" },
-            { id: "budget", label: "Budget" },
-            { id: "reports", label: "Reports" },
-            { id: "mediaplan", label: "Media plan" },
-          ]}
-          active={tab}
-          onChange={setTab}
-        />
-      }
-    >
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        <Metric label="Spend (period)" value={formatEur(spent)} />
-        <Metric label="Budget" value={formatEur(budget)} />
-        <Metric label="Clicks" value={String(clicks)} />
-        <Metric label="Average ACoS" value="10,4%" tone="warn" />
+    <main className="mx-auto w-full max-w-3xl px-4 py-6">
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="text-2xl font-bold">إعلانات BORVAT الداخلية الشفافة</h1>
+        <SponsoredLabel />
       </div>
+      <p className="mt-2 text-sm text-muted-foreground">
+        كل موضع إعلاني موسوم «Sponsored · ممول». الترتيب مو بالصرف وحده: الجودة{" "}
+        {AD_RANKING_WEIGHTS.quality}، المبيعات المسلّمة {AD_RANKING_WEIGHTS.sales}، قلة الإرجاع{" "}
+        {AD_RANKING_WEIGHTS.returns}، والميزانية {AD_RANKING_WEIGHTS.budget} كحد أقصى من 100.
+        الميزانية المعروضة سقف للعرض فقط؛ الإطلاق والصرف غير مفعّلين، وما في دفع حالياً.
+      </p>
 
-      {tab === "overview" || tab === "reports" ? (
-        <div className="mt-2">
-          <DataTable
-            columns={[
-              "Campaign",
-              "Objective",
-              "Budget",
-              "Spent",
-              "Impressions",
-              "Clicks",
-              "ACoS",
-              "Status",
-              "",
-            ]}
-            minWidth={980}
-          >
-            {demoAdCampaigns.map((c) => (
-              <Row key={c.id}>
-                <Cell className="font-medium">{c.name}</Cell>
-                <Cell className="capitalize">{c.objective}</Cell>
-                <Cell className="tabular-nums">{formatEur(c.budgetCents)}</Cell>
-                <Cell className="tabular-nums">{formatEur(c.spentCents)}</Cell>
-                <Cell className="tabular-nums">{c.impressions.toLocaleString("nl-NL")}</Cell>
-                <Cell className="tabular-nums">{c.clicks.toLocaleString("nl-NL")}</Cell>
-                <Cell className="tabular-nums">{c.acos}</Cell>
-                <Cell>
-                  <StatusBadge tone={toneForStatus(c.status)}>{c.status}</StatusBadge>
-                </Cell>
-                <Cell>
-                  <DemoAction label="Manage" size="sm" />
-                </Cell>
-              </Row>
+      <section aria-label="معاينة الترتيب" className="mt-5 rounded-xl border p-4">
+        <h2 className="font-semibold">كيف بينحسب الترتيب؟</h2>
+        <ul className="mt-2 list-disc space-y-1 ps-5 text-sm">
+          <li>التقييم من مشتريات موثقة وبـ5 مراجعات على الأقل، وإلا «غير مثبت» ونقاطه صفر.</li>
+          <li>المبيعات والإرجاع من أحداث خادم وبـ10 طلبات مسلّمة على الأقل.</li>
+          <li>زيادة الميزانية ما بتقدر تتجاوز 10 نقاط، فما بتغطي ضعف الجودة أو كثرة الإرجاع.</li>
+          <li>العرض غير المنشور أو النافد ما بيظهر، حتى لو الحملة معتمدة وموقوفة.</li>
+        </ul>
+        {score ? (
+          <p className="mt-3 text-sm">
+            معاينة حملتك الأحدث: المجموع {score.total}/100 — جودة {score.components.quality}، مبيعات{" "}
+            {score.components.sales}، إرجاع {score.components.returns}، ميزانية{" "}
+            {score.components.budget}.
+            {score.unproven.length > 0 ? " بعض العوامل غير مثبت بعد." : ""}
+          </p>
+        ) : null}
+      </section>
+
+      <section aria-label="حملاتي" className="mt-5">
+        <h2 className="font-semibold">حملاتي</h2>
+        {campaigns === null ? (
+          <p className="mt-2 text-sm text-muted-foreground">عم نحمّل…</p>
+        ) : campaigns.length === 0 ? (
+          <p className="mt-2 text-sm text-muted-foreground">
+            ما في حملات بعد. إنشاء الحملة وإطلاقها غير مفعّلين بهالمرحلة.
+          </p>
+        ) : (
+          <ul className="mt-3 space-y-3">
+            {campaigns.map((campaign) => (
+              <li key={campaign.id} className="rounded-xl border p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-medium">{campaign.product_id}</span>
+                  <SponsoredLabel />
+                </div>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  العرض {campaign.offer_id} · الحالة {campaign.status} · سقف ميزانية يومي للعرض فقط
+                  €{(campaign.daily_budget_cents / 100).toFixed(2)}
+                </p>
+              </li>
             ))}
-          </DataTable>
-        </div>
-      ) : null}
-
-      {tab === "budget" ? (
-        <div className="mt-2 grid gap-2 lg:grid-cols-2">
-          <Card title="Budget consumption">
-            <BarChart
-              data={demoAdCampaigns.map((c) => ({
-                label: c.name.split(" ")[0],
-                value: c.spentCents / 100,
-              }))}
-              format={(v) => formatEur(v * 100)}
-            />
-          </Card>
-          <Card title="Daily caps">
-            <ul className="space-y-1 text-[13px]">
-              {demoAdCampaigns.map((c) => (
-                <li key={c.id} className="flex items-center justify-between gap-2">
-                  <span className="truncate">{c.name}</span>
-                  <span className="tabular-nums">
-                    {formatEur(Math.round(c.budgetCents / 30))} / day
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        </div>
-      ) : null}
-
-      {tab === "mediaplan" ? (
-        <div className="mt-2">
-          <Card title="Media plan Q3 2026">
-            <ul className="space-y-1.5 text-[13px]">
-              <li className="flex justify-between rounded-sm border border-border px-2 py-1.5">
-                <span>Week 30–32 · Zomer Woonweken homepage banner</span>
-                <StatusBadge tone="warn">reserved</StatusBadge>
-              </li>
-              <li className="flex justify-between rounded-sm border border-border px-2 py-1.5">
-                <span>Week 33 · Category takeover “Wonen”</span>
-                <StatusBadge tone="info">option</StatusBadge>
-              </li>
-              <li className="flex justify-between rounded-sm border border-border px-2 py-1.5">
-                <span>Week 35–36 · Newsletter feature</span>
-                <StatusBadge>draft</StatusBadge>
-              </li>
-            </ul>
-          </Card>
-        </div>
-      ) : null}
-    </ManagerShell>
+          </ul>
+        )}
+        <button
+          type="button"
+          disabled
+          className="mt-4 w-full rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground sm:w-auto"
+        >
+          إطلاق الإعلانات غير مفعّل بعد
+        </button>
+      </section>
+    </main>
   );
 }

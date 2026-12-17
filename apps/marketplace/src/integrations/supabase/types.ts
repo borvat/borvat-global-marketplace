@@ -5925,6 +5925,87 @@ export type Database = {
         };
         Relationships: [];
       };
+      seller_ad_campaigns: {
+        Row: {
+          commerce_seller_id: string;
+          created_at: string;
+          currency: string;
+          daily_budget_cents: number;
+          id: string;
+          offer_id: string;
+          product_id: string;
+          review_reason: string | null;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          seller_id: string;
+          status: string;
+          updated_at: string;
+        };
+        Insert: {
+          commerce_seller_id: string;
+          created_at?: string;
+          currency?: string;
+          daily_budget_cents: number;
+          id?: string;
+          offer_id: string;
+          product_id: string;
+          review_reason?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          seller_id: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          commerce_seller_id?: string;
+          created_at?: string;
+          currency?: string;
+          daily_budget_cents?: number;
+          id?: string;
+          offer_id?: string;
+          product_id?: string;
+          review_reason?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          seller_id?: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      seller_ad_quality_metrics: {
+        Row: {
+          commerce_seller_id: string;
+          computed_at: string;
+          delivered_orders: number;
+          rating_average: number | null;
+          returned_orders: number;
+          review_count: number;
+          seller_id: string;
+          source: string;
+        };
+        Insert: {
+          commerce_seller_id: string;
+          computed_at?: string;
+          delivered_orders?: number;
+          rating_average?: number | null;
+          returned_orders?: number;
+          review_count?: number;
+          seller_id: string;
+          source?: string;
+        };
+        Update: {
+          commerce_seller_id?: string;
+          computed_at?: string;
+          delivered_orders?: number;
+          rating_average?: number | null;
+          returned_orders?: number;
+          review_count?: number;
+          seller_id?: string;
+          source?: string;
+        };
+        Relationships: [];
+      };
       seller_vip_plans: {
         Row: {
           active: boolean;
@@ -7481,6 +7562,33 @@ export type Database = {
           isOneToOne: false;
           isSetofReturn: true;
         };
+      };
+      create_seller_ad_campaign_draft: {
+        Args: { p_daily_budget_cents: number; p_offer_id: string };
+        Returns: Database["public"]["Tables"]["seller_ad_campaigns"]["Row"];
+      };
+      rank_seller_ad_campaigns: {
+        Args: { p_limit?: number };
+        Returns: {
+          budget_score: number;
+          campaign_id: string;
+          can_serve: boolean;
+          offer_id: string;
+          product_id: string;
+          quality_score: number;
+          returns_score: number;
+          sales_score: number;
+          sponsored: boolean;
+          total_score: number;
+        }[];
+      };
+      transition_seller_ad_campaign: {
+        Args: { p_action: string; p_campaign_id: string; p_reason?: string | null };
+        Returns: Database["public"]["Tables"]["seller_ad_campaigns"]["Row"];
+      };
+      upsert_seller_ad_quality_metrics: {
+        Args: { p_record: Json };
+        Returns: Database["public"]["Tables"]["seller_ad_quality_metrics"]["Row"];
       };
       assign_seller_vip_plan: {
         Args: {
