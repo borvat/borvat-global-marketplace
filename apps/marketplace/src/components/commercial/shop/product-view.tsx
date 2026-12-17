@@ -358,24 +358,7 @@ function Product({ row, items }: { row: ProductListing; items: ProductListing[] 
           ) : (
             <>
               <OrderAction key={active.id} offer={active} />
-              <VipGenerateButton
-                commerceSellerId={active.sellerId}
-                product={{
-                  id: product.id,
-                  offerId: active.id,
-                  skuId: active.skuId,
-                  variantName: active.variant,
-                  packQuantity: active.packQuantity,
-                  offerState: active.state,
-                  title: product.title,
-                  imageUrl: demoMedia(product.id, active.skuId)?.src ?? inspiration(product.id),
-                  priceCents: active.priceCents,
-                  stock: active.availabilityExample,
-                  isActive: active.state === "published",
-                  highlights: [active.variant],
-                  approvedClaims: [active.variant],
-                }}
-              />
+              <VipGenerateButton commerceSellerId={active.sellerId} offerId={active.id} />
             </>
           )}
           {!changed && active.availabilityExample > 0 && (
