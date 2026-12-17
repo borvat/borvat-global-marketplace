@@ -199,3 +199,90 @@ export function applicationErrorMessage(err: unknown): string {
   for (const key of Object.keys(map)) if (raw.includes(key)) return map[key];
   return raw || "Something went wrong.";
 }
+
+export type SellerLegalIdentity = {
+  company_id: string;
+  legal_name: string | null;
+  registration_country: string | null;
+  legal_entity_type: string | null;
+  address_line1: string | null;
+  address_line2: string | null;
+  postal_code: string | null;
+  city: string | null;
+  region: string | null;
+  address_country: string | null;
+  business_email: string | null;
+  business_phone: string | null;
+  website_url: string | null;
+  verification_status: string | null;
+  editable?: boolean;
+  identifiers?: Array<{
+    id: string;
+    type: string;
+    country: string;
+    display_value: string;
+    status: string;
+    verification_status: string;
+  }>;
+};
+
+export type SellerLegalIdentityDraft = {
+  legal_name: string;
+  registration_country: string;
+  legal_entity_type: string;
+  address_line1: string;
+  postal_code: string;
+  city: string;
+  address_country: string;
+  business_email: string;
+  kvk_number: string;
+  vat_number: string;
+};
+
+export function useSellerLegalIdentity(companyId?: string | null) {
+  return useQuery({
+    queryKey: ["seller", "legal-identity", companyId],
+    enabled: Boolean(companyId),
+    queryFn: () =>
+      rpcOne<SellerLegalIdentity>("seller_get_legal_identity", { p_company_id: companyId }),
+  });
+}
+
+export function useSaveSellerLegalIdentity(companyId?: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (draft: SellerLegalIdentityDraft) => {
+      await rpcOne<SellerLegalIdentity>("seller_upsert_legal_identity", {
+        p_company_id: companyId,
+        p_legal_name: draft.legal_name,
+        p_registration_country: draft.registration_country,
+        p_legal_entity_type: draft.legal_entity_type,
+        p_address_line1: draft.address_line1,
+        p_address_line2: null,
+        p_postal_code: draft.postal_code,
+        p_city: draft.city,
+        p_region: null,
+        p_address_country: draft.address_country,
+        p_business_email: draft.business_email,
+        p_business_phone: null,
+        p_website_url: null,
+      });
+      await rpcOne<SellerLegalIdentity>("seller_upsert_legal_identifier", {
+        p_company_id: companyId,
+        p_identifier_type: "kvk",
+        p_country_code: draft.registration_country,
+        p_display_value: draft.kvk_number,
+      });
+      return rpcOne<SellerLegalIdentity>("seller_upsert_legal_identifier", {
+        p_company_id: companyId,
+        p_identifier_type: "vat",
+        p_country_code: draft.registration_country,
+        p_display_value: draft.vat_number,
+      });
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["seller", "legal-identity", companyId] });
+      qc.invalidateQueries({ queryKey: ["seller", "application", companyId] });
+    },
+  });
+}

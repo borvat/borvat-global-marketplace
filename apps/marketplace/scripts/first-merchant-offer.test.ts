@@ -71,3 +71,24 @@ test("first offer is hidden before approval and visible to a separate buyer afte
   );
   assert.match(privacyMigration, /where offer_state = 'published'/);
 });
+
+test("approval gate fixes application submission and hides unapproved products", () => {
+  const migration = read(
+    "../supabase/migrations/20261217250000_borvat_first_merchant_approval_gate.sql",
+  );
+  assert.match(migration, /i\.identifier_type = 'kvk'[\s\S]*i\.status = 'active'/);
+  assert.match(migration, /i\.identifier_type = 'vat'[\s\S]*i\.status = 'active'/);
+  assert.doesNotMatch(migration, /i\.revoked_at/);
+  assert.match(migration, /seller_is_approved_for_publication\(new\.seller_id\)/);
+  assert.match(migration, /new\.is_active := false/);
+  assert.match(migration, /new\.is_draft := true/);
+  assert.match(
+    migration,
+    /create policy "products_public_read_published"[\s\S]*seller_is_approved_for_publication\(seller_id\)/,
+  );
+
+  const onboarding = read("../src/routes/_authenticated/seller.onboarding.tsx");
+  assert.match(onboarding, /Save legal identity/);
+  assert.match(onboarding, /KvK number/);
+  assert.match(onboarding, /VAT number/);
+});

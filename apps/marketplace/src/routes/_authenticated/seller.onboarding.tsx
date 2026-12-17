@@ -8,7 +8,9 @@ import { useActiveSellerWorkspace, useCreateSellerCompany } from "@/hooks/useSel
 import {
   applicationErrorMessage,
   useSaveSellerApplication,
+  useSaveSellerLegalIdentity,
   useSellerApplication,
+  useSellerLegalIdentity,
   useSubmitSellerApplication,
 } from "@/hooks/useSellerApplication";
 
@@ -92,10 +94,24 @@ function SellerOnboarding() {
   const companyId = active?.company_id ?? null;
   const app = useSellerApplication(companyId);
   const save = useSaveSellerApplication(companyId);
+  const legal = useSellerLegalIdentity(companyId);
+  const saveLegal = useSaveSellerLegalIdentity(companyId);
   const submit = useSubmitSellerApplication(companyId);
   const createCompany = useCreateSellerCompany();
   const [companyName, setCompanyName] = useState("");
 
+  const [legalForm, setLegalForm] = useState({
+    legal_name: "",
+    registration_country: "NL",
+    legal_entity_type: "private_limited",
+    address_line1: "",
+    postal_code: "",
+    city: "",
+    address_country: "NL",
+    business_email: "",
+    kvk_number: "",
+    vat_number: "",
+  });
   const [form, setForm] = useState({
     contact_name: "",
     contact_email: "",
@@ -112,6 +128,23 @@ function SellerOnboarding() {
     !data || status === "draft" || status === "information_required" || status === "rejected";
 
   useEffect(() => {
+    if (!legal.data) return;
+    const identifiers = legal.data.identifiers ?? [];
+    setLegalForm({
+      legal_name: legal.data.legal_name ?? "",
+      registration_country: legal.data.registration_country ?? "NL",
+      legal_entity_type: legal.data.legal_entity_type ?? "private_limited",
+      address_line1: legal.data.address_line1 ?? "",
+      postal_code: legal.data.postal_code ?? "",
+      city: legal.data.city ?? "",
+      address_country: legal.data.address_country ?? "NL",
+      business_email: legal.data.business_email ?? "",
+      kvk_number: identifiers.find((i) => i.type === "kvk")?.display_value ?? "",
+      vat_number: identifiers.find((i) => i.type === "vat")?.display_value ?? "",
+    });
+  }, [legal.data]);
+
+  useEffect(() => {
     if (!data) return;
     setForm({
       contact_name: data.contact_name ?? "",
@@ -124,6 +157,13 @@ function SellerOnboarding() {
       seller_note: data.seller_note ?? "",
     });
   }, [data]);
+
+  function onSaveLegal() {
+    saveLegal.mutate(legalForm, {
+      onSuccess: () => toast.success("Legal identity saved"),
+      onError: (e) => toast.error(applicationErrorMessage(e)),
+    });
+  }
 
   function onSave() {
     save.mutate(
@@ -231,6 +271,123 @@ function SellerOnboarding() {
                     <strong>Suspended:</strong> {data.suspension_reason}
                   </p>
                 ) : null}
+              </div>
+            </Card>
+
+            <Card title="Legal identity">
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Field label="Legal name">
+                  <input
+                    className={inputCls}
+                    disabled={!editable}
+                    value={legalForm.legal_name}
+                    onChange={(e) => setLegalForm({ ...legalForm, legal_name: e.target.value })}
+                  />
+                </Field>
+                <Field label="Legal entity type">
+                  <select
+                    className={inputCls}
+                    disabled={!editable}
+                    value={legalForm.legal_entity_type}
+                    onChange={(e) =>
+                      setLegalForm({ ...legalForm, legal_entity_type: e.target.value })
+                    }
+                  >
+                    <option value="private_limited">Private limited (B.V.)</option>
+                    <option value="sole_trader">Sole trader</option>
+                    <option value="partnership">Partnership</option>
+                    <option value="public_limited">Public limited</option>
+                    <option value="cooperative">Cooperative</option>
+                    <option value="foundation">Foundation</option>
+                    <option value="association">Association</option>
+                    <option value="branch">Branch</option>
+                    <option value="other">Other</option>
+                  </select>
+                </Field>
+                <Field label="Registration country">
+                  <input
+                    className={inputCls}
+                    disabled={!editable}
+                    maxLength={2}
+                    value={legalForm.registration_country}
+                    onChange={(e) =>
+                      setLegalForm({
+                        ...legalForm,
+                        registration_country: e.target.value.toUpperCase(),
+                      })
+                    }
+                  />
+                </Field>
+                <Field label="Business e-mail">
+                  <input
+                    className={inputCls}
+                    type="email"
+                    disabled={!editable}
+                    value={legalForm.business_email}
+                    onChange={(e) => setLegalForm({ ...legalForm, business_email: e.target.value })}
+                  />
+                </Field>
+                <Field label="Address">
+                  <input
+                    className={inputCls}
+                    disabled={!editable}
+                    value={legalForm.address_line1}
+                    onChange={(e) => setLegalForm({ ...legalForm, address_line1: e.target.value })}
+                  />
+                </Field>
+                <Field label="City">
+                  <input
+                    className={inputCls}
+                    disabled={!editable}
+                    value={legalForm.city}
+                    onChange={(e) => setLegalForm({ ...legalForm, city: e.target.value })}
+                  />
+                </Field>
+                <Field label="Postal code">
+                  <input
+                    className={inputCls}
+                    disabled={!editable}
+                    value={legalForm.postal_code}
+                    onChange={(e) => setLegalForm({ ...legalForm, postal_code: e.target.value })}
+                  />
+                </Field>
+                <Field label="Address country">
+                  <input
+                    className={inputCls}
+                    disabled={!editable}
+                    maxLength={2}
+                    value={legalForm.address_country}
+                    onChange={(e) =>
+                      setLegalForm({ ...legalForm, address_country: e.target.value.toUpperCase() })
+                    }
+                  />
+                </Field>
+                <Field label="KvK number">
+                  <input
+                    className={inputCls}
+                    disabled={!editable}
+                    value={legalForm.kvk_number}
+                    onChange={(e) => setLegalForm({ ...legalForm, kvk_number: e.target.value })}
+                  />
+                </Field>
+                <Field label="VAT number">
+                  <input
+                    className={inputCls}
+                    disabled={!editable}
+                    value={legalForm.vat_number}
+                    onChange={(e) => setLegalForm({ ...legalForm, vat_number: e.target.value })}
+                  />
+                </Field>
+              </div>
+              <div className="pt-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={!editable || saveLegal.isPending}
+                  onClick={onSaveLegal}
+                >
+                  {saveLegal.isPending ? "Saving…" : "Save legal identity"}
+                </Button>
               </div>
             </Card>
 
