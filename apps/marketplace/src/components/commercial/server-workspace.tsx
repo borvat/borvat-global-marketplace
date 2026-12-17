@@ -16,7 +16,7 @@ import { readDesk, type DeskData, type ShopSection } from "../../lib/commercial/
 import { BalancePanel, type BalanceView } from "./operations/balance-panel";
 import { CommandPanel, type CommandQueue } from "./operations/command-panel";
 import { EarlierReturns } from "./operations/earlier-returns";
-import { confirmedReturns } from "../../lib/commercial/order-summary";
+import { verifiedReturns } from "../../lib/commercial/order-summary";
 import { DayPanel, type DayView } from "./operations/day-panel";
 import { DeliveryReview } from "./operations/delivery-review";
 import type { OperatorDelivery } from "../../lib/commercial/local-delivery";
@@ -99,12 +99,12 @@ function OrderCard({
   );
   const rejected = order.portions.some((p) => p.state === "reservation_rejected");
   const waiting = order.portions.some((p) => p.state === "pending_reservation");
-  const records = confirmedReturns(order);
-  const review = order.portions.some((p) => p.returnReview);
-  const recorded =
-    records.some((r) => r.source === "accounting") ||
-    order.portions.some((p) => p.state === "refund_recorded" && !p.refund);
-  const returnedAmount = !review ? records.reduce((sum, r) => sum + r.amountCents, 0) : 0;
+  const records = verifiedReturns(order);
+  const review = records === null;
+  const recorded = records !== null &&
+    (records.some((r) => r.source === "accounting") ||
+      order.portions.some((p) => p.state === "refund_recorded" && !p.refund));
+  const returnedAmount = records?.reduce((sum, r) => sum + r.amountCents, 0) ?? 0;
   const refunded = recorded || returnedAmount > 0;
   const partial =
     returnedAmount > 0 && returnedAmount < order.totalCents && operator?.role !== "seller";
@@ -478,9 +478,11 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
   const [orders, setOrders] = useState<ServerOrder[]>([]),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true),
+    [readUnavailable, setReadUnavailable] = useState(false),
     [busy, setBusy] = useState(false);
   const [windowPage, setWindowPage] = useState<OrderPage | null>(null);
   const inbox = useRef<HTMLFieldSetElement>(null);
+  const retryQuery = useRef<OrderQuery | null>(null);
   const focusReply = useRef(false);
   const showAll = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -503,8 +505,17 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
     [orderId],
   );
   const reload = useCallback(
-    async (query: OrderQuery = windowPage ?? initialOrders) => {
-      const result = await read(query);
+    async (requested?: OrderQuery) => {
+      // A refused read must not silently revert the buyer's search to the
+      // previous successful page; an explicit new filter still takes priority.
+      const query = requested ?? retryQuery.current ?? windowPage ?? initialOrders;
+      const result = await read(query).catch((cause) => {
+        retryQuery.current = query;
+        setReadUnavailable(true);
+        throw cause;
+      });
+      retryQuery.current = null;
+      setReadUnavailable(false);
       setOrders(result.orders);
       setWindowPage(result.orderPage);
       void refresh();
@@ -516,9 +527,11 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
   );
   useEffect(() => {
     let active = true;
+    retryQuery.current = null;
     setOrders([]);
     setWindowPage(null);
     setLoading(true);
+    setReadUnavailable(false);
     setError("");
     void read(initialOrders)
       .then((result) => {
@@ -531,8 +544,8 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
           if (withdrawn.length) void adapter.refreshRecalls?.(withdrawn);
         }
       })
-      .catch((e) => {
-        if (active) setError(e.message);
+      .catch(() => {
+        if (active) setReadUnavailable(true);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -611,7 +624,12 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
         {copy("Status vernieuwen")}
       </button>
       {loading && <p role="status">{copy("Laden…")}</p>}
-      {error && (
+      {readUnavailable ? (
+        <p role="alert" data-testid="buyer-order-read-unavailable" className="rounded-lg border border-destructive p-3">
+          {copy(orderId ? "De bestelling kon niet worden geladen. Vernieuw de status." :
+            "De bestellingen konden niet worden geladen. Vernieuw de status.")}
+        </p>
+      ) : error && (
         <p role="alert" className="rounded-lg border border-destructive p-3">
           {copy(error)}
         </p>
@@ -625,14 +643,21 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
         />
       )}
       {!loading &&
+        !busy &&
         !error &&
+        !readUnavailable &&
         orders.length === 0 &&
         (!windowPage || (!windowPage.number && windowPage.queue === "all")) && (
-          <p className="rounded-xl border border-dashed p-8">
-            {copy("Nog geen bestellingen voor deze sessie.")}
-          </p>
+          <div className="space-y-2 rounded-xl border border-dashed p-8">
+            <p>{copy("Nog geen bestellingen voor deze sessie.")}</p>
+            <p className="text-sm text-muted-foreground" data-testid="guest-session-limit">
+              {copy(
+                "Open de testbestelling in de browser waarin je ze hebt geplaatst. Herstel op een ander apparaat is niet beschikbaar in deze test.",
+              )}
+            </p>
+          </div>
         )}
-      {orders.map((order) => (
+      {!readUnavailable && orders.map((order) => (
         <OrderCard
           key={order.id}
           order={order}
@@ -641,7 +666,7 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
           focusReplies={windowPage?.queue === "reply"}
         />
       ))}
-      {orderId && orders.length === 1 && orders[0].id === orderId && (
+      {!readUnavailable && orderId && orders.length === 1 && orders[0].id === orderId && (
         <OrderTools order={orders[0]} />
       )}
     </fieldset>

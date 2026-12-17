@@ -14,7 +14,7 @@ import { createServer } from "node:http";
 import { Readable } from "node:stream";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { validateVolume } from "../../packages/commerce-server/deployment-config.mjs";
+import { isProtectedPreviewPage, validateVolume } from "../../packages/commerce-server/deployment-config.mjs";
 import { createPrivateSyntheticHandler } from "../../packages/commerce-server/http.mjs";
 import { setupLab } from "./lab/setup.mjs";
 
@@ -133,11 +133,7 @@ const server = createServer(async (req, res) => {
         Buffer.from(await result.arrayBuffer()),
       );
     }
-    if (
-      url.pathname.startsWith("/api/") ||
-      !["GET", "HEAD"].includes(req.method)
-    )
-      return end(404);
+    if (!isProtectedPreviewPage(url.pathname, req.method)) return end(404);
     const page = await fetch(internal + url.pathname + url.search, {
       method: req.method,
       redirect: "error",

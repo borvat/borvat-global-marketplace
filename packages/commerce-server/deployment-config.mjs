@@ -105,3 +105,17 @@ export function readTestConfig(env = process.env) {
     throw Error("Synthetic company bindings required");
   return { dataDir, origin, bindings, hosted };
 }
+
+/** The private acceptance proxy serves pages/assets only. Commerce uses a
+ * separate synthetic handler; never forward generic agent or OAuth routes. */
+export function isProtectedPreviewPage(pathname, method) {
+  if (!["GET", "HEAD"].includes(method) || typeof pathname !== "string" || !pathname.startsWith("/"))
+    return false;
+  let segment;
+  try {
+    segment = decodeURIComponent(pathname).split("/").filter(Boolean)[0]?.toLowerCase();
+  } catch {
+    return false;
+  }
+  return !["api", "mcp", ".mcp", ".well-known"].includes(segment);
+}

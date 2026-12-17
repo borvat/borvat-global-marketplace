@@ -17,8 +17,6 @@ import suggestProductContent from "./tools/suggest_product_content";
 import recommendPrice from "./tools/recommend_price";
 import monitorMarketplaceQuality from "./tools/monitor_marketplace_quality";
 import forgetMemory from "./tools/forget_memory";
-import bolConfigure from "./tools/bol_configure";
-import bolImportProducts from "./tools/bol_import_products";
 
 const projectRef = import.meta.env.VITE_SUPABASE_PROJECT_ID ?? "project-ref-unset";
 
@@ -32,7 +30,7 @@ export default defineMcp({
     "",
     "Publiek (iedereen): search_products, get_product, compare_products, get_shop_information.",
     "Koper: get_recommendations, list_my_orders. Bestellen en betalen gebeurt via de website met expliciete goedkeuring van de koper.",
-    "Verkoper: analyze_catalog, analyze_sales, analyze_inventory, detect_listing_problems, list_my_products, list_seller_orders, update_order_status, create_product_draft, suggest_product_content, recommend_price, bol_configure, bol_import_products.",
+    "Verkoper: analyze_catalog, analyze_sales, analyze_inventory, detect_listing_problems, list_my_products, list_seller_orders, update_order_status, create_product_draft, suggest_product_content, recommend_price.",
     "  Suggesties (title/description/price) worden NIET automatisch toegepast — de verkoper accepteert of weigert ze in het dashboard (/seller/suggestions).",
     "  Concept-producten via create_product_draft zijn onzichtbaar tot de verkoper ze zelf publiceert.",
     "Admin: monitor_marketplace_quality. Admins ontvangen alerts en aanbevelingen; ze blokkeren gebruikers of verwijderen producten uitsluitend via het dashboard.",
@@ -63,9 +61,6 @@ export default defineMcp({
     suggestProductContent,
     recommendPrice,
     updateOrderStatus,
-    // Bol.com
-    bolConfigure,
-    bolImportProducts,
     // Admin
     monitorMarketplaceQuality,
     // Utility

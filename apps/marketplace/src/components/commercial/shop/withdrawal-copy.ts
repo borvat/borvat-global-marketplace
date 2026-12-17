@@ -1,5 +1,12 @@
 import type { Translations } from "../../../lib/commercial/catalog-locale";
 export const withdrawalCopy: Translations = {
+  "Open de testbestelling in de browser waarin je ze hebt geplaatst. Herstel op een ander apparaat is niet beschikbaar in deze test.":
+    [
+      "Öffne die Testbestellung in dem Browser, in dem du sie aufgegeben hast. Auf einem anderen Gerät lässt sie sich in diesem Test nicht wiederherstellen.",
+      "Ouvrez la commande test dans le navigateur où vous l’avez passée. La récupération sur un autre appareil n’est pas disponible dans ce test.",
+      "Open the test order in the browser you used to place it. Recovering it on another device is not available in this test.",
+      "افتح الطلب التجريبي في المتصفح الذي استخدمته عند الشراء. لا يمكن استعادة الطلب من جهاز آخر في هذه التجربة.",
+    ],
   "Overeenkomst herroepen": [
     "Vertrag widerrufen",
     "Se rétracter du contrat",

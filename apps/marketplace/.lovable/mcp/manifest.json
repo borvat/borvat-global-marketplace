@@ -481,59 +481,6 @@
         "outputSchema": null
       },
       {
-        "name": "bol_configure",
-        "title": "Bol.com API-credentials opslaan",
-        "description": "Slaat de Bol.com Retailer API client_id en client_secret van de ingelogde verkoper versleuteld op. Nodig voor bol_import_products. Credentials aanvragen: partnerplatform.bol.com → Instellingen → API.",
-        "annotations": {
-          "readOnlyHint": false,
-          "destructiveHint": false
-        },
-        "inputSchema": {
-          "$schema": "http://json-schema.org/draft-07/schema#",
-          "type": "object",
-          "properties": {
-            "client_id": {
-              "type": "string",
-              "minLength": 1,
-              "description": "Bol.com API client_id."
-            },
-            "client_secret": {
-              "type": "string",
-              "minLength": 1,
-              "description": "Bol.com API client_secret."
-            }
-          },
-          "required": [
-            "client_id",
-            "client_secret"
-          ]
-        },
-        "outputSchema": null
-      },
-      {
-        "name": "bol_import_products",
-        "title": "Importeer producten uit Bol.com",
-        "description": "Haalt de offer-export op uit de Bol.com Retailer API van de ingelogde verkoper en synchroniseert titel, prijs en voorraad naar Borvat. Bol.com credentials moeten eerst met bol_configure opgeslagen zijn.",
-        "annotations": {
-          "readOnlyHint": false,
-          "destructiveHint": false,
-          "openWorldHint": true
-        },
-        "inputSchema": {
-          "$schema": "http://json-schema.org/draft-07/schema#",
-          "type": "object",
-          "properties": {
-            "limit": {
-              "description": "Max aantal offers om te importeren (standaard 50).",
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 200
-            }
-          }
-        },
-        "outputSchema": null
-      },
-      {
         "name": "monitor_marketplace_quality",
         "title": "Marketplace-kwaliteit (admin)",
         "description": "Alleen admins. Overzicht van marketplace-kwaliteit: producten zonder afbeelding, inactieve verkopers, dubbele titels.",

@@ -862,8 +862,32 @@ try {
   assert.equal(commands.length, beforeCase);
   await tid(guest, "nav-orders").click();
   await tid(guest, "order-filters").waitFor();
+  const lastOrderSearches = [];
+  const historyQuery = (url) => url.pathname === "/api/commerce/orders";
+  const historyOutage = (route) => {
+    const url = new URL(route.request().url());
+    lastOrderSearches.push({ method: route.request().method(), query: url.searchParams.toString() });
+    return lastOrderSearches.length === 1
+      ? route.fulfill({ status: 503, json: { error: "TEST_UNAVAILABLE" } }) : route.continue();
+  };
+  await guest.route(historyQuery, historyOutage);
   await tid(guest, "order-number").fill("BVT-TEST-unrelated");
   await tid(guest, "filter-orders").click();
+  const unavailableSearch = tid(guest, "buyer-order-read-unavailable");
+  await unavailableSearch.waitFor();
+  assert.equal(await tid(guest, "server-order").count(), 0);
+  assert.equal(await tid(guest, "guest-session-limit").count(), 0);
+  assert.equal(lastOrderSearches.length, 1);
+  assert.equal(new URLSearchParams(lastOrderSearches[0].query).get("orderNumber").toLowerCase(), "bvt-test-unrelated");
+  const secondRead = guest.waitForResponse((response) =>
+    new URL(response.url()).pathname === "/api/commerce/orders" && response.ok(),
+  );
+  await tid(guest, "buyer-refresh").click();
+  await secondRead;
+  assert.deepEqual(lastOrderSearches, [lastOrderSearches[0], lastOrderSearches[0]]);
+  assert.equal(lastOrderSearches[0].method, "GET");
+  await guest.unroute(historyQuery, historyOutage);
+  check("A failed buyer order filter retries the exact query before reporting an empty result.");
   await tid(guest, "order-count").filter({ hasText: /0$/ }).waitFor();
   assert.equal(await tid(guest, "server-order").count(), 0);
   await tid(guest, "order-number").fill(orderId.slice(-12).toLowerCase());
@@ -947,6 +971,111 @@ try {
   check(
     "Two seller portions processed independently. Return one unit of the second SKU, credit and test refund reference",
   );
+
+  const detailApi = "**/api/commerce/orders/" + orderId;
+  const beforeReceiptRead = commands.length;
+  await guest.route(detailApi, async (route) => {
+    const response = await route.fetch();
+    assert.equal(response.status(), 200);
+    const order = await response.json();
+    const part = order.portions.find((row) => row.sellerId === "seller-a");
+    assert.equal(part?.state, "refund_recorded");
+    // Inject an inconsistent accounting projection into only this disposable
+    // response. The loopback's actual refund and books stay unchanged.
+    part.settledReturns = [{
+      source: "accounting", round: 1, skuId: "TEST-C2", units: 1,
+      itemsCents: 2000, shippingCents: 1, amountCents: 2000,
+    }];
+    await route.fulfill({ response, json: order });
+  }, { times: 1 });
+  await visit(guest, "/bestelling/" + orderId);
+  await tid(guest, "server-order-id").waitFor();
+  await tid(guest, "order-tools-unavailable").waitFor({ timeout: 5000 });
+  assert.match(await tid(guest, "order-tools-unavailable").innerText(), /pas encore pu vérifier/iu);
+  assert.match(await tid(guest, "server-payment").innerText(), /Vérification requise/iu);
+  assert.equal(await tid(guest, "remaining-paid").count(), 0);
+  assert.equal(await tid(guest, "print-summary").count(), 0);
+  assert.equal(await tid(guest, "download-summary").count(), 0);
+  assert.equal(await tid(guest, "server-order-id").innerText(), orderId);
+  await shot(guest, "fr-BE-summary-withheld");
+  await tid(guest, "buyer-refresh").click();
+  await tid(guest, "download-summary").waitFor();
+  assert.equal(await tid(guest, "order-tools-unavailable").count(), 0);
+  assert.doesNotMatch(await tid(guest, "server-payment").innerText(), /Vérification requise/iu);
+  assert.equal(commands.length, beforeReceiptRead);
+  assert.equal(await tid(guest, "server-order-id").innerText(), orderId);
+  check("A contradictory refund blocks only the downloadable buyer receipt; refreshing restores it without any order or financial action");
+
+  const addressCheck = await newPage(390);
+  await add(addressCheck, "prd_025", "b-bottle");
+  await visit(addressCheck, "/afrekenen", "country=DE&lang=nl");
+  await enterDetails(addressCheck);
+  const oldQuote = tid(addressCheck, "quote-ready");
+  await oldQuote.waitFor();
+  const expiresAt = await oldQuote.locator("time").getAttribute("datetime");
+  await addressCheck.clock.setFixedTime(new Date(Date.parse(expiresAt) + 1_000));
+  await addressCheck.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await tid(addressCheck, "quote-error").waitFor();
+  const nextPlace = tid(addressCheck, "place-order-button");
+  assert.equal(await nextPlace.isDisabled(), true);
+  assert.equal(await tid(addressCheck, "checkout-acceptTest").isChecked(), false);
+  await addressCheck.clock.setFixedTime(new Date());
+  await tid(addressCheck, "quote-retry").click();
+  await oldQuote.waitFor();
+  let extraPosts = 0;
+  addressCheck.on("request", (r) => {
+    if (r.method() === "POST" && r.url() === origin + "/api/commerce/orders") extraPosts++;
+  });
+  const field = (name) => tid(addressCheck, "checkout-" + name);
+  await field("street").fill("Testweg");
+  await field("houseNumber").fill("21");
+  await field("addition").fill("A");
+  await field("postalCode").fill("10115");
+  await field("city").fill("Berlin");
+  await field("email").fill("separate@example.test");
+  await field("acceptTest").check();
+  await field("country").selectOption("FR");
+  await addressCheck.locator('[data-testid="quote-ready"][data-country="FR"]').waitFor();
+  for (const name of ["street", "houseNumber", "addition", "postalCode", "city"])
+    assert.equal(await field(name).inputValue(), "");
+  assert.equal(await field("email").inputValue(), "separate@example.test");
+  assert.equal(await field("acceptTest").isChecked(), false);
+  await field("acceptTest").check();
+  await nextPlace.click();
+  await field("street-error").waitFor();
+  await field("country").selectOption("DE");
+  await addressCheck.locator('[data-testid="quote-ready"][data-country="DE"]').waitFor();
+  assert.equal(await field("street").inputValue(), "Testweg");
+  assert.equal(await field("postalCode").inputValue(), "10115");
+  assert.equal(await field("acceptTest").isChecked(), false);
+  assert.equal(extraPosts, 0);
+  check("On returning to checkout, an expired quote and a different country's address must be reconfirmed before any order");
+
+  const exactOrderReads = [];
+  const outage = async (route) => {
+    exactOrderReads.push(route.request().method());
+    if (exactOrderReads.length === 1)
+      return route.fulfill({ status: 503, json: { error: "TEST_UNAVAILABLE" } });
+    return route.continue();
+  };
+  await guest.route(detailApi, outage);
+  await tid(guest, "buyer-refresh").click();
+  const unavailableOrder = tid(guest, "buyer-order-read-unavailable");
+  await unavailableOrder.waitFor({ timeout: 5000 });
+  assert.match(await unavailableOrder.innerText(), /charger la commande/iu);
+  assert.equal(await tid(guest, "server-order-id").count(), 0);
+  assert.equal(await tid(guest, "print-summary").count(), 0);
+  assert.equal(await tid(guest, "download-summary").count(), 0);
+  assert.equal(await tid(guest, "guest-session-limit").count(), 0);
+  assert.equal(commands.length, beforeReceiptRead);
+  await tid(guest, "buyer-refresh").click();
+  await tid(guest, "download-summary").waitFor();
+  assert.equal(await unavailableOrder.count(), 0);
+  assert.equal(await tid(guest, "server-order-id").innerText(), orderId);
+  assert.deepEqual(exactOrderReads, ["GET", "GET"]);
+  assert.equal(commands.length, beforeReceiptRead);
+  await guest.unroute(detailApi, outage);
+  check("When the current order cannot be read, stale details and receipt are withheld; one read-only retry restores the exact order.");
 
   const cancellation = await newPage(320);
   await add(cancellation, "prd_025", "b-bottle");
