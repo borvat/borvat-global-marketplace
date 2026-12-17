@@ -118,7 +118,11 @@ test("The chosen shop stays fixed and the second offer may only change seller fo
   assert.deepEqual(pairedItems(rows, selected, { ...first }, "NL", "separate"), []);
 });
 
-import { shoppingDesk, shoppingInputs } from "../src/lib/commercial/shopping-assistant";
+import {
+  groundShoppingCatalogue,
+  shoppingDesk,
+  shoppingInputs,
+} from "../src/lib/commercial/shopping-assistant";
 import { demoProduct } from "../../../packages/markets/demo-product.mjs";
 import { MARKETS } from "../../../packages/markets/index.mjs";
 import { onePack } from "../src/lib/commercial/one-pack";
@@ -177,6 +181,53 @@ test("A public code locates only a unique reviewed pack and detects term changes
   assert.equal(shoppingDesk(reference, brand, now).product(bottle).selected, null);
 });
 const search = { ...nl, query: "thermos" };
+
+test("Assistant prices are grounded in offer_inventory_public, never stale catalogue terms", () => {
+  const source = data();
+  const offer = source.offers.find((o) => o.id === bottle.offerId)!;
+  const requestedOfferIds = source.offers.map((o) => o.id);
+  const snapshot = {
+    commerceSellerId: offer.sellerId,
+    productId: offer.productId,
+    offerId: offer.id,
+    skuId: offer.skuId,
+    variantName: offer.variant,
+    packQuantity: offer.packQuantity,
+    priceCents: 3000,
+    availableQuantity: 2,
+    isLowStock: false,
+    offerState: "published" as const,
+  };
+  const grounded = groundShoppingCatalogue(source, {
+    status: "loaded",
+    requestedOfferIds,
+    snapshots: [snapshot],
+  });
+  const selected = shoppingDesk(reference, grounded, now).product(bottle).selected!;
+  assert.equal(selected.packCents, 3000);
+  assert.equal(selected.deliveredCents, selected.packCents + selected.deliveryCents);
+  assert.notEqual(selected.packCents, offer.priceCents);
+
+  const unpublished = groundShoppingCatalogue(source, {
+    status: "loaded",
+    requestedOfferIds,
+    snapshots: [],
+  });
+  assert.equal(shoppingDesk(reference, unpublished, now).product(bottle).selected, null);
+  assert.equal(shoppingDesk(reference, unpublished, now).search(search).matchCount, 0);
+
+  for (const resolution of [
+    { status: "loading" as const, requestedOfferIds, snapshots: [snapshot] },
+    { status: "unavailable" as const, requestedOfferIds, snapshots: [] },
+    {
+      status: "loaded" as const,
+      requestedOfferIds: requestedOfferIds.filter((id) => id !== offer.id),
+      snapshots: [snapshot],
+    },
+  ]) {
+    assert.throws(() => groundShoppingCatalogue(source, resolution), /CATALOGUE_UNAVAILABLE/);
+  }
+});
 
 test("Only a matching published product within the entire delivered budget and arrival window may appear", () => {
   const desk = shoppingDesk(reference, data(), now);

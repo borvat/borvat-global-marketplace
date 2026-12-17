@@ -7,7 +7,7 @@ import {
 import { fetchInventorySnapshots } from "@/lib/inventory/repository";
 
 /** Shared server inventory state for product, reel and cart surfaces. */
-export function useInventorySnapshots(offerIds: string[]): InventoryResolution {
+export function useInventorySnapshots(offerIds: string[], refreshKey = 0): InventoryResolution {
   const key = useMemo(() => [...new Set(offerIds.filter(Boolean))].sort().join(","), [offerIds]);
   const [resolution, setResolution] = useState<InventoryResolution>({
     status: "loading",
@@ -30,7 +30,7 @@ export function useInventorySnapshots(offerIds: string[]): InventoryResolution {
     return () => {
       cancelled = true;
     };
-  }, [key]);
+  }, [key, refreshKey]);
 
   return resolution;
 }

@@ -3,7 +3,12 @@ import { ArrowRight, CheckCircle2, RefreshCw, TriangleAlert } from "lucide-react
 import { readReference } from "../../../lib/commercial/offer-reference";
 import { anonymousCatalog } from "../../../lib/commercial/public-assistant-catalog";
 import { CONNECTED_TEST_COMMERCE } from "../../../lib/commercial/runtime-mode";
-import { shoppingDesk, type ShoppingItem } from "../../../lib/commercial/shopping-assistant";
+import {
+  groundShoppingCatalogue,
+  shoppingDesk,
+  type ShoppingItem,
+} from "../../../lib/commercial/shopping-assistant";
+import { fetchInventorySnapshots } from "../../../lib/inventory/repository";
 import { useShop } from "./shop-context";
 import { countryNames, languageNames, useShopMoney, useShopCopy, useShopText } from "./i18n";
 import { shoppingReference } from "./use-site-tools";
@@ -43,8 +48,10 @@ export function OfferCheck({ input, close }: { input: string; close: () => void 
       if (!code) return;
       const snapshot = adapter.getSnapshot();
       if (!snapshot.restored || snapshot.operator) throw Error("UNAVAILABLE");
-      const source = CONNECTED_TEST_COMMERCE ? await anonymousCatalog(signal, "") : snapshot;
+      const catalogue = CONNECTED_TEST_COMMERCE ? await anonymousCatalog(signal, "") : snapshot;
+      const resolution = await fetchInventorySnapshots(catalogue.offers.map((offer) => offer.id));
       if (signal.aborted) return;
+      const source = groundShoppingCatalogue(catalogue, resolution);
       const { country, language, offerId } = code;
       const desk = shoppingDesk(shoppingReference, source, Date.now());
       const { selected } = desk.product({ country, language, offerId });
