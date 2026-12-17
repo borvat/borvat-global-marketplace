@@ -6825,7 +6825,7 @@ export type Database = {
       };
       claim_reel_media_job: { Args: { p_worker_id: string }; Returns: Json };
       claim_reel_media_job_lane: {
-        Args: { p_worker_id: string; p_lane: string };
+        Args: { p_worker_id: string; p_lane: string; p_batch_id?: string | null };
         Returns: Json;
       };
       claim_shipment_outbox_batch: {

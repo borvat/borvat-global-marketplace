@@ -56,10 +56,10 @@ export function wrapText(text, maxChars = 26) {
   return lines.slice(0, 6);
 }
 
-export function vipRenderClaimRequest(workerId) {
+export function vipRenderClaimRequest(workerId, batchId = null) {
   return {
     path: "/rest/v1/rpc/claim_reel_media_job_lane",
-    body: { p_worker_id: workerId, p_lane: "vip_render" },
+    body: { p_worker_id: workerId, p_lane: "vip_render", p_batch_id: batchId },
   };
 }
 
@@ -223,9 +223,12 @@ async function main() {
       );
       if (batchJobs.length && batchJobs.every((j) => j.status === "succeeded")) break;
     }
-    const claim = vipRenderClaimRequest(workerId);
+    const claim = vipRenderClaimRequest(workerId, batchId ?? null);
     const job = await api(claim.path, { method: "POST", body: claim.body });
     if (!job) break;
+    if (batchId && job.generation_batch_id !== batchId) {
+      throw new Error(`vip_render_claim_batch_mismatch:${job.generation_batch_id}`);
+    }
     try {
       const { output, reasons } = await renderJob(job, font, latinFont, durationSeconds);
       const done = await api("/rest/v1/rpc/complete_reel_media_job", {

@@ -35,6 +35,11 @@ test("vip render moderation rejects external contact and missing rights", () => 
 test("vip worker claims only the vip_render lane", () => {
   assert.deepEqual(vipRenderClaimRequest("worker-1"), {
     path: "/rest/v1/rpc/claim_reel_media_job_lane",
-    body: { p_worker_id: "worker-1", p_lane: "vip_render" },
+    body: { p_worker_id: "worker-1", p_lane: "vip_render", p_batch_id: null },
+  });
+  assert.deepEqual(vipRenderClaimRequest("worker-1", "batch-1").body, {
+    p_worker_id: "worker-1",
+    p_lane: "vip_render",
+    p_batch_id: "batch-1",
   });
 });
