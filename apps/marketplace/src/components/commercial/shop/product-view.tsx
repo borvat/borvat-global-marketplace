@@ -44,6 +44,7 @@ import { LoadError } from "./discovery-view";
 import { ShopDialog } from "./shop-header";
 import { VipGenerateButton } from "../../reels/vip-generate-button";
 import { TrustBadge } from "../../trust/trust-badge";
+import { useInventoryOffers } from "../../inventory/use-inventory";
 
 function Gallery({ id, title, sku }: { id: string; title: string; sku: string }) {
   const copy = useShopCopy(),
@@ -191,7 +192,8 @@ function Product({ row, items }: { row: ProductListing; items: ProductListing[] 
     t = useShopText(),
     copy = useShopCopy(),
     money = useShopMoney();
-  const { product, offers } = row,
+  const { product } = row,
+    offers = useInventoryOffers(row.offers),
     title = copy(product.title);
   const [pending, setPending] = useState<{ from: string; to: string } | null>(null);
   const routeKey = JSON.stringify([route.offerId, route.skuId]);

@@ -10,6 +10,8 @@ import {
 import { recordReelEvent } from "@/lib/reels/repository";
 import { shoppableReelState } from "@/lib/reels/shoppable";
 import { TrustBadge } from "@/components/trust/trust-badge";
+import { applyInventorySnapshots } from "@/lib/inventory/domain";
+import { useInventorySnapshots } from "@/components/inventory/use-inventory";
 
 function sessionId(): string {
   const key = "borvat-reel-session";
@@ -32,9 +34,10 @@ export function ReelCard({ reel }: { reel: ProductReel }) {
   const inCart = selectedOfferId
     ? (snapshot.cart.find((line) => line.offerId === selectedOfferId)?.quantity ?? 0)
     : 0;
+  const inventory = useInventorySnapshots([reel.offerId]);
   const shop = shoppableReelState({
     reel,
-    offers: snapshot.offers,
+    offers: applyInventorySnapshots(snapshot.offers, inventory),
     selectedOfferId,
     quantityInCart: inCart,
   });
@@ -55,7 +58,7 @@ export function ReelCard({ reel }: { reel: ProductReel }) {
     ).catch(() => undefined);
   };
 
-  const addToCart = () => {
+  const addToCart = async () => {
     setMessage("");
     if (!selected || !shop.canAdd) {
       setMessage(
@@ -87,6 +90,9 @@ export function ReelCard({ reel }: { reel: ProductReel }) {
       // MVP: only the reel's linked offer is purchasable here, matching the
       // attribution rule. Other options remain on the product page.
       assertOfferSellable(reel, offer, inCart);
+      // Adding to cart does not reserve stock. Reservation happens only on
+      // the order server when the order is placed, so the last unit cannot
+      // be held or sold twice from browser clients.
       adapter.setQuantity(selected.id, inCart + 1);
       track("add_to_cart");
       setMessage("Toegevoegd aan je mandje.");
@@ -161,7 +167,7 @@ export function ReelCard({ reel }: { reel: ProductReel }) {
           </div>
           <button
             type="button"
-            onClick={addToCart}
+            onClick={() => void addToCart()}
             disabled={!shop.canAdd}
             className="block w-full rounded-xl bg-white px-4 py-3 text-center font-bold text-black disabled:opacity-50"
           >
