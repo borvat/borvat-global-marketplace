@@ -148,6 +148,8 @@ grant all on public.reel_upload_intents, public.reel_media_jobs,
 -- not have storage schema, so this is guarded and does not claim Supabase
 -- readiness. Signed upload URLs are issued only by the server function.
 do $$
+declare
+  v_storage_objects_rls boolean;
 begin
   if exists (select 1 from information_schema.tables
              where table_schema = 'storage' and table_name = 'buckets') then
@@ -163,6 +165,30 @@ begin
   end if;
   if exists (select 1 from information_schema.tables
              where table_schema = 'storage' and table_name = 'objects') then
+    -- Supabase owns storage.objects (supabase_storage_admin) and normally
+    -- enables RLS before migrations run. An unconditional ALTER TABLE fails
+    -- with 42501 for non-owner migration roles even when RLS is already on.
+    -- Skip that no-op, but fail closed if RLS is off and this role cannot
+    -- enable it: creating policies while RLS is disabled would not protect
+    -- private objects.
+    select c.relrowsecurity
+      into v_storage_objects_rls
+      from pg_class c
+      join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'storage'
+       and c.relname = 'objects';
+
+    if not coalesce(v_storage_objects_rls, false) then
+      begin
+        execute 'alter table storage.objects enable row level security';
+      exception
+        when insufficient_privilege then
+          raise exception
+            'storage.objects row level security must be enabled by its owner before applying Reels storage policies'
+            using errcode = '42501';
+      end;
+    end if;
+
     execute 'drop policy if exists borvat_reels_private_seller_read_own on storage.objects';
     execute $policy$
       create policy borvat_reels_private_seller_read_own

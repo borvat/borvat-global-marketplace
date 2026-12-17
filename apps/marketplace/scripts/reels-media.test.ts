@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   assertUploadIntentAllowed,
@@ -106,4 +107,33 @@ test("VIP entitlement/monthly limit and three approved variants", () => {
   assert.deepEqual(drafts.map(d=>d.variant),["introduction","real_use","pre_purchase_question"]);
   assert.throws(()=>buildVipGenerationPlan({actorSellerId:"seller-a",product:offer,entitlement:{...entitlement,generationsUsedThisMonth:1}}),/monthly_limit/);
   assert.throws(()=>buildVipGenerationPlan({actorSellerId:"seller-b",product:offer,entitlement}),/another_sellers/);
+});
+
+test("storage.objects RLS enablement is owner-safe and fail-closed", () => {
+  const migration = readFileSync(
+    new URL(
+      "../supabase/migrations/20261217061000_borvat_reels_media_pipeline.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+
+  // Supabase normally enables RLS on storage.objects before migrations and
+  // owns the table as supabase_storage_admin. The migration must inspect the
+  // current state and skip the ALTER when it would be a no-op for a
+  // non-owner role, instead of failing with 42501.
+  assert.match(migration, /select c\.relrowsecurity/);
+  assert.match(migration, /if not coalesce\(v_storage_objects_rls, false\) then/);
+  assert.doesNotMatch(
+    migration,
+    /^\s*alter table storage\.objects enable row level security;/im,
+  );
+
+  // If RLS is off and the migration role cannot enable it, abort rather
+  // than create ineffective policies on private storage objects.
+  assert.match(migration, /when insufficient_privilege then/);
+  assert.match(
+    migration,
+    /storage\.objects row level security must be enabled by its owner/,
+  );
 });

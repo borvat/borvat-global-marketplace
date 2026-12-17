@@ -37,6 +37,7 @@ State: Draft; no merge, deploy or external publishing.
 - Binding interpretation: 43/43 proves Reels isolation in that test environment, not actual Supabase database readiness.
 - The full historical DB rebuild had 15 failed migrations. Do not generate Supabase types from that rebuild and do not merge on that basis.
 - Next DB step is approved staging: apply the Reels migrations to a copy matching the Supabase DB, run `scripts/chain-rebuild/verify-reels-rls.cjs` and `verify-reels-media-rls.cjs`, then check generated-type diff there.
+- The media-pipeline migration treats `storage.objects` RLS as owner-managed: it skips `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` when RLS is already enabled (the normal Supabase state, where a non-owner migration role would otherwise fail with 42501), and fails closed if RLS is disabled and the migration role cannot enable it.
 - GitHub CI remains separate: jobs were not started because the account is locked due to a billing issue.
 - Real transcoding/rendering, malware scanning, captions/voice/music and social adapters still require approved services/credentials and staging proof. Interfaces and fail-closed disabled adapters are included; no external service is claimed working.
 - Approved offer/product media source for VIP rendering must be connected server-side before production; client-supplied snapshots are gated by identity, entitlement, final moderation and server offer-state refresh, but are not by themselves production proof.
