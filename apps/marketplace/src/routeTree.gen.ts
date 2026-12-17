@@ -38,6 +38,7 @@ import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authentic
 import { Route as AuthenticatedReviewIndexRouteImport } from './routes/_authenticated/review/index'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
 import { Route as AuthenticatedSupportQueueRouteImport } from './routes/_authenticated/support.queue'
+import { Route as AuthenticatedSellerVipRouteImport } from './routes/_authenticated/seller.vip'
 import { Route as AuthenticatedSellerSuggestionsRouteImport } from './routes/_authenticated/seller.suggestions'
 import { Route as AuthenticatedSellerStoresRouteImport } from './routes/_authenticated/seller.stores'
 import { Route as AuthenticatedSellerStoreRouteImport } from './routes/_authenticated/seller.store'
@@ -244,6 +245,11 @@ const AuthenticatedSupportQueueRoute =
     path: '/support/queue',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedSellerVipRoute = AuthenticatedSellerVipRouteImport.update({
+  id: '/seller/vip',
+  path: '/seller/vip',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedSellerSuggestionsRoute =
   AuthenticatedSellerSuggestionsRouteImport.update({
     id: '/seller/suggestions',
@@ -638,6 +644,7 @@ export interface FileRoutesByFullPath {
   '/seller/store': typeof AuthenticatedSellerStoreRoute
   '/seller/stores': typeof AuthenticatedSellerStoresRouteWithChildren
   '/seller/suggestions': typeof AuthenticatedSellerSuggestionsRoute
+  '/seller/vip': typeof AuthenticatedSellerVipRoute
   '/support/queue': typeof AuthenticatedSupportQueueRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/review/': typeof AuthenticatedReviewIndexRoute
@@ -720,6 +727,7 @@ export interface FileRoutesByTo {
   '/seller/store': typeof AuthenticatedSellerStoreRoute
   '/seller/stores': typeof AuthenticatedSellerStoresRouteWithChildren
   '/seller/suggestions': typeof AuthenticatedSellerSuggestionsRoute
+  '/seller/vip': typeof AuthenticatedSellerVipRoute
   '/support/queue': typeof AuthenticatedSupportQueueRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/review': typeof AuthenticatedReviewIndexRoute
@@ -807,6 +815,7 @@ export interface FileRoutesById {
   '/_authenticated/seller/store': typeof AuthenticatedSellerStoreRoute
   '/_authenticated/seller/stores': typeof AuthenticatedSellerStoresRouteWithChildren
   '/_authenticated/seller/suggestions': typeof AuthenticatedSellerSuggestionsRoute
+  '/_authenticated/seller/vip': typeof AuthenticatedSellerVipRoute
   '/_authenticated/support/queue': typeof AuthenticatedSupportQueueRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/review/': typeof AuthenticatedReviewIndexRoute
@@ -894,6 +903,7 @@ export interface FileRouteTypes {
     | '/seller/store'
     | '/seller/stores'
     | '/seller/suggestions'
+    | '/seller/vip'
     | '/support/queue'
     | '/admin/'
     | '/review/'
@@ -976,6 +986,7 @@ export interface FileRouteTypes {
     | '/seller/store'
     | '/seller/stores'
     | '/seller/suggestions'
+    | '/seller/vip'
     | '/support/queue'
     | '/admin'
     | '/review'
@@ -1062,6 +1073,7 @@ export interface FileRouteTypes {
     | '/_authenticated/seller/store'
     | '/_authenticated/seller/stores'
     | '/_authenticated/seller/suggestions'
+    | '/_authenticated/seller/vip'
     | '/_authenticated/support/queue'
     | '/_authenticated/admin/'
     | '/_authenticated/review/'
@@ -1310,6 +1322,13 @@ declare module '@tanstack/react-router' {
       path: '/support/queue'
       fullPath: '/support/queue'
       preLoaderRoute: typeof AuthenticatedSupportQueueRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/seller/vip': {
+      id: '/_authenticated/seller/vip'
+      path: '/seller/vip'
+      fullPath: '/seller/vip'
+      preLoaderRoute: typeof AuthenticatedSellerVipRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/seller/suggestions': {
@@ -1858,6 +1877,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSellerStoreRoute: typeof AuthenticatedSellerStoreRoute
   AuthenticatedSellerStoresRoute: typeof AuthenticatedSellerStoresRouteWithChildren
   AuthenticatedSellerSuggestionsRoute: typeof AuthenticatedSellerSuggestionsRoute
+  AuthenticatedSellerVipRoute: typeof AuthenticatedSellerVipRoute
   AuthenticatedSupportQueueRoute: typeof AuthenticatedSupportQueueRoute
   AuthenticatedSellerListingsListingIdRoute: typeof AuthenticatedSellerListingsListingIdRoute
   AuthenticatedSupportCasesCaseIdRoute: typeof AuthenticatedSupportCasesCaseIdRoute
@@ -1898,6 +1918,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSellerStoreRoute: AuthenticatedSellerStoreRoute,
   AuthenticatedSellerStoresRoute: AuthenticatedSellerStoresRouteWithChildren,
   AuthenticatedSellerSuggestionsRoute: AuthenticatedSellerSuggestionsRoute,
+  AuthenticatedSellerVipRoute: AuthenticatedSellerVipRoute,
   AuthenticatedSupportQueueRoute: AuthenticatedSupportQueueRoute,
   AuthenticatedSellerListingsListingIdRoute:
     AuthenticatedSellerListingsListingIdRoute,

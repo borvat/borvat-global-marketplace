@@ -5890,8 +5890,11 @@ export type Database = {
         Row: {
           active: boolean;
           created_at: string;
+          current_period_end: string | null;
+          current_period_start: string | null;
           generations_used_this_month: number;
           monthly_generation_limit: number;
+          plan_code: string | null;
           seller_id: string;
           tier: string;
           updated_at: string;
@@ -5899,8 +5902,11 @@ export type Database = {
         Insert: {
           active?: boolean;
           created_at?: string;
+          current_period_end?: string | null;
+          current_period_start?: string | null;
           generations_used_this_month?: number;
           monthly_generation_limit?: number;
+          plan_code?: string | null;
           seller_id: string;
           tier?: string;
           updated_at?: string;
@@ -5908,11 +5914,56 @@ export type Database = {
         Update: {
           active?: boolean;
           created_at?: string;
+          current_period_end?: string | null;
+          current_period_start?: string | null;
           generations_used_this_month?: number;
           monthly_generation_limit?: number;
+          plan_code?: string | null;
           seller_id?: string;
           tier?: string;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      seller_vip_plans: {
+        Row: {
+          active: boolean;
+          code: string;
+          created_at: string;
+          currency: string;
+          display_name: string;
+          display_price_cents: number;
+          monthly_generation_limit: number;
+          price_is_assumption: boolean;
+          sort_order: number;
+          updated_at: string;
+          variants_per_batch: number;
+        };
+        Insert: {
+          active?: boolean;
+          code: string;
+          created_at?: string;
+          currency?: string;
+          display_name: string;
+          display_price_cents?: number;
+          monthly_generation_limit: number;
+          price_is_assumption?: boolean;
+          sort_order: number;
+          updated_at?: string;
+          variants_per_batch?: number;
+        };
+        Update: {
+          active?: boolean;
+          code?: string;
+          created_at?: string;
+          currency?: string;
+          display_name?: string;
+          display_price_cents?: number;
+          monthly_generation_limit?: number;
+          price_is_assumption?: boolean;
+          sort_order?: number;
+          updated_at?: string;
+          variants_per_batch?: number;
         };
         Relationships: [];
       };
@@ -7430,6 +7481,14 @@ export type Database = {
           isOneToOne: false;
           isSetofReturn: true;
         };
+      };
+      assign_seller_vip_plan: {
+        Args: {
+          p_period_end?: string | null;
+          p_plan_code: string;
+          p_seller_id: string;
+        };
+        Returns: Database["public"]["Tables"]["seller_reel_entitlements"]["Row"];
       };
       claim_reel_media_job: {
         Args: { p_worker_id: string };
