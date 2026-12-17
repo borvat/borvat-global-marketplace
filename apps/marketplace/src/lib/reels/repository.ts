@@ -91,6 +91,21 @@ export async function listPublishedReels(limit = 30): Promise<ProductReel[]> {
   return withSignedMedia(await withPromotingInventory((data ?? []).map(mapReel)));
 }
 
+const PUBLIC_REEL_COLUMNS =
+  "id,seller_id,commerce_seller_id,product_id,offer_id,sku_id,variant_name,pack_quantity,source,variant,status,title,caption,media_url,poster_url,duration_seconds,width,height,price_cents_snapshot,rights_consent,moderation_reasons,created_at,updated_at";
+
+export async function listPublishedReelsForSeller(sellerId: string): Promise<ProductReel[]> {
+  const { data, error } = await db
+    .from("product_reels")
+    .select(PUBLIC_REEL_COLUMNS)
+    .eq("seller_id", sellerId)
+    .eq("status", "published")
+    .order("created_at", { ascending: false })
+    .limit(12);
+  if (error) throw error;
+  return withSignedMedia(await withPromotingInventory((data ?? []).map(mapReel)));
+}
+
 export async function listPublishedReelsForProduct(productId: string): Promise<ProductReel[]> {
   const { data, error } = await db
     .from("product_reels")
