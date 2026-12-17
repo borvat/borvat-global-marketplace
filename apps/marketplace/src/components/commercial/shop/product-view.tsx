@@ -42,6 +42,9 @@ import { ProductRail } from "./home";
 import { inspiration, demoMedia } from "./demo-media";
 import { LoadError } from "./discovery-view";
 import { ShopDialog } from "./shop-header";
+import { VipGenerateButton } from "../../reels/vip-generate-button";
+import { TrustBadge } from "../../trust/trust-badge";
+import { useInventoryOffers } from "../../inventory/use-inventory";
 
 function Gallery({ id, title, sku }: { id: string; title: string; sku: string }) {
   const copy = useShopCopy(),
@@ -189,7 +192,8 @@ function Product({ row, items }: { row: ProductListing; items: ProductListing[] 
     t = useShopText(),
     copy = useShopCopy(),
     money = useShopMoney();
-  const { product, offers } = row,
+  const { product } = row,
+    offers = useInventoryOffers(row.offers),
     title = copy(product.title);
   const [pending, setPending] = useState<{ from: string; to: string } | null>(null);
   const routeKey = JSON.stringify([route.offerId, route.skuId]);
@@ -243,9 +247,13 @@ function Product({ row, items }: { row: ProductListing; items: ProductListing[] 
         <Gallery id={product.id} title={title} sku={active.skuId} />
         <div className="bv-buy">
           <div className="bv-product-price" data-testid="product-price">
-            <bdi>{money(active.priceCents)}</bdi>
+            {active.state === "published" ? (
+              <bdi>{money(active.priceCents)}</bdi>
+            ) : (
+              <span>{t.outOfStock}</span>
+            )}
           </div>
-          {single && (
+          {active.state === "published" && single && (
             <p
               className="bv-cost-assurance"
               data-testid="single-total"
@@ -281,7 +289,8 @@ function Product({ row, items }: { row: ProductListing; items: ProductListing[] 
               >
                 {variants.map((o) => (
                   <option key={o.skuId} value={o.skuId}>
-                    {variantName(o)} · {money(o.priceCents)}
+                    {variantName(o)}
+                    {o.state === "published" ? " · " + money(o.priceCents) : ""}
                     {o.sellerId !== active.sellerId ? " · " + copy(o.sellerName) : ""}
                     {o.availabilityExample < 1 ? " · " + t.outOfStock : ""}
                   </option>
@@ -322,7 +331,7 @@ function Product({ row, items }: { row: ProductListing; items: ProductListing[] 
                     </small>
                   </span>
                   <span className="bv-delivery-price">
-                    <bdi>{money(o.priceCents)}</bdi>
+                    {o.state === "published" && <bdi>{money(o.priceCents)}</bdi>}
                     {o.availabilityExample > 0 && (
                       <small data-testid={"delivered-price-" + o.id} data-cents={delivered(o)}>
                         {t.total} <bdi>{money(delivered(o))}</bdi>
@@ -345,6 +354,7 @@ function Product({ row, items }: { row: ProductListing; items: ProductListing[] 
               {copy(active.sellerName)}
             </LocalLink>
           </p>
+          <TrustBadge commerceSellerId={active.sellerId} />
           {changed ? (
             <button
               className="brv-cta"
@@ -355,7 +365,10 @@ function Product({ row, items }: { row: ProductListing; items: ProductListing[] 
               {copy("Kies deze aanbieding")}
             </button>
           ) : (
-            <OrderAction key={active.id} offer={active} />
+            <>
+              <OrderAction key={active.id} offer={active} />
+              <VipGenerateButton commerceSellerId={active.sellerId} offerId={active.id} />
+            </>
           )}
           {!changed && active.availabilityExample > 0 && (
             <LocalLink

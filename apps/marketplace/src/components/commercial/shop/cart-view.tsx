@@ -12,6 +12,9 @@ import { Arrival } from "./delivery-info";
 import { orderTotals, rateForLines } from "../../../lib/commercial/shop-pricing";
 
 import { useShop } from "./shop-context";
+import { useInventorySnapshots } from "../../inventory/use-inventory";
+import { applyInventorySnapshots } from "../../../lib/inventory/domain";
+import { useBundleTiers } from "../../bundles/use-bundle-tiers";
 import { ProductMedia, QuantityStepper, TotalsBlock, SellerCount } from "./shop-parts";
 export function RestoringState() {
   const copy = useShopCopy();
@@ -33,8 +36,15 @@ export function CartView() {
   const { adapter, snapshot, link, navigate, route } = useShop();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const clock = useDeliveryClock();
+  const inventory = useInventorySnapshots(snapshot.cart.map((line) => line.offerId));
+  const bundles = useBundleTiers(snapshot.cart.map((line) => line.offerId));
   if (!snapshot.restored) return <RestoringState />;
-  const lines = cartLines(snapshot, route.country);
+  const lines = cartLines(
+    { ...snapshot, offers: applyInventorySnapshots(snapshot.offers, inventory) },
+    route.country,
+    null,
+    bundles,
+  );
   const change = (offerId: string, quantity: number) => {
     try {
       adapter.setQuantity(offerId, quantity);
@@ -192,6 +202,29 @@ export function CartView() {
                                 copy(l.offer.variant) + " · "}
                               {formatEur(l.unitPriceCents)} {nl.perPack(l.offer?.packQuantity ?? 1)}
                             </p>
+                            {l.bundle?.tierMinQuantity != null && l.bundle.savingCents > 0 && (
+                              <p
+                                className="mt-1 text-[12px] font-semibold text-success"
+                                data-testid={`cart-bundle-${l.offerId}`}
+                              >
+                                {copy("Staffelprijs vanaf")} {l.bundle.tierMinQuantity} ·{" "}
+                                <s>{formatEur(l.baseUnitPriceCents)}</s> →{" "}
+                                {formatEur(l.unitPriceCents)} · {copy("je bespaart")}{" "}
+                                {formatEur(l.bundle.savingCents)}
+                              </p>
+                            )}
+                            {l.bundle?.nextTier && !l.issue && (
+                              <button
+                                type="button"
+                                className="bv-link mt-1 text-[12px]"
+                                data-testid={`cart-bundle-next-${l.offerId}`}
+                                onClick={() => change(l.offerId, l.bundle!.nextTier!.minQuantity)}
+                              >
+                                {copy("Voeg er")} {l.bundle.nextTier.addQuantity} {copy("toe voor")}{" "}
+                                {formatEur(l.bundle.nextTier.unitPriceCents)}{" "}
+                                {copy("per stuk vanaf")} {l.bundle.nextTier.minQuantity}
+                              </button>
+                            )}
                           </div>
                           <p
                             className="brv-num text-[15px] font-bold"
@@ -268,6 +301,28 @@ export function CartView() {
                     {formatEur(group.totals.subtotalCents)}
                   </span>
                 </footer>
+              )}
+              {!group.blocked && group.sellerId && (
+                <p
+                  className="px-3 py-2 text-[12.5px] text-muted-foreground"
+                  data-testid={"cart-bundle-shipping-" + group.sellerId}
+                >
+                  {copy("Eén verzendtarief voor alle artikelen van deze verkoper samen.")}
+                  {group.items.some((item) => (item.bundle?.savingCents ?? 0) > 0) && (
+                    <>
+                      {" "}
+                      {copy("Staffelbesparing")}{" "}
+                      <strong className="text-success">
+                        {formatEur(
+                          group.items.reduce(
+                            (sum, item) => sum + (item.bundle?.savingCents ?? 0),
+                            0,
+                          ),
+                        )}
+                      </strong>
+                    </>
+                  )}
+                </p>
               )}
               {!group.blocked && (
                 <div className="bv-shop-delivery" data-testid={"cart-delivery-" + group.sellerId}>

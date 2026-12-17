@@ -173,7 +173,6 @@ export function SiteFooter() {
           <h4 className="font-bold mb-2">Service & contact</h4>
           <ul className="space-y-1 opacity-90">
             <li>Klantenservice</li>
-            <li>Bezorgopties</li>
             <li>Retourneren</li>
           </ul>
         </div>
@@ -195,10 +194,6 @@ export function SiteFooter() {
             </li>
             <li>Verkopers-hulp</li>
           </ul>
-        </div>
-        <div>
-          <h4 className="font-bold mb-2">Betaalmethoden</h4>
-          <p className="opacity-90">iDEAL, creditcard, achteraf betalen</p>
         </div>
       </div>
       <div className="border-t border-white/10 py-3 text-center text-xs opacity-80">

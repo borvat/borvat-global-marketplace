@@ -13,6 +13,7 @@ import { Route as WorkbenchRouteImport } from './routes/workbench'
 import { Route as SellerRouteImport } from './routes/seller'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as RequestsRouteImport } from './routes/requests'
+import { Route as ReelsRouteImport } from './routes/reels'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as DiscoverRouteImport } from './routes/discover'
 import { Route as CartRouteImport } from './routes/cart'
@@ -37,12 +38,15 @@ import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authentic
 import { Route as AuthenticatedReviewIndexRouteImport } from './routes/_authenticated/review/index'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
 import { Route as AuthenticatedSupportQueueRouteImport } from './routes/_authenticated/support.queue'
+import { Route as AuthenticatedSellerVipRouteImport } from './routes/_authenticated/seller.vip'
 import { Route as AuthenticatedSellerSuggestionsRouteImport } from './routes/_authenticated/seller.suggestions'
 import { Route as AuthenticatedSellerStoresRouteImport } from './routes/_authenticated/seller.stores'
 import { Route as AuthenticatedSellerStoreRouteImport } from './routes/_authenticated/seller.store'
+import { Route as AuthenticatedSellerSourcingRouteImport } from './routes/_authenticated/seller.sourcing'
 import { Route as AuthenticatedSellerShippingRouteImport } from './routes/_authenticated/seller.shipping'
 import { Route as AuthenticatedSellerSettingsRouteImport } from './routes/_authenticated/seller.settings'
 import { Route as AuthenticatedSellerReviewsRouteImport } from './routes/_authenticated/seller.reviews'
+import { Route as AuthenticatedSellerReelsRouteImport } from './routes/_authenticated/seller.reels'
 import { Route as AuthenticatedSellerQuotesRouteImport } from './routes/_authenticated/seller.quotes'
 import { Route as AuthenticatedSellerQuestionsRouteImport } from './routes/_authenticated/seller.questions'
 import { Route as AuthenticatedSellerPromotionsRouteImport } from './routes/_authenticated/seller.promotions'
@@ -110,6 +114,11 @@ const SearchRoute = SearchRouteImport.update({
 const RequestsRoute = RequestsRouteImport.update({
   id: '/requests',
   path: '/requests',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReelsRoute = ReelsRouteImport.update({
+  id: '/reels',
+  path: '/reels',
   getParentRoute: () => rootRouteImport,
 } as any)
 const McpRoute = McpRouteImport.update({
@@ -237,6 +246,11 @@ const AuthenticatedSupportQueueRoute =
     path: '/support/queue',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedSellerVipRoute = AuthenticatedSellerVipRouteImport.update({
+  id: '/seller/vip',
+  path: '/seller/vip',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedSellerSuggestionsRoute =
   AuthenticatedSellerSuggestionsRouteImport.update({
     id: '/seller/suggestions',
@@ -255,6 +269,12 @@ const AuthenticatedSellerStoreRoute =
     path: '/seller/store',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedSellerSourcingRoute =
+  AuthenticatedSellerSourcingRouteImport.update({
+    id: '/seller/sourcing',
+    path: '/seller/sourcing',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedSellerShippingRoute =
   AuthenticatedSellerShippingRouteImport.update({
     id: '/seller/shipping',
@@ -271,6 +291,12 @@ const AuthenticatedSellerReviewsRoute =
   AuthenticatedSellerReviewsRouteImport.update({
     id: '/seller/reviews',
     path: '/seller/reviews',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedSellerReelsRoute =
+  AuthenticatedSellerReelsRouteImport.update({
+    id: '/seller/reels',
+    path: '/seller/reels',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedSellerQuotesRoute =
@@ -565,6 +591,7 @@ export interface FileRoutesByFullPath {
   '/cart': typeof CartRoute
   '/discover': typeof DiscoverRoute
   '/mcp': typeof McpRoute
+  '/reels': typeof ReelsRoute
   '/requests': typeof RequestsRoute
   '/search': typeof SearchRoute
   '/seller': typeof SellerRouteWithChildren
@@ -617,12 +644,15 @@ export interface FileRoutesByFullPath {
   '/seller/promotions': typeof AuthenticatedSellerPromotionsRoute
   '/seller/questions': typeof AuthenticatedSellerQuestionsRoute
   '/seller/quotes': typeof AuthenticatedSellerQuotesRoute
+  '/seller/reels': typeof AuthenticatedSellerReelsRoute
   '/seller/reviews': typeof AuthenticatedSellerReviewsRoute
   '/seller/settings': typeof AuthenticatedSellerSettingsRoute
   '/seller/shipping': typeof AuthenticatedSellerShippingRoute
+  '/seller/sourcing': typeof AuthenticatedSellerSourcingRoute
   '/seller/store': typeof AuthenticatedSellerStoreRoute
   '/seller/stores': typeof AuthenticatedSellerStoresRouteWithChildren
   '/seller/suggestions': typeof AuthenticatedSellerSuggestionsRoute
+  '/seller/vip': typeof AuthenticatedSellerVipRoute
   '/support/queue': typeof AuthenticatedSupportQueueRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/review/': typeof AuthenticatedReviewIndexRoute
@@ -648,6 +678,7 @@ export interface FileRoutesByTo {
   '/cart': typeof CartRoute
   '/discover': typeof DiscoverRoute
   '/mcp': typeof McpRoute
+  '/reels': typeof ReelsRoute
   '/requests': typeof RequestsRoute
   '/search': typeof SearchRoute
   '/seller': typeof SellerRouteWithChildren
@@ -697,12 +728,15 @@ export interface FileRoutesByTo {
   '/seller/promotions': typeof AuthenticatedSellerPromotionsRoute
   '/seller/questions': typeof AuthenticatedSellerQuestionsRoute
   '/seller/quotes': typeof AuthenticatedSellerQuotesRoute
+  '/seller/reels': typeof AuthenticatedSellerReelsRoute
   '/seller/reviews': typeof AuthenticatedSellerReviewsRoute
   '/seller/settings': typeof AuthenticatedSellerSettingsRoute
   '/seller/shipping': typeof AuthenticatedSellerShippingRoute
+  '/seller/sourcing': typeof AuthenticatedSellerSourcingRoute
   '/seller/store': typeof AuthenticatedSellerStoreRoute
   '/seller/stores': typeof AuthenticatedSellerStoresRouteWithChildren
   '/seller/suggestions': typeof AuthenticatedSellerSuggestionsRoute
+  '/seller/vip': typeof AuthenticatedSellerVipRoute
   '/support/queue': typeof AuthenticatedSupportQueueRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/review': typeof AuthenticatedReviewIndexRoute
@@ -730,6 +764,7 @@ export interface FileRoutesById {
   '/cart': typeof CartRoute
   '/discover': typeof DiscoverRoute
   '/mcp': typeof McpRoute
+  '/reels': typeof ReelsRoute
   '/requests': typeof RequestsRoute
   '/search': typeof SearchRoute
   '/seller': typeof SellerRouteWithChildren
@@ -782,12 +817,15 @@ export interface FileRoutesById {
   '/_authenticated/seller/promotions': typeof AuthenticatedSellerPromotionsRoute
   '/_authenticated/seller/questions': typeof AuthenticatedSellerQuestionsRoute
   '/_authenticated/seller/quotes': typeof AuthenticatedSellerQuotesRoute
+  '/_authenticated/seller/reels': typeof AuthenticatedSellerReelsRoute
   '/_authenticated/seller/reviews': typeof AuthenticatedSellerReviewsRoute
   '/_authenticated/seller/settings': typeof AuthenticatedSellerSettingsRoute
   '/_authenticated/seller/shipping': typeof AuthenticatedSellerShippingRoute
+  '/_authenticated/seller/sourcing': typeof AuthenticatedSellerSourcingRoute
   '/_authenticated/seller/store': typeof AuthenticatedSellerStoreRoute
   '/_authenticated/seller/stores': typeof AuthenticatedSellerStoresRouteWithChildren
   '/_authenticated/seller/suggestions': typeof AuthenticatedSellerSuggestionsRoute
+  '/_authenticated/seller/vip': typeof AuthenticatedSellerVipRoute
   '/_authenticated/support/queue': typeof AuthenticatedSupportQueueRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/review/': typeof AuthenticatedReviewIndexRoute
@@ -815,6 +853,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/discover'
     | '/mcp'
+    | '/reels'
     | '/requests'
     | '/search'
     | '/seller'
@@ -867,12 +906,15 @@ export interface FileRouteTypes {
     | '/seller/promotions'
     | '/seller/questions'
     | '/seller/quotes'
+    | '/seller/reels'
     | '/seller/reviews'
     | '/seller/settings'
     | '/seller/shipping'
+    | '/seller/sourcing'
     | '/seller/store'
     | '/seller/stores'
     | '/seller/suggestions'
+    | '/seller/vip'
     | '/support/queue'
     | '/admin/'
     | '/review/'
@@ -898,6 +940,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/discover'
     | '/mcp'
+    | '/reels'
     | '/requests'
     | '/search'
     | '/seller'
@@ -947,12 +990,15 @@ export interface FileRouteTypes {
     | '/seller/promotions'
     | '/seller/questions'
     | '/seller/quotes'
+    | '/seller/reels'
     | '/seller/reviews'
     | '/seller/settings'
     | '/seller/shipping'
+    | '/seller/sourcing'
     | '/seller/store'
     | '/seller/stores'
     | '/seller/suggestions'
+    | '/seller/vip'
     | '/support/queue'
     | '/admin'
     | '/review'
@@ -979,6 +1025,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/discover'
     | '/mcp'
+    | '/reels'
     | '/requests'
     | '/search'
     | '/seller'
@@ -1031,12 +1078,15 @@ export interface FileRouteTypes {
     | '/_authenticated/seller/promotions'
     | '/_authenticated/seller/questions'
     | '/_authenticated/seller/quotes'
+    | '/_authenticated/seller/reels'
     | '/_authenticated/seller/reviews'
     | '/_authenticated/seller/settings'
     | '/_authenticated/seller/shipping'
+    | '/_authenticated/seller/sourcing'
     | '/_authenticated/seller/store'
     | '/_authenticated/seller/stores'
     | '/_authenticated/seller/suggestions'
+    | '/_authenticated/seller/vip'
     | '/_authenticated/support/queue'
     | '/_authenticated/admin/'
     | '/_authenticated/review/'
@@ -1064,6 +1114,7 @@ export interface RootRouteChildren {
   CartRoute: typeof CartRoute
   DiscoverRoute: typeof DiscoverRoute
   McpRoute: typeof McpRoute
+  ReelsRoute: typeof ReelsRoute
   RequestsRoute: typeof RequestsRoute
   SearchRoute: typeof SearchRoute
   SellerRoute: typeof SellerRouteWithChildren
@@ -1109,6 +1160,13 @@ declare module '@tanstack/react-router' {
       path: '/requests'
       fullPath: '/requests'
       preLoaderRoute: typeof RequestsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reels': {
+      id: '/reels'
+      path: '/reels'
+      fullPath: '/reels'
+      preLoaderRoute: typeof ReelsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mcp': {
@@ -1279,6 +1337,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSupportQueueRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/seller/vip': {
+      id: '/_authenticated/seller/vip'
+      path: '/seller/vip'
+      fullPath: '/seller/vip'
+      preLoaderRoute: typeof AuthenticatedSellerVipRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/seller/suggestions': {
       id: '/_authenticated/seller/suggestions'
       path: '/seller/suggestions'
@@ -1300,6 +1365,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSellerStoreRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/seller/sourcing': {
+      id: '/_authenticated/seller/sourcing'
+      path: '/seller/sourcing'
+      fullPath: '/seller/sourcing'
+      preLoaderRoute: typeof AuthenticatedSellerSourcingRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/seller/shipping': {
       id: '/_authenticated/seller/shipping'
       path: '/seller/shipping'
@@ -1319,6 +1391,13 @@ declare module '@tanstack/react-router' {
       path: '/seller/reviews'
       fullPath: '/seller/reviews'
       preLoaderRoute: typeof AuthenticatedSellerReviewsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/seller/reels': {
+      id: '/_authenticated/seller/reels'
+      path: '/seller/reels'
+      fullPath: '/seller/reels'
+      preLoaderRoute: typeof AuthenticatedSellerReelsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/seller/quotes': {
@@ -1811,12 +1890,15 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSellerPromotionsRoute: typeof AuthenticatedSellerPromotionsRoute
   AuthenticatedSellerQuestionsRoute: typeof AuthenticatedSellerQuestionsRoute
   AuthenticatedSellerQuotesRoute: typeof AuthenticatedSellerQuotesRoute
+  AuthenticatedSellerReelsRoute: typeof AuthenticatedSellerReelsRoute
   AuthenticatedSellerReviewsRoute: typeof AuthenticatedSellerReviewsRoute
   AuthenticatedSellerSettingsRoute: typeof AuthenticatedSellerSettingsRoute
   AuthenticatedSellerShippingRoute: typeof AuthenticatedSellerShippingRoute
+  AuthenticatedSellerSourcingRoute: typeof AuthenticatedSellerSourcingRoute
   AuthenticatedSellerStoreRoute: typeof AuthenticatedSellerStoreRoute
   AuthenticatedSellerStoresRoute: typeof AuthenticatedSellerStoresRouteWithChildren
   AuthenticatedSellerSuggestionsRoute: typeof AuthenticatedSellerSuggestionsRoute
+  AuthenticatedSellerVipRoute: typeof AuthenticatedSellerVipRoute
   AuthenticatedSupportQueueRoute: typeof AuthenticatedSupportQueueRoute
   AuthenticatedSellerListingsListingIdRoute: typeof AuthenticatedSellerListingsListingIdRoute
   AuthenticatedSupportCasesCaseIdRoute: typeof AuthenticatedSupportCasesCaseIdRoute
@@ -1850,12 +1932,15 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSellerPromotionsRoute: AuthenticatedSellerPromotionsRoute,
   AuthenticatedSellerQuestionsRoute: AuthenticatedSellerQuestionsRoute,
   AuthenticatedSellerQuotesRoute: AuthenticatedSellerQuotesRoute,
+  AuthenticatedSellerReelsRoute: AuthenticatedSellerReelsRoute,
   AuthenticatedSellerReviewsRoute: AuthenticatedSellerReviewsRoute,
   AuthenticatedSellerSettingsRoute: AuthenticatedSellerSettingsRoute,
   AuthenticatedSellerShippingRoute: AuthenticatedSellerShippingRoute,
+  AuthenticatedSellerSourcingRoute: AuthenticatedSellerSourcingRoute,
   AuthenticatedSellerStoreRoute: AuthenticatedSellerStoreRoute,
   AuthenticatedSellerStoresRoute: AuthenticatedSellerStoresRouteWithChildren,
   AuthenticatedSellerSuggestionsRoute: AuthenticatedSellerSuggestionsRoute,
+  AuthenticatedSellerVipRoute: AuthenticatedSellerVipRoute,
   AuthenticatedSupportQueueRoute: AuthenticatedSupportQueueRoute,
   AuthenticatedSellerListingsListingIdRoute:
     AuthenticatedSellerListingsListingIdRoute,
@@ -1889,6 +1974,7 @@ const rootRouteChildren: RootRouteChildren = {
   CartRoute: CartRoute,
   DiscoverRoute: DiscoverRoute,
   McpRoute: McpRoute,
+  ReelsRoute: ReelsRoute,
   RequestsRoute: RequestsRoute,
   SearchRoute: SearchRoute,
   SellerRoute: SellerRouteWithChildren,

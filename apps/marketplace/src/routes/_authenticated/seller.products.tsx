@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatEur, productImage } from "@/lib/format";
@@ -14,7 +14,7 @@ export const Route = createFileRoute("/_authenticated/seller/products")({
       { property: "og:description", content: "Voeg producten toe en bewerk ze." },
     ],
   }),
-  component: MyProducts,
+  component: SellerProductsLayout,
 });
 
 type P = {
@@ -25,6 +25,11 @@ type P = {
   image_url: string | null;
   is_active: boolean;
 };
+
+function SellerProductsLayout() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  return pathname === "/seller/products" ? <MyProducts /> : <Outlet />;
+}
 
 function MyProducts() {
   const [items, setItems] = useState<P[]>([]);

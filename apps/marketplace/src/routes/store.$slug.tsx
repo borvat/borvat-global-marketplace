@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { ShieldCheck, Store, Truck } from "lucide-react";
 import { getPublicStoreProfile } from "@/lib/store-profile.functions";
+import { SellerTrustMetrics } from "@/components/trust/seller-trust-storefront";
+import { buildSellerTrustSummary } from "@/lib/trust/storefront";
 
 const storeQuery = (slug: string) =>
   queryOptions({
@@ -84,8 +86,33 @@ function StorePage() {
           {data.short_description && (
             <p className="mt-2 text-muted-foreground">{data.short_description}</p>
           )}
+          {data.seller_since && (
+            <p className="mt-2 text-sm text-muted-foreground">
+              Verkoper sinds {new Date(data.seller_since).toLocaleDateString("nl-NL")}
+            </p>
+          )}
+          {data.categories.length > 0 && (
+            <ul className="mt-3 flex flex-wrap gap-2" aria-label="Categorieën">
+              {data.categories.map((category) => (
+                <li
+                  key={category}
+                  className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground"
+                >
+                  {category}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </header>
+
+      <div className="py-6">
+        <SellerTrustMetrics summary={buildSellerTrustSummary({})} />
+        <p className="mt-3 text-sm text-muted-foreground">
+          Producten en reels worden alleen getoond zodra ze aan deze gepubliceerde winkel zijn
+          gekoppeld en door BORVAT zijn vrijgegeven.
+        </p>
+      </div>
 
       <section className="grid gap-8 py-8 sm:grid-cols-2">
         {data.full_description && (
@@ -124,8 +151,6 @@ function StorePage() {
           </article>
         )}
       </section>
-
-      {/* M1V-1D reserved: follow / follower count UI location. */}
     </main>
   );
 }

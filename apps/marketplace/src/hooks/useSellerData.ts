@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
 /* ------------------------------------------------------------------ */
@@ -89,6 +89,73 @@ async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T[]> 
   const { data, error } = await (supabase as any).rpc(fn, args ?? {});
   if (error) throw new Error(error.message);
   return (data ?? []) as T[];
+}
+
+export function sellerCompanySlug(name: string, suffix: string): string {
+  const base =
+    name
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 52) || "company";
+  const cleanSuffix =
+    suffix
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "")
+      .slice(0, 8) || "new";
+  return `${base}-${cleanSuffix}`.slice(0, 64).replace(/-+$/, "");
+}
+
+/**
+ * First-merchant company link for a newly registered account. The existing
+ * companies RLS policy only allows owner_user_id = auth.uid(), and the
+ * existing insert trigger creates the owner membership/role. This does not
+ * approve the seller application or publish any offer.
+ */
+export function useCreateSellerCompany() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (name: string) => {
+      const companyName = name.trim();
+      if (!companyName) throw new Error("Company name is required.");
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
+      if (userError) throw userError;
+      if (!user) throw new Error("Please sign in again.");
+      const suffix = Math.random().toString(36).slice(2, 10);
+      const { data, error } = await supabase
+        .from("companies")
+        .insert({
+          name: companyName,
+          slug: sellerCompanySlug(companyName, suffix),
+          owner_user_id: user.id,
+        })
+        .select("id,name,slug")
+        .single();
+      if (error) throw error;
+
+      // The public product page reads profiles.seller_shop_name. Fill it
+      // from the linked company only when the seller has not chosen a shop
+      // name yet, so the offer is attributed to the seller/store and never
+      // falls back to BORVAT. This does not approve the seller.
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("seller_shop_name")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (!profile?.seller_shop_name?.trim()) {
+        await supabase
+          .from("profiles")
+          .upsert({ id: user.id, seller_shop_name: companyName }, { onConflict: "id" });
+      }
+      return data;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["seller", "workspaces"] }),
+  });
 }
 
 export function useSellerWorkspaces() {

@@ -78,13 +78,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
             {
               name: "description",
               content:
-                "Ontdek deals op boeken, elektronica, mode en meer. Snelle bezorging, veilig betalen.",
+                "Ontdek producten van verkopers op BORVAT: boeken, elektronica, mode en meer.",
             },
             { property: "og:title", content: "BORVAT — ontdek en vergelijk aanbiedingen" },
             {
               property: "og:description",
               content:
-                "Ontdek deals op boeken, elektronica, mode en meer. Snelle bezorging, veilig betalen.",
+                "Ontdek producten van verkopers op BORVAT: boeken, elektronica, mode en meer.",
             },
             { property: "og:type", content: "website" },
             { name: "twitter:card", content: "summary_large_image" },
@@ -92,7 +92,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
             {
               name: "twitter:description",
               content:
-                "Ontdek deals op boeken, elektronica, mode en meer. Snelle bezorging, veilig betalen.",
+                "Ontdek producten van verkopers op BORVAT: boeken, elektronica, mode en meer.",
             },
             {
               property: "og:image",
@@ -121,7 +121,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
               rel: "stylesheet",
               href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap",
             },
-            { rel: "icon", type: "image/png", href: "/favicon.png" },
+            { rel: "icon", type: "image/svg+xml", href: signatureIcon },
           ]),
     ],
   }),

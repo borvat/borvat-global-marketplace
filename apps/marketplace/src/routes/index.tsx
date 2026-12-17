@@ -2,12 +2,13 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ProductCard, type ProductCardData } from "@/components/product-card";
-import { Truck, ShieldCheck, RotateCcw, Sparkles, ArrowRight } from "lucide-react";
+import { Store, ShieldCheck, MessageCircle, Sparkles, ArrowRight } from "lucide-react";
 import { IsolatedBuyerApplication } from "../components/commercial/application-provider";
 import { CONNECTED_TEST_COMMERCE, ISOLATED_COMMERCE } from "../lib/commercial/runtime-mode";
-// Public media keeps its original URL. Missing media is tracked by the asset gate,
-// rather than being a compile-time module or silently replaced with another image.
-const heroImage = "/images/hero.jpg";
+import { categoryImage } from "@/lib/category-images";
+import { withPublicSellerNames } from "@/lib/catalog/public-seller-names";
+// Approved BORVAT signature scene; historical hero.jpg was not recovered.
+const heroImage = "/demo/signature/weekend.webp";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -29,13 +30,13 @@ export const Route = createFileRoute("/")({
           {
             name: "description",
             content:
-              "Ontdek slimme producten voor wonen, elektronica, mode en meer. Snelle bezorging, veilig betalen.",
+              "Ontdek producten van verkopers op BORVAT voor wonen, elektronica, mode en meer.",
           },
           { property: "og:title", content: "Borvat — Smart living, made affordable" },
           {
             property: "og:description",
             content:
-              "Ontdek slimme producten voor wonen, elektronica, mode en meer. Snelle bezorging, veilig betalen.",
+              "Ontdek producten van verkopers op BORVAT voor wonen, elektronica, mode en meer.",
           },
           { property: "og:type", content: "website" },
           { name: "twitter:card", content: "summary_large_image" },
@@ -56,19 +57,18 @@ function LegacyHome() {
   useEffect(() => {
     supabase
       .from("products")
-      .select("id,title,price_cents,original_price_cents,image_url,rating,review_count")
+      .select("id,title,price_cents,image_url,seller_id")
       .eq("is_active", true)
-      .order("rating", { ascending: false })
+      .order("created_at", { ascending: false })
       .limit(12)
-      .then(({ data }) => setProducts(data ?? []));
+      .then(async ({ data }) => setProducts(await withPublicSellerNames(data ?? [])));
     supabase
       .from("products")
-      .select("id,title,price_cents,original_price_cents,image_url,rating,review_count")
+      .select("id,title,price_cents,image_url,seller_id")
       .eq("is_active", true)
-      .gt("original_price_cents", 0)
-      .order("review_count", { ascending: false })
+      .order("created_at", { ascending: false })
       .limit(6)
-      .then(({ data }) => setDeals(data ?? []));
+      .then(async ({ data }) => setDeals(await withPublicSellerNames(data ?? [])));
     supabase
       .from("categories")
       .select("slug,name")
@@ -112,9 +112,9 @@ function LegacyHome() {
       {/* Trust bar */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-3">
         {[
-          { icon: Truck, label: "Gratis verzending vanaf €20" },
-          { icon: ShieldCheck, label: "Veilig achteraf betalen" },
-          { icon: RotateCcw, label: "Retour volgens voorwaarden" },
+          { icon: Store, label: "Verkocht door verkopers op BORVAT" },
+          { icon: ShieldCheck, label: "Verkopers worden vooraf beoordeeld" },
+          { icon: MessageCircle, label: "Contact verloopt via BORVAT" },
         ].map((f, i) => (
           <div
             key={i}
@@ -146,7 +146,7 @@ function LegacyHome() {
             >
               <div className="aspect-square mx-auto mb-2 rounded-lg overflow-hidden bg-muted">
                 <img
-                  src={`/images/categories/${c.slug}.jpg`}
+                  src={categoryImage(c.slug)}
                   alt={c.name}
                   className="w-full h-full object-cover group-hover:scale-105 transition"
                   loading="lazy"
@@ -162,7 +162,7 @@ function LegacyHome() {
       {deals.length > 0 && (
         <section>
           <div className="flex items-baseline justify-between mb-4">
-            <h2 className="text-xl font-bold">Deals van de week</h2>
+            <h2 className="text-xl font-bold">Nieuw toegevoegd</h2>
             <span className="text-sm text-muted-foreground">{deals.length} aanbiedingen</span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">

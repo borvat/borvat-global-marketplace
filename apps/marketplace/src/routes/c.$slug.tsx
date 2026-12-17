@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ProductCard, type ProductCardData } from "@/components/product-card";
 import { ArrowDownUp, SlidersHorizontal } from "lucide-react";
+import { categoryImage } from "@/lib/category-images";
+import { withPublicSellerNames } from "@/lib/catalog/public-seller-names";
 
 export const Route = createFileRoute("/c/$slug")({
   head: ({ params }) => ({
@@ -20,8 +22,6 @@ const sorts = [
   { label: "Aanbevolen", value: "featured" },
   { label: "Prijs: laag-hoog", value: "price_asc" },
   { label: "Prijs: hoog-laag", value: "price_desc" },
-  { label: "Beste beoordeling", value: "rating" },
-  { label: "Meest bekeken", value: "reviews" },
 ];
 
 function CategoryPage() {
@@ -44,17 +44,15 @@ function CategoryPage() {
         setCat(catData);
         let query = supabase
           .from("products")
-          .select("id,title,price_cents,original_price_cents,image_url,rating,review_count")
+          .select("id,title,price_cents,image_url,seller_id")
           .eq("category_id", catData.id)
           .eq("is_active", true);
         if (priceMax) query = query.lte("price_cents", priceMax * 100);
         if (sort === "price_asc") query = query.order("price_cents", { ascending: true });
         else if (sort === "price_desc") query = query.order("price_cents", { ascending: false });
-        else if (sort === "rating") query = query.order("rating", { ascending: false });
-        else if (sort === "reviews") query = query.order("review_count", { ascending: false });
-        else query = query.order("rating", { ascending: false });
+        else query = query.order("created_at", { ascending: false });
         const { data } = await query.limit(48);
-        setProducts(data ?? []);
+        setProducts(await withPublicSellerNames(data ?? []));
       }
       setLoading(false);
     })();
@@ -64,7 +62,7 @@ function CategoryPage() {
     <div className="max-w-7xl mx-auto px-3 py-4">
       <div className="relative rounded-2xl overflow-hidden mb-6 h-40 md:h-52 flex items-end">
         <img
-          src={`/images/categories/${slug}.jpg`}
+          src={categoryImage(slug)}
           alt={cat?.name ?? slug}
           className="absolute inset-0 w-full h-full object-cover"
           loading="lazy"

@@ -14,6 +14,7 @@ import { giftBudget } from "../../../lib/commercial/gift-selection";
 import { isReferenceQuery } from "../../../lib/commercial/offer-reference";
 import { OfferCheck } from "./offer-check";
 import {
+  groundShoppingCatalogue,
   shoppingDesk,
   shoppingInputs,
   type ShoppingDesk,
@@ -26,6 +27,7 @@ import { countryNames, useShopCopy, useShopMoney, useShopText } from "./i18n";
 import { ProductImage } from "./shop-parts";
 import { LocalLink } from "./local-link";
 import { ShopDialog } from "./shop-header";
+import { useInventorySnapshots } from "../../inventory/use-inventory";
 
 type SearchRequest = ShoppingInput<"search_borvat">;
 type Details = NonNullable<ReturnType<ShoppingDesk["product"]>["selected"]>;
@@ -380,19 +382,29 @@ export function AssistantView() {
   const [code, setCode] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [inventoryRetry, setInventoryRetry] = useState(0);
+  const inventory = useInventorySnapshots(
+    catalog.offers.map((offer) => offer.id),
+    inventoryRetry,
+  );
   const desk = useMemo(
     () =>
-      shoppingDesk(
-        reference,
-        {
-          products: catalog.products,
-          offers: catalog.offers,
-          productSheets: snapshot.productSheets,
-          checkoutPolicy: snapshot.checkoutPolicy,
-        },
-        at,
-      ),
-    [catalog, snapshot.productSheets, snapshot.checkoutPolicy, at],
+      inventory.status === "loaded"
+        ? shoppingDesk(
+            reference,
+            groundShoppingCatalogue(
+              {
+                products: catalog.products,
+                offers: catalog.offers,
+                productSheets: snapshot.productSheets,
+                checkoutPolicy: snapshot.checkoutPolicy,
+              },
+              inventory,
+            ),
+            at,
+          )
+        : null,
+    [catalog, snapshot.productSheets, snapshot.checkoutPolicy, at, inventory],
   );
   if (snapshot.connectionError)
     return (
@@ -403,11 +415,28 @@ export function AssistantView() {
         </button>
       </section>
     );
+  if (!desk)
+    return (
+      <section className="bv-empty" role="status" data-testid="compass-inventory">
+        <h1>{copy("Wat past bij je budget?")}</h1>
+        <p>
+          {inventory.status === "loading"
+            ? copy("Aanbod controleren…")
+            : copy("Het aanbod kon niet worden gecontroleerd. Probeer het opnieuw.")}
+        </p>
+        {inventory.status === "unavailable" && (
+          <button className="brv-cta-quiet" onClick={() => setInventoryRetry((n) => n + 1)}>
+            {t.retry}
+          </button>
+        )}
+      </section>
+    );
   const results = applied ? desk.search(applied) : null;
   const id = picked ?? results?.results[0]?.offerId;
   const details = id ? desk.product({ country, language, offerId: id }) : null;
   const active = details?.selected && fits(details.selected, applied) ? details.selected : null;
   function submit(fields: Filters) {
+    if (!desk) return;
     const parsed = shoppingInputs.search_borvat.safeParse({
       country,
       language,

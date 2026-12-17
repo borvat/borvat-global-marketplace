@@ -19,6 +19,7 @@ import { packEstimates, type PackEstimate } from "./one-pack";
 import { shoppingCopy } from "./shopping-copy";
 import { exactProductPath, pairedItems } from "./shopping-pairs";
 import { offerReference, publicOfferKey } from "./offer-reference";
+import { applyInventorySnapshots, type InventoryResolution } from "../inventory/domain";
 
 const market = {
   country: z
@@ -192,6 +193,25 @@ function details(c: ShopContext, row: ProductListing, o: DemoOffer) {
       value: tx(value),
     })),
   };
+}
+
+/**
+ * Bind assistant catalogue prices/stock to offer_inventory_public.
+ * Only a loaded resolution covering every catalogue offer is authoritative:
+ * present rows override price/availability (delivered totals are then
+ * recomputed from that pack price), absent rows are unpublished and cleared.
+ * Loading/unavailable/partial coverage must never fall back to stale
+ * catalogue price or stock, so it fails closed as CATALOGUE_UNAVAILABLE.
+ */
+export function groundShoppingCatalogue<T extends Catalogue>(
+  source: T,
+  resolution: InventoryResolution,
+): T {
+  const requested = new Set(resolution.requestedOfferIds);
+  if (resolution.status !== "loaded" || source.offers.some((offer) => !requested.has(offer.id))) {
+    throw Error("CATALOGUE_UNAVAILABLE");
+  }
+  return { ...source, offers: applyInventorySnapshots(source.offers, resolution) };
 }
 
 export function shoppingDesk(reference: Reference, source: Catalogue, at: number | null) {
