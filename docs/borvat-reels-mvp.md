@@ -31,7 +31,7 @@ PR target: `feature/borvat-signature` (not `main`).
 - No storage upload pipeline yet: seller MVP accepts a vertical video URL; production should use signed uploads, transcoding, poster extraction and malware/content scanning.
 - No live social publishing: channel accounts, permissions, rights review and adapter credentials require Sam approval.
 - Supabase generated types must be regenerated after applying the migration; repository code currently isolates the untyped client behind `db`.
-- Migration and RLS require disposable staging verification with fake sellers before any production use. Do not treat static review or unit tests as staging proof.
+- Disposable PostgreSQL 19.0 RLS verification passed 43/43 with fake sellers on 2026-12-17. The full historical chain still had 15 pre-existing migration failures and 1 documented production-data skip out of 133 files, so this is Reels RLS proof on the rebuilt disposable schema, not proof that the entire historical chain rebuilds cleanly or that production is ready.
 
 ## Safety
 

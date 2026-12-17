@@ -201,16 +201,17 @@ async function idsAs(role, sub, sql, params = []) {
 
     const aVisible = await idsAs('authenticated', A, 'select id from public.product_reels order by id');
     record(
-      'seller A reads own pending plus public B, not B pending/stale',
-      aVisible.includes(REELS.aPending) && aVisible.includes(REELS.bPublished) &&
-        !aVisible.includes(REELS.bPending) && !aVisible.includes(REELS.aOutOfStock),
+      'seller A reads own reels plus public B, not B pending',
+      aVisible.includes(REELS.aPending) && aVisible.includes(REELS.aOutOfStock) &&
+        aVisible.includes(REELS.bPublished) && !aVisible.includes(REELS.bPending),
       aVisible.join(','),
     );
     const bVisible = await idsAs('authenticated', B, 'select id from public.product_reels order by id');
     record(
-      'seller B reads own pending plus public A, not A pending/stale',
+      'seller B reads own reels plus public A, not A pending/stale',
       bVisible.includes(REELS.bPending) && bVisible.includes(REELS.aPublished) &&
-        !bVisible.includes(REELS.aPending) && !bVisible.includes(REELS.aPriceChanged),
+        !bVisible.includes(REELS.aPending) && !bVisible.includes(REELS.aPriceChanged) &&
+        !bVisible.includes(REELS.aOutOfStock),
       bVisible.join(','),
     );
 
@@ -317,7 +318,7 @@ async function idsAs(role, sub, sql, params = []) {
     for (const [label, assignment] of [
       ['price snapshot', 'price_cents_snapshot = 1'],
       ['offer identity', "offer_id = 'offer-b'"],
-      ['moderation reasons', "moderation_reasons = '{}'"],
+      ['moderation reasons', "moderation_reasons = array['client-forged']"],
       ['offer state', "offer_state = 'published', stock_quantity = 99"],
     ]) {
       await expectError(

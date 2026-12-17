@@ -192,6 +192,7 @@ begin
   -- service-role/admin authorization check. It lets an authorized admin
   -- decision update status/moderation without opening direct client writes.
   if auth.role() = 'service_role'
+     or current_user in ('postgres', 'supabase_admin')
      or current_setting('app.reels_server_write', true) = 'on' then
     return new;
   end if;
