@@ -237,15 +237,15 @@ test("shoppable reel requires explicit variant and uses live price/stock", () =>
       state: "published" as const,
     },
     {
-      id: "offer-white",
+      id: "offer-other-seller",
       productId: product.id,
-      sellerId: product.commerceSellerId,
-      sellerName: "Seller A",
+      sellerId: "commerce-seller-b",
+      sellerName: "Seller B",
       skuId: "sku-white",
       variant: "White",
       packQuantity: 2,
       priceCents: 1595,
-      availabilityExample: 0,
+      availabilityExample: 5,
       state: "published" as const,
     },
   ];
@@ -262,7 +262,24 @@ test("shoppable reel requires explicit variant and uses live price/stock", () =>
   });
   assert.equal(selected.visible && selected.canAdd, true);
   assert.equal(selected.visible && selected.remainingStock, 2);
-  const soldOut = shoppableReelState({ reel, offers, selectedOfferId: "offer-white" });
+  const otherSeller = shoppableReelState({
+    reel,
+    offers,
+    selectedOfferId: "offer-other-seller",
+  });
+  assert.deepEqual(
+    otherSeller.visible && otherSeller.offers.map((offer) => offer.id),
+    [product.offerId],
+  );
+  assert.equal(otherSeller.visible && otherSeller.selected, null);
+  assert.equal(otherSeller.visible && otherSeller.canAdd, false);
+  assert.equal(otherSeller.visible && otherSeller.reason, "variant_required");
+  const soldOut = shoppableReelState({
+    reel,
+    offers,
+    selectedOfferId: product.offerId,
+    quantityInCart: 3,
+  });
   assert.equal(soldOut.visible && soldOut.reason, "out_of_stock");
   assert.equal(
     shoppableReelState({

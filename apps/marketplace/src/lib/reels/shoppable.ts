@@ -27,7 +27,9 @@ export type ShoppableState =
 /**
  * Pure shoppable-reel decision used by the overlay and tests.
  * Price/stock always come from the live commerce snapshot (`offers`), never
- * from reel copy. A variant must be explicitly selected before add-to-cart.
+ * from reel copy. MVP purchase is limited to the reel's originally linked
+ * offer so cart and attribution cannot diverge; other sellers/variants stay
+ * on the product page. The linked variant must be explicitly selected.
  */
 export function shoppableReelState(input: {
   reel: Pick<ProductReel, "status" | "productId" | "offerId" | "priceCentsSnapshot">;
@@ -37,7 +39,10 @@ export function shoppableReelState(input: {
 }): ShoppableState {
   if (input.reel.status !== "published") return { visible: false, reason: "reel_not_published" };
   const offers = input.offers.filter(
-    (offer) => offer.productId === input.reel.productId && offer.state === "published",
+    (offer) =>
+      offer.id === input.reel.offerId &&
+      offer.productId === input.reel.productId &&
+      offer.state === "published",
   );
   if (offers.length === 0) return { visible: false, reason: "product_unpublished" };
 
@@ -53,7 +58,7 @@ export function shoppableReelState(input: {
     };
   }
   const remainingStock = Math.max(0, selected.availabilityExample - (input.quantityInCart ?? 0));
-  if (selected.id === input.reel.offerId && selected.priceCents !== input.reel.priceCentsSnapshot) {
+  if (selected.priceCents !== input.reel.priceCentsSnapshot) {
     return {
       visible: true,
       offers,

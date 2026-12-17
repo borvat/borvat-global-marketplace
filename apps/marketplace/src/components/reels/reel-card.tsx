@@ -46,7 +46,7 @@ export function ReelCard({ reel }: { reel: ProductReel }) {
       buildTrackingEvent({
         reelId: reel.id,
         productId: reel.productId,
-        offerId: selected?.id ?? reel.offerId,
+        offerId: reel.offerId,
         sellerId: reel.sellerId,
         type,
         sessionId: sessionId(),
@@ -83,11 +83,9 @@ export function ReelCard({ reel }: { reel: ProductReel }) {
         stock: selected.availabilityExample,
         isActive: selected.state === "published",
       };
-      // Bound offer must still match variant/price/stock at click time. A
-      // different selected offer is validated against its own live price/stock
-      // by the same cart adapter below.
-      if (selected.id === reel.offerId) assertOfferSellable(reel, offer, inCart);
-      else if (selected.availabilityExample <= inCart) throw new Error("out_of_stock");
+      // MVP: only the reel's linked offer is purchasable here, matching the
+      // attribution rule. Other options remain on the product page.
+      assertOfferSellable(reel, offer, inCart);
       adapter.setQuantity(selected.id, inCart + 1);
       track("add_to_cart");
       setMessage("Toegevoegd aan je mandje.");
@@ -174,7 +172,7 @@ export function ReelCard({ reel }: { reel: ProductReel }) {
           <Link
             to="/product/$id"
             params={{ id: reel.productId }}
-            search={{ offer: selected?.id ?? reel.offerId } as never}
+            search={{ offer: reel.offerId } as never}
             onClick={() => track("product_click")}
             className="block rounded-xl border border-white/70 px-4 py-3 text-center font-bold text-white"
           >
