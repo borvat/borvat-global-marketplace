@@ -2,17 +2,20 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   assertCanLinkProduct,
+  assertOfferSellable,
+  assertVisitorEventType,
   buildTrackingEvent,
+  sellerUploadStatus,
   canManageReel,
   moderateReel,
   rankScore,
   visibilityDecision,
-  type ApprovedProductSnapshot,
+  type ApprovedOfferSnapshot,
 } from "../src/lib/reels/domain";
 import { buildVipGenerationPlan } from "../src/lib/reels/generation";
 import { buildSyncJobs, DisabledReelChannelAdapter } from "../src/lib/reels/sync";
 
-const product: ApprovedProductSnapshot = {
+const product: ApprovedOfferSnapshot = {
   id: "product-1",
   sellerId: "seller-a",
   title: "Wardrobe organizer",
@@ -24,6 +27,12 @@ const product: ApprovedProductSnapshot = {
   highlights: ["Nine compartments"],
   approvedClaims: ["Nine compartments"],
   prePurchaseAnswer: "Check the 36 cm width before ordering.",
+  offerId: "demo-offer-1",
+  skuId: "sku-1",
+  variantName: "Grey",
+  packQuantity: 2,
+  commerceSellerId: "commerce-seller-a",
+  offerState: "published",
 };
 
 test("seller isolation: only the owning seller can link or manage a reel", () => {
@@ -56,7 +65,10 @@ test("visibility stops on stock, inactive product and price change", () => {
   const reel = { status: "published" as const, priceCentsSnapshot: 1495 };
   assert.deepEqual(visibilityDecision(reel, product), { visible: true, reason: null });
   assert.equal(visibilityDecision(reel, { ...product, stock: 0 }).reason, "out_of_stock");
-  assert.equal(visibilityDecision(reel, { ...product, isActive: false }).reason, "product_inactive");
+  assert.equal(
+    visibilityDecision(reel, { ...product, isActive: false }).reason,
+    "product_inactive",
+  );
   assert.equal(visibilityDecision(reel, { ...product, priceCents: 1595 }).reason, "price_changed");
 });
 
@@ -73,11 +85,10 @@ test("VIP generation creates exactly three approved-data variants with BORVAT cl
     },
   });
   assert.equal(drafts.length, 3);
-  assert.deepEqual(drafts.map((draft) => draft.variant), [
-    "introduction",
-    "real_use",
-    "pre_purchase_question",
-  ]);
+  assert.deepEqual(
+    drafts.map((draft) => draft.variant),
+    ["introduction", "real_use", "pre_purchase_question"],
+  );
   assert.ok(drafts.every((draft) => draft.script.endsWith("شوف المنتج على بورفات.")));
 });
 
@@ -107,6 +118,7 @@ test("tracking and ranking reward sales and penalize returns", () => {
   const event = buildTrackingEvent({
     reelId: "reel-1",
     productId: product.id,
+    offerId: product.offerId,
     sellerId: product.sellerId,
     type: "product_click",
     sessionId: "session-1",
@@ -114,8 +126,22 @@ test("tracking and ranking reward sales and penalize returns", () => {
   });
   assert.equal(event.channel, "borvat");
   assert.match(event.idempotencyKey, /^reel-1:product_click:session-1:/);
-  const good = rankScore({ views: 100, completes: 80, productClicks: 20, addToCarts: 5, purchases: 2, returns: 0 });
-  const bad = rankScore({ views: 100, completes: 80, productClicks: 20, addToCarts: 5, purchases: 2, returns: 2 });
+  const good = rankScore({
+    views: 100,
+    completes: 80,
+    productClicks: 20,
+    addToCarts: 5,
+    purchases: 2,
+    returns: 0,
+  });
+  const bad = rankScore({
+    views: 100,
+    completes: 80,
+    productClicks: 20,
+    addToCarts: 5,
+    purchases: 2,
+    returns: 2,
+  });
   assert.ok(good > bad);
 });
 
@@ -123,7 +149,12 @@ test("external sync only queues published reels and disabled adapters cannot pub
   const reel = {
     id: "reel-1",
     sellerId: "seller-a",
+    commerceSellerId: product.commerceSellerId,
     productId: product.id,
+    offerId: product.offerId,
+    skuId: product.skuId,
+    variantName: product.variantName,
+    packQuantity: product.packQuantity,
     source: "seller_upload" as const,
     variant: null,
     status: "published" as const,
@@ -141,11 +172,44 @@ test("external sync only queues published reels and disabled adapters cannot pub
     updatedAt: "2026-12-17T00:00:00.000Z",
   };
   const jobs = buildSyncJobs({ reel, origin: "https://borvat.example" });
-  assert.deepEqual(jobs.map((job) => job.channel), ["facebook", "instagram", "youtube", "tiktok"]);
-  assert.ok(jobs.every((job) => job.productUrl.includes("/product/product-1?")));
+  assert.deepEqual(
+    jobs.map((job) => job.channel),
+    ["facebook", "instagram", "youtube", "tiktok"],
+  );
+  assert.ok(jobs.every((job) => job.productUrl.includes("/product/product-1?offer=demo-offer-1")));
   await assert.rejects(
     () => new DisabledReelChannelAdapter("tiktok").publish(jobs[3], reel),
     /reel_sync_disabled:tiktok/,
   );
-  assert.throws(() => buildSyncJobs({ reel: { ...reel, status: "draft" }, origin: "https://borvat.example" }), /only_published/);
+  assert.throws(
+    () => buildSyncJobs({ reel: { ...reel, status: "draft" }, origin: "https://borvat.example" }),
+    /only_published/,
+  );
+});
+
+test("seller upload always enters pending_review, never self-published", () => {
+  assert.equal(sellerUploadStatus(), "pending_review");
+});
+
+test("visitor tracking cannot create purchase or return facts", () => {
+  assert.doesNotThrow(() => assertVisitorEventType("add_to_cart"));
+  assert.throws(() => assertVisitorEventType("purchase"), /visitor_event_forbidden/);
+  assert.throws(() => assertVisitorEventType("return"), /visitor_event_forbidden/);
+});
+
+test("reel is bound to one offer and revalidates price/stock/variant at add time", () => {
+  const reel = {
+    offerId: product.offerId,
+    productId: product.id,
+    skuId: product.skuId,
+    priceCentsSnapshot: product.priceCents,
+  };
+  assert.equal(assertOfferSellable(reel, product, 0).offerId, "demo-offer-1");
+  assert.throws(() => assertOfferSellable(reel, { ...product, offerId: "other" }), /mismatch/);
+  assert.throws(() => assertOfferSellable(reel, { ...product, priceCents: 1595 }), /price_changed/);
+  assert.throws(() => assertOfferSellable(reel, { ...product, stock: 1 }, 1), /out_of_stock/);
+  assert.throws(
+    () => assertOfferSellable(reel, { ...product, offerState: "draft" }),
+    /not_published/,
+  );
 });

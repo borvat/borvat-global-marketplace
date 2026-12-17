@@ -1,11 +1,12 @@
 import { supabase } from "@/integrations/supabase/client";
 import {
   assertCanLinkProduct,
+  assertVisitorEventType,
   moderateReel,
-  type ApprovedProductSnapshot,
+  sellerUploadStatus,
+  type ApprovedOfferSnapshot,
   type ProductReel,
 } from "./domain";
-import { buildSyncJobs } from "./sync";
 
 // Generated Supabase types do not include the new Reels tables until the
 // migration is applied and types are regenerated.
@@ -16,7 +17,12 @@ function mapReel(row: Record<string, unknown>): ProductReel {
   return {
     id: String(row.id),
     sellerId: String(row.seller_id),
+    commerceSellerId: String(row.commerce_seller_id),
     productId: String(row.product_id),
+    offerId: String(row.offer_id),
+    skuId: String(row.sku_id),
+    variantName: String(row.variant_name),
+    packQuantity: Number(row.pack_quantity),
     source: row.source as ProductReel["source"],
     variant: (row.variant as ProductReel["variant"]) ?? null,
     status: row.status as ProductReel["status"],
@@ -60,7 +66,7 @@ export async function listPublishedReelsForProduct(productId: string): Promise<P
 
 export async function createSellerUploadReel(input: {
   actorSellerId: string;
-  product: ApprovedProductSnapshot;
+  product: ApprovedOfferSnapshot;
   title: string;
   caption: string;
   mediaUrl: string;
@@ -72,7 +78,10 @@ export async function createSellerUploadReel(input: {
   claimedBenefits?: string[];
 }): Promise<ProductReel> {
   assertCanLinkProduct(input.actorSellerId, input.product);
-  const moderationReasons = moderateReel(
+  if (input.product.offerState !== "published") throw new Error("offer_not_published");
+  // Client-side checks are advisory only. Upload always enters pending_review;
+  // publication is a server/service-role or authorized-admin decision.
+  moderateReel(
     {
       title: input.title,
       caption: input.caption,
@@ -89,9 +98,14 @@ export async function createSellerUploadReel(input: {
     .from("product_reels")
     .insert({
       seller_id: input.actorSellerId,
+      commerce_seller_id: input.product.commerceSellerId,
       product_id: input.product.id,
+      offer_id: input.product.offerId,
+      sku_id: input.product.skuId,
+      variant_name: input.product.variantName,
+      pack_quantity: input.product.packQuantity,
       source: "seller_upload",
-      status: moderationReasons.length === 0 ? "published" : "rejected",
+      status: sellerUploadStatus(),
       title: input.title,
       caption: input.caption,
       media_url: input.mediaUrl,
@@ -101,7 +115,7 @@ export async function createSellerUploadReel(input: {
       height: input.height ?? null,
       price_cents_snapshot: input.product.priceCents,
       rights_consent: input.rightsConsent,
-      moderation_reasons: moderationReasons,
+      moderation_reasons: [],
     })
     .select("*")
     .single();
@@ -109,38 +123,22 @@ export async function createSellerUploadReel(input: {
   return mapReel(data);
 }
 
-export async function enqueueExternalSync(reel: ProductReel, origin: string): Promise<void> {
-  const jobs = buildSyncJobs({ reel, origin });
-  const { error } = await db.from("reel_sync_jobs").upsert(
-    jobs.map((job) => ({
-      reel_id: job.reelId,
-      seller_id: job.sellerId,
-      product_id: job.productId,
-      channel: job.channel,
-      status: job.status,
-      tracking_code: job.trackingCode,
-      product_url: job.productUrl,
-      caption: job.caption,
-      idempotency_key: job.idempotencyKey,
-    })),
-    { onConflict: "idempotency_key" },
-  );
-  if (error) throw error;
-}
-
 export async function recordReelEvent(event: {
   reelId: string;
   productId: string;
+  offerId: string;
   sellerId: string;
   type: string;
   channel: string;
   sessionId: string;
   idempotencyKey: string;
 }): Promise<void> {
+  assertVisitorEventType(event.type);
   const { error } = await db.from("reel_events").upsert(
     {
       reel_id: event.reelId,
       product_id: event.productId,
+      offer_id: event.offerId,
       seller_id: event.sellerId,
       event_type: event.type,
       channel: event.channel,

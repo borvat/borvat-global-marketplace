@@ -4,6 +4,7 @@ export interface ReelSyncJob {
   reelId: string;
   sellerId: string;
   productId: string;
+  offerId: string;
   channel: ReelChannel;
   status: "queued" | "skipped" | "published" | "failed";
   trackingCode: string;
@@ -14,7 +15,10 @@ export interface ReelSyncJob {
 
 export interface ReelChannelAdapter {
   channel: ReelChannel;
-  publish(job: ReelSyncJob, reel: ProductReel): Promise<{ externalId: string; externalUrl: string }>;
+  publish(
+    job: ReelSyncJob,
+    reel: ProductReel,
+  ): Promise<{ externalId: string; externalUrl: string }>;
 }
 
 /** Safe default: adapters are injected only after account/permission approval. */
@@ -37,11 +41,12 @@ export function buildSyncJobs(input: {
   const channels = input.channels ?? ["facebook", "instagram", "youtube", "tiktok"];
   return channels.map((channel) => {
     const trackingCode = `reel_${input.reel.id}_${channel}`;
-    const productUrl = `${input.origin.replace(/\/$/, "")}/product/${input.reel.productId}?utm_source=${channel}&utm_medium=reel&utm_campaign=${trackingCode}`;
+    const productUrl = `${input.origin.replace(/\/$/, "")}/product/${input.reel.productId}?offer=${encodeURIComponent(input.reel.offerId)}&utm_source=${channel}&utm_medium=reel&utm_campaign=${trackingCode}`;
     return {
       reelId: input.reel.id,
       sellerId: input.reel.sellerId,
       productId: input.reel.productId,
+      offerId: input.reel.offerId,
       channel,
       status: "queued",
       trackingCode,

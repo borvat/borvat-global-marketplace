@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import type { ApprovedProductSnapshot } from "@/lib/reels/domain";
+import type { ApprovedOfferSnapshot } from "@/lib/reels/domain";
+import { useIsolatedCommerceAdapter } from "@/components/commercial/use-isolated-commerce";
 import { createSellerUploadReel } from "@/lib/reels/repository";
 
 export const Route = createFileRoute("/_authenticated/seller/reels")({
@@ -10,22 +11,16 @@ export const Route = createFileRoute("/_authenticated/seller/reels")({
   component: SellerReelsPage,
 });
 
-type ProductRow = {
-  id: string;
-  seller_id: string;
-  title: string;
-  description: string | null;
-  price_cents: number;
-  stock: number;
-  is_active: boolean;
-  image_url: string | null;
-  highlights: string[] | null;
-};
-
 function SellerReelsPage() {
+  const adapter = useIsolatedCommerceAdapter();
+  const snapshot = useSyncExternalStore(
+    adapter.subscribe,
+    adapter.getSnapshot,
+    adapter.getServerSnapshot,
+  );
+  const offers = snapshot.offers.filter((offer) => offer.state === "published");
   const [sellerId, setSellerId] = useState("");
-  const [products, setProducts] = useState<ProductRow[]>([]);
-  const [productId, setProductId] = useState("");
+  const [offerId, setOfferId] = useState("");
   const [title, setTitle] = useState("");
   const [caption, setCaption] = useState("");
   const [mediaUrl, setMediaUrl] = useState("");
@@ -33,39 +28,36 @@ function SellerReelsPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    void (async () => {
-      const { data: auth } = await supabase.auth.getUser();
-      if (!auth.user) return;
-      setSellerId(auth.user.id);
-      const { data } = await supabase
-        .from("products")
-        .select("id,seller_id,title,description,price_cents,stock,is_active,image_url,highlights")
-        .eq("seller_id", auth.user.id)
-        .order("created_at", { ascending: false });
-      setProducts((data ?? []) as ProductRow[]);
-      setProductId(data?.[0]?.id ?? "");
-    })();
+    void supabase.auth.getUser().then(({ data }) => setSellerId(data.user?.id ?? ""));
   }, []);
+  useEffect(() => {
+    if (!offerId && offers[0]) setOfferId(offers[0].id);
+  }, [offerId, offers]);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    const row = products.find((product) => product.id === productId);
-    if (!row || !sellerId) return;
-    const product: ApprovedProductSnapshot = {
-      id: row.id,
-      sellerId: row.seller_id,
-      title: row.title,
-      description: row.description,
-      priceCents: row.price_cents,
-      stock: row.stock,
-      isActive: row.is_active,
-      imageUrl: row.image_url,
-      highlights: row.highlights ?? [],
-      approvedClaims: row.highlights ?? [],
+    const offer = offers.find((item) => item.id === offerId);
+    const productRow = snapshot.products.find((item) => item.id === offer?.productId);
+    if (!offer || !productRow || !sellerId) return;
+    const product: ApprovedOfferSnapshot = {
+      id: offer.productId,
+      sellerId,
+      commerceSellerId: offer.sellerId,
+      offerId: offer.id,
+      skuId: offer.skuId,
+      variantName: offer.variant,
+      packQuantity: offer.packQuantity,
+      offerState: offer.state,
+      title: productRow.title,
+      priceCents: offer.priceCents,
+      stock: offer.availabilityExample,
+      isActive: offer.state === "published",
+      highlights: [offer.variant],
+      approvedClaims: [offer.variant],
     };
     setBusy(true);
     try {
-      const reel = await createSellerUploadReel({
+      await createSellerUploadReel({
         actorSellerId: sellerId,
         product,
         title,
@@ -73,7 +65,7 @@ function SellerReelsPage() {
         mediaUrl,
         rightsConsent,
       });
-      toast.success(reel.status === "published" ? "Reel published" : `Reel rejected: ${reel.moderationReasons.join(", ")}`);
+      toast.success("Reel ingediend voor controle (pending review)");
     } catch (cause) {
       toast.error(cause instanceof Error ? cause.message : "Reel creation failed");
     } finally {
@@ -86,35 +78,70 @@ function SellerReelsPage() {
       <header>
         <h1 className="text-2xl font-bold">BORVAT Reels</h1>
         <p className="text-muted-foreground">
-          ارفع ريلز عمودياً لمنتجك. الفحص التلقائي يتحقق من الحقوق والمخزون والسعر والتواصل الخارجي قبل النشر.
+          ارفع ريلز عمودياً لعرض محدد. يدخل الريلز مراجعة خادمية قبل أي نشر.
         </p>
       </header>
       <form onSubmit={submit} className="space-y-4 rounded-2xl border border-border bg-card p-5">
         <label className="block space-y-1">
-          <span className="text-sm font-medium">Product</span>
-          <select value={productId} onChange={(e) => setProductId(e.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2" required>
-            {products.map((product) => (
-              <option key={product.id} value={product.id}>{product.title}</option>
+          <span className="text-sm font-medium">Offer / variant</span>
+          <select
+            value={offerId}
+            onChange={(e) => setOfferId(e.target.value)}
+            className="w-full rounded-lg border border-border bg-background px-3 py-2"
+            required
+          >
+            {offers.map((offer) => (
+              <option key={offer.id} value={offer.id}>
+                {snapshot.products.find((p) => p.id === offer.productId)?.title ?? offer.productId}{" "}
+                — {offer.variant} · €{(offer.priceCents / 100).toFixed(2)}
+              </option>
             ))}
           </select>
         </label>
         <label className="block space-y-1">
           <span className="text-sm font-medium">Title</span>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2" required />
+          <input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className="w-full rounded-lg border border-border bg-background px-3 py-2"
+            required
+          />
         </label>
         <label className="block space-y-1">
           <span className="text-sm font-medium">Caption</span>
-          <textarea value={caption} onChange={(e) => setCaption(e.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2" required />
+          <textarea
+            value={caption}
+            onChange={(e) => setCaption(e.target.value)}
+            className="w-full rounded-lg border border-border bg-background px-3 py-2"
+            required
+          />
         </label>
         <label className="block space-y-1">
           <span className="text-sm font-medium">Vertical video URL</span>
-          <input type="url" value={mediaUrl} onChange={(e) => setMediaUrl(e.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2" required />
+          <input
+            type="url"
+            value={mediaUrl}
+            onChange={(e) => setMediaUrl(e.target.value)}
+            className="w-full rounded-lg border border-border bg-background px-3 py-2"
+            required
+          />
         </label>
         <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" checked={rightsConsent} onChange={(e) => setRightsConsent(e.target.checked)} required />
-          <span>أؤكد أن لدي حقوق استخدام الفيديو والموسيقى والصور، وأوافق على عرض BORVAT للريلز وإعادة نشره ترويجياً.</span>
+          <input
+            type="checkbox"
+            checked={rightsConsent}
+            onChange={(e) => setRightsConsent(e.target.checked)}
+            required
+          />
+          <span>
+            أؤكد أن لدي حقوق استخدام الفيديو والموسيقى والصور، وأوافق على عرض BORVAT للريلز وإعادة
+            نشره ترويجياً.
+          </span>
         </label>
-        <button disabled={busy || products.length === 0} className="rounded-xl bg-brand px-4 py-3 font-bold text-brand-foreground disabled:opacity-50">
+        <button
+          disabled={busy || offers.length === 0}
+          className="rounded-xl bg-brand px-4 py-3 font-bold text-brand-foreground disabled:opacity-50"
+        >
           {busy ? "…" : "إنشاء الريلز"}
         </button>
       </form>

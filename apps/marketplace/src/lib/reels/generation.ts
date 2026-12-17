@@ -1,14 +1,19 @@
 import {
   assertCanLinkProduct,
   assertVipGenerationAllowed,
-  type ApprovedProductSnapshot,
+  type ApprovedOfferSnapshot,
   type ReelVariant,
   type VipEntitlement,
 } from "./domain";
 
 export interface GeneratedReelDraft {
   sellerId: string;
+  commerceSellerId: string;
   productId: string;
+  offerId: string;
+  skuId: string;
+  variantName: string;
+  packQuantity: number;
   source: "vip_generated";
   variant: ReelVariant;
   status: "queued_generation";
@@ -28,7 +33,7 @@ export interface GeneratedReelDraft {
 
 export function buildVipGenerationPlan(input: {
   actorSellerId: string;
-  product: ApprovedProductSnapshot;
+  product: ApprovedOfferSnapshot;
   entitlement: VipEntitlement | null;
 }): GeneratedReelDraft[] {
   assertCanLinkProduct(input.actorSellerId, input.product);
@@ -65,7 +70,12 @@ export function buildVipGenerationPlan(input: {
 
   return variants.map((variant) => ({
     sellerId: input.actorSellerId,
+    commerceSellerId: input.product.commerceSellerId,
     productId: input.product.id,
+    offerId: input.product.offerId,
+    skuId: input.product.skuId,
+    variantName: input.product.variantName,
+    packQuantity: input.product.packQuantity,
     source: "vip_generated",
     variant: variant.variant,
     status: "queued_generation",

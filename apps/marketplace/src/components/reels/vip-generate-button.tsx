@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { ApprovedProductSnapshot, VipEntitlement } from "@/lib/reels/domain";
+import type { ApprovedOfferSnapshot, VipEntitlement } from "@/lib/reels/domain";
 import { buildVipGenerationPlan, type GeneratedReelDraft } from "@/lib/reels/generation";
 
 export function VipGenerateReelsButton({
@@ -9,7 +9,7 @@ export function VipGenerateReelsButton({
   onPlan,
 }: {
   actorSellerId: string;
-  product: ApprovedProductSnapshot;
+  product: ApprovedOfferSnapshot;
   entitlement: VipEntitlement | null;
   onPlan: (drafts: GeneratedReelDraft[]) => Promise<void>;
 }) {
