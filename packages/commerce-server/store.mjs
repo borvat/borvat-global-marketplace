@@ -170,7 +170,16 @@ export class CommerceStore {
     checkoutPolicy = "combined",
     testFees = null,
     testMailbox = null,
+    inventoryReservations = null,
   }) {
+    if (
+      inventoryReservations !== null &&
+      !["reserve", "commit", "release"].every(
+        (method) => typeof inventoryReservations[method] === "function",
+      )
+    )
+      throw new Error("INVALID_INVENTORY_RESERVATIONS");
+    this.inventoryReservations = inventoryReservations;
     if (!isCheckoutPolicy(checkoutPolicy))
       throw new Error("INVALID_CHECKOUT_POLICY");
     this.checkoutPolicy = checkoutPolicy;
@@ -224,6 +233,7 @@ export class CommerceStore {
       ${this.testMailbox ? withdrawalTables : ""}
       ${orderIndexes}
       CREATE TABLE IF NOT EXISTS order_lifecycle(order_id TEXT PRIMARY KEY REFERENCES orders(id),cancel_requested INTEGER NOT NULL DEFAULT 0,expires INTEGER NOT NULL,reason TEXT);
+      CREATE TABLE IF NOT EXISTS inventory_order_reservations(order_id TEXT NOT NULL REFERENCES orders(id),offer_id TEXT NOT NULL,reservation_id TEXT NOT NULL UNIQUE,status TEXT NOT NULL CHECK(status IN ('active','committed','released','expired')),quantity INTEGER NOT NULL,price_cents INTEGER NOT NULL,expires_at TEXT,updated INTEGER NOT NULL,PRIMARY KEY(order_id,offer_id));
       INSERT OR IGNORE INTO order_lifecycle(order_id,expires) SELECT id,created+900000 FROM orders;
       CREATE TABLE IF NOT EXISTS audit(seq INTEGER PRIMARY KEY AUTOINCREMENT,actor TEXT NOT NULL,action TEXT NOT NULL,resource TEXT NOT NULL,at INTEGER NOT NULL,change TEXT NOT NULL);
     `);
@@ -1072,6 +1082,131 @@ export class CommerceStore {
   list(token) {
     return orderWindow(this, token).orders;
   }
+  inventoryRows(orderId) {
+    return this.db
+      .prepare(
+        "SELECT * FROM inventory_order_reservations WHERE order_id=? ORDER BY offer_id",
+      )
+      .all(orderId);
+  }
+  saveInventoryRow(orderId, reservation) {
+    this.db
+      .prepare(
+        `INSERT INTO inventory_order_reservations VALUES (?,?,?,?,?,?,?,?)
+         ON CONFLICT(order_id,offer_id) DO UPDATE SET
+           reservation_id=excluded.reservation_id,status=excluded.status,
+           quantity=excluded.quantity,price_cents=excluded.price_cents,
+           expires_at=excluded.expires_at,updated=excluded.updated`,
+      )
+      .run(
+        orderId,
+        reservation.offerId,
+        reservation.id,
+        reservation.status,
+        reservation.quantity,
+        reservation.priceCents,
+        reservation.expiresAt ?? null,
+        this.now(),
+      );
+  }
+  /** Reserve unified-inventory stock for every line, server-side only.
+   * Idempotent per order+offer; a partial failure releases every hold
+   * taken for this order before the error surfaces, so no unit leaks. */
+  async reserveInventory(orderId, body) {
+    if (!this.inventoryReservations) return;
+    const lines = new Map();
+    for (const line of body.lines) {
+      const prior = lines.get(line.offerId);
+      if (prior && prior.unitPriceCents !== line.unitPriceCents)
+        fail("QUOTE_CHANGED", 409);
+      lines.set(line.offerId, {
+        offerId: line.offerId,
+        quantity: (prior?.quantity ?? 0) + line.quantity,
+        unitPriceCents: line.unitPriceCents,
+      });
+    }
+    const life = this.db
+      .prepare("SELECT expires FROM order_lifecycle WHERE order_id=?")
+      .get(orderId);
+    const ttlSeconds = Math.min(
+      900,
+      Math.max(60, Math.ceil((life.expires - this.now()) / 1000)),
+    );
+    try {
+      for (const line of lines.values()) {
+        const existing = this.db
+          .prepare(
+            "SELECT * FROM inventory_order_reservations WHERE order_id=? AND offer_id=?",
+          )
+          .get(orderId, line.offerId);
+        if (
+          existing &&
+          ["active", "committed"].includes(existing.status) &&
+          existing.quantity === line.quantity &&
+          existing.price_cents === line.unitPriceCents
+        )
+          continue;
+        const reservation = await this.inventoryReservations.reserve({
+          orderId,
+          buyerId: null,
+          offerId: line.offerId,
+          quantity: line.quantity,
+          expectedPriceCents: line.unitPriceCents,
+          ttlSeconds,
+        });
+        this.saveInventoryRow(orderId, reservation);
+        if (reservation.status !== "active")
+          throw new Error("inventory_reservation_" + reservation.status);
+      }
+    } catch (error) {
+      await this.releaseInventory(orderId).catch(() => {});
+      if (
+        /out_of_stock|price_changed|offer_unpublished|inventory_snapshot_missing/.test(
+          error.message,
+        )
+      )
+        fail("INSUFFICIENT_STOCK", 409);
+      if (error instanceof CommerceError) throw error;
+      fail("RESERVATION_NOT_CONFIRMED", 503);
+    }
+  }
+  /** Commit holds once every portion is confirmed reserved. An expired
+   * hold can never commit: release everything and reject the order. */
+  async commitInventory(orderId) {
+    if (!this.inventoryReservations) return;
+    try {
+      for (const row of this.inventoryRows(orderId)) {
+        if (row.status === "committed") continue;
+        if (row.status !== "active")
+          throw new Error("inventory_reservation_" + row.status);
+        const reservation = await this.inventoryReservations.commit(
+          row.reservation_id,
+        );
+        this.saveInventoryRow(orderId, reservation);
+        if (reservation.status !== "committed")
+          throw new Error("inventory_reservation_" + reservation.status);
+      }
+    } catch (error) {
+      await this.releaseInventory(orderId).catch(() => {});
+      if (/expired/.test(error.message)) fail("RESERVATION_EXPIRED", 409);
+      if (error instanceof CommerceError) throw error;
+      fail("RESERVATION_NOT_CONFIRMED", 503);
+    }
+  }
+  /** Release active holds and restock committed ones (unpaid cancel,
+   * payment failure, expiry, or a rejected portion). Retry-safe: rows
+   * already released/expired are skipped, failures stay recorded. */
+  async releaseInventory(orderId, offerIds = null) {
+    if (!this.inventoryReservations) return;
+    for (const row of this.inventoryRows(orderId)) {
+      if (offerIds && !offerIds.includes(row.offer_id)) continue;
+      if (!["active", "committed"].includes(row.status)) continue;
+      const reservation = await this.inventoryReservations.release(
+        row.reservation_id,
+      );
+      this.saveInventoryRow(orderId, reservation);
+    }
+  }
   async reserveOrder(token, orderId) {
     const principal = this.require(token),
       order = this.order(token, orderId);
@@ -1094,6 +1229,9 @@ export class CommerceStore {
     const body = JSON.parse(
       this.db.prepare("SELECT body FROM orders WHERE id=?").get(orderId).body,
     );
+    // Unified-inventory hold first: if stock cannot be held, no native
+    // reservation is attempted and the order stays unpaid/pending.
+    await this.reserveInventory(orderId, body);
     for (const portion of order.portions) {
       if (portion.state !== "pending_reservation") continue;
       const receiver = this.receivers[portion.company];
@@ -1198,6 +1336,11 @@ export class CommerceStore {
       }
     }
     if (
+      portions.some((p) => p.state === "reservation_rejected") &&
+      !portions.some((p) => p.state === "reserved")
+    )
+      await this.releaseInventory(orderId);
+    if (
       this.db
         .prepare(
           "SELECT cancel_requested FROM order_lifecycle WHERE order_id=?",
@@ -1205,6 +1348,24 @@ export class CommerceStore {
         .get(orderId).cancel_requested
     )
       return this.cancelUnpaid(token, orderId, "retry-cancellation");
+    const current = this.db
+      .prepare("SELECT state FROM portions WHERE order_id=?")
+      .all(orderId);
+    if (current.length && current.every((p) => p.state === "reserved")) {
+      // Order confirmed: commit the inventory holds. If a hold expired,
+      // cancel the unpaid order (releasing native + inventory) instead
+      // of letting payment proceed without stock.
+      try {
+        await this.commitInventory(orderId);
+      } catch (error) {
+        await this.cancelUnpaid(
+          token,
+          orderId,
+          "inventory-reservation-expired",
+        ).catch(() => {});
+        throw error;
+      }
+    }
     return this.order(token, orderId);
   }
   async cancelUnpaid(token, orderId, reason = "buyer-cancellation") {
@@ -1333,13 +1494,17 @@ export class CommerceStore {
             );
         });
     }
+    // Unpaid cancellation / payment failure / expiry all funnel here:
+    // release active holds and restock committed ones. A failure throws
+    // so the caller can retry; recorded rows make the retry converge.
+    await this.releaseInventory(orderId);
     return this.order(token, orderId);
   }
   async expireUnpaid(token) {
     this.require(token, "admin");
     const rows = this.db
       .prepare(
-        "SELECT l.order_id FROM order_lifecycle l JOIN payments p ON p.order_id=l.order_id WHERE l.expires<=? AND p.status IN ('not_started','failed','cancelled') AND EXISTS(SELECT 1 FROM portions s WHERE s.order_id=l.order_id AND s.state IN ('reserved','pending_reservation')) ORDER BY l.expires LIMIT 100",
+        "SELECT l.order_id FROM order_lifecycle l JOIN payments p ON p.order_id=l.order_id WHERE l.expires<=? AND p.status IN ('not_started','failed','cancelled') AND (EXISTS(SELECT 1 FROM portions s WHERE s.order_id=l.order_id AND s.state IN ('reserved','pending_reservation')) OR EXISTS(SELECT 1 FROM inventory_order_reservations i WHERE i.order_id=l.order_id AND i.status IN ('active','committed'))) ORDER BY l.expires LIMIT 100",
       )
       .all(this.now());
     const results = [];
@@ -1597,6 +1762,8 @@ export class CommerceStore {
         canonical({ ...commandPayload, references: {} })
     )
       fail("IDEMPOTENCY_CONFLICT", 409);
+    if (action === "reserve" && !oldCommand)
+      await this.reserveInventory(orderId, body);
     // The first pick keeps its original identity, so concurrent single and
     // split attempts cannot independently commit a different warehouse mode.
     let intent;
@@ -1750,6 +1917,18 @@ export class CommerceStore {
         }
       }
     });
+    if (action === "cancel" && result.state === "completed")
+      await this.releaseInventory(
+        orderId,
+        saleLines.map((line) => line.offerId),
+      );
+    if (action === "reserve" && result.state === "completed") {
+      const states = this.db
+        .prepare("SELECT state FROM portions WHERE order_id=?")
+        .all(orderId);
+      if (states.length && states.every((p) => p.state === "reserved"))
+        await this.commitInventory(orderId);
+    }
     return { command: result, order: this.order(token, orderId) };
   }
   /**

@@ -10,7 +10,18 @@ them.
 
 - Reservations are created, committed and released only by the order
   server (service-role-only SQL functions; browser, buyer and seller
-  clients cannot call them, and adding to cart does not reserve). They
+  clients cannot call them, and adding to cart does not reserve). The
+  commerce order server (`packages/commerce-server`) is wired to them:
+  `reserveOrder` holds every line before any native reservation, commits
+  the holds once every portion is confirmed reserved, and releases them
+  (restocking committed holds) on native rejection, unpaid cancellation,
+  payment failure, or reservation expiry — all of which funnel through
+  `cancelUnpaid`/`expireUnpaid`. Reservation IDs are recorded in the
+  order database so retries and restarts converge. The bridge is enabled
+  only with `BORVAT_INVENTORY_RESERVATIONS=supabase` plus
+  `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY` on the server (staging,
+  after this migration is applied there); enabled-but-misconfigured
+  fails closed at startup. They
   lock the snapshot row in SQL, expire stale holds, check the expected
   price and available quantity, and are idempotent per order. Concurrent
   orders cannot oversell the last unit: the first reserves it, the second
@@ -27,5 +38,7 @@ them.
   seller-isolated functions. Reserved quantity is server-maintained.
 
 Before launch: apply the migration on staging only, regenerate Supabase
-types, seed two fake sellers, and prove reservation oversell protection,
-promotion pause/resume and seller isolation there.
+types, seed two fake sellers, enable the order-server bridge there, and
+prove the wired reserve/commit/release path, reservation oversell
+protection, promotion pause/resume and seller isolation there. That
+staging proof is still **غير مثبت**; no migration has been applied.

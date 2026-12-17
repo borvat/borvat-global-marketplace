@@ -319,10 +319,18 @@ begin
        or v_reservation.quantity <> p_quantity then
       raise exception 'inventory_reservation_key_conflict';
     end if;
-    if v_reservation.status = 'active' and v_reservation.expires_at <= now() then
-      raise exception 'inventory_reservation_expired';
+    if v_reservation.status in ('active', 'committed')
+       and not (v_reservation.status = 'active' and v_reservation.expires_at <= now()) then
+      return v_reservation;
     end if;
-    return v_reservation;
+    -- Released/expired hold for the same order+offer (e.g. retry after a
+    -- partial failure released it): retire its key and reserve afresh
+    -- below instead of resurrecting the dead hold.
+    update public.offer_inventory_reservations
+       set status = case when status = 'active' then 'expired' else status end,
+           idempotency_key = idempotency_key || ':retired:' || id::text,
+           updated_at = now()
+     where id = v_reservation.id;
   end if;
 
   update public.offer_inventory_reservations
@@ -373,6 +381,7 @@ returns public.offer_inventory_reservations
 language plpgsql security definer set search_path = public as $$
 declare
   v_reservation public.offer_inventory_reservations;
+  v_prior_status text;
 begin
   select * into v_reservation from public.offer_inventory_reservations
   where id = p_reservation_id for update;
@@ -380,15 +389,28 @@ begin
   if auth.role() <> 'service_role' then
     raise exception 'inventory_reservation_order_server_only';
   end if;
-  if v_reservation.status <> 'active' then return v_reservation; end if;
+  if v_reservation.status not in ('active', 'committed') then
+    return v_reservation;
+  end if;
+  v_prior_status := v_reservation.status;
   update public.offer_inventory_reservations
      set status = 'released', updated_at = now()
    where id = p_reservation_id returning * into v_reservation;
-  update public.offer_inventory_snapshots
-     set reserved_quantity = greatest(0, reserved_quantity - v_reservation.quantity),
-         version = version + 1, updated_at = now()
-   where offer_id = v_reservation.offer_id;
+  if v_prior_status = 'active' then
+    update public.offer_inventory_snapshots
+       set reserved_quantity = greatest(0, reserved_quantity - v_reservation.quantity),
+           version = version + 1, updated_at = now()
+     where offer_id = v_reservation.offer_id;
+  else
+    -- Committed hold released by an unpaid cancellation, payment failure
+    -- or expiry: commit already deducted on-hand, so restock it.
+    update public.offer_inventory_snapshots
+       set on_hand_quantity = on_hand_quantity + v_reservation.quantity,
+           version = version + 1, updated_at = now()
+     where offer_id = v_reservation.offer_id;
+  end if;
   perform public.refresh_reel_promotion_for_offer(v_reservation.offer_id);
+  perform public.record_inventory_alert(v_reservation.offer_id);
   return v_reservation;
 end;
 $$;
