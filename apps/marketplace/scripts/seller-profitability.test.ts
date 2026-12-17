@@ -138,6 +138,8 @@ test("migration is server-owned, seller-isolated and not applied", () => {
   assert.match(migration, /profitability_reel_not_owned/);
   assert.match(migration, /vat_treatment/);
   assert.match(migration, /confirmed_zero/);
+  assert.match(migration, /currency ~ '\^\[A-Z\]\[A-Z\]\[A-Z\]\$'/);
+  assert.doesNotMatch(migration, /\[A-Z\]\{3\}/);
 });
 
 test("costs must match every order: 1 of 10 shipping entries stays غير مثبت", () => {

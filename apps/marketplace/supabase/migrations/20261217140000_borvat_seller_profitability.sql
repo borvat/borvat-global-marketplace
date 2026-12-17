@@ -19,7 +19,7 @@ create table if not exists public.seller_profitability_ledger (
     'revenue','cogs','commission','shipping','returns_refunds','ad_spend','vat'
   )),
   amount_cents bigint not null check (amount_cents >= 0),
-  currency text not null default 'EUR' check (currency ~ '^[A-Z]{3}$'),
+  currency text not null default 'EUR' constraint seller_profitability_ledger_currency_check check (currency ~ '^[A-Z][A-Z][A-Z]$'),
   vat_treatment text not null check (vat_treatment in (
     'included_in_revenue','excluded_from_revenue','reverse_charge','exempt','unknown'
   )),
