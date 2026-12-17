@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ManagerShell, Card, StatusBadge, EmptyState } from "@/components/demo/shell";
+import { ManagerShell, Card, StatusBadge } from "@/components/demo/shell";
 import { SELLER_NAV, toneForStatus } from "@/components/demo/shell-data";
 import { Button } from "@/components/ui/button";
-import { useActiveSellerWorkspace } from "@/hooks/useSellerData";
+import { useActiveSellerWorkspace, useCreateSellerCompany } from "@/hooks/useSellerData";
 import {
   applicationErrorMessage,
   useSaveSellerApplication,
@@ -93,6 +93,8 @@ function SellerOnboarding() {
   const app = useSellerApplication(companyId);
   const save = useSaveSellerApplication(companyId);
   const submit = useSubmitSellerApplication(companyId);
+  const createCompany = useCreateSellerCompany();
+  const [companyName, setCompanyName] = useState("");
 
   const [form, setForm] = useState({
     contact_name: "",
@@ -171,10 +173,37 @@ function SellerOnboarding() {
           <p className="text-[13px] text-muted-foreground">{wsError.message}</p>
         </Card>
       ) : !wsLoading && !companyId ? (
-        <EmptyState
-          title="No shop linked"
-          hint="Your account is not linked to a seller company yet."
-        />
+        <Card title="Link your company">
+          <div className="max-w-xl space-y-3 py-1">
+            <p className="text-[13px] text-muted-foreground">
+              Create the company workspace for this account. No invite is required. This only links
+              the company; seller approval is still granted by Borvat administrators after review,
+              and no offer becomes visible before that approval.
+            </p>
+            <Field label="Company name">
+              <input
+                className={inputCls}
+                value={companyName}
+                onChange={(e) => setCompanyName(e.target.value)}
+                placeholder="Example Trading B.V."
+                autoComplete="organization"
+              />
+            </Field>
+            <Button
+              size="sm"
+              disabled={!companyName.trim() || createCompany.isPending}
+              onClick={() =>
+                createCompany.mutate(companyName, {
+                  onSuccess: () => toast.success("Company linked"),
+                  onError: (e) =>
+                    toast.error(e instanceof Error ? e.message : "Company linking failed"),
+                })
+              }
+            >
+              {createCompany.isPending ? "Linking…" : "Create and link company"}
+            </Button>
+          </div>
+        </Card>
       ) : (
         <div className="grid gap-3 lg:grid-cols-3">
           <div className="space-y-3 lg:col-span-2">
