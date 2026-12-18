@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import {
   advanceDeclineCounter,
@@ -8,6 +11,11 @@ import {
   rankShadowOffers,
   type ShadowOffer,
 } from "../src/lib/fairness/shadow.ts";
+import {
+  InMemoryShadowDecisionStore,
+  runShadowCycle,
+} from "../src/lib/fairness/shadow-persistence.ts";
+import { JsonlShadowDecisionStore } from "./fairness-shadow-file-store.ts";
 
 const base: ShadowOffer = {
   offerId: "offer-a",
@@ -177,4 +185,58 @@ test("delay responsibility is attributed before any deduction", () => {
     attributeDelay({ sellerHandedOverOnTime: null, carrierDelayed: null, warehouseDelayed: null }),
     "unproven",
   );
+});
+
+test("one isolated shadow cycle persists its decision idempotently", async () => {
+  const store = new InMemoryShadowDecisionStore();
+  const input = {
+    cycleId: "nl-shadow-fake-cycle-test",
+    recordedAt: "2026-12-18T00:00:00.000Z",
+    rotationSeed: "nl-2026-W51",
+    offers: [
+      base,
+      { ...base, offerId: "unknown", ownerAccountId: "other", provenDeliveryDays: null },
+    ],
+  };
+  const first = await runShadowCycle(store, input);
+  const second = await runShadowCycle(store, input);
+  assert.equal(first.inserted, true);
+  assert.equal(second.inserted, false);
+  assert.equal(second.decisionId, first.decisionId);
+  assert.deepEqual(first.effects, FAIRNESS_EFFECTS);
+
+  const records = await store.list();
+  assert.equal(records.length, 1);
+  assert.equal(records[0].cycleId, input.cycleId);
+  assert.equal(records[0].country, "NL");
+  assert.equal(records[0].mode, "shadow_monitoring");
+  assert.deepEqual(records[0].audit.rankedOfferIds, first.rankedOfferIds);
+  assert.equal(records[0].audit.decisiveInputs.length, 2);
+});
+
+test("JSONL store appends once and reads the persisted decision back", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "fairness-shadow-"));
+  try {
+    const path = join(dir, "decisions.jsonl");
+    const store = new JsonlShadowDecisionStore(path);
+    const input = {
+      cycleId: "nl-shadow-fake-cycle-file",
+      recordedAt: "2026-12-18T00:00:00.000Z",
+      rotationSeed: "seed",
+      offers: [base],
+    };
+    const first = await runShadowCycle(store, input);
+    const second = await runShadowCycle(new JsonlShadowDecisionStore(path), input);
+    assert.equal(first.inserted, true);
+    assert.equal(second.inserted, false);
+
+    const lines = (await readFile(path, "utf8")).trim().split("\n");
+    assert.equal(lines.length, 1);
+    const persisted = JSON.parse(lines[0]);
+    assert.equal(persisted.decisionId, first.decisionId);
+    assert.deepEqual(persisted.effects, FAIRNESS_EFFECTS);
+    assert.equal(persisted.audit.scores[0].ownerAccountId, base.ownerAccountId);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

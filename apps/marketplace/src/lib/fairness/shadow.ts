@@ -205,11 +205,7 @@ export function rankShadowOffers(offers: ShadowOffer[], rotationSeed: string): S
         earned += value;
         provenWeight += BUY_BOX_WEIGHTS[key];
         components[key] = round2(value);
-      } else if (
-        key === "provenShipping" &&
-        reasons.length === 0 &&
-        unknownShippingCap !== null
-      ) {
+      } else if (key === "provenShipping" && reasons.length === 0 && unknownShippingCap !== null) {
         // Ranking-only cap: unknown shipping earns no more than the
         // worst documented shipping in this comparison. The audit
         // component remains null and listed as unproven.

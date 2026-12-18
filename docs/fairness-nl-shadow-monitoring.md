@@ -30,6 +30,15 @@ Status: isolated Draft implementation of Sam's approved fairness plan
   weight. BORVAT's own store does not start gold.
 - Attributes delay to seller, carrier, or BORVAT warehouse before any
   future deduction is even considered.
+- Persists each shadow decision as an append-only audit record with a
+  deterministic idempotency key (`decisionId` from cycle id, rule
+  version, rotation seed, decisive inputs, and scores; owner identity
+  excluded). Re-running the same cycle inserts no duplicate.
+- Runs one isolated cycle through `runShadowCycle(store, input)`:
+  calculate, persist, report. The trial file store is append-only
+  JSONL (`scripts/fairness-shadow-file-store.ts`) and the fake-data
+  runner is `scripts/fairness-shadow-cycle.ts`. No scheduler is wired
+  and no real data is read.
 
 ## What this deliberately does not do
 
@@ -51,4 +60,6 @@ other decisive input) changes neither scores nor order. It also covers
 eligibility, VIP/sponsored neutrality, unproven-is-not-zero,
 unknown-vs-documented shipping (unknown never ahead on identical
 offers, fast or slow documented shipping), battery/
-counter separation, grace reset, gold-vs-VIP, and delay attribution.
+counter separation, grace reset, gold-vs-VIP, delay attribution, and
+idempotent persistence of one isolated shadow cycle (in-memory and
+JSONL file store read back).
