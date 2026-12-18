@@ -11,7 +11,13 @@ Status: isolated Draft implementation of Sam's approved fairness plan
 - Decides eligibility before ranking: unpublished or out-of-stock offers
   never enter the shadow buy box.
 - Breaks exact ties by an announced deterministic rotation
-  (seed + offer id), never by owner identity.
+  (seed + offer id), never by owner identity. At equal totals,
+  documented evidence ranks before «غير مثبت».
+- Caps unknown shipping, for ranking only, at the worst documented
+  shipping score among eligible competitors, so an offer with unknown
+  shipping never beats an otherwise identical documented offer. The
+  component stays null/unproven in the audit; the cap is recorded as
+  `comparisonCaps.provenShipping`.
 - Records an audit decision: rule version, rotation seed, weights,
   decisive inputs, component scores, and unproven («غير مثبت») parts.
 - Computes the visible trust battery (new/active/bronze/silver/gold)
@@ -42,5 +48,7 @@ Every decision object carries `effects` with all four flags false:
 acceptance test: swapping the owner account identity between two
 otherwise identical offers (same price, shipping, stock, and every
 other decisive input) changes neither scores nor order. It also covers
-eligibility, VIP/sponsored neutrality, unproven-is-not-zero, battery/
+eligibility, VIP/sponsored neutrality, unproven-is-not-zero,
+unknown-vs-documented shipping (unknown never ahead on identical
+offers, fast or slow documented shipping), battery/
 counter separation, grace reset, gold-vs-VIP, and delay attribution.

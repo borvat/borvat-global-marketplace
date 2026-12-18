@@ -71,6 +71,27 @@ test("VIP and sponsored carry no buy-box weight; unproven is not zero", () => {
   assert.equal(small.components.storeRating, null);
 });
 
+test("unknown shipping never beats documented shipping on identical offers", () => {
+  const unknown = { ...base, offerId: "unknown-shipping", provenDeliveryDays: null };
+  for (const days of [1, 2, 7, 14]) {
+    const documented = { ...base, offerId: "documented-shipping", provenDeliveryDays: days };
+    const audit = rankShadowOffers([unknown, documented], "seed");
+    const unknownScore = audit.scores.find((s) => s.offerId === "unknown-shipping");
+    const documentedScore = audit.scores.find((s) => s.offerId === "documented-shipping");
+    assert.ok(unknownScore && documentedScore);
+    // «غير مثبت» stays unproven in the audit, capped only for ranking.
+    assert.equal(unknownScore.components.provenShipping, null);
+    assert.ok(unknownScore.unproven.includes("provenShipping"));
+    assert.ok(unknownScore.comparisonCaps.provenShipping !== undefined);
+    assert.ok(unknownScore.total <= documentedScore.total);
+    assert.equal(audit.rankedOfferIds[0], "documented-shipping");
+  }
+  // With no documented competitor, unknown shipping is simply excluded.
+  const alone = rankShadowOffers([unknown], "seed").scores[0];
+  assert.deepEqual(alone.comparisonCaps, {});
+  assert.ok(alone.unproven.includes("provenShipping"));
+});
+
 test("audit records rule version, decisive inputs, and zero effects", () => {
   const audit = rankShadowOffers([base], "seed");
   assert.equal(audit.country, "NL");

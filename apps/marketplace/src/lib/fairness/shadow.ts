@@ -10,7 +10,7 @@
  * scoring input, so swapping the owner account between otherwise
  * identical offers cannot change scores or order.
  */
-export const FAIRNESS_RULE_VERSION = "fairness-nl-shadow-2026-12-18-v1";
+export const FAIRNESS_RULE_VERSION = "fairness-nl-shadow-2026-12-18-v2";
 export const FAIRNESS_SHADOW_COUNTRY = "NL";
 export const FAIRNESS_MODE = "shadow_monitoring" as const;
 
@@ -64,6 +64,12 @@ export interface ShadowOfferScore {
   total: number;
   components: Record<keyof typeof BUY_BOX_WEIGHTS, number | null>;
   unproven: Array<keyof typeof BUY_BOX_WEIGHTS>;
+  /**
+   * Ranking-only caps applied to unproven components so «غير مثبت»
+   * never becomes an advantage over a documented competitor. The
+   * component itself stays null/unproven in the audit.
+   */
+  comparisonCaps: Partial<Record<keyof typeof BUY_BOX_WEIGHTS, number>>;
   tieGroup: string | null;
   rotationKey: string;
 }
@@ -126,14 +132,29 @@ function eligibility(offer: ShadowOffer): string[] {
  * Shadow buy-box ranking for NL. Eligibility is decided before ranking;
  * ineligible offers never enter. Unproven components are excluded from
  * both numerator and denominator («غير مثبت» is not zero), so a small
- * seller is not punished for a small sample. Sponsored/VIP/owner
- * identity carry no weight.
+ * seller is not punished for a small sample — with one guard: unproven
+ * shipping is capped, for ranking only, at the worst documented
+ * shipping score among eligible competitors, and at equal totals the
+ * offer with fewer unproven components ranks first. Unknown shipping
+ * therefore never beats documented shipping on identical offers, while
+ * the component itself stays null/unproven in the audit. Sponsored/
+ * VIP/owner identity carry no weight.
  */
 export function rankShadowOffers(offers: ShadowOffer[], rotationSeed: string): ShadowDecisionAudit {
   const eligible = offers.filter((offer) => eligibility(offer).length === 0);
   const prices = eligible.map((offer) => offer.deliveredPriceCents);
   const minPrice = prices.length ? Math.min(...prices) : 0;
   const maxPrice = prices.length ? Math.max(...prices) : 0;
+  const documentedShippingScores = eligible
+    .filter((offer) => offer.provenDeliveryDays !== null && offer.provenDeliveryDays > 0)
+    .map(
+      (offer) =>
+        BUY_BOX_WEIGHTS.provenShipping *
+        clamp01(1 - ((offer.provenDeliveryDays as number) - 1) / 6),
+    );
+  const unknownShippingCap = documentedShippingScores.length
+    ? Math.min(...documentedShippingScores)
+    : null;
 
   const scores: ShadowOfferScore[] = offers.map((offer) => {
     const reasons = eligibility(offer);
@@ -175,6 +196,7 @@ export function rankShadowOffers(offers: ShadowOffer[], rotationSeed: string): S
       } else unproven.push("storeRating");
     }
 
+    const comparisonCaps: ShadowOfferScore["comparisonCaps"] = {};
     let earned = 0;
     let provenWeight = 0;
     for (const key of Object.keys(BUY_BOX_WEIGHTS) as Array<keyof typeof BUY_BOX_WEIGHTS>) {
@@ -183,6 +205,17 @@ export function rankShadowOffers(offers: ShadowOffer[], rotationSeed: string): S
         earned += value;
         provenWeight += BUY_BOX_WEIGHTS[key];
         components[key] = round2(value);
+      } else if (
+        key === "provenShipping" &&
+        reasons.length === 0 &&
+        unknownShippingCap !== null
+      ) {
+        // Ranking-only cap: unknown shipping earns no more than the
+        // worst documented shipping in this comparison. The audit
+        // component remains null and listed as unproven.
+        comparisonCaps.provenShipping = round2(unknownShippingCap);
+        earned += unknownShippingCap;
+        provenWeight += BUY_BOX_WEIGHTS.provenShipping;
       }
     }
     return {
@@ -193,6 +226,7 @@ export function rankShadowOffers(offers: ShadowOffer[], rotationSeed: string): S
       total: provenWeight ? round2((earned / provenWeight) * 100) : 0,
       components,
       unproven,
+      comparisonCaps,
       tieGroup: null,
       rotationKey: rotationKey(rotationSeed, offer.offerId),
     };
@@ -203,12 +237,18 @@ export function rankShadowOffers(offers: ShadowOffer[], rotationSeed: string): S
     .sort(
       (a, b) =>
         b.total - a.total ||
+        // At equal totals, documented evidence beats «غير مثبت»
+        // before rotation is consulted.
+        a.unproven.length - b.unproven.length ||
         a.rotationKey.localeCompare(b.rotationKey) ||
         a.offerId.localeCompare(b.offerId),
     );
   // Mark exact ties: rotation, announced in advance, decides — never owner.
   for (let i = 0; i < ranked.length; i += 1) {
-    const tied = ranked.filter((score) => score.total === ranked[i].total);
+    const tied = ranked.filter(
+      (score) =>
+        score.total === ranked[i].total && score.unproven.length === ranked[i].unproven.length,
+    );
     if (tied.length > 1) ranked[i].tieGroup = `tie:${ranked[i].total}`;
   }
 
