@@ -12,6 +12,7 @@ import type { InitialOffer } from "../lib/commercial/product-document";
 import { ProductReels } from "@/components/reels/product-reels";
 import { publicSellerName } from "@/lib/catalog/public-product-claims";
 import { withPublicSellerNames } from "@/lib/catalog/public-seller-names";
+import { LegalGuaranteeNotice } from "@/components/legal-guarantee-notice";
 
 type Product = {
   id: string;
@@ -257,6 +258,12 @@ function LegacyProductPage() {
               {p.stock > 0 ? `✓ Op voorraad (${p.stock} beschikbaar)` : "Uitverkocht"}
             </div>
           </div>
+
+          {/* Harmonised EU legal guarantee notice, before purchase. No
+              producer-guarantee evidence is on record for products yet, so
+              no GARAN label is shown; bind server-verified evidence here
+              when it exists. */}
+          <LegalGuaranteeNotice />
 
           <div className="flex items-center gap-3 mb-5">
             <label className="text-sm font-medium">Aantal:</label>
