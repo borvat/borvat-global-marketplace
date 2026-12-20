@@ -30,6 +30,10 @@ type LoadState = "loading" | "loaded" | "unavailable";
 
 function SellerPublic() {
   const { id } = Route.useParams();
+  return <Storefront key={id} id={id} />;
+}
+
+function Storefront({ id }: { id: string }) {
   const [shopName, setShopName] = useState<string | null>(null);
   const [products, setProducts] = useState<StorefrontProduct[]>([]);
   const [reels, setReels] = useState<ProductReel[]>([]);
@@ -45,6 +49,7 @@ function SellerPublic() {
         .select("id,title,price_cents,original_price_cents,image_url")
         .eq("seller_id", id)
         .eq("is_active", true)
+        .eq("is_draft", false)
         .order("created_at", { ascending: false })
         .limit(48),
       listPublishedReelsForSeller(id),

@@ -99,8 +99,13 @@ export function reelPromotionDecision(input: {
   if (!snapshot || snapshot.offerState !== "published") {
     return { promoting: false, reason: "offer_unpublished" };
   }
-  if (snapshot.availableQuantity < 1) return { promoting: false, reason: "out_of_stock" };
-  if (snapshot.priceCents !== input.reelPriceCentsSnapshot) {
+  if (!Number.isSafeInteger(snapshot.availableQuantity) || snapshot.availableQuantity < 1)
+    return { promoting: false, reason: "out_of_stock" };
+  if (
+    !Number.isSafeInteger(snapshot.priceCents) ||
+    snapshot.priceCents < 0 ||
+    snapshot.priceCents !== input.reelPriceCentsSnapshot
+  ) {
     return { promoting: false, reason: "price_changed" };
   }
   return { promoting: true, reason: null };

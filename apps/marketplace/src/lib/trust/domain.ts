@@ -1,3 +1,5 @@
+import { evidenceTime, filled } from "../catalog/evidence";
+
 export const TRUST_CRITERIA = [
   "identity",
   "stock",
@@ -30,19 +32,21 @@ export interface TrustBadgeDecision {
 }
 
 export const TRUST_CRITERION_LABELS: Record<TrustCriterion, string> = {
-  identity: "Identity verified by BORVAT",
-  stock: "Stock evidence checked",
-  shipping: "Shipping process checked",
-  returns: "Returns process checked",
-  compliance_documents: "Compliance documents checked",
+  identity: "Identiteit gecontroleerd door BORVAT",
+  stock: "Voorraadgegevens gecontroleerd",
+  shipping: "Verzendproces gecontroleerd",
+  returns: "Retourproces gecontroleerd",
+  compliance_documents: "Nalevingsdocumenten gecontroleerd",
 };
 
 function evidenceIsCurrent(evidence: TrustEvidence, now: Date): boolean {
   if (evidence.status !== "verified") return false;
-  if (!evidence.verifiedBy || !evidence.verifiedAt || !evidence.evidenceRef) return false;
-  if (evidence.revokedAt) return false;
-  if (!evidence.expiresAt) return false;
-  return new Date(evidence.expiresAt).getTime() > now.getTime();
+  if (!filled(evidence.verifiedBy) || !filled(evidence.evidenceRef)) return false;
+  if (evidence.revokedAt !== null) return false;
+  return (
+    evidenceTime(evidence.verifiedAt) <= now.getTime() &&
+    evidenceTime(evidence.expiresAt) > now.getTime()
+  );
 }
 
 /**
@@ -102,8 +106,33 @@ export function isBadgeDisplayable(
   badge: PublicTrustBadge | null | undefined,
   now: Date = new Date(),
 ): badge is PublicTrustBadge {
-  if (!badge?.active) return false;
-  if (!badge.expiresAt) return false;
-  if (new Date(badge.expiresAt).getTime() <= now.getTime()) return false;
-  return TRUST_CRITERIA.every((criterion) => badge.criteria.includes(criterion));
+  if (badge?.active !== true || !filled(badge.sellerId) || !filled(badge.commerceSellerId))
+    return false;
+  return (
+    evidenceTime(badge.expiresAt) > now.getTime() &&
+    Array.isArray(badge.criteria) &&
+    badge.criteria.length === TRUST_CRITERIA.length &&
+    TRUST_CRITERIA.every((criterion) => badge.criteria.includes(criterion))
+  );
+}
+
+export type BadgeScope = { sellerId?: string; commerceSellerId?: string };
+export function validBadgeScope(scope: BadgeScope) {
+  return (
+    (filled(scope.sellerId) || filled(scope.commerceSellerId)) &&
+    (scope.sellerId === undefined || filled(scope.sellerId)) &&
+    (scope.commerceSellerId === undefined || filled(scope.commerceSellerId))
+  );
+}
+export function scopedBadge(
+  badge: PublicTrustBadge | null,
+  scope: BadgeScope,
+  now = new Date(),
+): badge is PublicTrustBadge {
+  return (
+    validBadgeScope(scope) &&
+    isBadgeDisplayable(badge, now) &&
+    (!scope.commerceSellerId || scope.commerceSellerId === badge.commerceSellerId) &&
+    (!scope.sellerId || scope.sellerId === badge.sellerId)
+  );
 }

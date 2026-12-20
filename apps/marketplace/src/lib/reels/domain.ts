@@ -1,3 +1,5 @@
+import { filled, whole } from "../catalog/evidence";
+
 export type ReelStatus =
   | "draft"
   | "queued_generation"
@@ -84,7 +86,8 @@ export function assertCanLinkProduct(
 }
 
 export function assertOfferSellable(
-  reel: Pick<ProductReel, "offerId" | "productId" | "skuId" | "priceCentsSnapshot">,
+  reel: Pick<ProductReel, "offerId" | "productId" | "skuId" | "priceCentsSnapshot"> &
+    Partial<Pick<ProductReel, "sellerId" | "commerceSellerId" | "packQuantity" | "variantName">>,
   offer: ApprovedOfferSnapshot | null | undefined,
   quantityInCart = 0,
 ): ApprovedOfferSnapshot {
@@ -92,13 +95,29 @@ export function assertOfferSellable(
     !offer ||
     offer.offerId !== reel.offerId ||
     offer.id !== reel.productId ||
-    offer.skuId !== reel.skuId
+    offer.skuId !== reel.skuId ||
+    ![
+      offer.sellerId,
+      offer.commerceSellerId,
+      offer.id,
+      offer.offerId,
+      offer.skuId,
+      offer.variantName,
+    ].every(filled) ||
+    !whole(offer.packQuantity, 1) ||
+    (reel.sellerId !== undefined && reel.sellerId !== offer.sellerId) ||
+    (reel.commerceSellerId !== undefined && reel.commerceSellerId !== offer.commerceSellerId) ||
+    (reel.variantName !== undefined && reel.variantName !== offer.variantName) ||
+    (reel.packQuantity !== undefined && reel.packQuantity !== offer.packQuantity)
   ) {
     throw new Error("reel_offer_mismatch");
   }
-  if (offer.offerState !== "published" || !offer.isActive) throw new Error("offer_not_published");
-  if (offer.stock <= quantityInCart) throw new Error("out_of_stock");
-  if (offer.priceCents !== reel.priceCentsSnapshot) throw new Error("price_changed");
+  if (offer.offerState !== "published" || offer.isActive !== true)
+    throw new Error("offer_not_published");
+  if (!whole(offer.stock, 1) || !whole(quantityInCart) || offer.stock <= quantityInCart)
+    throw new Error("out_of_stock");
+  if (!whole(offer.priceCents) || offer.priceCents !== reel.priceCentsSnapshot)
+    throw new Error("price_changed");
   return offer;
 }
 
@@ -155,9 +174,9 @@ export function visibilityDecision(
   product: Pick<ApprovedProductSnapshot, "priceCents" | "stock" | "isActive">,
 ): { visible: boolean; reason: string | null } {
   if (reel.status !== "published") return { visible: false, reason: "not_published" };
-  if (!product.isActive) return { visible: false, reason: "product_inactive" };
-  if (product.stock <= 0) return { visible: false, reason: "out_of_stock" };
-  if (reel.priceCentsSnapshot !== product.priceCents)
+  if (product.isActive !== true) return { visible: false, reason: "product_inactive" };
+  if (!whole(product.stock, 1)) return { visible: false, reason: "out_of_stock" };
+  if (!whole(product.priceCents) || reel.priceCentsSnapshot !== product.priceCents)
     return { visible: false, reason: "price_changed" };
   return { visible: true, reason: null };
 }
@@ -187,7 +206,14 @@ export function assertVipGenerationAllowed(
   entitlement: VipEntitlement | null,
   requestedVariants = 3,
 ): void {
-  if (!entitlement?.active || entitlement.tier !== "vip")
+  if (
+    entitlement?.active !== true ||
+    entitlement.tier !== "vip" ||
+    !filled(entitlement.sellerId) ||
+    !whole(entitlement.generationsUsedThisMonth) ||
+    !whole(entitlement.monthlyGenerationLimit) ||
+    !whole(requestedVariants, 1)
+  )
     throw new Error("vip_entitlement_required");
   if (
     entitlement.generationsUsedThisMonth + requestedVariants >
