@@ -47,7 +47,7 @@ def summarize(lines):
                     or type(item["snapshot"]) is not bool or type(item["startNs"]) is not int):
                 raise ValueError("Unexpected start")
         else:
-            if (set(item) != {"seq", "status", "questions", "orders", "endNs"}
+            if (set(item) - {"grouped"} != {"seq", "status", "questions", "orders", "endNs"}
                     or "endNs" in current or type(item["endNs"]) is not int):
                 raise ValueError("Unexpected finish")
             for key in ["questions", "orders", "status"]:
@@ -58,6 +58,16 @@ def summarize(lines):
     if not rows or any("startNs" not in r or r.get("endNs", math.inf) < r["startNs"] for r in rows):
         raise ValueError("Missing or inconsistent observations")
     snapshots = [r for r in rows if r["snapshot"]]
+    profile = {}
+    if any("grouped" in r for r in rows):
+        # A partial or mixed profile must not appear as the original read path.
+        if (any(("grouped" in r) != r["snapshot"] for r in rows)
+                or any(type(r["grouped"]) is not int or r["status"] != 200
+                       or not r["orders"] or not r["questions"]
+                       or r["grouped"] != (r["orders"] + 63) // 64 for r in snapshots)):
+            raise ValueError("Missing or inconsistent grouped readings")
+        profile = {"profile": "alternate-unindexed-grouped-reader",
+                   "groupedStatements": sum(r["grouped"] for r in snapshots)}
     boundaries = [(r["startNs"], 1) for r in rows] + [(r["endNs"], -1) for r in rows if "endNs" in r]
     concurrent = peak = 0
     for _, change in sorted(boundaries):
@@ -65,6 +75,7 @@ def summarize(lines):
         peak = max(peak, concurrent)
     sizes = sorted({r["orders"] for r in snapshots if r.get("orders") is not None})
     return {
+        **profile,
         "scope": "B01 isolated HTTP command hook window. Elapsed time includes two session probes. Questions excludes probes.",
         "percentiles": "nearest rank; completed commands only",
         "all": group(rows),

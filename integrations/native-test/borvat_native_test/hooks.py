@@ -17,3 +17,8 @@ def _measuring():
 if _measuring():
     before_request = ["borvat_native_test.read_probe.start"]
     after_request = ["borvat_native_test.read_probe.finish"]
+    from .grouped_profile import enabled as _grouped_trial
+    if _grouped_trial():
+        override_whitelisted_methods = {
+            "surooh_accounting.native_lab.api.command": "borvat_native_test.grouped_profile.command"
+        }

@@ -33,7 +33,7 @@ def _orders(db, company, rows):
     return [(row, flags[row.name]) for row in rows]
 
 
-def _comparison(original):
+def _comparison(original, *, order_reader=_orders):
     """Compile only the pinned function with two substitutions in a private namespace."""
     body = inspect.getsource(original)
     _require(hashlib.sha256(body.encode()).hexdigest() == _PROJECTION)
@@ -47,7 +47,7 @@ def _comparison(original):
     check = "if shipping.has_batches(company, row.name)"
     _require(body.count(loop) == body.count(check) == 1)
     source = body.replace(loop, modified).replace(check, "if has_batch")
-    namespace = {**original.__globals__, "_orders": _orders}
+    namespace = {**original.__globals__, "_orders": order_reader}
     exec(compile(source, "<disposable-snapshot-comparison>", "exec"), namespace)
     return namespace["_snapshot"]
 
