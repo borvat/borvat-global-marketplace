@@ -154,26 +154,45 @@ export function createOffer(s, payload) {
   });
 }
 
-const header = "sku;gtin;pack;price;stock";
-export const csvHeader = header;
+export const csvHeader = "sku;gtin;pack;price;stock";
+export function csvHeaderFor(mode = "import") {
+  if (mode === "bulkPrice") return "sku;gtin;pack;price";
+  if (mode === "bulkStock") return "sku;gtin;pack;stock";
+  ensure(mode === "import", "fields");
+  return csvHeader;
+}
 const amount = (n) =>
   Math.floor(n / 100) + "," + String(n % 100).padStart(2, "0");
-const csvRow = (p, delta = 0) =>
-  [p.sku, p.gtin, p.pack, amount(p.priceCents + delta), p.stock].join(";");
-export function csvExample(s) {
+const csvRow = (p, mode, sample = false) => {
+  const cells = [p.sku, p.gtin, p.pack];
+  if (mode !== "bulkStock")
+    cells.push(amount(p.priceCents + (sample ? 100 : 0)));
+  if (mode !== "bulkPrice")
+    cells.push(p.stock + (sample && mode === "bulkStock" ? 1 : 0));
+  return cells.join(";");
+};
+export function csvExample(s, mode = "import") {
   const rows = s.products
-    .filter((p) => p.approved && p.priceCents <= 99999899)
+    .filter(
+      (p) =>
+        p.approved &&
+        (mode === "bulkStock" ? p.stock < 999999 : p.priceCents <= 99999899),
+    )
     .slice(0, 2);
-  return [header, ...rows.map((p) => csvRow(p, 100))].join("\n");
+  return [csvHeaderFor(mode), ...rows.map((p) => csvRow(p, mode, true))].join(
+    "\n",
+  );
 }
-export const stockReport = (s) =>
-  [header, ...s.products.map((p) => csvRow(p))].join("\r\n");
+export const stockReport = (s, mode = "import") =>
+  [csvHeaderFor(mode), ...s.products.map((p) => csvRow(p, mode))].join("\r\n");
 export const MAX_CSV = 64 * 1024;
 export const MAX_ROWS = 500;
 
-/** Accept one explicit five-column format. Never open a formula or a link.
- * Any bad line invalidates the batch, including pasted duplicates. */
-export function csvPreview(s, csv) {
+/** Only the requested columns may be present. A stock-only upload cannot
+ * roll back a new price, even if based on an old export. Reject a bad batch
+ * in full, without evaluating formulas or opening links. */
+export function csvPreview(s, csv, mode = "import") {
+  const header = csvHeaderFor(mode);
   const rows = [],
     errors = [];
   const fail = (line, reason) => {
@@ -200,15 +219,18 @@ export function csvPreview(s, csv) {
   for (const [index, line] of lines.entries()) {
     try {
       const cols = line.split(";");
-      ensure(cols.length === 5, "fields");
-      const [sku, gtin, pack, price, stock] = cols;
+      ensure(cols.length === (mode === "import" ? 5 : 4), "fields");
+      const [sku, gtin, pack] = cols;
       const item = s.products.find((p) => p.sku === sku);
       ensure(item, "sku");
       ensure(serial(gtin) && serial(gtin) === serial(item.gtin), "gtin");
       ensure(item.pack === readCount(pack), "pack");
       ensure(!seen.has(sku), "duplicate");
       seen.add(sku);
-      const next = { priceCents: readMoney(price), stock: readCount(stock) };
+      const next = {
+        priceCents: mode === "bulkStock" ? item.priceCents : readMoney(cols[3]),
+        stock: mode === "bulkPrice" ? item.stock : readCount(cols.at(-1)),
+      };
       checkTerms(s, item, { ...next, service: item.service });
       rows.push({
         line: index + 2,
@@ -224,8 +246,8 @@ export function csvPreview(s, csv) {
   }
   return { rows, errors };
 }
-export function applyBatch(s, csv) {
-  const { rows, errors } = csvPreview(s, csv);
+export function applyBatch(s, csv, mode) {
+  const { rows, errors } = csvPreview(s, csv, mode);
   ensure(!errors.length && rows.length, "invalidBatch");
   s.undo = rows.filter(
     ({ next, before }) =>

@@ -1,9 +1,44 @@
 # BORVAT Seller Center
 
-Approved professional seller-center design (Sam, 2026-12-20) implemented as real code on the isolated branch `design/seller-center-pro-20261220`.
+This standalone rehearsal carries the approved 20 December design forward from `6689b69`. The entry view is Dutch for the Netherlands and Belgium. Sellers can also choose German, French, English or Arabic. A separate Arabic review file starts in RTL. The market on an order stays independent of interface language.
 
-- Synthetic demo data only. No production, publishing, payment, or external network calls.
-- Sections: today board, products (11 branches, EAN-match-before-create add flow, bulk upload), orders (6 tabs incl. invoice requests), returns, customer messages, invoices, finance (3 tabs incl. commissions/DAC7), promos, ads, analytics (7 branches), performance (strikes/policy points), rewards, team, settings (4 groups).
-- Run: `npm start` then open http://localhost:4173
-- Test: `npm test` · Build: `npm run build` → `dist/`
-- Three journeys: see `THREE-JOURNEYS-GUIDE.md`.
+## Run locally
+
+Use Node 24 and the marketplace's pinned install, including development packages. With `apps/marketplace/node_modules` present there is no separate install here. From this directory run `npm start` and open <http://127.0.0.1:4173/>. Only the built page, one stylesheet and one script are available. `npm run build` additionally writes these self-contained files for private review.
+
+- `dist/BORVAT-Seller.html`
+- `dist/BORVAT-Seller-AR.html`
+
+Open a built file in a browser which permits local HTML. The source `index.html` is a build template. Both files include the same five interfaces, fonts, synthetic assortment and license notices. The policy blocks external requests. See the [walkthrough](THREE-JOURNEYS-GUIDE.md) for the merchant tasks.
+
+## What persists
+
+Each of three fictional companies has a separate shop. Only sample actions belong in this exercise. Each action includes shop, company, previous revision and test clock. A tab can recover by replaying valid events in order. Unsupported storage falls back to memory. Invalid history is left untouched until the user resets the selected shop. The session ends on tab closure, subject to browser session restore. There is no account, server, encrypted vault or synchronization across devices. A copied tab can start with a copy of the old session.
+
+The synthetic order book starts on Sunday 20 December 2026 on an Amsterdam clock, with nine open shipments and three due that day. It assumes one parcel per order, one warehouse location per line and at most one return ticket per parcel. A local handover, delivery proof, approval checkbox or team role has no external effect. Printed test labels and invoice examples are invalid for shipping or tax. The seller-managed attachment exercise accepts only its own exact sample PDF for that request. Never insert an actual invoice, buyer detail, API key, account or stock file.
+
+The shared market rules calculate receipt weeks, holds and optional original invoice usage. A sample commission and shipping quote are illustrative. Invoice fees and shipping stay outside the payout estimate pending commercial approval. No wallet, legal mandate, public offer, advertising, reward, carrier, support delivery or payment is activated. A shop receives a separate service brief. Buyer messages and private contact data do not enter this desk.
+
+## Catalogue and recovery
+
+Data is in packs. Identity requires SKU, a valid GTIN (including EAN) with all leading zeroes, and the same pack size. Supply synthetic UTF-8 CSV with semicolons, at most 500 records and 64 KiB. Choose the exact header matching your operation.
+
+| Operation | Header | Unchanged |
+| --- | --- | --- |
+| Prices | `sku;gtin;pack;price` | Current stock |
+| Stock | `sku;gtin;pack;stock` | Current price |
+| Combined | `sku;gtin;pack;price;stock` | All other terms |
+
+Review changed rows and values first. One invalid or duplicate row blocks the full batch. A physical total below the reserved packs is rejected. Undo is available for the latest successful batch until another action changes that shop. New offers and completed drafts go to review. Featured placement, safety evidence and account status require independent verification.
+
+## Checks
+
+From this directory use `npm test`, `npm run lint` and `npm run build`. Rebuild before browser checks. The browser scripts require absolute local paths in `PLAYWRIGHT_MODULE`, `AXE_MODULE` and a private empty `BROWSER_EVIDENCE_DIR` per command. Use matching local Playwright engines and `PLAYWRIGHT_BROWSERS_PATH` or set `CHROMIUM_PATH`, `BORVAT_TEST_BROWSER` and `BORVAT_TEST_EXECUTABLE`. No browser downloads are initiated.
+
+- `npm run test:server` exercises the actual loopback server and a damaged journal.
+- `npm run test:pages` checks all sections, viewport widths, language direction, button names and axe findings.
+- `npm run test:journeys` uses the built file bytes on an intercepted local URL. Chromium writes sample print PDFs. Run `python3 -B scripts/check-print.py "$BROWSER_EVIDENCE_DIR"` with local Poppler, Pillow and zxing-cpp to read them independently.
+- `npm run test:files` exercises direct file loading in engines that allow it.
+- `npm run test:ease` records clicks, scans and machine time for identical individual and grouped tasks. Human time and satisfaction need a separate usability study.
+
+WebKit runs the DOM, state, accessibility, network and error checks without the Playwright screenshot helper that injects a style blocked by the file's CSP.

@@ -1,4 +1,4 @@
-import { ensure, pending } from "./catalog.mjs";
+import { ensure, pending, serial } from "./catalog.mjs";
 
 /** Group physical work, never invoices or customer shipments. The same SKU at
  * the platform warehouse and at the shop is deliberately two separate picks. */
@@ -46,10 +46,7 @@ export function pickList(s, ids) {
 }
 export function checkScan(current, scanned) {
   // Never infer that a single unit is a saleable multipack.
-  return (
-    typeof scanned === "string" &&
-    (scanned === current.gtin ||
-      scanned === "0" + current.gtin ||
-      scanned === current.sku)
-  );
+  if (typeof scanned !== "string") return false;
+  const key = serial(current.gtin);
+  return scanned === current.sku || (!!key && serial(scanned) === key);
 }

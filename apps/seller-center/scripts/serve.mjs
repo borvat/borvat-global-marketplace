@@ -9,14 +9,14 @@ const assets = new Map([
   ["/src/app.js", ["src/app.js", "text/javascript"]],
 ]);
 
-export function sellerServer(root = new URL("../", import.meta.url)) {
+export function sellerServer(root = new URL("../dist/", import.meta.url)) {
   return createServer(async (req, res) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("Referrer-Policy", "no-referrer");
     res.setHeader(
       "Content-Security-Policy",
-      "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+      "default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; font-src data:; connect-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
     );
     if (!["GET", "HEAD"].includes(req.method)) {
       res.writeHead(405, { Allow: "GET, HEAD" }).end();
@@ -42,6 +42,8 @@ if (
   pathToFileURL(process.argv[1]).href === import.meta.url
 ) {
   const port = Number(process.env.PORT ?? 4173);
+  const { buildSeller } = await import("./build.mjs");
+  await buildSeller();
   if (!Number.isInteger(port) || port < 1 || port > 65535)
     throw new RangeError("Invalid local port");
   sellerServer().listen(port, "127.0.0.1", () =>

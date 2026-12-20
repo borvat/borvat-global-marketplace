@@ -559,9 +559,17 @@ function propose(s, input, kind) {
 const actions = {
   edit: updateOffer,
   create: createOffer,
+  submitDraft(s, p) {
+    fields(p, ["sku", "safety"]);
+    const item = s.products.find((item) => item.sku === p.sku);
+    ensure(item?.state === "draft" && !item.approved, "needsReview");
+    ensure(p.safety === true, "safety");
+    item.complete = true;
+    item.state = "review";
+  },
   import(s, p) {
-    fields(p, ["csv"]);
-    applyBatch(s, p.csv);
+    fields(p, p && Object.hasOwn(p, "mode") ? ["csv", "mode"] : ["csv"]);
+    applyBatch(s, p.csv, p.mode);
   },
   undo(s, p) {
     fields(p, []);
