@@ -103,6 +103,12 @@ export function createCommerceHandler({
     merchantDesk && testMerchants.carrier?.scope === "test-carrier-v1"
       ? testMerchants.carrier
       : null;
+  const returnCarrier =
+    merchantDesk &&
+    store.testReturnScans?.scope === "isolated-return-scan-v1" &&
+    testMerchants.returnCarrier?.scope === "test-return-carrier-v1"
+      ? testMerchants.returnCarrier
+      : null;
   const annual = !secure && testYear?.scope === "isolated-year-check-v1";
   const late = localBank && testOverdue === true;
   const daily = localBank && testDay?.scope === "isolated-day-check-v1";
@@ -154,8 +160,13 @@ export function createCommerceHandler({
       .find((c) => c.startsWith(cookieName + "="))
       ?.slice(cookieName.length + 1);
     try {
-      if (path === "/api/commerce/test-carrier") {
-        if (!carrier || new URL(request.url).origin !== origin)
+      if (
+        path === "/api/commerce/test-carrier" ||
+        path === "/api/commerce/test-return-carrier"
+      ) {
+        const receiver =
+          path === "/api/commerce/test-carrier" ? carrier : returnCarrier;
+        if (!receiver || new URL(request.url).origin !== origin)
           throw new CommerceError("NOT_FOUND", 404);
         if (request.method !== "POST")
           throw new CommerceError("METHOD_NOT_ALLOWED", 405);
@@ -169,7 +180,7 @@ export function createCommerceHandler({
           throw new CommerceError("CARRIER_TRANSPORT_DENIED", 403);
         const bytes = await readLimited(request, 512);
         return response(
-          carrier.receive(
+          receiver.receive(
             bytes,
             request.headers.get("x-borvat-test-signature"),
           ),

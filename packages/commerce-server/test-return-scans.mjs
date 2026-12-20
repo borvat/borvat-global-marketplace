@@ -17,6 +17,38 @@ export const returnScanTables = `
  CREATE TRIGGER IF NOT EXISTS return_scan_replace BEFORE INSERT ON test_return_scans
  WHEN EXISTS(SELECT 1 FROM test_return_scans WHERE order_id=NEW.order_id AND seller=NEW.seller AND round=NEW.round)
  BEGIN SELECT RAISE(ABORT,'RETURN_SCAN_IMMUTABLE'); END;
+ CREATE TABLE IF NOT EXISTS test_return_bindings(
+  ticket TEXT PRIMARY KEY NOT NULL,order_id TEXT NOT NULL,seller TEXT NOT NULL,company TEXT NOT NULL,
+  round INTEGER NOT NULL CHECK(round>0),offer TEXT NOT NULL,sku TEXT NOT NULL,pack INTEGER NOT NULL CHECK(pack>0),
+  quantity INTEGER NOT NULL CHECK(quantity>0),units INTEGER NOT NULL CHECK(units>0 AND units<=quantity*pack),
+  opened INTEGER NOT NULL,bound INTEGER NOT NULL CHECK(bound>=opened),
+  actor TEXT NOT NULL REFERENCES users(id),UNIQUE(order_id,seller,round), UNIQUE(ticket,seller),
+  FOREIGN KEY(order_id,seller) REFERENCES portions(order_id,seller));
+ CREATE TABLE IF NOT EXISTS test_return_carrier_events(
+  ticket TEXT PRIMARY KEY NOT NULL,seller TEXT NOT NULL,event TEXT NOT NULL,
+  occurred INTEGER NOT NULL,reported INTEGER NOT NULL CHECK(reported>=occurred),
+  disposition TEXT NOT NULL CHECK(disposition IN ('transit','review')), UNIQUE(seller,event),
+  FOREIGN KEY(ticket,seller) REFERENCES test_return_bindings(ticket,seller));
+ CREATE TRIGGER IF NOT EXISTS return_binding_replace BEFORE INSERT ON test_return_bindings
+ WHEN EXISTS(SELECT 1 FROM test_return_bindings WHERE ticket=NEW.ticket
+   OR (order_id=NEW.order_id AND seller=NEW.seller AND round=NEW.round))
+   OR EXISTS(SELECT 1 FROM test_return_scans WHERE order_id=NEW.order_id AND seller=NEW.seller AND round=NEW.round)
+ BEGIN SELECT RAISE(ABORT,'RETURN_SCAN_IMMUTABLE'); END;
+ CREATE TRIGGER IF NOT EXISTS return_scan_conflict BEFORE INSERT ON test_return_scans
+ WHEN EXISTS(SELECT 1 FROM test_return_bindings WHERE order_id=NEW.order_id AND seller=NEW.seller AND round=NEW.round)
+ BEGIN SELECT RAISE(ABORT,'RETURN_SCAN_IMMUTABLE'); END;
+ CREATE TRIGGER IF NOT EXISTS return_carrier_replace BEFORE INSERT ON test_return_carrier_events
+ WHEN EXISTS(SELECT 1 FROM test_return_carrier_events WHERE ticket=NEW.ticket OR (seller=NEW.seller AND event=NEW.event))
+ BEGIN SELECT RAISE(ABORT,'RETURN_SCAN_IMMUTABLE'); END;
+ ${["test_return_bindings", "test_return_carrier_events"]
+   .flatMap((table) =>
+     ["UPDATE", "DELETE"].map(
+       (verb) => `CREATE TRIGGER IF NOT EXISTS ${table}_no_${verb}
+ BEFORE ${verb} ON ${table}
+ BEGIN SELECT RAISE(ABORT,'RETURN_SCAN_IMMUTABLE'); END;`,
+     ),
+   )
+   .join("\n")}
 `;
 
 const positive = (n) => Number.isSafeInteger(n) && n > 0;
@@ -78,6 +110,49 @@ export function handInFacts(part, lines, at) {
   return { line, opened, deadline, possessed: delivered >= required };
 }
 
+export function verifyTicket(ticket, part, lines, at) {
+  const n = part.returnNotice;
+  const facts = handInFacts(part, lines, at);
+  const { line, opened } = facts;
+  if (
+    ticket.round !== roundOf(part) ||
+    ticket.seller !== part.sellerId ||
+    ticket.company !== part.company ||
+    ticket.opened !== opened ||
+    ticket.sku !== line.skuId ||
+    ticket.pack !== line.packQuantity ||
+    ticket.quantity !== line.quantity ||
+    ticket.offer !== n.offerId ||
+    ticket.units !== n.units ||
+    ticket.bound > at ||
+    ticket.bound < opened
+  )
+    changed();
+  return facts;
+}
+
+function readBoundProof(ticket, part, lines, now) {
+  const { occurred: at, reported: reportedAt, round } = ticket;
+  if (
+    reportedAt > now ||
+    (at !== null && (at > reportedAt || !positive(reportedAt)))
+  )
+    changed();
+  const { possessed, deadline } = verifyTicket(ticket, part, lines, at ?? now);
+  if (at === null) return { round, at, blocked: "carrier" };
+  // A late first report, even one whose physical time was earlier, needs a
+  // separate reconciliation. Retain the original observation on retries.
+  const review =
+    ticket.disposition === "review" || !possessed || reportedAt >= deadline;
+  return {
+    round,
+    at,
+    reportedAt,
+    source: "carrier",
+    ...(review && { review: true }),
+  };
+}
+
 export function readReturnScan(s, order, part, lines) {
   const n = part.returnNotice;
   const round = roundOf(part);
@@ -86,6 +161,17 @@ export function readReturnScan(s, order, part, lines) {
       "SELECT * FROM test_return_scans WHERE order_id=? AND seller=? AND round=?",
     )
     .get(order, part.sellerId, round);
+  const ticket = s.db
+    .prepare(
+      `SELECT b.*,e.occurred,e.reported,e.disposition FROM test_return_bindings b
+       LEFT JOIN test_return_carrier_events e USING(ticket,seller)
+       WHERE b.order_id=? AND b.seller=? AND b.round=?`,
+    )
+    .get(order, part.sellerId, round);
+  if (ticket) {
+    if (event || !n) changed();
+    return { testReturnScan: readBoundProof(ticket, part, lines, s.now()) };
+  }
   const enabled = s.testReturnScans?.scope === "isolated-return-scan-v1";
   if (!event && (!n || !enabled)) return {};
   const now = s.now();
@@ -155,6 +241,8 @@ export function installReturnScans(s) {
       )
         changed();
       if (part.testReturnScan.at !== null) return part.testReturnScan;
+      if (part.testReturnScan.blocked === "carrier")
+        fail("RETURN_CARRIER_ASSIGNED", 409);
       if (
         part.returnReview ||
         part.references.return ||

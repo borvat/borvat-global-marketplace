@@ -3,7 +3,7 @@
  * The signature binds transport freshness to the exact bytes. The event's
  * physical instant is independent of when the carrier attempted delivery.
  */
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { testCarrierVerifier } from "./test-carrier-transport.mjs";
 import { fail } from "./commerce-errors.mjs";
 import {
   parcelHistory,
@@ -14,30 +14,9 @@ import { deliveryWeek } from "../markets/settlement.mjs";
 
 const scope = "test-carrier-v1";
 const invalid = () => fail("INVALID_CARRIER_EVENT", 422);
-const denied = () => fail("INVALID_CARRIER_SIGNATURE", 401);
 const conflict = () => fail("CARRIER_SEQUENCE_CONFLICT", 409);
 const missing = () => fail("NOT_FOUND", 404);
 const id = (v) => typeof v === "string" && /^[a-f0-9]{32}$/.test(v);
-
-function authenticate(bindings, raw, header, now) {
-  const match = /^v1\.([a-f0-9]{16})\.(\d{13})\.([a-f0-9]{64})$/.exec(
-    header ?? "",
-  );
-  if (
-    !match ||
-    !Buffer.isBuffer(raw) ||
-    Math.abs(Number(match[2]) - now) > 300000
-  )
-    denied();
-  const binding = bindings.get(match[1]);
-  if (!binding) denied();
-  const mac = createHmac("sha256", binding.key)
-    .update(`${scope}\n${match[1]}\n${match[2]}\n`)
-    .update(raw)
-    .digest();
-  if (!timingSafeEqual(mac, Buffer.from(match[3], "hex"))) denied();
-  return binding;
-}
 
 function parse(raw, now) {
   if (raw.length > 512) invalid();
@@ -251,37 +230,12 @@ function record(s, owner, msg, now) {
 // This is an in-process dependency of the disposable merchant exercise. Each
 // shop has a different in-memory signing key. Never send these to a browser.
 export function testCarrier(s, keys) {
-  if (
-    s.checkoutPolicy !== "separate" ||
-    !s.testMailbox ||
-    !s.testFees ||
-    !Array.isArray(keys) ||
-    !keys.length
-  )
-    fail("TEST_SCOPE_REQUIRED", 409);
-  const bindings = new Map();
-  for (const { keyId, key, seller, company } of keys) {
-    if (
-      typeof keyId !== "string" ||
-      !/^[a-f0-9]{16}$/.test(keyId) ||
-      !Buffer.isBuffer(key) ||
-      key.length !== 32 ||
-      bindings.has(keyId) ||
-      [...bindings.values()].some((b) => b.key.equals(key)) ||
-      !s.db
-        .prepare(
-          "SELECT 1 FROM sellers WHERE id=? AND company=? AND state='approved'",
-        )
-        .get(seller, company)
-    )
-      fail("INVALID_TEST_BINDING", 409);
-    bindings.set(keyId, { seller, company, key: Buffer.from(key) });
-  }
+  const verify = testCarrierVerifier(s, keys, scope);
   return Object.freeze({
     scope,
     receive(raw, signature) {
       const now = s.now();
-      const owner = authenticate(bindings, raw, signature, now);
+      const owner = verify(raw, signature, now);
       const msg = parse(raw, now);
       const result = s.tx(() => record(s, owner, msg, now));
       if (result.conflict) fail("CARRIER_EVENT_CONFLICT", 409);
