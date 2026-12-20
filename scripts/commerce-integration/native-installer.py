@@ -21,6 +21,12 @@ stock_retry = "--verify-stock-retry" in sys.argv
 stock_verified = False
 batch_check = "--compare-batch-reads" in sys.argv
 batch_verified = False
+snapshot_check = "--compare-snapshot-reads" in sys.argv
+snapshot_verified = False
+if snapshot_check:
+    sys.argv.remove("--compare-snapshot-reads")
+    if not measure or not batch_check:
+        raise RuntimeError("Only compare snapshots after the isolated shipment read check")
 if batch_check:
     sys.argv.remove("--compare-batch-reads")
     if not measure:
@@ -47,7 +53,7 @@ original_browser = native_cases.run_browser
 
 
 def commerce_then_browser(browser_config, output):
-    global stock_verified, batch_verified
+    global stock_verified, batch_verified, snapshot_verified
     import frappe
     from frappe.installer import install_app
     bindings = {}
@@ -157,6 +163,9 @@ def commerce_then_browser(browser_config, output):
         # Both sessions are closed. No trial index remains at this point.
         from borvat_native_test import batch_reads
         batch_verified = batch_reads.run(output.parent)
+    if snapshot_check and batch_verified:
+        from borvat_native_test import snapshot_pair
+        snapshot_verified = snapshot_pair.run(output.parent)
     return row
 
 
@@ -169,3 +178,5 @@ if stock_retry and not stock_verified:
     raise RuntimeError("Last-unit verification failed. Review borvat-stock-retry.json")
 if batch_check and not batch_verified:
     raise RuntimeError("Shipment read comparison failed. Review borvat-batch-reads.json")
+if snapshot_check and not snapshot_verified:
+    raise RuntimeError("Projection comparison failed. Review borvat-snapshot-pair.json")
