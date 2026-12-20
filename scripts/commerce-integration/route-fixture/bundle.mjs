@@ -69,6 +69,22 @@ export async function artifacts() {
   for (const path of ["/demo/v6/p09-servies.jpg", "/demo/prd_001.jpg"]) {
     files.set(path, [await readFile(join(app, "public", path)), "image/jpeg"]);
   }
+  for (const family of ["v6", "signature"]) {
+    for (const file of await readdir(join(app, "public/demo", family))) {
+      if (
+        !(
+          /^[cp][0-9]{1,2}-[\w-]+\.jpg$/.test(file) ||
+          /^[\w-]+\.webp$/.test(file)
+        )
+      )
+        continue;
+      const url = `/demo/${family}/${file}`;
+      files.set(url, [
+        await readFile(join(app, "public", url)),
+        file.endsWith(".webp") ? "image/webp" : "image/jpeg",
+      ]);
+    }
+  }
   files.set("/demo/not-a-photo.jpg", [Buffer.from("absent"), "image/jpeg"]);
   const html =
     '<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>BORVAT · Test</title><link rel="stylesheet" href="/style.css"></head><body><div id="root"></div><script src="/ui.js"></script></body></html>';

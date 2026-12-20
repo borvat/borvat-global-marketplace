@@ -12,6 +12,7 @@ export type ProductCardData = {
   image_url: string | null;
   seller_id?: string | null;
   seller_name?: string | null;
+  stock?: number;
   /** Only a verified-review aggregate may populate these fields. */
   verified_rating?: number | null;
   verified_review_count?: number | null;
@@ -31,7 +32,7 @@ export function ProductCard({ p }: { p: ProductCardData }) {
         type="button"
         onClick={wishlist.toggle}
         disabled={wishlist.waiting}
-        className="absolute end-2 top-2 z-10 rounded-full border border-border bg-white p-2.5 shadow-sm"
+        className="absolute end-1.5 top-1.5 z-10 flex size-11 items-center justify-center rounded-full border border-border bg-card shadow-sm"
         aria-label={wishlist.label + " · " + p.title}
         aria-pressed={wishlist.saved}
       >
@@ -64,8 +65,13 @@ export function ProductCard({ p }: { p: ProductCardData }) {
             <span>({rating.reviewCount} geverifieerde reviews)</span>
           </div>
         )}
-        <div className="mt-auto flex items-end gap-2">
-          <div className="text-lg font-bold text-price">{formatEur(p.price_cents)}</div>
+        <div className="mt-auto flex flex-wrap items-end gap-x-2">
+          <strong className="text-lg font-bold tabular-nums text-price">
+            {formatEur(p.price_cents)}
+          </strong>
+          {p.stock === 0 && (
+            <span className="text-xs font-semibold text-muted-foreground">Uitverkocht</span>
+          )}
         </div>
       </Link>
     </article>

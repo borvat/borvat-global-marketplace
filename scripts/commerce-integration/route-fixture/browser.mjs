@@ -103,7 +103,7 @@ async function shot(name) {
     console.log("ISSUE", name, JSON.stringify(report).slice(0, 600));
   await page.screenshot({ path: join(out, name + ".jpg"), quality: 90 });
 }
-async function begin(width, simulatedTime = false) {
+async function begin(width, simulatedTime = false, browse = false) {
   if (page) await page.close();
   page = await browser.newPage({
     viewport: { width, height: 890 },
@@ -141,8 +141,10 @@ async function begin(width, simulatedTime = false) {
     },
     "data:video/webm;base64," + video.toString("base64"),
   );
+  if (browse) await page.addInitScript(() => (window.browseTest = true));
   await page.goto(url + "/", { timeout: 15000 });
-  await title("Beker").waitFor();
+  if (browse) await page.locator("main h1").waitFor();
+  else await title("Beker").waitFor();
 }
 async function operations(width) {
   await begin(width);
@@ -1497,14 +1499,11 @@ async function clips(width) {
   );
 }
 import { enrollment } from "./intake-browser.mjs";
+import { catalogue } from "./browse-browser.mjs";
+const catalogueOnly = process.argv.slice(2).join(" ") === "--catalogue-only";
 try {
-  for (const [width, market] of [
-    [390, "NL"],
-    [1440, "DE"],
-    [320, "BE"],
-    [390, "FR"],
-  ])
-    await enrollment(width, market, {
+  for (const width of [1440, 390, 320])
+    await catalogue(width, {
       begin,
       route,
       shot,
@@ -1514,19 +1513,37 @@ try {
       wait,
       page: () => page,
     });
-  for (const width of [390, 1440]) await operations(width);
-  for (const width of [390, 1440]) await listings(width);
-  for (const width of [390, 1440]) await storefront(width);
-  for (const width of [390, 1440]) await proposals(width);
-  for (const width of [390, 1440]) await profit(width);
-  for (const width of [390, 1440]) await authAndConsent(width);
-  for (const width of [390, 1440]) await ordersAndProfile(width);
-  for (const width of [320, 390, 1440]) await photos(width);
-  await refreshStock();
-  await switchAccount();
-  for (const width of [390, 1440]) {
-    await shopping(width);
-    await clips(width);
+  if (!catalogueOnly) {
+    for (const [width, market] of [
+      [390, "NL"],
+      [1440, "DE"],
+      [320, "BE"],
+      [390, "FR"],
+    ])
+      await enrollment(width, market, {
+        begin,
+        route,
+        shot,
+        btn,
+        verify,
+        change,
+        wait,
+        page: () => page,
+      });
+    for (const width of [390, 1440]) await operations(width);
+    for (const width of [390, 1440]) await listings(width);
+    for (const width of [390, 1440]) await storefront(width);
+    for (const width of [390, 1440]) await proposals(width);
+    for (const width of [390, 1440]) await profit(width);
+    for (const width of [390, 1440]) await authAndConsent(width);
+    for (const width of [390, 1440]) await ordersAndProfile(width);
+    for (const width of [320, 390, 1440]) await photos(width);
+    await refreshStock();
+    await switchAccount();
+    for (const width of [390, 1440]) {
+      await shopping(width);
+      await clips(width);
+    }
   }
   assert.deepEqual(errors, []);
   assert.deepEqual(requests, []);
@@ -1551,6 +1568,7 @@ try {
       {
         engine,
         version: browser.version(),
+        scope: catalogueOnly ? "catalogue" : "complete",
         hashes,
         checks,
         axe,

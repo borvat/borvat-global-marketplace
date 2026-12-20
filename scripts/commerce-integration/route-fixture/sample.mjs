@@ -272,7 +272,8 @@ export const supabase = {
       settings = {},
       start = 0,
       end;
-    const tests = [];
+    const tests = [],
+      ordering = [];
     let method = "read",
       payload = null;
     const query = {
@@ -320,7 +321,8 @@ export const supabase = {
         tests.push(["in", k, v]);
         return query;
       },
-      order() {
+      order(k, { ascending = true } = {}) {
+        if (sample.browse) ordering.push([k, ascending]);
         return query;
       },
       range(a, b) {
@@ -430,6 +432,13 @@ export const supabase = {
                       : v.includes(row[k]),
         ),
       );
+      if (ordering.length)
+        matches.sort((a, b) => {
+          for (const [k, asc] of ordering) {
+            if (a[k] !== b[k]) return (a[k] > b[k] ? 1 : -1) * (asc ? 1 : -1);
+          }
+          return 0;
+        });
       const count = matches.length;
       matches = matches.slice(start, end);
       if (method === "delete")

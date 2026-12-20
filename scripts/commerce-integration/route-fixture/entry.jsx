@@ -4,6 +4,10 @@ import { Toaster } from "sonner";
 import { sample } from "./sample.mjs";
 import { state } from "./router.jsx";
 import { Route as review } from "@/routes/_authenticated/review/seller-applications";
+import { Route as home } from "@/routes/index";
+import { Route as search } from "@/routes/search";
+import { Route as category } from "@/routes/c.$slug";
+import { browseSample } from "./browse.mjs";
 import { Route as intake } from "@/routes/_authenticated/seller.onboarding";
 import { Route as sell } from "@/routes/seller";
 import { Route as videos } from "@/routes/reels";
@@ -35,6 +39,9 @@ function Finance() {
   );
 }
 const routes = {
+  home,
+  search,
+  category,
   intake,
   review,
   sell,
@@ -99,4 +106,7 @@ async function requestConsent() {
   render("consent", undefined, search);
 }
 window.fixture = { sample, render, requestConsent };
-render("product");
+if (window.browseTest) {
+  browseSample(sample);
+  render("home");
+} else render("product");

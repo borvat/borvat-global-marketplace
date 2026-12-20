@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useCategories } from "@/hooks/use-public-catalogue";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Search, ShoppingCart, User, Menu, Store, Heart, PlayCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useVerifiedBuyer, basketChange } from "@/hooks/use-verified-buyer";
@@ -12,10 +13,14 @@ export function SiteHeader() {
   );
   const cartCount = counts && counts.owner === userId ? counts.cart : 0;
   const wishlistCount = counts && counts.owner === userId ? counts.wishlist : 0;
-  const [q, setQ] = useState("");
+  const term = useRouterState({
+    select: (s) =>
+      s.location.pathname === "/search" && typeof s.location.search.q === "string"
+        ? s.location.search.q
+        : "",
+  });
   const menuButton = useRef<HTMLButtonElement>(null);
   const [mobileMenu, setMobileMenu] = useState(false);
-  const navigate = useNavigate();
 
   useEffect(() => {
     setCounts(null);
@@ -70,28 +75,7 @@ export function SiteHeader() {
           <BorvatMark />
         </Link>
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (q.trim()) navigate({ to: "/search", search: { q } });
-          }}
-          className="flex min-w-0 flex-1 rounded-lg bg-white shadow-sm focus-within:ring-2 focus-within:ring-white"
-        >
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            aria-label="Product zoeken"
-            placeholder="Zoeken"
-            className="min-w-0 flex-1 rounded-s-lg px-2 py-2 text-foreground text-sm outline-none sm:px-3"
-          />
-          <button
-            type="submit"
-            className="flex size-10 shrink-0 items-center justify-center rounded-e-lg bg-accent-yellow font-bold text-accent-foreground"
-            aria-label="Zoeken"
-          >
-            <Search className="w-5 h-5" />
-          </button>
-        </form>
+        <HeaderSearch key={term} term={term} />
 
         <nav aria-label="Mijn BORVAT" className="hidden lg:flex items-center gap-4 text-sm">
           {userId ? (
@@ -182,25 +166,58 @@ export function SiteHeader() {
   );
 }
 
+function HeaderSearch({ term }: { term: string }) {
+  const [q, setQ] = useState(term);
+  const navigate = useNavigate();
+  return (
+    <form
+      role="search"
+      aria-label="Zoek in het assortiment"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const clean = q.trim();
+        void navigate({ to: "/search", search: clean ? { q: clean } : {} });
+      }}
+      className="flex min-w-0 flex-1 rounded-xl bg-white shadow-sm focus-within:ring-2 focus-within:ring-white"
+    >
+      <input
+        type="search"
+        value={q}
+        maxLength={100}
+        onChange={(e) => setQ(e.target.value)}
+        aria-label="Product zoeken"
+        placeholder="Zoeken"
+        className="min-w-0 flex-1 rounded-s-xl px-2 py-2 text-sm text-slate-950 outline-none sm:px-3"
+      />
+      <button
+        type="submit"
+        className="flex size-11 shrink-0 items-center justify-center rounded-e-xl bg-accent-yellow font-bold text-slate-950"
+        aria-label="Zoeken"
+      >
+        <Search aria-hidden className="size-5" />
+      </button>
+    </form>
+  );
+}
+
 function CategoryStrip() {
-  const [cats, setCats] = useState<{ slug: string; name: string }[]>([]);
-  useEffect(() => {
-    supabase
-      .from("categories")
-      .select("slug,name")
-      .order("sort_order")
-      .then(({ data }) => setCats(data ?? []));
-  }, []);
+  const { data: cats = [] } = useCategories();
   return (
     <div className="bg-brand/90 border-t border-white/10">
-      <div className="max-w-7xl mx-auto px-3 py-2 flex gap-4 overflow-x-auto text-sm items-center">
+      <nav
+        aria-label="Assortiment"
+        className="mx-auto flex max-w-7xl items-center gap-4 overflow-x-auto px-3 text-sm [&_a]:inline-flex [&_a]:min-h-10 [&_a]:items-center"
+      >
         <Link
           to="/reels"
           className="inline-flex items-center gap-1.5 whitespace-nowrap font-semibold hover:underline"
         >
           <PlayCircle aria-hidden className="size-4 shrink-0" /> Reels
         </Link>
-        {cats.map((c) => (
+        <Link to="/search" className="whitespace-nowrap font-semibold hover:underline">
+          Alle artikelen
+        </Link>
+        {cats.slice(0, 10).map((c) => (
           <Link
             key={c.slug}
             to="/c/$slug"
@@ -210,7 +227,7 @@ function CategoryStrip() {
             {c.name}
           </Link>
         ))}
-      </div>
+      </nav>
     </div>
   );
 }

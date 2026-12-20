@@ -5,8 +5,11 @@ export function createFileRoute() {
     ...setup,
     useLoaderData: () => state.panel,
     component: setup.component,
-    useParams: () => ({ id: state.id }),
-    useSearch: () => setup.validateSearch?.(state.search) ?? state.search,
+    useParams: () => ({ id: state.id, slug: state.id }),
+    useSearch: () =>
+      setup.validateSearch?.parse?.(state.search) ??
+      setup.validateSearch?.(state.search) ??
+      state.search,
     useRouteContext: () => ({
       user: { id: state.guard ? state.id : account() },
     }),
@@ -32,8 +35,23 @@ export function redirect() {
   throw Error("Not routed in a component fixture");
 }
 export const useRouterState = ({ select }) =>
-  select({ location: { pathname: "/seller/products" } });
+  select({
+    matches: [],
+    location: {
+      pathname: sample.browse ? "/search" : "/seller/products",
+      search: state.search,
+    },
+  });
 const navigate = (to) => {
+  if (sample.browse && (to.to === "/search" || to.to === "/c/$slug")) {
+    window.fixture.render(
+      to.to === "/search" ? "search" : "category",
+      to.params?.slug || state.id,
+      to.search ?? {},
+    );
+    return;
+  }
+
   if (sample.catalogue && to.to === "/seller/products") {
     sample.actions.push("catalogue");
     window.fixture.render("listed");

@@ -1,12 +1,27 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { ProductCard, type ProductCardData } from "@/components/product-card";
-import { Store, ShieldCheck, MessageCircle, Sparkles, ArrowRight } from "lucide-react";
+import {
+  ArrowRight,
+  PlayCircle,
+  LayoutGrid,
+  BookOpen,
+  Headphones,
+  Blocks,
+  House,
+  Shirt,
+  Dumbbell,
+  Sparkles,
+  Gamepad2,
+  CookingPot,
+  Flower,
+  Lightbulb,
+  Package,
+} from "lucide-react";
+import { FreshProducts, RetryCatalogue } from "@/components/catalogue-browse";
+import { useCategories } from "@/hooks/use-public-catalogue";
 import { IsolatedBuyerApplication } from "../components/commercial/application-provider";
 import { CONNECTED_TEST_COMMERCE, ISOLATED_COMMERCE } from "../lib/commercial/runtime-mode";
 import { categoryImage } from "@/lib/category-images";
-import { withPublicSellerNames } from "@/lib/catalog/public-seller-names";
+
 // Approved BORVAT signature scene; historical hero.jpg was not recovered.
 const heroImage = "/demo/signature/weekend.webp";
 
@@ -26,17 +41,16 @@ export const Route = createFileRoute("/")({
     meta: ISOLATED_COMMERCE
       ? [{ title: "BORVAT · Marketplace" }]
       : [
-          { title: "Borvat — Smart living, made affordable" },
+          { title: "BORVAT · Ontdek en vergelijk artikelen" },
           {
             name: "description",
             content:
-              "Ontdek producten van verkopers op BORVAT voor wonen, elektronica, mode en meer.",
+              "Bekijk het assortiment van BORVAT en vergelijk artikelen op prijs, verkoper en kenmerken.",
           },
-          { property: "og:title", content: "Borvat — Smart living, made affordable" },
+          { property: "og:title", content: "BORVAT · Ontdek en vergelijk artikelen" },
           {
             property: "og:description",
-            content:
-              "Ontdek producten van verkopers op BORVAT voor wonen, elektronica, mode en meer.",
+            content: "Vind artikelen op naam, prijs en voorraad. Vergelijk je keuzes op BORVAT.",
           },
           { property: "og:type", content: "website" },
           { name: "twitter:card", content: "summary_large_image" },
@@ -49,144 +63,142 @@ function Home() {
   return ISOLATED_COMMERCE ? <IsolatedBuyerApplication /> : <LegacyHome />;
 }
 
-function LegacyHome() {
-  const [products, setProducts] = useState<ProductCardData[]>([]);
-  const [deals, setDeals] = useState<ProductCardData[]>([]);
-  const [cats, setCats] = useState<{ slug: string; name: string }[]>([]);
-
-  useEffect(() => {
-    supabase
-      .from("products")
-      .select("id,title,price_cents,image_url,seller_id")
-      .eq("is_active", true)
-      .eq("is_draft", false)
-      .order("created_at", { ascending: false })
-      .limit(12)
-      .then(async ({ data }) => setProducts(await withPublicSellerNames(data ?? [])));
-    supabase
-      .from("products")
-      .select("id,title,price_cents,image_url,seller_id")
-      .eq("is_active", true)
-      .eq("is_draft", false)
-      .order("created_at", { ascending: false })
-      .limit(6)
-      .then(async ({ data }) => setDeals(await withPublicSellerNames(data ?? [])));
-    supabase
-      .from("categories")
-      .select("slug,name")
-      .order("sort_order")
-      .then(({ data }) => setCats(data ?? []));
-  }, []);
-
+const symbols = {
+  boeken: [BookOpen, "bg-[#e4e6ff]"],
+  elektronica: [Headphones, "bg-[#cdeafc]"],
+  speelgoed: [Blocks, "bg-[#fee1cf]"],
+  wonen: [House, "bg-[#d5efe6]"],
+  mode: [Shirt, "bg-[#fbe1ed]"],
+  sport: [Dumbbell, "bg-[#ffedb9]"],
+  beauty: [Sparkles, "bg-[#fbe1ed]"],
+  games: [Gamepad2, "bg-[#e4e6ff]"],
+  tuin: [Flower, "bg-[#d5efe6]"],
+  verlichting: [Lightbulb, "bg-[#ffedb9]"],
+  textiel: [Shirt, "bg-[#fbe1ed]"],
+  koken: [CookingPot, "bg-[#fee1cf]"],
+  opbergen: [Package, "bg-[#cdeafc]"],
+} as const;
+function CategorySymbol({ slug }: { slug: string }) {
+  const [Icon, background] = Object.hasOwn(symbols, slug)
+    ? symbols[slug as keyof typeof symbols]
+    : [LayoutGrid, "bg-accent"];
   return (
-    <div className="max-w-7xl mx-auto px-3 py-4 space-y-8">
-      {/* Hero */}
-      <section className="relative rounded-2xl overflow-hidden min-h-[320px] md:min-h-[400px] flex items-center">
-        <img
-          src={heroImage}
-          alt="Borvat smart living"
-          className="absolute inset-0 w-full h-full object-cover"
-          width={1200}
-          height={600}
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-brand/90 via-brand/70 to-transparent" />
-        <div className="relative z-10 max-w-xl p-6 md:p-10 text-brand-foreground">
-          <div className="inline-flex items-center gap-2 bg-accent-yellow text-accent-foreground text-xs font-bold px-3 py-1.5 rounded-full mb-4">
-            <Sparkles className="w-3.5 h-3.5" /> NIEUW
+    <div
+      aria-hidden
+      className={`relative flex size-full items-center justify-center ${background}`}
+    >
+      <span className="absolute top-[15%] right-[22%] size-[10%] rotate-45 rounded-tl-[70%] rounded-br-[70%] bg-white" />
+      <Icon
+        strokeWidth={1.6}
+        className="h-[49%] w-[56%] -rotate-6 fill-white text-[#12357f] drop-shadow-sm motion-safe:transition-transform motion-safe:group-hover:rotate-0"
+      />
+    </div>
+  );
+}
+function LegacyHome() {
+  const cats = useCategories();
+  // Use a consistent illustrated set when the department has no dedicated
+  // local scene. A suitcase photo says little about books or clothing.
+  const highlights = cats.data?.slice(0, 6) ?? [];
+  const scenes = highlights.every((c) => !!categoryImage(c.slug));
+  return (
+    <div className="mx-auto max-w-7xl space-y-7 px-3 py-4 sm:space-y-9 sm:py-6">
+      <section
+        aria-labelledby="marketplace-home"
+        className="grid overflow-hidden rounded-[1.4rem] bg-[#103384] text-white sm:grid-cols-[1.12fr_1fr] lg:grid-cols-[1fr_1.2fr]"
+      >
+        <div className="relative flex min-w-0 flex-col justify-center gap-4 p-5 sm:gap-5 sm:p-8 lg:px-11 lg:py-10">
+          <div className="flex items-center gap-2 text-sm font-bold text-[#ffeba5]">
+            <svg viewBox="0 0 32 32" width={24} height={24} fill="currentColor" aria-hidden>
+              <path d="M16 0q1 14 16 16Q17 18 16 32 14 18 0 16 14 14 16 0" />
+            </svg>
+            Ontdek BORVAT
           </div>
-          <h1 className="text-3xl md:text-5xl font-black mb-3 leading-tight">
-            Smart living, made affordable.
+          <h1
+            id="marketplace-home"
+            className="max-w-[13em] text-balance text-4xl font-extrabold leading-[1.04] tracking-tight lg:text-[3.55rem]"
+          >
+            Vergelijk vóór je kiest.
           </h1>
-          <p className="opacity-95 mb-6 text-sm md:text-base">
-            Ontdek slimme producten die je huis, je gezondheid en je dagelijks leven een stukje
-            makkelijker maken.
+          <p className="max-w-[26rem] text-pretty leading-relaxed text-blue-50 sm:text-lg">
+            Kies tot drie artikelen en bekijk de prijzen, verkopers en kenmerken naast elkaar.
           </p>
-          <Link
-            to="/c/$slug"
-            params={{ slug: "elektronica" }}
-            className="inline-flex items-center gap-2 bg-accent-yellow text-accent-foreground font-bold px-5 py-2.5 rounded-full hover:opacity-90 transition"
-          >
-            Ontdek de deals <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
-      </section>
-
-      {/* Trust bar */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        {[
-          { icon: Store, label: "Verkocht door verkopers op BORVAT" },
-          { icon: ShieldCheck, label: "Verkopers worden vooraf beoordeeld" },
-          { icon: MessageCircle, label: "Contact verloopt via BORVAT" },
-        ].map((f, i) => (
-          <div
-            key={i}
-            className="bg-card border border-border rounded-xl p-4 flex items-center gap-3"
-          >
-            <div className="bg-brand/10 p-2 rounded-full">
-              <f.icon className="w-5 h-5 text-brand" />
-            </div>
-            <span className="text-sm font-medium">{f.label}</span>
-          </div>
-        ))}
-      </section>
-
-      {/* Categories */}
-      <section>
-        <div className="flex items-baseline justify-between mb-4">
-          <h2 className="text-xl font-bold">Populaire categorieën</h2>
-          <Link to="/search" className="text-sm text-brand hover:underline flex items-center gap-1">
-            Alles bekijken <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3">
-          {cats.map((c) => (
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
             <Link
-              key={c.slug}
-              to="/c/$slug"
-              params={{ slug: c.slug }}
-              className="group bg-card border border-border rounded-xl p-3 text-center text-sm hover:shadow-md transition overflow-hidden"
+              to="/search"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#ffe79d] px-5 py-2 text-sm font-extrabold text-[#102858] transition hover:bg-[#fff1c4]"
             >
-              <div className="aspect-square mx-auto mb-2 rounded-lg overflow-hidden bg-muted">
-                <img
-                  src={categoryImage(c.slug)}
-                  alt={c.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition"
-                  loading="lazy"
-                />
-              </div>
-              <span className="font-medium">{c.name}</span>
+              Bekijk het assortiment <ArrowRight aria-hidden size={18} />
             </Link>
-          ))}
+            <Link
+              to="/reels"
+              className="inline-flex min-h-11 items-center gap-2 text-sm font-bold underline underline-offset-4"
+            >
+              <PlayCircle aria-hidden size={20} />
+              Bekijk Reels
+            </Link>
+          </div>
+        </div>
+        <div className="relative min-h-0 overflow-hidden max-sm:aspect-[2.4]">
+          <img
+            src={heroImage}
+            fetchPriority="high"
+            alt=""
+            className="absolute inset-0 size-full object-cover object-[72%_56%]"
+          />
         </div>
       </section>
-
-      {/* Deals */}
-      {deals.length > 0 && (
-        <section>
-          <div className="flex items-baseline justify-between mb-4">
-            <h2 className="text-xl font-bold">Nieuw toegevoegd</h2>
-            <span className="text-sm text-muted-foreground">{deals.length} aanbiedingen</span>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-            {deals.map((p) => (
-              <ProductCard key={p.id} p={p} />
-            ))}
-          </div>
-        </section>
+      {cats.isPending ? (
+        <p role="status">Categorieën laden…</p>
+      ) : cats.isError ? (
+        <RetryCatalogue what="Categorieën" retry={() => void cats.refetch()} />
+      ) : (
+        !!cats.data.length && (
+          <section aria-labelledby="home-categories">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3">
+              <h2
+                className="text-xl font-extrabold tracking-tight sm:text-2xl"
+                id="home-categories"
+              >
+                Winkel per categorie
+              </h2>
+              <Link
+                className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-brand underline underline-offset-4"
+                to="/search"
+              >
+                Alle categorieën <ArrowRight size={16} aria-hidden />
+              </Link>
+            </div>
+            <div className="grid grid-cols-3 gap-x-2 gap-y-4 sm:grid-cols-6 sm:gap-4">
+              {highlights.map((c) => {
+                const image = scenes ? categoryImage(c.slug) : null;
+                return (
+                  <Link
+                    key={c.id}
+                    to="/c/$slug"
+                    params={{ slug: c.slug }}
+                    className="group min-w-0 rounded-2xl text-center text-sm font-bold hover:underline sm:text-base"
+                  >
+                    <div className="mb-2 flex aspect-square items-center justify-center overflow-hidden rounded-2xl bg-accent text-brand lg:aspect-[1.4]">
+                      {image ? (
+                        <img
+                          className="size-full object-cover motion-safe:transition-transform motion-safe:group-hover:scale-105"
+                          alt=""
+                          src={image}
+                        />
+                      ) : (
+                        <CategorySymbol slug={c.slug} />
+                      )}
+                    </div>
+                    <span className="block [overflow-wrap:anywhere]">{c.name}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )
       )}
-
-      {/* Products */}
-      <section>
-        <div className="flex items-baseline justify-between mb-4">
-          <h2 className="text-xl font-bold">Uitgelicht</h2>
-          <span className="text-sm text-muted-foreground">{products.length} producten</span>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-          {products.map((p) => (
-            <ProductCard key={p.id} p={p} />
-          ))}
-        </div>
-      </section>
+      <FreshProducts />
     </div>
   );
 }
