@@ -14,6 +14,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import signatureIcon from "../assets/borvat-signature.svg?inline";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { managerSurface } from "@/lib/navigation-surfaces";
 import { SiteHeader, SiteFooter } from "@/components/site-header";
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "sonner";
@@ -145,12 +146,7 @@ function RootComponent() {
   const isPublicSellerPage = useRouterState({
     select: (s) => s.matches.some((m) => m.routeId === "/seller/$id"),
   });
-  const isManagerSurface =
-    pathname === "/owner-review" ||
-    (!isPublicSellerPage && pathname.startsWith("/seller/")) ||
-    pathname.startsWith("/admin/") ||
-    pathname.startsWith("/review/") ||
-    pathname.startsWith("/support/");
+  const isManagerSurface = managerSurface(pathname, isPublicSellerPage);
 
   useEffect(() => {
     if (ISOLATED_COMMERCE) return;

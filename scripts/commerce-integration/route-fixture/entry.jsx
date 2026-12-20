@@ -27,6 +27,7 @@ import { Route as account } from "@/routes/account";
 import { Route as guard } from "@/routes/_authenticated/route";
 import { Route as auth } from "@/routes/auth";
 import { Route as consent } from "@/routes/[.]lovable.oauth.consent";
+import { managerSurface } from "@/lib/navigation-surfaces";
 import { SiteHeader, SiteFooter } from "@/components/site-header";
 import { TrustBadge } from "@/components/trust/trust-badge";
 import { ProfitabilityDashboard } from "@/components/profitability/profitability-dashboard";
@@ -78,15 +79,22 @@ function Badge() {
 }
 function render(name, id = "p0", search = {}) {
   state.id = id;
+  state.routeId =
+    routes[name]?.id ??
+    (name === "finance" ? "/_authenticated/seller/finances" : "/");
+  state.path = state.routeId
+    .replace("/_authenticated/", "/")
+    .replace(/\$\w+/g, () => id);
+  const manager = managerSurface(state.path, state.routeId === "/seller/$id");
   state.guard = name === "guard";
   state.search = search;
   const Page = name === "badge" ? Badge : routes[name].component;
   const Content = <Page />;
   root.render(
     <QueryClientProvider client={client}>
-      {name !== "editor" && <SiteHeader />}
+      {!manager && <SiteHeader />}
       <main>{Content}</main>
-      {name !== "editor" && <SiteFooter />}
+      {!manager && <SiteFooter />}
       <Toaster position="top-center" richColors />
     </QueryClientProvider>,
   );

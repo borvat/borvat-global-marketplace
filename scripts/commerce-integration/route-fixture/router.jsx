@@ -1,8 +1,9 @@
 import { sample, account } from "./sample.mjs";
 export const state = { id: "p0", search: {} };
-export function createFileRoute() {
+export function createFileRoute(id) {
   return (setup) => ({
     ...setup,
+    id,
     useLoaderData: () => state.panel,
     component: setup.component,
     useParams: () => ({ id: state.id, slug: state.id }),
@@ -36,9 +37,9 @@ export function redirect() {
 }
 export const useRouterState = ({ select }) =>
   select({
-    matches: [],
+    matches: [{ routeId: state.routeId }],
     location: {
-      pathname: sample.browse ? "/search" : "/seller/products",
+      pathname: state.path,
       search: state.search,
     },
   });
