@@ -176,3 +176,53 @@ export async function readBuyerPage(
   return { orders, total: count, page, has_more: start + orders.length < count };
 }
 export type BuyerHistoryRow = Awaited<ReturnType<typeof readBuyerPage>>["orders"][number];
+
+type BrowserReader = Pick<SupabaseClient<Database>, "from">;
+const recent = history.omit({ order_items: true });
+export async function accountOrders(db: BrowserReader, owner: string): Promise<RecentBuyerOrder[]> {
+  const { data, error } = await readRecentBuyerOrders(async (userId, limit) => {
+    const response = await db
+      .from("orders")
+      .select("id,created_at,status,total_cents,user_id", { count: "exact" })
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .limit(limit);
+    if (
+      response.error ||
+      !response.data ||
+      response.count === null ||
+      !Number.isSafeInteger(response.count) ||
+      response.count < 0 ||
+      response.data.length !== Math.min(limit, response.count)
+    )
+      throw Error("unavailable");
+    const seen = new Set<string>();
+    const orders = response.data.map((row) => {
+      const parsed = recent.safeParse(row);
+      if (!parsed.success || parsed.data.user_id !== owner || seen.has(parsed.data.id))
+        throw Error("unavailable");
+      const { id, total_cents, status, created_at } = parsed.data;
+      seen.add(id);
+      return { id, total_cents, status, created_at };
+    });
+    return { data: orders, error: null };
+  }, owner);
+  if (error || !data) throw Error("unavailable");
+  return data;
+}
+
+export async function accountName(db: BrowserReader, owner: string): Promise<string | null> {
+  if (!owner.trim()) throw Error("invalid");
+  const { data, error } = await db
+    .from("profiles")
+    .select("full_name,id")
+    .eq("id", owner)
+    .maybeSingle();
+  if (error || (data && data.id !== owner)) throw Error("unavailable");
+  const name = data?.full_name;
+  if (name === null || name === undefined) return null;
+  if (typeof name !== "string" || name.length > 256 || /[\p{Cf}\p{Cc}]/u.test(name))
+    throw Error("unavailable");
+  return name.trim() || null;
+}

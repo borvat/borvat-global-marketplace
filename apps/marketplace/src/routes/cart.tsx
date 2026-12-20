@@ -5,7 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { ProductThumbnail } from "@/components/catalogue-photo";
 import { formatEur } from "@/lib/format";
 import { useVerifiedBuyer, announceBasketChange } from "@/hooks/use-verified-buyer";
-import { readCart, changeItem } from "@/lib/catalog/basket-actions";
+import { useBuyerBasket } from "@/hooks/use-buyer-basket";
+import { changeItem } from "@/lib/catalog/basket-actions";
 import { availableLine, published, type CartEntry } from "@/lib/catalog/buyer-cart";
 import { IsolatedBuyerApplication } from "../components/commercial/application-provider";
 import { ISOLATED_COMMERCE } from "../lib/commercial/runtime-mode";
@@ -22,7 +23,6 @@ export const Route = createFileRoute("/cart")({
   component: CartPage,
 });
 
-type Cart = Awaited<ReturnType<typeof readCart>>;
 const base = "mx-auto max-w-4xl px-4 py-8";
 const step =
   "flex h-10 w-10 items-center justify-center rounded-xl border hover:bg-muted disabled:opacity-40";
@@ -56,35 +56,17 @@ function LegacyCartPage() {
   return <Basket key={buyer.id} userId={buyer.id} />;
 }
 function Basket({ userId }: { userId: string }) {
-  const [result, set] = useState<Cart | null>(null);
-  const [revision, reload] = useState(0);
+  const { cart: result, failed, retry } = useBuyerBasket(userId);
   const [busy, working] = useState(false);
   const [error, warn] = useState("");
-  const [failed, fail] = useState(false);
-  const lock = useRef(false);
+  const lock = useRef(false),
+    active = useRef(false);
   useEffect(() => {
-    let active = true;
-    fail(false);
-    void readCart(supabase, userId)
-      .then((cart) => {
-        if (active) set(cart);
-      })
-      .catch(() => {
-        if (active) {
-          set(null);
-          fail(true);
-        }
-      })
-      .finally(() => {
-        if (active) {
-          lock.current = false;
-          working(false);
-        }
-      });
+    active.current = true;
     return () => {
-      active = false;
+      active.current = false;
     };
-  }, [userId, revision]);
+  }, []);
   async function update(line: CartEntry, quantity: number) {
     if (lock.current) return;
     lock.current = true;
@@ -92,11 +74,17 @@ function Basket({ userId }: { userId: string }) {
     warn("");
     try {
       await changeItem(supabase, userId, line, quantity);
-      announceBasketChange();
+      if (active.current) announceBasketChange();
     } catch {
-      warn("De wijziging kon niet worden bevestigd. Controleer de actuele aantallen en prijzen.");
+      if (active.current)
+        warn("De wijziging kon niet worden bevestigd. Controleer de actuele aantallen en prijzen.");
     } finally {
-      reload((v) => v + 1);
+      try {
+        if (active.current) await retry();
+      } finally {
+        lock.current = false;
+        if (active.current) working(false);
+      }
     }
   }
   return (
@@ -110,11 +98,7 @@ function Basket({ userId }: { userId: string }) {
       {failed ? (
         <div role="alert">
           Het winkelmandje kan niet worden opgehaald.
-          <button
-            type="button"
-            className="ms-2 font-bold underline"
-            onClick={() => reload((v) => v + 1)}
-          >
+          <button type="button" className="ms-2 font-bold underline" onClick={() => void retry()}>
             Opnieuw proberen
           </button>
         </div>

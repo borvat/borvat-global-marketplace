@@ -100,6 +100,12 @@ const s = {
 };
 browseSample(s);
 const merchant = merchantSample();
+const buyer =
+  process.argv.includes("--account-control") ||
+  process.argv.includes("--account-language")
+    ? await import("./buyer-browser.mjs")
+    : null;
+const buyerApi = buyer?.buyerFixture(s);
 function rowsFor(path, p) {
   const rows = s.tables[path];
   assert.ok(Array.isArray(rows));
@@ -269,6 +275,8 @@ try {
         report,
       );
       if (intercepted) return intercepted;
+      const response = buyerApi?.intercept(req, url, route, headers, report);
+      if (response) return response;
       const answer = intercept(merchant, req, url, route, headers, report);
       if (answer) return answer;
       assert.ok(url.pathname.startsWith("/rest/v1/") && req.method() === "GET");
@@ -455,6 +463,14 @@ try {
   } else if (stores && profileApi) {
     await stores.storeJourney({ page, api: profileApi, origin, view, check });
     report.reads.public_get_store_profile = profileApi.seen.length;
+  } else if (buyer && buyerApi) {
+    await buyer.internationalAccount({
+      page,
+      api: buyerApi,
+      origin,
+      view,
+      check,
+    });
   } else if (process.argv.includes("--product-language")) {
     const { internationalProduct } = await import("./product-language.mjs");
     await internationalProduct({ page, origin, view, check, s });

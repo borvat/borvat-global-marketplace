@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { savedAmong } from "@/lib/catalog/buyer-lists";
 import { setWishlist } from "@/lib/catalog/basket-actions";
 import { announceBasketChange, useVerifiedBuyer } from "./use-verified-buyer";
 
@@ -23,13 +24,7 @@ async function flush(user: string) {
     const part = ids.slice(i, i + 40);
     const waiting = group.filter((r) => part.includes(r.product));
     try {
-      const { data, error } = await supabase
-        .from("wishlist_items")
-        .select("product_id")
-        .eq("user_id", user)
-        .in("product_id", part);
-      if (error || !data) throw Error("unavailable");
-      const saved = new Set(data.map((row) => row.product_id));
+      const saved = await savedAmong(supabase, user, part);
       for (const request of waiting) request.resolve(saved.has(request.product));
     } catch {
       for (const request of waiting) request.reject(Error("wishlist_unavailable"));

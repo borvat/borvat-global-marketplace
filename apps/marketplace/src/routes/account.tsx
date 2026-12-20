@@ -1,11 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { savedCount } from "@/lib/catalog/buyer-lists";
 import { useVerifiedBuyer } from "@/hooks/use-verified-buyer";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { formatEur } from "@/lib/format";
 import {
-  readRecentBuyerOrders,
+  accountName,
+  accountOrders,
   buyerOrderStatus,
   type RecentBuyerOrder,
 } from "@/lib/buyer-account";
@@ -123,51 +125,41 @@ function MyAccount({ owner }: { owner: string }) {
         setAccount({ uid, name: null, email: data.user.email ?? null, profileError: false });
         // Independent results: an unavailable wishlist must never hide real orders.
         await Promise.allSettled([
-          (async () => {
-            const result = await supabase
-              .from("profiles")
-              .select("full_name")
-              .eq("id", uid)
-              .maybeSingle();
-            if (!cancelled)
-              setAccount({
-                uid,
-                name: result.data?.full_name?.trim() || null,
-                email: data.user?.email ?? null,
-                profileError: Boolean(result.error),
-              });
-          })(),
-          (async () => {
-            try {
-              const result = await readRecentBuyerOrders(
-                (userId, limit) =>
-                  supabase
-                    .from("orders")
-                    .select("id,created_at,status,total_cents")
-                    .eq("user_id", userId)
-                    .order("created_at", { ascending: false })
-                    .limit(limit),
-                uid,
-              );
+          accountName(supabase, uid).then(
+            (name) => {
               if (!cancelled)
-                setOrders(
-                  result.error ? { kind: "error" } : { kind: "ready", orders: result.data ?? [] },
-                );
-            } catch {
+                setAccount({ uid, name, email: data.user?.email ?? null, profileError: false });
+            },
+            () => {
+              if (!cancelled)
+                setAccount({
+                  uid,
+                  name: null,
+                  email: data.user?.email ?? null,
+                  profileError: true,
+                });
+            },
+          ),
+          accountOrders(supabase, uid).then(
+            (orders) => {
+              if (!cancelled) setOrders({ kind: "ready", orders });
+            },
+            () => {
               if (!cancelled) setOrders({ kind: "error" });
-            }
-          })(),
-          (async () => {
-            try {
-              const result = await supabase
-                .from("wishlist_items")
-                .select("id", { count: "exact", head: true })
-                .eq("user_id", uid);
-              if (!cancelled) setWishlistCount(result.error ? null : (result.count ?? 0));
-            } finally {
+            },
+          ),
+          savedCount(supabase, uid)
+            .then(
+              (value) => {
+                if (!cancelled) setWishlistCount(value);
+              },
+              () => {
+                if (!cancelled) setWishlistCount(null);
+              },
+            )
+            .finally(() => {
               if (!cancelled) setWishlistLoaded(true);
-            }
-          })(),
+            }),
         ]);
       } catch {
         if (!cancelled) setAccountError(true);

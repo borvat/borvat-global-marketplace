@@ -5,6 +5,7 @@ import { ProductCard, type ProductCardData } from "@/components/product-card";
 import { useVerifiedBuyer, basketChange, announceBasketChange } from "@/hooks/use-verified-buyer";
 import { setWishlist } from "@/lib/catalog/basket-actions";
 import { Heart } from "lucide-react";
+import { savedPage, savedSize as size } from "@/lib/catalog/buyer-lists";
 import { withPublicSellerNames } from "@/lib/catalog/public-seller-names";
 
 export const Route = createFileRoute("/_authenticated/wishlist")({
@@ -19,7 +20,6 @@ export const Route = createFileRoute("/_authenticated/wishlist")({
   component: WishlistPage,
 });
 
-const size = 24;
 function WishlistPage() {
   const buyer = useVerifiedBuyer();
   if (buyer.phase !== "ready")
@@ -53,33 +53,12 @@ function SavedItems({ userId }: { userId: string }) {
     setLoading(true);
     setFailure(false);
     (async () => {
-      const {
-        data,
-        error,
-        count: amount,
-      } = await supabase
-        .from("wishlist_items")
-        .select(
-          "product_id,products(id,title,price_cents,image_url,seller_id,is_active,is_draft)",
-          { count: "exact" },
-        )
-        .eq("user_id", userId)
-        .order("created_at", { ascending: false })
-        .order("product_id")
-        .range(page * size, (page + 1) * size - 1);
+      const { items: mapped, unavailable, total: amount } = await savedPage(supabase, userId, page);
       if (cancelled) return;
-      if (error || !data || amount === null) throw Error("unavailable");
-      if (page > 0 && !data.length) {
+      if (page > 0 && !mapped.length && !unavailable.length) {
         go((value) => Math.max(0, value - 1));
         return;
       }
-      const unavailable: string[] = [];
-      const mapped = data.flatMap((item) => {
-        const p = item.products;
-        if (p?.id === item.product_id && p.is_active === true && p.is_draft === false) return [p];
-        unavailable.push(item.product_id);
-        return [];
-      });
       const named = await withPublicSellerNames(supabase, mapped);
       if (!cancelled) {
         setItems(named);

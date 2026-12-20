@@ -1,12 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import {
-  cartAction,
-  cartView,
-  nextQuantity,
-  type ProductQuote,
-  type CartEntry,
-} from "./buyer-cart";
+import { cartAction, nextQuantity, type ProductQuote, type CartEntry } from "./buyer-cart";
 type Db = SupabaseClient<Database>;
 async function assertBuyer(db: Db, userId: string) {
   const { data, error } = await db.auth.getUser();
@@ -58,18 +52,7 @@ export async function addItem(db: Db, userId: string, shown: ProductQuote, qty: 
         .single();
   if (response.error || response.data?.quantity !== quantity) throw Error("basket_changed");
 }
-export async function readCart(db: Db, userId: string) {
-  if (!userId) throw Error("buyer_changed");
-  const { data, error } = await db
-    .from("cart_items")
-    .select(
-      "id,quantity,products(id,title,price_cents,image_url,seller_id,stock,is_active,is_draft)",
-    )
-    .eq("user_id", userId)
-    .order("created_at");
-  if (error || !data) throw Error("unavailable");
-  return { rows: data, summary: cartView(data) };
-}
+export { readCart } from "./buyer-lists";
 export async function changeItem(db: Db, userId: string, line: CartEntry, quantity: number) {
   const action = cartAction(line, quantity);
   await assertBuyer(db, userId);

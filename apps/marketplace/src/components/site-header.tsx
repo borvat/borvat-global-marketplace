@@ -3,6 +3,8 @@ import { catalogueHeader } from "@/lib/navigation-surfaces";
 import { useCategories } from "@/hooks/use-public-catalogue";
 import { Link, useNavigate, useRouterState, useHydrated } from "@tanstack/react-router";
 import { Search, ShoppingCart, User, Menu, Store, Heart, PlayCircle } from "lucide-react";
+import { useBuyerBasket } from "@/hooks/use-buyer-basket";
+import { cartUnits, savedCount } from "@/lib/catalog/buyer-lists";
 import { supabase } from "@/integrations/supabase/client";
 import { useVerifiedBuyer, basketChange } from "@/hooks/use-verified-buyer";
 import { BorvatMark } from "./commercial/shop/brand";
@@ -15,11 +17,28 @@ import { StoreMarketPicker } from "./store-market-picker";
 export function SiteHeader() {
   const ui = navigation[useStoreMarket().language];
   const { id: userId } = useVerifiedBuyer();
-  const [counts, setCounts] = useState<{ owner: string; cart: number; wishlist: number } | null>(
-    null,
-  );
-  const cartCount = counts && counts.owner === userId ? counts.cart : 0;
-  const wishlistCount = counts && counts.owner === userId ? counts.wishlist : 0;
+  const [counts, setCounts] = useState<{
+    owner: string;
+    cart: number | null;
+    wishlist: number | null;
+  } | null>(null);
+  const cartPage = useRouterState({
+    select: (s) => s.location.pathname === "/cart" || s.location.pathname === "/cart/",
+  });
+  // A sign-in page is about to leave. Do not fetch any signed-in lists
+  // from that document during the credentials-to-destination transition.
+  const credentials = useRouterState({
+    select: (s) => s.location.pathname === "/auth" || s.location.pathname === "/auth/",
+  });
+  const { cart: active } = useBuyerBasket(cartPage ? userId : null);
+  const cartCount = !userId
+    ? 0
+    : cartPage
+      ? (active?.summary.count ?? null)
+      : counts?.owner === userId
+        ? counts.cart
+        : null;
+  const wishlistCount = counts && counts.owner === userId ? counts.wishlist : null;
   const follows = useRouterState({ select: (s) => catalogueHeader(s.location.pathname) });
   const term = useRouterState({
     select: (s) =>
@@ -33,29 +52,23 @@ export function SiteHeader() {
 
   useEffect(() => {
     setCounts(null);
-    if (!userId) return;
+    if (!userId || credentials) return;
     let revision = 0;
     function load() {
       if (!userId) return;
       const current = ++revision;
-      void Promise.all([
-        supabase.from("cart_items").select("quantity").eq("user_id", userId),
-        supabase
-          .from("wishlist_items")
-          .select("id", { count: "exact", head: true })
-          .eq("user_id", userId),
-      ])
-        .then(([cart, wishlist]) => {
-          if (current !== revision) return;
-          setCounts({
-            owner: userId,
-            cart: cart.error ? 0 : (cart.data?.reduce((sum, r) => sum + r.quantity, 0) ?? 0),
-            wishlist: wishlist.error ? 0 : (wishlist.count ?? 0),
-          });
-        })
-        .catch(() => {
-          if (current === revision) setCounts(null);
+      setCounts(null);
+      void Promise.allSettled([
+        cartPage ? null : cartUnits(supabase, userId),
+        savedCount(supabase, userId),
+      ]).then(([cart, wishlist]) => {
+        if (current !== revision) return;
+        setCounts({
+          owner: userId,
+          cart: cart.status === "fulfilled" ? cart.value : null,
+          wishlist: wishlist.status === "fulfilled" ? wishlist.value : null,
         });
+      });
     }
     load();
     window.addEventListener(basketChange, load);
@@ -63,7 +76,7 @@ export function SiteHeader() {
       ++revision;
       window.removeEventListener(basketChange, load);
     };
-  }, [userId]);
+  }, [userId, cartPage, credentials]);
 
   return (
     <header
@@ -94,7 +107,7 @@ export function SiteHeader() {
               </Link>
               <Link to="/wishlist" className="flex items-center gap-1 hover:underline relative">
                 <Heart className="w-4 h-4" /> {ui.wish}
-                {wishlistCount > 0 && (
+                {wishlistCount !== null && wishlistCount > 0 && (
                   <span className="absolute -top-2 -right-2 bg-accent-yellow text-accent-foreground text-xs rounded-full min-w-4 px-1 h-4 flex items-center justify-center font-bold">
                     {wishlistCount}
                   </span>
@@ -114,10 +127,10 @@ export function SiteHeader() {
           to="/cart"
           className="relative flex size-10 shrink-0 items-center justify-center rounded-xl hover:bg-white/10"
           onClick={() => setMobileMenu(false)}
-          aria-label={`${ui.basket} (${cartCount})`}
+          aria-label={cartCount === null ? ui.basket : `${ui.basket} (${cartCount})`}
         >
           <ShoppingCart aria-hidden className="size-5" />
-          {cartCount > 0 && (
+          {cartCount !== null && cartCount > 0 && (
             <span
               aria-hidden
               className="absolute -end-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-yellow px-1 text-xs font-bold text-accent-foreground"
@@ -154,7 +167,8 @@ export function SiteHeader() {
           {userId ? (
             <>
               <Link to="/wishlist" className="block py-1 hover:underline">
-                {ui.wish} ({wishlistCount})
+                {ui.wish}
+                {wishlistCount === null ? "" : ` (${wishlistCount})`}
               </Link>
               <Link to="/account" className="block py-1 hover:underline">
                 {ui.account}
