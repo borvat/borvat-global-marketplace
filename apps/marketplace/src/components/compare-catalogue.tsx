@@ -1,4 +1,5 @@
-import { Link } from "@tanstack/react-router";
+import { catalogueHeader } from "@/lib/navigation-surfaces";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftRight, RefreshCw, X } from "lucide-react";
@@ -12,13 +13,14 @@ import { Button } from "./ui/button";
 const button = "min-h-11 h-auto rounded-xl whitespace-normal text-sm font-bold";
 export function ChoiceBar({ choices }: { choices: Choices }) {
   const { list, toggle, clear } = choices;
+  const header = useRouterState({ select: (s) => catalogueHeader(s.location.pathname) });
   const client = useQueryClient();
   const [open, show] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   if (!list.length) return null;
   return (
     <div
-      className="sticky top-[6.5rem] z-20 rounded-2xl border border-primary/30 bg-card px-2 py-2 shadow-lg sm:px-4"
+      className={`sticky ${header === "desktop" ? "top-1 md:top-[6.5rem]" : "top-[6.5rem]"} z-20 rounded-2xl border border-primary/30 bg-card px-2 py-2 shadow-lg sm:px-4`}
       aria-label="Mijn vergelijking"
       role="region"
     >

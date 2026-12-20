@@ -5,7 +5,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { ProductGallery } from "@/components/catalogue-photo";
 import { formatEur } from "@/lib/format";
 import { toast } from "sonner";
-import { ProductCard, type ProductCardData } from "@/components/product-card";
+import { ChoiceToggle } from "@/components/catalogue-browse";
+import { ProductAlternatives } from "@/components/product-alternatives";
+import { useChoices } from "@/hooks/use-public-catalogue";
+import { publicProduct, productUrl, type PublicProduct } from "@/lib/catalog/public-product";
 import { IsolatedBuyerApplication } from "../components/commercial/application-provider";
 import { ISOLATED_COMMERCE, CONNECTED_TEST_COMMERCE } from "../lib/commercial/runtime-mode";
 import { InitialOfferSummary } from "../components/commercial/shop/initial-offer";
@@ -16,26 +19,7 @@ import { useWishlistItem } from "@/hooks/use-wishlist-item";
 import { announceBasketChange, useVerifiedBuyer } from "@/hooks/use-verified-buyer";
 import { ProductVideoSelection } from "@/components/reels/product-video-selection";
 import { ProductReels } from "@/components/reels/product-reels";
-import { publicSellerName } from "@/lib/catalog/public-product-claims";
-import { publicNames, withPublicSellerNames } from "@/lib/catalog/public-seller-names";
 import { LegalGuaranteeNotice } from "@/components/legal-guarantee-notice";
-
-type Product = {
-  id: string;
-  title: string;
-  description: string | null;
-  price_cents: number;
-  stock: number;
-  image_url: string | null;
-  gallery?: string[];
-  seller_id: string;
-  category_id: string | null;
-  brand: string | null;
-  highlights: string[] | null;
-  specs: Record<string, string> | null;
-  profiles?: { seller_shop_name: string | null } | null;
-  categories?: { slug: string; name: string } | null;
-};
 
 export const Route = createFileRoute("/product/$id")({
   validateSearch: (raw: Record<string, unknown>): ProductSearch =>
@@ -53,7 +37,7 @@ export const Route = createFileRoute("/product/$id")({
         "X-Robots-Tag": "noindex, nofollow",
       })
     : undefined,
-  head: ({ params, loaderData }) =>
+  head: ({ loaderData }) =>
     CONNECTED_TEST_COMMERCE
       ? {
           meta: [
@@ -67,7 +51,7 @@ export const Route = createFileRoute("/product/$id")({
             { title: `Product — Borvat` },
             { name: "description", content: `Bekijk dit product op Borvat.` },
             { property: "og:title", content: `Product op Borvat` },
-            { property: "og:description", content: `Product ${params.id}` },
+            { property: "og:description", content: "Bekijk dit artikel op BORVAT." },
           ],
         },
   component: ProductPage,
@@ -107,11 +91,12 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
   const [revision, retry] = useState(0);
   const [busy, working] = useState(false);
   const lock = useRef(false);
-  const [p, setP] = useState<Product | null>(null);
+  const [p, setP] = useState<PublicProduct | null>(null);
+  const [copy, setCopy] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [qty, setQty] = useState(1);
-  const [related, setRelated] = useState<ProductCardData[]>([]);
-  const wishlist = useWishlistItem(id, !linked);
+  const choices = useChoices();
+  const wishlist = useWishlistItem(id, !linked && !!p);
   const navigate = useNavigate();
   const accountVersion = useRef(0);
   useEffect(() => {
@@ -124,51 +109,13 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
     let current = true;
     setLoading(true);
     setFailure(false);
-    setRelated([]);
     setP(null);
-    void (async () => {
-      const { data: prod, error } = await supabase
-        .from("products")
-        .select(
-          "id,title,description,price_cents,stock,image_url,gallery,seller_id,category_id,brand,highlights,specs",
-        )
-        .eq("id", id)
-        .eq("is_active", true)
-        .eq("is_draft", false)
-        .maybeSingle();
-      if (!current) return;
-      if (error) throw error;
-      if (!prod || prod.id !== id) return;
-      const [profile, category] = await Promise.all([
-        publicNames(supabase, [prod.seller_id]),
-        prod.category_id
-          ? supabase.from("categories").select("slug,name").eq("id", prod.category_id).maybeSingle()
-          : Promise.resolve({ data: null }),
-      ]);
-      if (!current) return;
-      setP({
-        ...prod,
-        profiles: profile.find((n) => n.id === prod.seller_id),
-        categories: category.data,
-      } as Product);
-      if (prod.category_id) {
-        void supabase
-          .from("products")
-          .select("id,title,price_cents,image_url,seller_id")
-          .eq("category_id", prod.category_id)
-          .neq("id", id)
-          .eq("is_active", true)
-          .eq("is_draft", false)
-          .limit(6)
-          .then(async ({ data: rel }) => {
-            const similar = await withPublicSellerNames(supabase, rel ?? []);
-            if (current) setRelated(similar);
-          })
-          .then(undefined, () => {
-            if (current) setRelated([]);
-          });
-      }
-    })()
+    void publicProduct(supabase, id)
+      .then((row) => {
+        if (!current) return;
+        setP(row);
+        setQty((n) => (row && row.stock >= n ? n : 1));
+      })
       .catch(() => {
         if (current) setFailure(true);
       })
@@ -179,6 +126,21 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
       current = false;
     };
   }, [id, revision]);
+
+  useEffect(() => {
+    function refresh() {
+      if (document.visibilityState === "visible" && !lock.current) retry((n) => n + 1);
+    }
+    function resume(e: PageTransitionEvent) {
+      if (e.persisted) refresh();
+    }
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("pageshow", resume);
+    return () => {
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("pageshow", resume);
+    };
+  }, []);
 
   async function change() {
     if (!p || linked || lock.current || buyer.phase === "loading") return;
@@ -216,21 +178,23 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
     }
   }
   async function share() {
+    if (!p || linked) return;
+    const url = productUrl(window.location.href, p.id);
+    if (!url) return;
     try {
       if (navigator.share) {
-        await navigator.share({ title: p?.title, url: window.location.href });
+        await navigator.share({ title: p.title, url });
         return;
       }
       if (navigator.clipboard) {
-        await navigator.clipboard.writeText(window.location.href);
+        await navigator.clipboard.writeText(url);
         toast.success("Link gekopieerd.");
         return;
       }
-      toast.info("Kopieer het adres uit de adresbalk om dit artikel te delen.");
-    } catch (e) {
-      if (!(e instanceof DOMException && e.name === "AbortError"))
-        toast.error("Delen is niet gelukt.");
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
     }
+    setCopy(url);
   }
 
   if (failure)
@@ -245,7 +209,7 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
   if (loading) return <div className="max-w-7xl mx-auto px-3 py-4">Laden…</div>;
   if (!p) return <div className="max-w-7xl mx-auto px-3 py-4">Product niet gevonden.</div>;
 
-  const shopName = publicSellerName(p.profiles?.seller_shop_name);
+  const shopName = p.seller_name;
 
   return (
     <div className="max-w-7xl mx-auto px-3 py-4 space-y-8">
@@ -298,6 +262,14 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
               {p.stock > 0 ? `✓ Op voorraad (${p.stock} beschikbaar)` : "Uitverkocht"}
             </p>
           </div>
+          {!linked && p.stock === 0 && p.category_id && (
+            <a
+              href="#alternatieven"
+              className="mb-3 inline-flex min-h-11 items-center gap-1 rounded-xl bg-brand px-4 text-sm font-bold text-white"
+            >
+              Bekijk alternatieven
+            </a>
+          )}
           <p className="mb-4 flex items-start gap-2 text-sm text-muted-foreground">
             <Truck aria-hidden className="mt-0.5 size-4 shrink-0 text-brand" />
             Verzendkosten en bezorgdatum zijn nog niet bevestigd.
@@ -308,42 +280,44 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
             <ProductVideoSelection product={p} selection={selection} />
           ) : (
             <>
-              <div
-                className="mb-3 flex flex-wrap items-center gap-3"
-                role="group"
-                aria-label="Aantal"
-              >
-                <span className="text-sm font-medium">Aantal</span>
-                <div className="flex items-center border border-border rounded-lg overflow-hidden">
-                  <button
-                    onClick={() => setQty(Math.max(1, qty - 1))}
-                    className="p-3.5 hover:bg-muted"
-                    disabled={busy || qty <= 1}
-                    aria-label="Verminder"
-                  >
-                    <Minus className="w-4 h-4" />
-                  </button>
-                  <span
-                    aria-live="polite"
-                    className="w-10 text-center text-sm font-medium tabular-nums"
-                  >
-                    {qty}
-                  </span>
-                  <button
-                    onClick={() => setQty(Math.min(p.stock, qty + 1))}
-                    className="p-3.5 hover:bg-muted"
-                    disabled={busy || qty >= p.stock}
-                    aria-label="Vermeerder"
-                  >
-                    <Plus className="w-4 h-4" />
-                  </button>
+              {p.stock > 0 && (
+                <div
+                  className="mb-3 flex flex-wrap items-center gap-3"
+                  role="group"
+                  aria-label="Aantal"
+                >
+                  <span className="text-sm font-medium">Aantal</span>
+                  <div className="flex items-center border border-border rounded-lg overflow-hidden">
+                    <button
+                      onClick={() => setQty(Math.max(1, qty - 1))}
+                      className="p-3.5 hover:bg-muted"
+                      disabled={busy || qty <= 1}
+                      aria-label="Verminder"
+                    >
+                      <Minus className="w-4 h-4" />
+                    </button>
+                    <span
+                      aria-live="polite"
+                      className="w-10 text-center text-sm font-medium tabular-nums"
+                    >
+                      {qty}
+                    </span>
+                    <button
+                      onClick={() => setQty(Math.min(p.stock, qty + 1))}
+                      className="p-3.5 hover:bg-muted"
+                      disabled={busy || qty >= p.stock}
+                      aria-label="Vermeerder"
+                    >
+                      <Plus className="w-4 h-4" />
+                    </button>
+                  </div>
+                  {qty > 1 && Number.isSafeInteger(qty * p.price_cents) && (
+                    <span role="status" className="text-sm font-bold tabular-nums">
+                      {qty} stuks · {formatEur(qty * p.price_cents)}
+                    </span>
+                  )}
                 </div>
-                {qty > 1 && Number.isSafeInteger(qty * p.price_cents) && (
-                  <span role="status" className="text-sm font-bold tabular-nums">
-                    {qty} stuks · {formatEur(qty * p.price_cents)}
-                  </span>
-                )}
-              </div>
+              )}
               <div className="flex gap-2 sm:gap-3">
                 <button
                   onClick={change}
@@ -370,6 +344,28 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
                 >
                   <Share2 className="w-5 h-5" />
                 </button>
+              </div>
+              {copy && (
+                <label className="mt-3 block text-sm font-semibold">
+                  Link om te delen
+                  <input
+                    className="mt-1 block w-full min-h-11 rounded-lg border px-3"
+                    readOnly
+                    value={copy}
+                    onFocus={(e) => e.currentTarget.select()}
+                  />
+                </label>
+              )}
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <ChoiceToggle item={p} choices={choices} />
+                {p.stock > 0 && p.category_id && (
+                  <a
+                    href="#alternatieven"
+                    className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-brand underline underline-offset-4"
+                  >
+                    Bekijk alternatieven
+                  </a>
+                )}
               </div>
             </>
           )}
@@ -402,7 +398,7 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
                     className="flex justify-between gap-3 border-b border-border/50 py-1.5"
                   >
                     <dt className="text-muted-foreground">{k}</dt>
-                    <dd className="font-medium text-right">{String(v)}</dd>
+                    <dd className="font-medium text-right">{v}</dd>
                   </div>
                 ))}
               </dl>
@@ -413,16 +409,7 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
 
       {!linked && <ProductReels productId={p.id} />}
 
-      {related.length > 0 && (
-        <section>
-          <h2 className="text-xl font-bold mb-4">Vergelijkbare producten</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-            {related.map((r) => (
-              <ProductCard key={r.id} p={r} />
-            ))}
-          </div>
-        </section>
-      )}
+      {!linked && <ProductAlternatives product={p} choices={choices} />}
     </div>
   );
 }

@@ -54,8 +54,15 @@ export function ProductCard({ p }: { p: ProductCardData }) {
         </h3>
         <div className="mb-2 flex items-center gap-1 text-xs text-muted-foreground">
           <Store className="h-3 w-3 shrink-0" aria-hidden />
-          <span className="truncate">
-            {sellerName ? `Verkocht door ${sellerName}` : "Verkoper op BORVAT"}
+          <span className="line-clamp-2 [overflow-wrap:anywhere]">
+            {sellerName ? (
+              <>
+                <span className="sr-only sm:not-sr-only">Verkocht door </span>
+                <bdi>{sellerName}</bdi>
+              </>
+            ) : (
+              "Verkoper op BORVAT"
+            )}
           </span>
         </div>
         {rating && (

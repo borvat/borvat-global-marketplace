@@ -47,8 +47,27 @@ function Prices() {
     </p>
   );
 }
-function Grid({ items, choices }: { items: BrowseItem[]; choices: Choices }) {
-  const full = choices.list.length >= 3;
+export function ChoiceToggle({ item, choices }: { item: BrowseItem; choices: Choices }) {
+  const chosen = choices.list.some((c) => c.id === item.id);
+  const disabled = !choices.allowed || (!chosen && choices.list.length >= 3);
+  return (
+    <label
+      className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold ${chosen ? "bg-accent text-brand" : disabled ? "cursor-default text-muted-foreground" : "hover:bg-muted"}`}
+    >
+      <input
+        type="checkbox"
+        className="size-[1.125rem] shrink-0 accent-brand"
+        checked={chosen}
+        disabled={disabled}
+        onChange={() => choices.toggle(item)}
+      />
+      <span>
+        Vergelijk<span className="sr-only"> {item.title}</span>
+      </span>
+    </label>
+  );
+}
+export function Grid({ items, choices }: { items: BrowseItem[]; choices: Choices }) {
   return (
     <>
       {!choices.allowed && (
@@ -56,33 +75,18 @@ function Grid({ items, choices }: { items: BrowseItem[]; choices: Choices }) {
           Vergelijken is nu niet beschikbaar.
         </p>
       )}
-      <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-6">
-        {items.map((item) => {
-          const chosen = choices.list.some((c) => c.id === item.id);
-          const disabled = !choices.allowed || (!chosen && full);
-          return (
-            <div
-              key={item.id}
-              className="flex min-w-0 flex-col [&_a]:scroll-mt-56 [&_button]:scroll-mt-56 [&_input]:scroll-mt-56"
-            >
-              <ProductCard p={item} />
-              <label
-                className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold ${chosen ? "bg-accent text-brand" : disabled ? "cursor-default text-muted-foreground" : "hover:bg-muted"}`}
-              >
-                <input
-                  type="checkbox"
-                  className="size-[1.125rem] shrink-0 accent-brand"
-                  checked={chosen}
-                  disabled={disabled}
-                  onChange={() => choices.toggle(item)}
-                />
-                <span>
-                  Vergelijk<span className="sr-only"> {item.title}</span>
-                </span>
-              </label>
-            </div>
-          );
-        })}
+      <div
+        className={`grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 ${items.length === 4 ? "xl:grid-cols-4" : items.length === 5 ? "xl:grid-cols-5" : "xl:grid-cols-6"}`}
+      >
+        {items.map((item) => (
+          <div
+            key={item.id}
+            className="flex min-w-0 flex-col [&_a]:scroll-mt-56 [&_button]:scroll-mt-56 [&_input]:scroll-mt-56"
+          >
+            <ProductCard p={item} />
+            <ChoiceToggle item={item} choices={choices} />
+          </div>
+        ))}
       </div>
     </>
   );

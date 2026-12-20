@@ -20,10 +20,11 @@ type Listing = Pick<
   | "is_draft"
 >;
 export type Category = Pick<Tables<"categories">, "id" | "name" | "slug">;
-const fields =
+export const listingFields =
   "id,title,price_cents,image_url,seller_id,stock,is_active,is_draft,category_id,brand";
-const key = (value: unknown): value is string =>
+export const catalogueKey = (value: unknown): value is string =>
   filled(value) && /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(value);
+const key = catalogueKey;
 export const budgets = [25, 50, 100, 250, 500] as const;
 export type Order = "recent" | "low" | "high";
 export type BrowseSearch = {
@@ -69,7 +70,7 @@ export function criteria(raw: Record<string, unknown>): BrowseSearch {
     ...(page > 1 ? { page } : {}),
   };
 }
-const visible = (s: unknown, limit: number) =>
+export const visible = (s: unknown, limit: number) =>
   filled(s) && s.length <= limit && !/[\p{Cc}\p{Cf}]/u.test(s) && !hasContact(s) ? s.trim() : null;
 
 export async function loadCategories(db: Reader) {
@@ -107,7 +108,7 @@ export async function loadCategories(db: Reader) {
   return categories;
 }
 
-function publicFields(r: Listing) {
+export function publicFields(r: Listing) {
   if (
     !published(r) ||
     !key(r.id) ||
@@ -145,7 +146,7 @@ export async function browsePage(db: Reader, raw: BrowseSearch, limit: 12 | 24 =
   const from = ((f.page ?? 1) - 1) * limit;
   let query = db
     .from("products")
-    .select(fields, { count: "exact" })
+    .select(listingFields, { count: "exact" })
     .eq("is_active", true)
     .eq("is_draft", false);
   if (f.q) query = query.ilike("title", literalTitle(f.q));
@@ -209,7 +210,7 @@ const featureNames = [
   "Capaciteit",
   "Serie",
 ];
-function features(raw: unknown) {
+export function features(raw: unknown) {
   const out: Record<string, string> = {};
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
   const entries = Object.entries(raw);
@@ -232,7 +233,7 @@ export async function comparison(db: Reader, chosen: Choice[]) {
   const ids = chosen.map((row) => row.id);
   const { data, error } = await db
     .from("products")
-    .select(`${fields},specs`)
+    .select(`${listingFields},specs`)
     .eq("is_active", true)
     .eq("is_draft", false)
     .in("id", ids)

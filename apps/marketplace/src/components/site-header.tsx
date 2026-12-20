@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { followsCatalogue } from "@/lib/navigation-surfaces";
+import { catalogueHeader } from "@/lib/navigation-surfaces";
 import { useCategories } from "@/hooks/use-public-catalogue";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Search, ShoppingCart, User, Menu, Store, Heart, PlayCircle } from "lucide-react";
@@ -14,7 +14,7 @@ export function SiteHeader() {
   );
   const cartCount = counts && counts.owner === userId ? counts.cart : 0;
   const wishlistCount = counts && counts.owner === userId ? counts.wishlist : 0;
-  const follows = useRouterState({ select: (s) => followsCatalogue(s.location.pathname) });
+  const follows = useRouterState({ select: (s) => catalogueHeader(s.location.pathname) });
   const term = useRouterState({
     select: (s) =>
       s.location.pathname === "/search" && typeof s.location.search.q === "string"
@@ -60,7 +60,7 @@ export function SiteHeader() {
 
   return (
     <header
-      className={`bg-brand text-brand-foreground z-40 ${follows ? "sticky top-0" : "relative"}`}
+      className={`bg-brand text-brand-foreground z-40 ${follows === "all" ? "sticky top-0" : follows === "desktop" ? "relative md:sticky md:top-0" : "relative"}`}
       onKeyDown={(e) => {
         if (e.key === "Escape" && mobileMenu) {
           setMobileMenu(false);

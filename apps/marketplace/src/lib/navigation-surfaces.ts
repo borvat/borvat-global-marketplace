@@ -9,12 +9,11 @@ export function managerSurface(pathname: string, publicSeller: boolean) {
     pathname.startsWith("/support/")
   );
 }
-export function followsCatalogue(path: string) {
-  return (
-    path === "/" ||
-    path === "/search" ||
-    path === "/reels" ||
-    path.startsWith("/c/") ||
-    path.startsWith("/product/")
-  );
+// A second sticky header can hide the focused filter above the comparison
+// on small product screens. Keep only the comparison in view there.
+export function catalogueHeader(path: string) {
+  if (path.startsWith("/product/")) return "desktop";
+  if (path === "/" || path === "/search" || path === "/reels" || path.startsWith("/c/"))
+    return "all";
+  return "none";
 }

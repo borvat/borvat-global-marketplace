@@ -2,6 +2,7 @@
  * Every remote path is intercepted. No real account, database or provider.
  * Run build.mjs default --synthetic-site in a disposable tree first. */
 import assert from "node:assert/strict";
+import { productPage } from "./product-browser.mjs";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { createHash } from "node:crypto";
@@ -245,6 +246,16 @@ try {
           json: s.tables[resource].filter((row) => ids.includes(row.id)),
         });
       }
+      if (
+        s.noAlternatives &&
+        resource === "products" &&
+        url.searchParams.get("id")?.startsWith("neq.")
+      )
+        return route.fulfill({
+          headers,
+          contentType: "application/json",
+          body: "null",
+        });
       const { data, count, start } = rowsFor(resource, url.searchParams);
       report.reads[resource] = (report.reads[resource] || 0) + 1;
       const range = data.length
@@ -370,59 +381,64 @@ try {
     "links, history, literal query, reloadable filters and transient comparison use the actual router",
   );
   if (!repeat) {
-    await page.goto(origin + "/seller/seller-b", {
-      waitUntil: "domcontentloaded",
-    });
-    await main.getByRole("heading", { name: "Linde Test", level: 1 }).waitFor();
-    await page.getByRole("link", { name: "Borvat home" }).waitFor();
-    assert.equal(
-      await main.getByText("Verkopen op BORVAT", { exact: true }).count(),
-      0,
-    );
-    await view("site-public-shop");
-    assert.ok(report.reads.public_seller_names_v1 > 0);
-    assert.ok(!report.reads.profiles);
-    check(
-      "public seller deep link renders the selected storefront with the buyer navigation",
-    );
-    await page.setViewportSize({ width: 360, height: 890 });
-    await page.goto(origin + "/seller");
-    await main
-      .getByRole("heading", { name: "Verkopen op BORVAT", level: 1 })
-      .waitFor();
-    await view("site-seller");
-    check("seller landing remains available separately on narrow screens");
-    s.tables.categories = [
-      "boeken",
-      "elektronica",
-      "speelgoed",
-      "wonen",
-      "mode",
-      "sport",
-      "beauty",
-      "games",
-    ].map((slug, i) => ({
-      id: "category-" + i,
-      slug,
-      name: slug[0].toUpperCase() + slug.slice(1),
-      sort_order: i,
-    }));
-    await page.goto(origin + "/");
-    await main.locator('a[href="/c/boeken"]').waitFor();
-    const icons = main.locator('a[href^="/c/"] svg');
-    assert.equal(
-      new Set(
-        await icons.evaluateAll((list) => list.map((svg) => svg.innerHTML)),
-      ).size,
-      6,
-    );
-    await view("site-departments-mobile");
-    await page.setViewportSize({ width: 1440, height: 910 });
-    await view("site-departments-desktop");
-    check(
-      "six distinct icons when the original department slugs have no dedicated photos",
-    );
-    await merchantJourney({ page, s: merchant, origin, view, check });
+    await productPage({ page, s, origin, view, check });
+    if (!process.argv.includes("--product-only")) {
+      await page.goto(origin + "/seller/seller-b", {
+        waitUntil: "domcontentloaded",
+      });
+      await main
+        .getByRole("heading", { name: "Linde Test", level: 1 })
+        .waitFor();
+      await page.getByRole("link", { name: "Borvat home" }).waitFor();
+      assert.equal(
+        await main.getByText("Verkopen op BORVAT", { exact: true }).count(),
+        0,
+      );
+      await view("site-public-shop");
+      assert.ok(report.reads.public_seller_names_v1 > 0);
+      assert.ok(!report.reads.profiles);
+      check(
+        "public seller deep link renders the selected storefront with the buyer navigation",
+      );
+      await page.setViewportSize({ width: 360, height: 890 });
+      await page.goto(origin + "/seller");
+      await main
+        .getByRole("heading", { name: "Verkopen op BORVAT", level: 1 })
+        .waitFor();
+      await view("site-seller");
+      check("seller landing remains available separately on narrow screens");
+      s.tables.categories = [
+        "boeken",
+        "elektronica",
+        "speelgoed",
+        "wonen",
+        "mode",
+        "sport",
+        "beauty",
+        "games",
+      ].map((slug, i) => ({
+        id: "category-" + i,
+        slug,
+        name: slug[0].toUpperCase() + slug.slice(1),
+        sort_order: i,
+      }));
+      await page.goto(origin + "/");
+      await main.locator('a[href="/c/boeken"]').waitFor();
+      const icons = main.locator('a[href^="/c/"] svg');
+      assert.equal(
+        new Set(
+          await icons.evaluateAll((list) => list.map((svg) => svg.innerHTML)),
+        ).size,
+        6,
+      );
+      await view("site-departments-mobile");
+      await page.setViewportSize({ width: 1440, height: 910 });
+      await view("site-departments-desktop");
+      check(
+        "six distinct icons when the original department slugs have no dedicated photos",
+      );
+      await merchantJourney({ page, s: merchant, origin, view, check });
+    }
   } else
     check(
       "twelve server responses agree with the first client render before the category resolves",
