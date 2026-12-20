@@ -47,20 +47,24 @@ function SellerFinances() {
     <ManagerShell
       workspace="seller"
       navTitle="Seller Manager"
-      shopName={store.name}
+      shopName={tab === "profitability" ? "Gekoppelde winkels" : store.name}
       nav={SELLER_NAV}
-      title="Finances"
-      subtitle="Demo only · Estimate by customer receipt or browse separate historical document examples."
+      title="Financiën"
+      subtitle={
+        tab === "profitability"
+          ? "Boekingen per winkel en valuta. Alleen lezen."
+          : "Demo · Reken met de ontvangstdatum of bekijk afzonderlijke voorbeelddocumenten."
+      }
       tabs={
         <Tabs
           tabs={[
-            { id: "calculation", label: "Payout calculator" },
-            { id: "profitability", label: "Profitability" },
-            { id: "all", label: "Sample documents", count: demoInvoices.length },
-            { id: "payout", label: "Payouts" },
-            { id: "commission", label: "Commission" },
-            { id: "advertising", label: "Advertising" },
-            { id: "correction", label: "Corrections" },
+            { id: "calculation", label: "Uitbetaling simuleren" },
+            { id: "profitability", label: "Winst" },
+            { id: "all", label: "Voorbeelden", count: demoInvoices.length },
+            { id: "payout", label: "Uitbetalingen" },
+            { id: "commission", label: "Commissie" },
+            { id: "advertising", label: "Advertenties" },
+            { id: "correction", label: "Correcties" },
           ]}
           active={tab}
           onChange={setTab}
@@ -70,20 +74,20 @@ function SellerFinances() {
       {tab === "profitability" ? (
         <ProfitabilityDashboard />
       ) : tab === "calculation" ? (
-        <ShopLanguageContext.Provider value="en">
-          <div className="bv" lang="en">
+        <ShopLanguageContext.Provider value="nl">
+          <div className="bv" lang="nl">
             <PayoutPractice />
           </div>
         </ShopLanguageContext.Provider>
       ) : (
         <div>
           <Toolbar>
-            <SearchInput value={q} onChange={setQ} placeholder="Search period or type…" />
+            <SearchInput value={q} onChange={setQ} placeholder="Zoek op periode of type…" />
             <span className="ml-auto text-[12px] text-muted-foreground">
-              Historical examples · separate from the calculator
+              Historische voorbeelden · los van de berekening
             </span>
           </Toolbar>
-          <DataTable columns={["Issued", "Period", "Type", "Amount", "Status"]} minWidth={720}>
+          <DataTable columns={["Uitgegeven", "Periode", "Type", "Bedrag", "Status"]} minWidth={720}>
             {rows.map((i) => (
               <Row key={i.id}>
                 <Cell className="text-[12px]">{i.issuedAt}</Cell>

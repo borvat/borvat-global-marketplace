@@ -223,6 +223,18 @@ export const supabase = {
         tests.push(["eq", k, v]);
         return query;
       },
+      gte(k, v) {
+        tests.push(["gte", k, v]);
+        return query;
+      },
+      lte(k, v) {
+        tests.push(["lte", k, v]);
+        return query;
+      },
+      lt(k, v) {
+        tests.push(["lt", k, v]);
+        return query;
+      },
       neq(k, v) {
         tests.push(["neq", k, v]);
         return query;
@@ -298,7 +310,13 @@ export const supabase = {
             ? row[k] === v
             : op === "neq"
               ? row[k] !== v
-              : v.includes(row[k]),
+              : op === "gte"
+                ? row[k] >= v
+                : op === "lt"
+                  ? row[k] < v
+                  : op === "lte"
+                    ? row[k] <= v
+                    : v.includes(row[k]),
         ),
       );
       const count = matches.length;

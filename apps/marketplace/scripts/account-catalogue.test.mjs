@@ -22,7 +22,9 @@ const files = await build({
   format: "esm",
   metafile: true,
   stdin: {
-    contents: names.map((n) => `export {default as ${n}} from "./${n}.ts"`).join(";\n"),
+    contents: [...names, "analyze_sales"]
+      .map((n) => `export {default as ${n}} from "./${n}.ts"`)
+      .join(";\n"),
     resolveDir: dir,
     loader: "ts",
   },
@@ -114,6 +116,30 @@ function fixture(opts = {}) {
         requests.push({ table, p, method });
         if (opts.failure === table)
           return Response.json({ message: "private database diagnostic" }, { status: 400 });
+        if (table === "seller_commerce_identities")
+          return Response.json([{ seller_id: owner, commerce_seller_id: "shop-A", active: true }], {
+            headers: { "Content-Range": "0-0/1" },
+          });
+        if (table === "seller_profitability_ledger") {
+          const row = {
+            id: "test-revenue",
+            seller_id: owner,
+            commerce_seller_id: "shop-A",
+            order_id: "internal-order",
+            offer_id: "o1",
+            reel_id: null,
+            product_id: a,
+            entry_type: "revenue",
+            amount_cents: 5000,
+            currency: "EUR",
+            vat_treatment: "included_in_revenue",
+            confirmed_zero: false,
+            source: "test",
+            external_ref: "internal-posting",
+            occurred_at: new Date(Date.now() - 86400000).toISOString(),
+          };
+          return Response.json([row], { headers: { "Content-Range": "0-0/1" } });
+        }
         if (table === "orders")
           return Response.json(
             opts.orders ?? [
@@ -282,6 +308,37 @@ test("all buyer catalogue reads use active non-draft filters and disclose no raw
     assert.ok(failed.isError);
     clean(failed);
   }
+});
+test("the seller tool reports recorded revenue by store and VAT basis without querying private buyer orders", async () => {
+  const buyer = fixture();
+  assert.ok((await buyer.run("analyze_sales", {})).isError);
+  assert.equal(buyer.requests.length, 0);
+  const env = fixture({ role: "seller" });
+  const result = await env.run("analyze_sales", { days: 30 });
+  assert.deepEqual(result.structuredContent.groups, [
+    {
+      shop: "shop-A",
+      currency: "EUR",
+      vat_treatment: "included_in_revenue",
+      revenue_orders: 1,
+      revenue_cents: 5000,
+    },
+  ]);
+  assert.doesNotMatch(
+    JSON.stringify(result),
+    /internal-order|internal-posting|test-revenue|items_sold/,
+  );
+  assert.deepEqual(
+    env.requests.map((r) => r.table),
+    ["seller_commerce_identities", "seller_profitability_ledger"],
+  );
+  assert.ok(env.requests.every((r) => r.p.get("seller_id") === "eq." + owner));
+  const denied = await fixture({ role: "seller", failure: "seller_profitability_ledger" }).run(
+    "analyze_sales",
+    {},
+  );
+  assert.ok(denied.isError);
+  clean(denied);
 });
 test("the signed-in catalogue is distinct from anonymous shopping and its profile is truthful", () => {
   const registration = readFileSync(new URL("../src/lib/mcp/index.ts", import.meta.url), "utf8");

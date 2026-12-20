@@ -144,6 +144,94 @@ async function begin(width, simulatedTime = false) {
   await page.goto(url + "/", { timeout: 15000 });
   await title("Beker").waitFor();
 }
+async function profit(width) {
+  await begin(width);
+  await change(() => {
+    const { tables } = fixture.sample;
+    tables.seller_commerce_identities.push({
+      seller_id: "seller-a",
+      commerce_seller_id: "shop-c",
+      active: true,
+    });
+    const stamp = new Date(Date.now() - 86400000).toISOString();
+    const make = (seller_id, shop, currency, complete) =>
+      Object.entries({
+        revenue: 12100,
+        cogs: 4000,
+        shipping: 500,
+        commission: 1000,
+        returns_refunds: 0,
+        ad_spend: 300,
+        vat: 2100,
+      })
+        .filter(([k]) => complete || k !== "shipping")
+        .map(([entry_type, amount_cents]) => ({
+          id: shop + entry_type,
+          seller_id,
+          commerce_seller_id: shop,
+          currency,
+          amount_cents,
+          entry_type,
+          occurred_at: stamp,
+          created_at: stamp,
+          product_id: "Beker",
+          order_id: "same",
+          reel_id: "video1",
+          offer_id: "o1",
+          confirmed_zero: !amount_cents,
+          source: "test",
+          external_ref: shop + entry_type,
+          vat_treatment: "included_in_revenue",
+        }));
+    tables.seller_profitability_ledger = [
+      ...make("seller-a", "shop-a", "EUR", true),
+      ...make("seller-a", "shop-c", "GBP", false),
+      ...make("seller-b", "shop-b", "USD", true),
+    ];
+    fixture.sample.account("seller-a");
+  });
+  await route("finance");
+  const store = tid("ledger-shop"),
+    output = tid("ledger-result");
+  await store.waitFor();
+  assert.equal(await store.locator("option").count(), 2);
+  assert.match(await tid("ledger-profit").innerText(), /EUR\s+42,00/);
+  assert.doesNotMatch(await output.innerText(), /GBP|USD|shop-b/);
+  await shot("profit-confirmed-" + width);
+  await store.selectOption("shop-c");
+  await btn("Per video").click();
+  await page.getByText("Onvolledig", { exact: true }).waitFor();
+  assert.equal(await tid("ledger-profit").innerText(), "Nog niet bevestigd");
+  assert.doesNotMatch(await output.innerText(), /EUR|USD|shop-a|shop-b/);
+  assert.match(await output.innerText(), /GBP\s+121,00/);
+  await page
+    .getByText("Kosten en ontbrekende koppelingen", { exact: true })
+    .click();
+  await page
+    .getByText(/Te controleren bestellingen/)
+    .first()
+    .waitFor();
+  await shot("profit-missing-" + width);
+  await change(() => fixture.sample.account("seller-b"));
+  await wait(() =>
+    document
+      .querySelector('[data-testid="ledger-profit"]')
+      ?.textContent?.includes("USD"),
+  );
+  assert.equal(await store.locator("option").count(), 1);
+  assert.doesNotMatch(await output.innerText(), /EUR|GBP|shop-a|shop-c/);
+  await change(() => {
+    fixture.sample.failReads = "seller_profitability_ledger";
+  });
+  await btn("Vernieuwen").click();
+  await page.getByText(/Geen volledig overzicht/).waitFor();
+  assert.equal(await output.count(), 0);
+  verify(
+    "shop and currency isolation, missing costs, change of owner and failed ledger refresh at " +
+      width,
+  );
+}
+
 async function authAndConsent(width) {
   await begin(width);
   await change(() => fixture.sample.account(null));
@@ -789,6 +877,7 @@ async function clips(width) {
   );
 }
 try {
+  for (const width of [390, 1440]) await profit(width);
   for (const width of [390, 1440]) await authAndConsent(width);
   for (const width of [390, 1440]) await ordersAndProfile(width);
   for (const width of [320, 390, 1440]) await photos(width);

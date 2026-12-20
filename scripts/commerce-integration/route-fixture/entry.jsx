@@ -16,7 +16,17 @@ import { Route as auth } from "@/routes/auth";
 import { Route as consent } from "@/routes/[.]lovable.oauth.consent";
 import { SiteHeader, SiteFooter } from "@/components/site-header";
 import { TrustBadge } from "@/components/trust/trust-badge";
+import { ProfitabilityDashboard } from "@/components/profitability/profitability-dashboard";
+function Finance() {
+  return (
+    <div className="mx-auto max-w-4xl p-4">
+      <h1 className="mb-4 text-2xl font-bold">Financiën</h1>
+      <ProfitabilityDashboard />
+    </div>
+  );
+}
 const routes = {
+  finance: { component: Finance },
   videos,
   editor,
   seller,
