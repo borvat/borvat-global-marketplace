@@ -2,6 +2,12 @@
 
 Draft only. The migration in this PR is **not applied**.
 
+The December 20 order adapter also requires the reviewed, isolated
+[bound RPC candidate](../../../scripts/commerce-integration/inventory-lab/README.md).
+The earlier migration alone cannot enable it. Keep the environment switch
+off. The local exercise uses synthetic identities and embedded PostgreSQL.
+It gives no authorization or evidence for hosted activation.
+
 One server-owned snapshot per offer/variant (`offer_inventory_snapshots`)
 carries price, on-hand quantity, reserved quantity, low-stock threshold and
 publication state. Product, reel and cart surfaces apply the same public
@@ -20,8 +26,9 @@ them.
   order database so retries and restarts converge. The bridge is enabled
   only with `BORVAT_INVENTORY_RESERVATIONS=supabase` plus
   `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY` on the server (staging,
-  after this migration is applied there); enabled-but-misconfigured
-  fails closed at startup. They
+  only after separate approval and verification of all dependencies).
+  Invalid settings fail closed at startup. Missing or inconsistent receipts
+  prevent payment. The underlying functions
   lock the snapshot row in SQL, expire stale holds, check the expected
   price and available quantity, and are idempotent per order. Concurrent
   orders cannot oversell the last unit: the first reserves it, the second
