@@ -140,7 +140,9 @@ function Basket({ userId }: { userId: string }) {
                 const title = product?.title || "Artikel niet meer beschikbaar";
                 return (
                   <li key={row.id} className="flex flex-wrap gap-3 rounded-2xl border bg-card p-4">
-                    {product && <ProductThumbnail src={product.image_url} small />}
+                    {product && (
+                      <ProductThumbnail src={product.image_url} seller={product.seller_id} small />
+                    )}
                     <div className="flex-1 min-w-[8rem] space-y-1">
                       {product ? (
                         <Link

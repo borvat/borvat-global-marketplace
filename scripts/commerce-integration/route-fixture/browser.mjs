@@ -144,6 +144,266 @@ async function begin(width, simulatedTime = false) {
   await page.goto(url + "/", { timeout: 15000 });
   await title("Beker").waitFor();
 }
+async function listings(width) {
+  await begin(width);
+  await change(() => {
+    fixture.sample.catalogue = true;
+    fixture.sample.tables.categories.push({
+      id: "a3000000-0000-4000-8000-000000000033",
+      name: "Buiten",
+    });
+    const owner = "01914377-c8a2-42de-9aef-2a39bce9ad1b";
+    fixture.sample.account(owner);
+    fixture.sample.tables.products.push({
+      ...fixture.sample.tables.products[0],
+      id: "owned",
+      seller_id: owner,
+      title: "Glas",
+      description: "Een helder glas.",
+      updated_at: "2026-10-11T08:30:00.123456Z",
+    });
+  });
+  await route("newProduct");
+  await title("Nieuw product").waitFor();
+  assert.equal(
+    await page.locator("form input[type=checkbox]:checked").count(),
+    0,
+  );
+  await tid("field-title").fill("Tafelset");
+  await tid("field-price").fill("12,345");
+  await tid("field-stock").fill("10");
+  await tid("article-next").click();
+  await tid("article-error").waitFor();
+  assert.equal(await tid("article-review").count(), 0);
+  await tid("field-price").fill("12,50");
+  await tid("field-description").fill("Eettafel met stoelen");
+  const file = tid("field-photo");
+  await file.setInputFiles({
+    name: "no.jpg",
+    mimeType: "image/jpeg",
+    buffer: Buffer.from("fake"),
+  });
+  await tid("photo-error").waitFor();
+  await file.setInputFiles({
+    name: "private-name.jpg",
+    mimeType: "image/jpeg",
+    buffer: Buffer.from(files.get("/demo/prd_001.jpg")[0]),
+  });
+  await tid("article-preview").waitFor();
+  assert.deepEqual(await change(() => fixture.sample.actions), []);
+  await shot("seller-create-" + width);
+  await tid("article-next").click();
+  await tid("article-review").waitFor();
+  assert.deepEqual(await change(() => fixture.sample.actions), []);
+  await tid("article-back").click();
+  assert.equal(await tid("field-price").inputValue(), "12,50");
+  await tid("article-next").click();
+  await change(() => {
+    fixture.sample.rejectUpload = true;
+  });
+  await tid("article-save").click();
+  await tid("article-error").waitFor();
+  assert.equal(await page.getByText(/private storage detail/).count(), 0);
+  assert.equal(
+    await change(
+      () =>
+        fixture.sample.tables.products.filter((r) => r.title === "Tafelset")
+          .length,
+    ),
+    0,
+  );
+  await change(() => {
+    fixture.sample.rejectUpload = false;
+    fixture.sample.lostProductReceipt = true;
+  });
+  await tid("article-save").click();
+  await title("Mijn producten").waitFor();
+  const added = await change(() =>
+    fixture.sample.tables.products.filter((r) => r.title === "Tafelset"),
+  );
+  assert.equal(added.length, 1);
+  const [p] = added;
+  assert.equal(p.price_cents, 1250);
+  assert.equal(p.is_active, false);
+  assert.equal(p.is_draft, true);
+  assert.doesNotMatch(p.image_url, /token|private-name/);
+  const card = tid("listing-" + p.id);
+  await card.waitFor();
+  await card.scrollIntoViewIfNeeded();
+  await card.locator("img").waitFor();
+  assert.match(await card.locator("img").getAttribute("src"), /^blob:/);
+  assert.equal(await tid("listing-p0").count(), 0);
+  await shot("seller-list-" + width);
+  await tid("listing-search").fill("Tafel");
+  await tid("listing-search").press("Enter");
+  await card.waitFor();
+  assert.equal(await tid("listing-owned").count(), 0);
+  await btn("Actief").click();
+  await page.getByText("Geen producten in deze selectie.").waitFor();
+  await btn("Concepten").click();
+  await card.waitFor();
+  await page.getByRole("button", { name: /Zoekfilter wissen/ }).click();
+  await btn("Alles").click();
+  await tid("listing-owned").waitFor();
+  verify("title search across the catalogue and status filters at " + width);
+  verify(
+    "parse cents, private preview, failed photo, draft recovery after lost receipt at " +
+      width,
+  );
+  await route("editProduct", "p0");
+  await tid("article-unavailable").waitFor();
+  assert.equal(await tid("field-title").count(), 0);
+  await route("editProduct", "owned");
+  await tid("field-title").waitFor();
+  await tid("field-title").fill("Nog een glas");
+  await tid("article-next").click();
+  await tid("article-error").waitFor();
+  assert.match(await tid("article-error").innerText(), /categorie/);
+  await tid("field-category").selectOption(
+    "a3000000-0000-4000-8000-000000000033",
+  );
+  await tid("article-next").click();
+  await tid("article-review").waitFor();
+  await change(() => {
+    fixture.sample.tables.products.find((r) => r.id === "owned").updated_at =
+      "2026-10-11T08:30:00.123457Z";
+  });
+  await tid("article-save").click();
+  await tid("article-error").waitFor();
+  assert.equal(
+    await change(
+      () => fixture.sample.tables.products.find((r) => r.id === "owned").title,
+    ),
+    "Glas",
+  );
+  await shot("seller-conflict-" + width);
+  await change(() => {
+    fixture.sample.eligible = true;
+  });
+  await route("editProduct", p.id);
+  await tid("field-title").waitFor();
+  await tid("field-live").check();
+  await tid("article-next").click();
+  await tid("article-review").waitFor();
+  await change(() => {
+    fixture.sample.forceDraft = true;
+  });
+  await tid("article-save").click();
+  await tid("article-held").waitFor();
+  assert.equal(
+    await change(
+      () =>
+        fixture.sample.tables.products.find((r) => r.title === "Tafelset")
+          .is_active,
+    ),
+    false,
+  );
+  verify(
+    "foreign listing, version conflict and approval changing at save at " +
+      width,
+  );
+  await route("listed");
+  await tid("remove-" + p.id).click();
+  await tid("remove-review").waitFor();
+  await change(() => {
+    fixture.sample.rejectWrite = true;
+  });
+  await tid("remove-confirm").click();
+  await tid("remove-error").waitFor();
+  assert.equal(
+    await page.getByText(/Verwijderd|Artikel verwijderd/).count(),
+    0,
+  );
+  assert.equal(
+    await change(
+      () =>
+        fixture.sample.tables.products.filter((r) => r.title === "Tafelset")
+          .length,
+    ),
+    1,
+  );
+  await change(() => {
+    fixture.sample.rejectWrite = false;
+  });
+  await tid("remove-confirm").click();
+  await card.waitFor({ state: "detached" });
+  await wait(
+    () => !fixture.sample.tables.products.some((r) => r.title === "Tafelset"),
+  );
+  await route("editProduct", "owned");
+  await tid("field-title").waitFor();
+  await change(() => fixture.sample.account("buyer-b"));
+  await tid("field-title").waitFor({ state: "detached" });
+  await tid("article-unavailable").waitFor();
+  assert.equal(await page.getByText("Nog een glas").count(), 0);
+  verify(
+    "permanent removal only after acknowledgement and editor isolated across accounts at " +
+      width,
+  );
+}
+async function storefront(width) {
+  await begin(width);
+  await change(() => {
+    const { products } = fixture.sample.tables;
+    products.splice(1);
+    Object.assign(products[0], {
+      title: "Gele tas",
+      image_url: "https://other.invalid/img.jpg",
+      price_cents: 1295,
+      original_price_cents: 999999,
+      stock: 0,
+    });
+    for (let i = 1; i <= 28; i++)
+      products.push({
+        ...products[0],
+        id: "t" + i,
+        title: "Trommel " + i,
+        stock: 2,
+      });
+    products.push({
+      ...products[0],
+      id: "draft",
+      is_draft: true,
+      title: "Hidden draft",
+    });
+    products.push({
+      ...products[0],
+      id: "foreign",
+      seller_id: "seller-b",
+      title: "Other seller",
+    });
+  });
+  await route("seller", "seller-a");
+  await page.getByText("Gele tas").waitFor();
+  assert.equal(
+    await page.locator("main h3", { hasText: /Trommel/ }).count(),
+    23,
+  );
+  assert.equal(await page.getByText("Tijdelijk uitverkocht").count(), 1);
+  assert.equal(await page.locator("main .line-through").count(), 0);
+  await btn("Volgende").click();
+  await page.getByText("Trommel 28").waitFor();
+  assert.equal(
+    await page.locator("main h3", { hasText: /Trommel/ }).count(),
+    5,
+  );
+  assert.equal(await page.getByText(/Hidden draft|Other seller/).count(), 0);
+  await shot("storefront-next-" + width);
+  await change(() => {
+    fixture.sample.failReads = "products";
+  });
+  await btn("Vorige").click();
+  await page.getByText(/Producten zijn tijdelijk/).waitFor();
+  await change(() => {
+    fixture.sample.failReads = "";
+  });
+  await btn("Opnieuw proberen").click();
+  await page.getByText("Gele tas").waitFor();
+  verify(
+    "public store filters draft, other seller, unverified discounts and external image, paginates and retries at " +
+      width,
+  );
+}
 async function proposals(width) {
   await begin(width);
   await change(() => {
@@ -990,6 +1250,8 @@ async function clips(width) {
   );
 }
 try {
+  for (const width of [390, 1440]) await listings(width);
+  for (const width of [390, 1440]) await storefront(width);
   for (const width of [390, 1440]) await proposals(width);
   for (const width of [390, 1440]) await profit(width);
   for (const width of [390, 1440]) await authAndConsent(width);

@@ -1,12 +1,22 @@
 import { useId, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Expand, ImageOff, X, ZoomIn, ZoomOut } from "lucide-react";
-import { cataloguePhoto, cataloguePhotos } from "@/lib/catalog/product-photos";
+import { useListingPhoto } from "@/hooks/use-listing-photo";
+import { cataloguePhotos } from "@/lib/catalog/product-photos";
 
-export function ProductThumbnail({ src, small = false }: { src: string | null; small?: boolean }) {
-  const url = cataloguePhoto(src);
+export function ProductThumbnail({
+  src,
+  seller,
+  small = false,
+}: {
+  src: string | null;
+  seller?: string | null;
+  small?: boolean;
+}) {
+  const { url, waiting, target } = useListingPhoto(src, seller, true);
   const [failed, fail] = useState<string | null>(null);
   return (
     <span
+      ref={target}
       aria-hidden="true"
       className={
         small
@@ -26,7 +36,7 @@ export function ProductThumbnail({ src, small = false }: { src: string | null; s
       ) : (
         <span className="flex flex-col items-center gap-1 px-2 text-center text-xs text-muted-foreground">
           <ImageOff className="size-5" />
-          {!small && "Geen foto"}
+          {!small && (waiting ? "Laden…" : "Geen foto")}
         </span>
       )}
     </span>
@@ -37,10 +47,12 @@ const action =
   "flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border bg-white text-brand hover:bg-muted";
 export function ProductGallery({
   primary,
+  seller,
   gallery,
   title,
 }: {
   primary: string | null;
+  seller?: string | null;
   gallery?: string[];
   title: string;
 }) {
@@ -52,7 +64,11 @@ export function ProductGallery({
     modal = useRef<HTMLDialogElement>(null),
     stage = useRef<HTMLDivElement>(null);
   const label = useId();
-  const list = cataloguePhotos(primary, gallery).filter((url) => !broken.includes(url));
+  const photo = useListingPhoto(primary, seller);
+  const extra = cataloguePhotos(null, gallery);
+  const list = [...new Set(photo.url ? [photo.url, ...extra] : extra)]
+    .slice(0, 12)
+    .filter((url) => !broken.includes(url));
   const count = list.length;
   const index = choice === null ? 0 : Math.max(0, list.indexOf(choice));
   const src = list[index];
@@ -70,6 +86,12 @@ export function ProductGallery({
     enlarge(false);
     if (count === 1) modal.current?.close();
   }
+  if (!src && photo.waiting)
+    return (
+      <p role="status" className="p-5">
+        Foto laden…
+      </p>
+    );
   if (!src)
     return (
       <div

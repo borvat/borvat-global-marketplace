@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { Package, Play, RotateCcw, Star, Truck, Users } from "lucide-react";
 import type { ReactNode } from "react";
-import { formatEur, productImage } from "@/lib/format";
+import { ProductThumbnail } from "@/components/catalogue-photo";
+import { formatEur } from "@/lib/format";
 import type { ProductReel } from "@/lib/reels/domain";
 import { useReelOffers } from "@/components/reels/use-reel-offers";
 import type { ProvenMetric, SellerTrustSummary } from "@/lib/trust/storefront";
@@ -10,7 +11,10 @@ export interface StorefrontProduct {
   id: string;
   title: string;
   price_cents: number;
-  original_price_cents: number | null;
+  seller_id: string;
+  is_active: boolean;
+  is_draft: boolean;
+  stock: number;
   image_url: string | null;
 }
 
@@ -114,22 +118,14 @@ export function SellerProducts({ products }: { products: StorefrontProduct[] }) 
               params={{ id: product.id }}
               className="min-w-0 rounded-2xl border border-border bg-card p-3 transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <div className="aspect-square overflow-hidden rounded-xl bg-muted">
-                <img
-                  src={productImage(product.image_url, product.id)}
-                  alt={product.title}
-                  className="h-full w-full object-cover"
-                  loading="lazy"
-                />
-              </div>
-              <h3 className="mt-3 line-clamp-2 min-h-10 text-sm font-medium">{product.title}</h3>
+              <ProductThumbnail src={product.image_url} seller={product.seller_id} />
+              <h3 className="mt-3 line-clamp-2 min-h-10 text-sm font-medium [overflow-wrap:anywhere]">
+                {product.title}
+              </h3>
               <p className="mt-2 text-lg font-bold">{formatEur(product.price_cents)}</p>
-              {product.original_price_cents &&
-              product.original_price_cents > product.price_cents ? (
-                <p className="text-xs text-muted-foreground line-through">
-                  {formatEur(product.original_price_cents)}
-                </p>
-              ) : null}
+              <p className="mt-1 text-xs text-muted-foreground">
+                {product.stock > 0 ? "Op voorraad" : "Tijdelijk uitverkocht"}
+              </p>
             </Link>
           ))}
         </div>

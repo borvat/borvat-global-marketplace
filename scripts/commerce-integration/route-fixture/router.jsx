@@ -1,4 +1,4 @@
-import { account } from "./sample.mjs";
+import { sample, account } from "./sample.mjs";
 export const state = { id: "p0", search: {} };
 export function createFileRoute() {
   return (setup) => ({
@@ -31,7 +31,14 @@ export function Outlet() {
 export function redirect() {
   throw Error("Not routed in a component fixture");
 }
-const navigate = () => {
+export const useRouterState = ({ select }) =>
+  select({ location: { pathname: "/seller/products" } });
+const navigate = (to) => {
+  if (sample.catalogue && to.to === "/seller/products") {
+    sample.actions.push("catalogue");
+    window.fixture.render("listed");
+    return;
+  }
   throw Error("Not routed in a component fixture");
 };
 export const useNavigate = () => navigate;

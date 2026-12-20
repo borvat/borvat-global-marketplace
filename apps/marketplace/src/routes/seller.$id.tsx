@@ -12,6 +12,8 @@ import {
 import { listPublishedReelsForSeller } from "@/lib/reels/repository";
 import type { ProductReel } from "@/lib/reels/domain";
 import { buildSellerTrustSummary } from "@/lib/trust/storefront";
+import { filled, whole } from "@/lib/catalog/evidence";
+import { Button } from "@/components/ui/button";
 import { publicSellerName } from "@/lib/catalog/public-product-claims";
 
 export const Route = createFileRoute("/seller/$id")({
@@ -35,6 +37,10 @@ function SellerPublic() {
 
 function Storefront({ id }: { id: string }) {
   const [shopName, setShopName] = useState<string | null>(null);
+  const [page, show] = useState(0),
+    [revision, retry] = useState(0);
+  const [more, setMore] = useState(false);
+  const perPage = 24;
   const [products, setProducts] = useState<StorefrontProduct[]>([]);
   const [reels, setReels] = useState<ProductReel[]>([]);
   const [state, setState] = useState<LoadState>("loading");
@@ -46,12 +52,15 @@ function Storefront({ id }: { id: string }) {
       supabase.from("profiles").select("seller_shop_name").eq("id", id).maybeSingle(),
       supabase
         .from("products")
-        .select("id,title,price_cents,original_price_cents,image_url")
+        .select("id,title,price_cents,image_url,seller_id,stock,is_active,is_draft", {
+          count: "exact",
+        })
         .eq("seller_id", id)
         .eq("is_active", true)
         .eq("is_draft", false)
         .order("created_at", { ascending: false })
-        .limit(48),
+        .order("id")
+        .range(page * perPage, (page + 1) * perPage - 1),
       listPublishedReelsForSeller(id),
     ]).then(([profile, productResult, reelResult]) => {
       if (cancelled) return;
@@ -60,23 +69,33 @@ function Storefront({ id }: { id: string }) {
       } else {
         setShopName("Verkoper");
       }
-      setProducts(
-        productResult.status === "fulfilled" && !productResult.value.error
-          ? (productResult.value.data ?? [])
-          : [],
-      );
+      const response = productResult.status === "fulfilled" ? productResult.value : null;
+      const rows = response?.data,
+        count = response?.count;
+      const valid =
+        !!rows &&
+        whole(count) &&
+        !response?.error &&
+        rows.length === Math.min(perPage, Math.max(0, count - page * perPage)) &&
+        rows.every(
+          (p) =>
+            p.seller_id === id &&
+            p.is_active === true &&
+            p.is_draft === false &&
+            filled(p.id) &&
+            filled(p.title) &&
+            whole(p.stock) &&
+            whole(p.price_cents, 1),
+        );
+      setProducts(valid ? rows : []);
+      setMore(valid && (page + 1) * perPage < count);
       setReels(reelResult.status === "fulfilled" ? reelResult.value : []);
-      setState(
-        productResult.status === "rejected" ||
-          (productResult.status === "fulfilled" && productResult.value.error)
-          ? "unavailable"
-          : "loaded",
-      );
+      setState(valid ? "loaded" : "unavailable");
     });
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, page, revision]);
 
   // No public server aggregate exists yet for ratings, delivery speed,
   // returns or followers. Seed product ratings are not evidence.
@@ -117,11 +136,29 @@ function Storefront({ id }: { id: string }) {
         </p>
       ) : state === "unavailable" ? (
         <p className="mt-8 rounded-2xl border border-dashed border-border p-4 text-muted-foreground">
-          Producten zijn tijdelijk niet beschikbaar. Probeer het later opnieuw.
+          Producten zijn tijdelijk niet beschikbaar.{" "}
+          <Button variant="link" onClick={() => retry((n) => n + 1)}>
+            Opnieuw proberen
+          </Button>
         </p>
       ) : (
         <>
-          <SellerProducts products={products} />
+          {page && !products.length ? (
+            <p role="status">Geen artikelen meer op deze pagina.</p>
+          ) : (
+            <SellerProducts products={products} />
+          )}
+          {(page > 0 || more) && (
+            <nav aria-label="Winkelpagina’s" className="my-4 flex flex-wrap items-center gap-3">
+              <Button disabled={!page} variant="outline" onClick={() => show((n) => n - 1)}>
+                Vorige
+              </Button>
+              <span>Pagina {page + 1}</span>
+              <Button disabled={!more} variant="outline" onClick={() => show((n) => n + 1)}>
+                Volgende
+              </Button>
+            </nav>
+          )}
           <SellerReels reels={reels} />
         </>
       )}

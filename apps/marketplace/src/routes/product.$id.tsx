@@ -253,7 +253,13 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
     <div className="max-w-7xl mx-auto px-3 py-4 space-y-8">
       <div className="grid items-start gap-4 md:grid-cols-2 md:gap-8">
         <div className="min-w-0 md:sticky md:top-28">
-          <ProductGallery key={p.id} title={p.title} primary={p.image_url} gallery={p.gallery} />
+          <ProductGallery
+            key={p.id}
+            title={p.title}
+            primary={p.image_url}
+            seller={p.seller_id}
+            gallery={p.gallery}
+          />
         </div>
         <div className="min-w-0 [overflow-wrap:anywhere]" data-testid="listing-summary">
           {p.categories && (

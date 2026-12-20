@@ -46,7 +46,7 @@ export function ProductCard({ p }: { p: ProductCardData }) {
         className="group flex h-full min-w-0 flex-col p-3"
       >
         <div className="mb-3">
-          <ProductThumbnail src={p.image_url} />
+          <ProductThumbnail seller={p.seller_id} src={p.image_url} />
         </div>
         <h3 className="text-sm line-clamp-2 break-words min-h-[2.5rem] mb-1 font-medium">
           {p.title}

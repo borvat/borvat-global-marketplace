@@ -8521,6 +8521,10 @@ export type Database = {
           total_reserved: number;
         }[];
       };
+      seller_is_approved_for_publication: {
+        Args: { p_seller_id: string };
+        Returns: boolean;
+      };
       seller_submit_application: {
         Args: { p_company_id: string };
         Returns: Json;

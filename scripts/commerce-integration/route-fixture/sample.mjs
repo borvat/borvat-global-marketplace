@@ -144,8 +144,40 @@ export const sample = {
   },
 };
 const own = () => user;
+const pictures = new Map();
 export const supabase = {
+  storage: {
+    from(name) {
+      if (!sample.catalogue || name !== "product-images")
+        throw Error("Unexpected bucket");
+      return {
+        async upload(path, data, opts) {
+          sample.actions.push("upload");
+          if (
+            !path.startsWith(user + "/") ||
+            opts?.upsert !== false ||
+            pictures.has(path) ||
+            sample.rejectUpload
+          )
+            return { error: { message: "private storage detail" }, data: null };
+          pictures.set(path, data);
+          return { error: null, data: { path } };
+        },
+        async download(path) {
+          sample.actions.push("read image");
+          return pictures.has(path)
+            ? { error: null, data: pictures.get(path) }
+            : { error: { message: "Missing" }, data: null };
+        },
+      };
+    },
+  },
   async rpc(method, args) {
+    if (method === "seller_is_approved_for_publication" && sample.catalogue) {
+      if (sample.noGate || args.p_seller_id !== user)
+        return { data: null, error: { message: "unavailable" } };
+      return { data: sample.eligible === true, error: null };
+    }
     if (method === "decide_product_suggestion") {
       const row = tables.product_suggestions.find(
         (s) =>
@@ -248,6 +280,17 @@ export const supabase = {
         tests.push(["eq", k, v]);
         return query;
       },
+      ilike(k, v) {
+        tests.push([
+          "contains",
+          k,
+          v
+            .slice(1, -1)
+            .replace(/\\([\\_%])/g, "$1")
+            .toLowerCase(),
+        ]);
+        return query;
+      },
       gte(k, v) {
         tests.push(["gte", k, v]);
         return query;
@@ -325,23 +368,36 @@ export const supabase = {
         return fail;
       if (
         method !== "read" &&
+        !(
+          sample.catalogue &&
+          name === "products" &&
+          ((method === "insert" && payload.seller_id === user) ||
+            ((method === "update" || method === "delete") &&
+              tests.some(
+                ([op, key, v]) =>
+                  op === "eq" && key === "seller_id" && v === user,
+              ) &&
+              tests.some(([op, key]) => op === "eq" && key === "updated_at")))
+        ) &&
         (!["cart_items", "wishlist_items"].includes(name) || !log.hasScope)
       )
         throw Error("Unexpected change");
       const rows = tables[name];
       let matches = rows.filter((row) =>
         tests.every(([op, k, v]) =>
-          op === "eq"
-            ? row[k] === v
-            : op === "neq"
-              ? row[k] !== v
-              : op === "gte"
-                ? row[k] >= v
-                : op === "lt"
-                  ? row[k] < v
-                  : op === "lte"
-                    ? row[k] <= v
-                    : v.includes(row[k]),
+          op === "contains"
+            ? row[k].toLowerCase().includes(v)
+            : op === "eq"
+              ? row[k] === v
+              : op === "neq"
+                ? row[k] !== v
+                : op === "gte"
+                  ? row[k] >= v
+                  : op === "lt"
+                    ? row[k] < v
+                    : op === "lte"
+                      ? row[k] <= v
+                      : v.includes(row[k]),
         ),
       );
       const count = matches.length;
@@ -350,6 +406,7 @@ export const supabase = {
         tables[name] = rows.filter((r) => !matches.includes(r));
       if (method === "insert") {
         if (
+          name !== "products" &&
           rows.some(
             (r) =>
               r.product_id === payload.product_id &&
@@ -357,12 +414,32 @@ export const supabase = {
           )
         )
           return fail;
-        const added = { ...payload, id: "new-" + ++sequence };
+        const added =
+          name === "products"
+            ? {
+                updated_at: new Date().toISOString(),
+                ...payload,
+                id: payload.id ?? crypto.randomUUID(),
+              }
+            : { ...payload, id: "new-" + ++sequence };
+        if (name === "products" && rows.some((r) => r.id === added.id))
+          return fail;
         rows.push(added);
         matches = [added];
       }
       if (method === "update")
         for (const row of matches) Object.assign(row, payload);
+      if (name === "products" && method !== "read" && method !== "delete") {
+        if (sample.forceDraft)
+          for (const row of matches) {
+            row.is_active = false;
+            row.is_draft = true;
+          }
+        if (sample.lostProductReceipt) {
+          sample.lostProductReceipt = false;
+          return fail;
+        }
+      }
       if (
         (mode === "single" && matches.length !== 1) ||
         (mode === "maybe" && matches.length > 1)
