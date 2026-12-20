@@ -1,0 +1,388 @@
+/** Real TanStack routes, Nitro SSR, React Query and browser SDK.
+ * Every remote path is intercepted. No real account, database or provider.
+ * Run build.mjs default --synthetic-site in a disposable tree first. */
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { createHash } from "node:crypto";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { nitroOrigin } from "../nitro-origin.mjs";
+import { browseSample } from "./browse.mjs";
+
+const app = fileURLToPath(
+  new URL("../../../apps/marketplace/", import.meta.url),
+);
+const guard = new URL(
+  "../../foundation/no-external-network.mjs",
+  import.meta.url,
+).href;
+const {
+  BORVAT_TEST_BROWSER: engine = "chromium",
+  PLAYWRIGHT_MODULE,
+  AXE_MODULE,
+  BROWSER_EVIDENCE_DIR,
+  CHROMIUM_PATH,
+  BORVAT_TEST_EXECUTABLE,
+} = process.env;
+assert.ok(PLAYWRIGHT_MODULE && AXE_MODULE && BROWSER_EVIDENCE_DIR);
+assert.ok(["chromium", "firefox", "webkit"].includes(engine));
+const output = resolve(BROWSER_EVIDENCE_DIR);
+await mkdir(output, { recursive: true });
+const sdkOrigin = "https://catalogue.borvat.invalid";
+const pw = await import(pathToFileURL(resolve(PLAYWRIGHT_MODULE)));
+const server = spawn(
+  process.execPath,
+  ["--import", guard, ".output/server/index.mjs"],
+  {
+    cwd: app,
+    env: {
+      PATH: process.env.PATH,
+      NITRO_HOST: "127.0.0.1",
+      NITRO_PORT: "0",
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  },
+);
+const exited = once(server, "exit");
+let browser, page;
+const report = {
+  engine,
+  checks: [],
+  accessibility: [],
+  reads: {},
+  violations: [],
+  errors: [],
+  outbound: [],
+  passed: false,
+};
+let stopped = false;
+server.stderr.on("data", (chunk) => {
+  if (!stopped) {
+    report.errors.push("server");
+    console.log("SSR", String(chunk).split("\n")[0].slice(0, 115));
+  }
+});
+function check(name) {
+  report.checks.push(name);
+  console.log("PASS", name);
+}
+const s = {
+  tables: {
+    product_reels: [],
+    seller_trust_badge_public: [],
+    profiles: [
+      { id: "seller-a", seller_shop_name: "Noord Test" },
+      { id: "seller-b", seller_shop_name: "Linde Test" },
+    ],
+  },
+};
+browseSample(s);
+function rowsFor(path, p) {
+  const rows = s.tables[path];
+  assert.ok(Array.isArray(rows));
+  let items = rows.slice();
+  const columns = p.get("select")?.split(",");
+  assert.ok(columns?.length && columns.every((k) => /^\w+$/.test(k)));
+  for (const [k, v] of p.entries()) {
+    if (["select", "limit", "offset", "order"].includes(k)) continue;
+    const n = v.indexOf("."),
+      op = v.slice(0, n),
+      value = v.slice(n + 1);
+    if (op === "eq") items = items.filter((r) => String(r[k]) === value);
+    else if (op === "neq") items = items.filter((r) => String(r[k]) !== value);
+    else if (op === "in")
+      items = items.filter((r) => value.slice(1, -1).split(",").includes(r[k]));
+    else if (op === "ilike")
+      items = items.filter((r) =>
+        r[k].toLowerCase().includes(
+          value
+            .slice(1, -1)
+            .replace(/\\([\\_%])/g, "$1")
+            .toLowerCase(),
+        ),
+      );
+    else if (op === "gte" || op === "lte")
+      items = items.filter((r) =>
+        op === "gte" ? r[k] >= Number(value) : r[k] <= Number(value),
+      );
+    else throw Error("unhandled fixture filter");
+  }
+  const order = (p.get("order") ?? "")
+    .split(",")
+    .filter(Boolean)
+    .map((key) => key.split("."));
+  if (order.length)
+    items.sort((a, b) => {
+      for (const [k, dir] of order)
+        if (a[k] !== b[k])
+          return (a[k] > b[k] ? 1 : -1) * (dir === "desc" ? -1 : 1);
+      return 0;
+    });
+  const start = Number(p.get("offset") ?? 0),
+    count = items.length;
+  const data = items
+    .slice(start, start + Number(p.get("limit") ?? count))
+    .map((r) => Object.fromEntries(columns.map((k) => [k, r[k] ?? null])));
+  return { data, count, start };
+}
+
+try {
+  const origin = await nitroOrigin(server);
+  report.entrySha256 = createHash("sha256")
+    .update(await readFile(join(app, ".output/server/index.mjs")))
+    .digest("hex");
+  browser = await pw[engine].launch({
+    headless: true,
+    executablePath:
+      engine === "chromium" ? CHROMIUM_PATH : BORVAT_TEST_EXECUTABLE,
+  });
+  report.version = browser.version();
+  page = await browser.newPage({
+    viewport: { width: 1290, height: 940 },
+    serviceWorkers: "block",
+  });
+  page.setDefaultTimeout(7500);
+  page.on("pageerror", (err) => {
+    console.log(
+      "SCRIPT",
+      err.name,
+      err.message.slice(0, 128),
+      String(err.stack ?? "")
+        .split("\n")
+        .slice(0, 3)
+        .join(" ")
+        .slice(0, 198),
+    );
+    report.errors.push(err.name || "script");
+  });
+  page.on("console", (message) => {
+    if (message.type() === "error")
+      report.errors.push(message.text().slice(0, 115));
+  });
+  await page.addInitScript({ path: resolve(AXE_MODULE) });
+  await page.addInitScript(() => {
+    window.policyBlocks = [];
+    document.addEventListener("securitypolicyviolation", (e) =>
+      window.policyBlocks.push([
+        e.effectiveDirective,
+        e.blockedURI?.split(":")[0],
+        e.sourceFile?.split("/").pop()?.split("?")[0],
+        e.lineNumber,
+      ]),
+    );
+  });
+  await page.route("**/*", (route) => {
+    const req = route.request(),
+      url = new URL(req.url());
+    if (url.origin === origin && req.method() === "GET")
+      return route.continue();
+    if (url.origin !== sdkOrigin) {
+      report.outbound.push(url.protocol);
+      return route.abort();
+    }
+    const headers = {
+      "access-control-allow-origin": origin,
+      "access-control-allow-methods": "GET,OPTIONS",
+      "access-control-allow-headers":
+        "apikey,x-client-info,accept,authorization,prefer,accept-profile,content-type,range",
+      "access-control-expose-headers": "content-range",
+    };
+    if (req.method() === "OPTIONS")
+      return route.fulfill({ status: 204, headers });
+    const resource = url.pathname.split("/").pop();
+    try {
+      assert.ok(url.pathname.startsWith("/rest/v1/") && req.method() === "GET");
+      assert.equal(req.headers().apikey, "local-browser-test-only");
+      const { data, count, start } = rowsFor(resource, url.searchParams);
+      report.reads[resource] = (report.reads[resource] || 0) + 1;
+      const range = data.length
+        ? `${start}-${start + data.length - 1}/${count}`
+        : "*/" + count;
+      return route.fulfill({
+        headers: { ...headers, "content-range": range },
+        json: data,
+      });
+    } catch {
+      report.errors.push("unexpected synthetic request for " + resource);
+      return route.abort();
+    }
+  });
+  const view = async (name) => {
+    await page.evaluate(() => document.fonts.ready);
+    const result = await page.evaluate(async () => {
+      const axe = await window.axe.run({
+        runOnly: {
+          type: "tag",
+          values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+        },
+      });
+      return {
+        width: innerWidth,
+        content: document.documentElement.scrollWidth,
+        blocks: window.policyBlocks,
+        gaps: axe.violations.map((v) => [
+          v.id,
+          v.nodes.length,
+          v.nodes[0].target,
+        ]),
+      };
+    });
+    report.accessibility.push({ name, ...result });
+    if (
+      result.gaps.length ||
+      result.blocks.length ||
+      result.content > result.width + 1
+    )
+      console.log("ISSUE", name, JSON.stringify(result));
+    await page.screenshot({ path: join(output, name + ".jpg"), quality: 90 });
+  };
+  const main = page.locator("main");
+  const home = await page.goto(origin + "/", { waitUntil: "domcontentloaded" });
+  assert.equal(home.status(), 200);
+  const csp = home.headers()["content-security-policy"] ?? "";
+  report.policy = {
+    framed: /frame-ancestors 'none'/.test(csp),
+    sdk: csp.includes("connect-src 'self' " + sdkOrigin),
+    deny: home.headers()["x-frame-options"] === "DENY",
+  };
+  await main
+    .getByRole("heading", { name: "Vergelijk vóór je kiest." })
+    .waitFor();
+  await main.locator("article").nth(11).waitFor();
+  assert.equal(await main.locator("article").count(), 12);
+  await view("site-home");
+  check(
+    "default server response and hydrated anonymous catalogue use the local SDK double",
+  );
+  await main
+    .getByRole("checkbox", {
+      name: "Vergelijk Eettafel van eikenhout",
+      exact: true,
+    })
+    .click();
+  await main.getByText("1 van 3").waitFor();
+  await main.getByRole("link", { name: "Wonen", exact: true }).click();
+  await main.getByText("1 – 10 van 10 artikelen").waitFor();
+  assert.equal(new URL(page.url()).pathname, "/c/wonen");
+  await main
+    .getByRole("checkbox", {
+      name: "Vergelijk Bank met chaise longue",
+      exact: true,
+    })
+    .click();
+  await main.getByText("2 van 3").waitFor();
+  await main.getByRole("button", { name: "Vergelijk", exact: true }).click();
+  await page.getByRole("dialog").locator("table").waitFor();
+  await page.getByRole("button", { name: "Vergelijking sluiten" }).click();
+  const search = page.getByRole("searchbox", { name: "Product zoeken" });
+  await search.fill("100%_test");
+  await search.press("Enter");
+  await main.getByText("1 – 1 van 1 artikel").waitFor();
+  assert.equal(new URL(page.url()).searchParams.get("q"), "100%_test");
+  assert.equal(
+    await main.locator("article a").getAttribute("href"),
+    "/product/sample-52",
+  );
+  await page.goBack();
+  await main.getByText("1 – 10 van 10 artikelen").waitFor();
+  await main.getByText("2 van 3").waitFor();
+  await main.getByRole("combobox", { name: "Sorteren op" }).selectOption("low");
+  await page.waitForURL(
+    (u) => u.pathname === "/c/wonen" && u.searchParams.get("order") === "low",
+  );
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await main.getByText("1 – 10 van 10 artikelen").waitFor();
+  assert.equal(
+    await main.getByRole("combobox", { name: "Sorteren op" }).inputValue(),
+    "low",
+  );
+  assert.equal(
+    await main.getByRole("region", { name: "Mijn vergelijking" }).count(),
+    0,
+  );
+  await view("site-category");
+  check(
+    "links, history, literal query, reloadable filters and transient comparison use the actual router",
+  );
+  await page.goto(origin + "/seller/seller-b", {
+    waitUntil: "domcontentloaded",
+  });
+  await main.getByRole("heading", { name: "Linde Test", level: 1 }).waitFor();
+  await page.getByRole("link", { name: "Borvat home" }).waitFor();
+  assert.equal(
+    await main.getByText("Verkopen op BORVAT", { exact: true }).count(),
+    0,
+  );
+  await view("site-public-shop");
+  check(
+    "public seller deep link renders the selected storefront with the buyer navigation",
+  );
+  await page.setViewportSize({ width: 360, height: 890 });
+  await page.goto(origin + "/seller");
+  await main
+    .getByRole("heading", { name: "Verkopen op BORVAT", level: 1 })
+    .waitFor();
+  await view("site-seller");
+  check("seller landing remains available separately on narrow screens");
+  s.tables.categories = [
+    "boeken",
+    "elektronica",
+    "speelgoed",
+    "wonen",
+    "mode",
+    "sport",
+    "beauty",
+    "games",
+  ].map((slug, i) => ({
+    id: "category-" + i,
+    slug,
+    name: slug[0].toUpperCase() + slug.slice(1),
+    sort_order: i,
+  }));
+  await page.goto(origin + "/");
+  await main.locator('a[href="/c/boeken"]').waitFor();
+  const icons = main.locator('a[href^="/c/"] svg');
+  assert.equal(
+    new Set(await icons.evaluateAll((list) => list.map((svg) => svg.innerHTML)))
+      .size,
+    6,
+  );
+  await view("site-departments-mobile");
+  await page.setViewportSize({ width: 1440, height: 910 });
+  await view("site-departments-desktop");
+  check(
+    "six distinct icons when the original department slugs have no dedicated photos",
+  );
+  assert.deepEqual(report.policy, { framed: true, sdk: true, deny: true });
+  assert.ok(
+    report.accessibility.every(
+      (v) => !v.blocks.length && !v.gaps.length && v.content <= v.width + 1,
+    ),
+  );
+  assert.deepEqual(report.outbound, []);
+  assert.deepEqual(report.errors, []);
+  report.passed = true;
+} finally {
+  if (page && !page.isClosed()) {
+    report.violations = await page
+      .evaluate(() => window.policyBlocks)
+      .catch(() => []);
+    if (!report.passed)
+      await page
+        .screenshot({ path: join(output, "failure.jpg") })
+        .catch(() => {});
+  }
+  await browser?.close();
+  stopped = true;
+  if (server.exitCode === null && server.signalCode === null)
+    server.kill("SIGTERM");
+  const timer = setTimeout(() => {
+    if (server.exitCode === null && server.signalCode === null)
+      server.kill("SIGKILL");
+  }, 5000);
+  await exited;
+  clearTimeout(timer);
+  await writeFile(join(output, "site.json"), JSON.stringify(report, null, 2));
+}

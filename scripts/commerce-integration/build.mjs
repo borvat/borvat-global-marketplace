@@ -25,6 +25,14 @@ Object.assign(env, {
   NITRO_PRESET: "node-server",
   NODE_OPTIONS: "--import=" + guard,
 });
+// Exercise the real router and SDK with an inert build-time address. Only
+// the browser fixture implements this endpoint. Never take keys or URLs
+// from caller input, and keep both commercial rehearsals separate.
+if (process.argv.includes("--synthetic-site")) {
+  if (mode !== "default") throw Error("The site fixture requires the default profile");
+  env.VITE_SUPABASE_URL = "https://catalogue.borvat.invalid";
+  env.VITE_SUPABASE_PUBLISHABLE_KEY = "local-browser-test-only";
+}
 const child = spawn(
   process.execPath,
   ["node_modules/vite/bin/vite.js", "build"],

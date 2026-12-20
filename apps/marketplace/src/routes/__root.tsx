@@ -74,55 +74,28 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
             { name: "theme-color", content: "#101bb1" },
           ]
         : [
-            { title: "BORVAT — ontdek en vergelijk aanbiedingen" },
+            { title: "BORVAT · Ontdek en vergelijk artikelen" },
             {
               name: "description",
-              content:
-                "Ontdek producten van verkopers op BORVAT: boeken, elektronica, mode en meer.",
+              content: "Vergelijk artikelen op prijs, verkoper en kenmerken op BORVAT.",
             },
-            { property: "og:title", content: "BORVAT — ontdek en vergelijk aanbiedingen" },
+            { property: "og:title", content: "BORVAT · Ontdek en vergelijk artikelen" },
             {
               property: "og:description",
-              content:
-                "Ontdek producten van verkopers op BORVAT: boeken, elektronica, mode en meer.",
+              content: "Vergelijk artikelen op prijs, verkoper en kenmerken op BORVAT.",
             },
             { property: "og:type", content: "website" },
             { name: "twitter:card", content: "summary_large_image" },
-            { name: "twitter:title", content: "BORVAT — ontdek en vergelijk aanbiedingen" },
+            { name: "twitter:title", content: "BORVAT · Ontdek en vergelijk artikelen" },
             {
               name: "twitter:description",
-              content:
-                "Ontdek producten van verkopers op BORVAT: boeken, elektronica, mode en meer.",
-            },
-            {
-              property: "og:image",
-              content:
-                "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/0d98e7f7-6cfe-41bd-954a-eb88b64ad76b/id-preview-a3cb0167--092a5ea2-1dc1-4ffd-a4b4-efe2d3237298.lovable.app-1784817611933.png",
-            },
-            {
-              name: "twitter:image",
-              content:
-                "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/0d98e7f7-6cfe-41bd-954a-eb88b64ad76b/id-preview-a3cb0167--092a5ea2-1dc1-4ffd-a4b4-efe2d3237298.lovable.app-1784817611933.png",
+              content: "Vergelijk artikelen op prijs, verkoper en kenmerken op BORVAT.",
             },
           ]),
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      ...(ISOLATED_COMMERCE
-        ? [{ rel: "icon", type: "image/svg+xml", href: signatureIcon }]
-        : [
-            { rel: "preconnect", href: "https://fonts.googleapis.com" },
-            {
-              rel: "preconnect",
-              href: "https://fonts.gstatic.com",
-              crossOrigin: "anonymous" as const,
-            },
-            {
-              rel: "stylesheet",
-              href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap",
-            },
-            { rel: "icon", type: "image/svg+xml", href: signatureIcon },
-          ]),
+      { rel: "icon", type: "image/svg+xml", href: signatureIcon },
     ],
   }),
   shellComponent: RootShell,
@@ -140,6 +113,9 @@ function RootShell({ children }: { children: ReactNode }) {
       dir={ISOLATED_COMMERCE ? (market.language === "ar" ? "rtl" : "ltr") : undefined}
     >
       <head>
+        {/* Static preconfiguration documented by Zod 4. Set before any
+            schema modules load to avoid the optional eval-based JIT probe. */}
+        <script>{"globalThis.__zod_globalConfig={jitless:true};"}</script>
         <HeadContent />
       </head>
       <body>
@@ -166,9 +142,12 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isPublicSellerPage = useRouterState({
+    select: (s) => s.matches.some((m) => m.routeId === "/seller/$id"),
+  });
   const isManagerSurface =
     pathname === "/owner-review" ||
-    pathname.startsWith("/seller/") ||
+    (!isPublicSellerPage && pathname.startsWith("/seller/")) ||
     pathname.startsWith("/admin/") ||
     pathname.startsWith("/review/") ||
     pathname.startsWith("/support/");

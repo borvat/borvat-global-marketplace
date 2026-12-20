@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState, useRef } from "react";
 import { ArrowRight, Building2, ShieldCheck, Store } from "lucide-react";
@@ -31,8 +31,14 @@ export const Route = createFileRoute("/seller")({
       { property: "og:title", content: "Verkopen op BORVAT" },
     ],
   }),
-  component: Seller,
+  component: SellerLayout,
 });
+function SellerLayout() {
+  const shop = useRouterState({
+    select: (s) => s.matches.some((m) => m.routeId === "/seller/$id"),
+  });
+  return shop ? <Outlet /> : <Seller />;
+}
 function Seller() {
   const actor = useVerifiedBuyer();
   const { selector, t, lang } = useIntakeLanguage();
