@@ -399,12 +399,13 @@
     {
       "path": "apps/marketplace/src/demo/ops.ts",
       "before": "252fabd7e11e8da3a0a1f2445c1d910f542a049564fe5bc869e671ab3c7dfb6f",
-      "after": "69a39178847cbfb095da5eeaf1e316863024a8aa5ffc077b70034aafc840c809",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Calculate the two archival payout examples from customer handover weeks with the shared Wednesday calendar. Preserve the separate billing periods for adjustments and fees.",
+      "after": "341ee4a010b917fa7165e382551fbb6c6e930408ad730b98553aabe1aa14de45",
+      "reason": "Keep the sample settlement periods in calendar dates, separate from account entries, so the finance examples can render each language and date order.",
       "previousReviewedAfterHashes": [
-        "41b546837bf2fbd775aef4427d721b99e967f8adfac9aa0a3177f94f99fcd9e3"
+        "41b546837bf2fbd775aef4427d721b99e967f8adfac9aa0a3177f94f99fcd9e3",
+        "69a39178847cbfb095da5eeaf1e316863024a8aa5ffc077b70034aafc840c809"
       ],
-      "previousReviewedAfter": "41b546837bf2fbd775aef4427d721b99e967f8adfac9aa0a3177f94f99fcd9e3"
+      "previousReviewedAfter": "69a39178847cbfb095da5eeaf1e316863024a8aa5ffc077b70034aafc840c809"
     },
     {
       "path": "apps/marketplace/src/demo/products.ts",
@@ -679,12 +680,13 @@
     {
       "path": "apps/marketplace/src/lib/mcp/tools/analyze_sales.ts",
       "before": "fc86efd71a4df464fc536454aa455f2337336d2c8ee08b0b575b16a4bc03fbba",
-      "after": "72040a6f0dd77477a893d38d650710a048afffb5bae98152f9b9b7a8928ba2c6",
-      "reason": "Report recorded revenue and distinct orders per shop, currency and tax treatment. Avoid estimating profit from order lines.",
+      "after": "238ca256ed789fffd45294f64be56a80737637051662f9a34f3cc8641c3455ad",
+      "reason": "Validate the seller before and after the read and report recorded revenue and distinct orders per shop, currency and tax treatment. Avoid estimating profit from order lines.",
       "previousReviewedAfterHashes": [
-        "3b18106891179e9165a05d7648121c225386c129a3445a941275b7f70e5c2632"
+        "3b18106891179e9165a05d7648121c225386c129a3445a941275b7f70e5c2632",
+        "72040a6f0dd77477a893d38d650710a048afffb5bae98152f9b9b7a8928ba2c6"
       ],
-      "previousReviewedAfter": "3b18106891179e9165a05d7648121c225386c129a3445a941275b7f70e5c2632"
+      "previousReviewedAfter": "72040a6f0dd77477a893d38d650710a048afffb5bae98152f9b9b7a8928ba2c6"
     },
     {
       "path": "apps/marketplace/src/lib/mcp/tools/bol_import_products.ts",
@@ -909,13 +911,14 @@
     {
       "path": "apps/marketplace/src/routes/__root.tsx",
       "before": "0c765c21fb55c5bf5aead9e492e1544d5577cfb82ee9054eda27a514f264e7ff",
-      "after": "58e89aa27c66be6986ae5bd9d0a905e05128d0f74753b375ac1589eefe0ad92d",
-      "reason": "Keep the public storefront and merchant layout distinct, avoid cross-account cache reuse and initialise Zod without dynamic compilation. Serve the local brand and remove unsupported delivery claims.",
-      "previousReviewedAfter": "0d64c1dde7d7a585865aadc28565f6ac1c39c4b5b86a1966912ed2dc94843f47",
+      "after": "53c4d398b5146825ea97ee41ee66f0198fdcaba073488884f7f60d6cd6b5570b",
+      "reason": "Keep the public storefront and merchant layout distinct, avoid cross-account cache reuse and initialise Zod without dynamic compilation. Serve the local brand and load exercise styles only for the rehearsal.",
+      "previousReviewedAfter": "58e89aa27c66be6986ae5bd9d0a905e05128d0f74753b375ac1589eefe0ad92d",
       "previousReviewedAfterHashes": [
         "3dc3f4afa1c6402cfa815b2086e04700396f6b7ef78f8816bff1f4c096463334",
         "70c05a450e326411105be4dc7288c4ab5e1380a349614594c41b615b49f0838c",
-        "0d64c1dde7d7a585865aadc28565f6ac1c39c4b5b86a1966912ed2dc94843f47"
+        "0d64c1dde7d7a585865aadc28565f6ac1c39c4b5b86a1966912ed2dc94843f47",
+        "58e89aa27c66be6986ae5bd9d0a905e05128d0f74753b375ac1589eefe0ad92d"
       ],
       "integrationBaseAfter": "70c05a450e326411105be4dc7288c4ab5e1380a349614594c41b615b49f0838c"
     },
@@ -1162,14 +1165,15 @@
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.finances.tsx",
       "before": "0aae0d7a72b2e9bd59e29304e6fe06da244cb15516a716cf8f8560ec45305bdb",
-      "after": "e3a0f8a337772d3be5e84cd32bf160d646e114d4fa1048a3d0e3b00b454fd65c",
-      "reason": "Display the scoped ledger dashboard with separate currencies, cost coverage and explicit missing evidence.",
+      "after": "286b6b264c30596964170ee4d0b2475e4bcb5783c240b337fcf8652636bf15fb",
+      "reason": "Open on the seller ledger with separate currencies and evidence of cost coverage. Load the payout, invoice and sample history exercises only on request, with five languages.",
       "previousReviewedAfterHashes": [
         "5e02a95026e879652f706b5f2ce4d816cadb5793a23b484c080040a1f0a9e6c5",
         "d35d5e92b262667382b5c796b109baa331fb15744fe6e3c836ddca3310a0c928",
-        "a913ef6336a124227390afb8b42bb13b8b0d25187aff1d1535caf00ff657e6c9"
+        "a913ef6336a124227390afb8b42bb13b8b0d25187aff1d1535caf00ff657e6c9",
+        "e3a0f8a337772d3be5e84cd32bf160d646e114d4fa1048a3d0e3b00b454fd65c"
       ],
-      "previousReviewedAfter": "a913ef6336a124227390afb8b42bb13b8b0d25187aff1d1535caf00ff657e6c9"
+      "previousReviewedAfter": "e3a0f8a337772d3be5e84cd32bf160d646e114d4fa1048a3d0e3b00b454fd65c"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.inventory.tsx",
@@ -1593,13 +1597,14 @@
     {
       "path": "apps/marketplace/src/styles.css",
       "before": "0345642ea64053e45900789a76d1b07aa069bf9547dd854d5c0c328a77fe7910",
-      "after": "25a54937730bac9d5fe723d4c749a9ca29927d12f932b159f468f141d19ada2d",
-      "reason": "Use the bundled brand fonts and increase notice contrast while retaining the existing styles.",
+      "after": "0d59fdc1e68b40d48128908bc57afec9bc4ddb3ea3d2d10433e017dbb25d56f3",
+      "reason": "Use shared local brand fonts, improve notice contrast and keep rehearsal styles out of the default catalogue.",
       "integrationBaseAfter": "a784c8ed7ae5979687222a6d168f605d9a13e3f9ea3e20677d615aa9a35869bf",
       "previousReviewedAfterHashes": [
-        "c3fa7b8d3321a090ffe129bed9ddebd9ecc46da8bd779bcd8c3b4d861bc09ebb"
+        "c3fa7b8d3321a090ffe129bed9ddebd9ecc46da8bd779bcd8c3b4d861bc09ebb",
+        "25a54937730bac9d5fe723d4c749a9ca29927d12f932b159f468f141d19ada2d"
       ],
-      "previousReviewedAfter": "c3fa7b8d3321a090ffe129bed9ddebd9ecc46da8bd779bcd8c3b4d861bc09ebb"
+      "previousReviewedAfter": "25a54937730bac9d5fe723d4c749a9ca29927d12f932b159f468f141d19ada2d"
     },
     {
       "path": "apps/marketplace/supabase/migrations/20260724210701_b6184936-e4a0-410d-8047-f67a2d026319.sql",
