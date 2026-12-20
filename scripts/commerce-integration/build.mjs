@@ -32,6 +32,10 @@ if (process.argv.includes("--synthetic-site")) {
   if (mode !== "default") throw Error("The site fixture requires the default profile");
   env.VITE_SUPABASE_URL = "https://catalogue.borvat.invalid";
   env.VITE_SUPABASE_PUBLISHABLE_KEY = "local-browser-test-only";
+  if (process.argv.includes("--support-lab"))
+    env.VITE_BORVAT_HELP = "rehearsal";
+} else if (process.argv.includes("--support-lab")) {
+  throw Error("Support fixtures require the synthetic SDK and a disposable database");
 }
 const child = spawn(
   process.execPath,
