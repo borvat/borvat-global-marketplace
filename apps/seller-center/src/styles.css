@@ -166,3 +166,18 @@ small.mut{color:var(--mut);display:block;font-size:12px;margin-top:1px}
 .store b{font-size:13.5px;white-space:nowrap}.store .row1{flex-wrap:nowrap}
 html,body{overflow-x:hidden}svg{max-width:100%}
 @media(max-width:900px){.topacts{margin-inline-start:0}.kpi{min-width:148px}.hero .hrow{gap:16px}.countdown div{width:50px}}
+
+.regcols{grid-template-columns:1.9fr 1fr}
+.reglogo{border:1.5px dashed var(--line);border-radius:14px;padding:12px 16px;text-align:center;color:var(--mut)}
+.reggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:1px solid var(--line);margin-top:14px}
+.regfield{padding:16px 14px;border-bottom:1px solid var(--line);position:relative}
+.regfield small{color:var(--mut);font-weight:700;display:flex;align-items:center;gap:7px}
+.regfield b{display:block;margin-top:8px;font-size:15px}
+.regfield>span{position:absolute;inset-inline-end:12px;top:18px;font-weight:900}
+.regfield.sup{background:#F4F8FF;border-radius:14px}
+.ok{color:var(--green)} .bad{color:#DC2626}
+.regcheck{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line)}
+.regcheck b{flex:1;font-size:14px}
+.regmiss{background:#FFF7F5;border-color:#FBD9D3}
+.regmiss h2{color:#B42318}
+@media(max-width:900px){.regcols{grid-template-columns:1fr}.reggrid{grid-template-columns:1fr 1fr}}

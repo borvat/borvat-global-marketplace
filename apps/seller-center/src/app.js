@@ -30,8 +30,8 @@ key:'<circle cx="8" cy="14.5" r="5"/><path d="m11.8 10.7 8.4-8.4M17 5.5l3 3M14 8
 const ic=(n,s=19,c='currentColor')=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${I[n]||''}</svg>`;
 const NAVG=[["العمل اليومي",[["home","home","لوحة اليوم"],["orders","cart","الطلبات",25,"hot"],["returns","ret","المرتجعات",6],["support","chat","رسائل العملاء",4,"hot"],["invoices","inv","الفواتير وطلباتها",3]]],
 ["البيع والنمو",[["products","box","المنتجات والكتالوج",248],["promos","tag","العروض والحملات"],["ads","mega","الإعلانات"],["analytics","chart","التحليلات"],["perf","star","الأداء والثقة"],["rewards","medal","المكافآت والمزايا"]]],
-["الحساب",[["finance","fin","المالية"],["team","team","الفريق والصلاحيات"],["settings","gear","إعدادات المتجر"]]]];
-const TITLES={home:["لوحة اليوم","شو المطلوب منك اليوم، وين طلبك، وشو الخطوة الجاية"],products:["المنتجات والكتالوج","248 منتجاً — قابل للبيع، موقوف مع السبب، وفرص إصلاح بالأثر المالي"],orders:["الطلبات","كل الطلبات من كل القنوات، مجمعة بموعد القطع والتسليم"],returns:["المرتجعات","مهلة قرار لكل مرتجع، فحص، واسترداد واضح قبل أي كبسة"],support:["رسائل العملاء","صندوق واحد بمهلة رد، مربوط بالطلب والمنتج"],invoices:["الفواتير وطلباتها","طلبات فواتير العملاء، فواتيرك الصادرة، والإشعارات الدائنة"],finance:["المالية","مستحقك المؤقت، موعد القبض، ووين راح كل يورو"],promos:["العروض والحملات","حملات مباشرة ومخططة، أهلية واضحة، ونتائج لكل حملة"],ads:["الإعلانات","ممّول لا يعني أول — الظهور الأول بينكسب بالأداء"],analytics:["التحليلات","مبيعات وقمع وكلمات بحث وفرص نمو بالأرقام"],perf:["الأداء والثقة","درجتك بمعايير وأهداف معلنة، وأثرها على ظهورك"],rewards:["المكافآت والمزايا","الذهبي بينكسب ما بينشرى"],team:["الفريق والصلاحيات","مين بيشوف شو، بلا كلمات سر مشتركة"],settings:["إعدادات المتجر","الهوية والشحن والفوترة والتنبيهات والتكاملات"]};
+["الحساب",[["register","doc","تسجيل البائع",5,"hot"],["finance","fin","المالية"],["team","team","الفريق والصلاحيات"],["settings","gear","إعدادات المتجر"]]]];
+const TITLES={home:["لوحة اليوم","شو المطلوب منك اليوم، وين طلبك، وشو الخطوة الجاية"],products:["المنتجات والكتالوج","248 منتجاً — قابل للبيع، موقوف مع السبب، وفرص إصلاح بالأثر المالي"],orders:["الطلبات","كل الطلبات من كل القنوات، مجمعة بموعد القطع والتسليم"],returns:["المرتجعات","مهلة قرار لكل مرتجع، فحص، واسترداد واضح قبل أي كبسة"],support:["رسائل العملاء","صندوق واحد بمهلة رد، مربوط بالطلب والمنتج"],invoices:["الفواتير وطلباتها","طلبات فواتير العملاء، فواتيرك الصادرة، والإشعارات الدائنة"],finance:["المالية","مستحقك المؤقت، موعد القبض، ووين راح كل يورو"],promos:["العروض والحملات","حملات مباشرة ومخططة، أهلية واضحة، ونتائج لكل حملة"],ads:["الإعلانات","ممّول لا يعني أول — الظهور الأول بينكسب بالأداء"],analytics:["التحليلات","مبيعات وقمع وكلمات بحث وفرص نمو بالأرقام"],perf:["الأداء والثقة","درجتك بمعايير وأهداف معلنة، وأثرها على ظهورك"],rewards:["المكافآت والمزايا","الذهبي بينكسب ما بينشرى"],team:["الفريق والصلاحيات","مين بيشوف شو، بلا كلمات سر مشتركة"],register:["تسجيل البائع","إدارة بيانات متجرك وربطه بمنصة BORVAT — أكمل الناقص قبل التفعيل"],settings:["إعدادات المتجر","الهوية والشحن والفوترة والتنبيهات والتكاملات"]};
 const kpi=(t,icn,bg,fg,n,s,pill)=>`<div class="kpi"><div class="t">${t}<span class="ic" style="background:${bg};color:${fg}">${ic(icn,18)}</span></div><div class="n num">${n}</div><div class="s">${pill||''} ${s}</div></div>`;
 const branch=(icn,bg,fg,t,p,go)=>`<div class="branch"><span class="ic" style="background:${bg};color:${fg}">${ic(icn,21)}</span><b>${t}</b><p>${p}</p><span class="go">${go||'افتح الفرع'} ←</span></div>`;
 const thumb=(g,e)=>`<span class="thumb" style="background:${g}">${e}</span>`;
@@ -315,6 +315,38 @@ ${branch('shield','#E7F6EF','#047857','صلاحية لكل قسم','البائع
 ${branch('doc','#EAF1FE','#2563EB','سجل نشاط','مين عمل شو ومتى، بكل قسم.')}
 ${branch('key','#F1EAFE','#7C3AED','وصول آمن','تحقق بخطوتين ودعوات بمهلة انتهاء.')}
 </div>`;
+
+S.register=`
+<div class="card regsteps"><div class="steps">${[['ربط الحساب','اكتمل','done'],['سحب البيانات','اكتمل','done'],['إكمال الناقص','الخطوة الحالية','now'],['مراجعة','قيد الانتظار',''],['تفعيل','قيد الانتظار','']].map((x,i)=>`<div class="step ${x[2]}"><div class="dot">${x[2]==='done'?'✓':i+1}</div><b>${x[0]}</b><small class="${x[2]==='now'?'pill b':''}">${x[1]}</small></div>`).join('')}</div></div>
+<div class="cols regcols">
+<div>
+<div class="card"><div class="cardhead"><div><h2>متجر الاختبار الشمالي</h2><div class="hint"><span class="pill a">● مسودة</span> <span class="pill g">✓ متصل عبر BORVAT</span></div></div>
+<div class="reglogo">${ic('box',26,'#2563EB')}<small>شعار المتجر<br>JPG أو PNG</small></div></div>
+<div class="reggrid">
+${[['اسم الشركة','Example Store B.V.','doc',1],['رقم KvK','11000000','doc',1],['رقم BTW','NL000000000B00','shield',1],['عنوان الإرجاع','غير مكتمل','ret',0],['عنوان المتجر','Teststraat 1, 3000 AA Rotterdam, NL','home',1],['البريد الإلكتروني','test@example.test','chat',1]].map(f=>`<div class="regfield"><small>${f[0]} <span class="ic" style="background:#EAF1FE;color:#2563EB">${ic(f[2],15)}</span></small><b class="${f[3]?'':'bad'} num">${f[1]}</b><span class="${f[3]?'ok':'bad'}">${f[3]?'✓':'✕'}</span></div>`).join('')}
+</div>
+<div class="reggrid">
+<div class="regfield sup"><small>المشرف على المتجر</small><b>مشرف الشركة</b><span class="ok">✓</span></div>
+<div class="regfield"><small>الحساب البنكي</small><b class="bad" id="reg-bank">غير مكتمل</b><span class="bad" id="reg-bank-x">✕</span></div>
+<div class="regfield"><small>هاتف خدمة العملاء</small><b class="bad" id="reg-phone">غير مكتمل</b><span class="bad" id="reg-phone-x">✕</span></div>
+</div>
+<div class="foot"><span>ⓘ آخر قراءة لهوية الشركة من BORVAT · 20 ديسمبر 2026، 01:29 م</span><button class="link">عرض التفاصيل ‹</button></div>
+<div class="row" style="justify-content:space-between;margin-top:14px"><button class="btn w">حفظ كمسودة</button><div class="row"><button class="btn w">${ic('inv',16)} قالب الفاتورة</button><button class="link bad">إيقاف المتجر</button><button class="btn" id="reg-next" disabled style="opacity:.45">متابعة إلى المراجعة ←</button></div></div>
+</div>
+<div class="card" style="margin-top:16px"><div class="setrow"><div style="flex:1"><b>المزامنة التلقائية</b><p>سحب بيانات الشركة والطلبات كل دقيقة — قراءة فقط</p></div><span class="pill g">مفعّلة</span><button class="switch on" onclick="this.classList.toggle('on')"></button></div></div>
+</div>
+<div>
+<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><h2>اكتمال البيانات</h2><div class="hint">أكمل البيانات الناقصة قبل التفعيل</div></div>${ring(69,'69%','','#2563EB')}</div>
+<div class="bar" style="margin:12px 0"><i id="reg-bar" style="width:69%"></i></div>
+${[['البيانات الأساسية',1],['العنوان والتواصل',0],['الشعار',0],['بيانات الإرجاع',0],['الحساب البنكي',0]].map(c=>`<div class="regcheck"><span class="${c[1]?'ok':'bad'}">${c[1]?'✓':'✕'}</span><b>${c[0]}</b><small class="${c[1]?'ok':'bad'}">${c[1]?'مكتمل':'ناقص'}</small></div>`).join('')}
+</div>
+<div class="card regmiss" style="margin-top:16px"><h2>⚠ عناصر تحتاج إلى إكمال</h2>
+${[['هاتف خدمة العملاء','reg-phone','+31 6 0000 0000'],['شعار المتجر','reg-logo','تم رفع الشعار'],['عنوان الإرجاع','reg-ret','Teststraat 1, Rotterdam'],['اسم البنك','reg-bankname','Example Bank'],['رقم IBAN','reg-bank','NL00 BANK 0000 0000 00']].map(m=>`<div class="regcheck"><b>${m[0]}</b><button class="btn sm w" onclick="fillMissing(this,'${m[1]}','${m[2]}')">إضافة</button></div>`).join('')}
+<p class="hint" id="reg-note">المتجر ما بينفتح قبل اكتمال الأساسيات — كل شركة وفواتيرها لحالها.</p></div>
+</div></div>`;
+let regPct=69,regLeft=5;
+function fillMissing(btn,id,val){btn.disabled=true;btn.textContent='تم ✓';const el=document.getElementById(id);if(el){el.textContent=val;el.classList.remove('bad')}const x=document.getElementById(id+'-x');if(x){x.textContent='✓';x.className='ok'}regLeft--;regPct=Math.min(100,69+Math.round((5-regLeft)*31/5));const bar=document.getElementById('reg-bar');if(bar)bar.style.width=regPct+'%';if(regLeft===0){const n=document.getElementById('reg-next');n.disabled=false;n.style.opacity=1;document.getElementById('reg-note').textContent='اكتملت الأساسيات — جاهز للمراجعة ثم التفعيل.'}}
+
 S.settings=`
 <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">
 <div class="card"><h2>${ic('box',20,'#2563EB')} متجري</h2>

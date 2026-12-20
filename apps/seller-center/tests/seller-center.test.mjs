@@ -8,7 +8,7 @@ test("shell is RTL Arabic and loads split assets", () => {
   assert.match(html, /dir="rtl"/); assert.match(html, /src\/styles\.css/); assert.match(html, /src\/app\.js/);
 });
 test("all approved sections exist in code", () => {
-  for (const s of ["لوحة اليوم","المنتجات","الطلبات","المرتجعات","الفواتير","المالية","الأداء","التحليلات","العروض","الإعلانات","المكافآت","الإعدادات"])
+  for (const s of ["لوحة اليوم","المنتجات","الطلبات","المرتجعات","الفواتير","المالية","الأداء","التحليلات","العروض","الإعلانات","المكافآت","الإعدادات","تسجيل البائع","إكمال الناقص","اكتمال البيانات"])
     assert.ok((html+js).includes(s), s);
 });
 test("key mechanisms present: EAN match, invoice requests, DAC7, strikes", () => {
