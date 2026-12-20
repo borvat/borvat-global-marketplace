@@ -22,7 +22,7 @@ const files = await build({
   format: "esm",
   metafile: true,
   stdin: {
-    contents: [...names, "analyze_sales"]
+    contents: [...names, "analyze_sales", "recommend_price"]
       .map((n) => `export {default as ${n}} from "./${n}.ts"`)
       .join(";\n"),
     resolveDir: dir,
@@ -113,9 +113,15 @@ function fixture(opts = {}) {
         const table = address.pathname.split("/").at(-1);
         const p = address.searchParams;
         const method = init.method;
-        requests.push({ table, p, method });
+        requests.push({
+          table,
+          p,
+          method,
+          ...(table === "product_suggestions" ? { insert: JSON.parse(init.body) } : {}),
+        });
         if (opts.failure === table)
           return Response.json({ message: "private database diagnostic" }, { status: 400 });
+        if (table === "product_suggestions") return Response.json({ id: id(91) });
         if (table === "seller_commerce_identities")
           return Response.json([{ seller_id: owner, commerce_seller_id: "shop-A", active: true }], {
             headers: { "Content-Range": "0-0/1" },
@@ -345,4 +351,128 @@ test("the signed-in catalogue is distinct from anonymous shopping and its profil
   assert.match(registration, /auth\.oauth\.issuer/);
   assert.doesNotMatch(registration, /Publiek \(iedereen\)|alles wordt gelogd/);
   assert.match(registration, /ingelogd/i);
+});
+
+const ownedListing = {
+  ...first,
+  seller_id: owner,
+  price_cents: 2495,
+  updated_at: "2026-12-01T12:15:12.123456Z",
+};
+const proposal = {
+  product_id: a,
+  purchase_cost_cents: 1000,
+  shipping_cost_cents: 300,
+  storage_cost_cents: 50,
+  return_allowance_cents: 90,
+  other_cost_cents: 30,
+  marketplace_fee_pct: 10,
+  fee_base: "gross",
+  vat_pct: 21,
+  minimum_margin_pct: 20,
+};
+const pricing = (extra = {}) => fixture({ role: "seller", products: [ownedListing], ...extra });
+test("pricing refuses implicit VAT, fee base, shipping, storage or return assumptions", async () => {
+  for (const name of Object.keys(proposal).filter((k) => k !== "product_id")) {
+    const env = pricing();
+    const res = await env.run("recommend_price", { ...proposal, [name]: undefined });
+    assert.equal(res.isError, true, name);
+    assert.deepEqual(res.structuredContent.missing_cost_data, [name]);
+    assert.equal(env.requests.length, 0);
+  }
+  for (const val of [21.001, -1, Infinity, "21"]) {
+    const env = pricing();
+    assert.equal((await env.run("recommend_price", { ...proposal, vat_pct: val })).isError, true);
+    assert.equal(env.requests.length, 0);
+  }
+});
+test("a calculation reads one owned listing, never prices from the rest of the category", async () => {
+  const env = pricing();
+  const res = await env.run("recommend_price", proposal);
+  assert.equal(res.structuredContent?.price_floor_cents, 2620);
+  assert.equal(res.structuredContent?.current_profit_cents, 341);
+  assert.equal(res.structuredContent?.current_margin_pct, 16.54);
+  assert.equal(res.structuredContent?.saved, false);
+  assert.equal(res.structuredContent?.suggestion_id, undefined);
+  assert.equal(env.requests.length, 1);
+  assert.equal(env.requests[0].p.get("seller_id"), "eq." + owner);
+  assert.equal(env.requests[0].p.get("id"), "eq." + a);
+  clean(res);
+  const met = pricing({ products: [{ ...ownedListing, price_cents: 9999 }] });
+  const keep = await met.run("recommend_price", {
+    ...proposal,
+    expected_updated_at: ownedListing.updated_at,
+    save_suggestion: true,
+    expected_price_cents: 9999,
+  });
+  assert.equal(keep.structuredContent.suggested_price_cents, 9999);
+  assert.equal(keep.structuredContent.price_floor_cents, 2620);
+  assert.equal(met.requests.length, 1);
+});
+test("pricing only records a deliberate version-bound draft with exact cents and no raw text", async () => {
+  const env = pricing();
+  const res = await env.run("recommend_price", {
+    ...proposal,
+    fee_base: "net",
+    expected_price_cents: 2495,
+    expected_updated_at: ownedListing.updated_at,
+    save_suggestion: true,
+  });
+  assert.equal(res.structuredContent?.suggestion_id, id(91));
+  assert.equal(res.structuredContent?.saved, true);
+  assert.deepEqual(
+    env.requests.map((r) => [r.table, r.method]),
+    [
+      ["products", "GET"],
+      ["product_suggestions", "POST"],
+    ],
+  );
+  const { insert, p } = env.requests[1];
+  assert.equal(p.get("select"), "id");
+  assert.equal(insert.suggested_value.price_cents, 2541);
+  assert.equal(insert.current_value.price_cents, 2495);
+  assert.equal(insert.current_value.scenario.feeBase, "net");
+  assert.equal(insert.product_updated_at_at_suggestion, ownedListing.updated_at);
+  assert.equal(insert.seller_id, owner);
+  assert.doesNotMatch(
+    JSON.stringify(env.audit),
+    /purchase|storage|return_allowance|1000|2495|2541/,
+  );
+  clean(res);
+});
+test("no write for another owner, buyer, malformed snapshot or changed price", async () => {
+  for (const [options, modify] of [
+    [{ signed: false }, {}],
+    [{ role: "buyer" }, {}],
+    [{ products: [first] }, {}],
+    [{ products: [{ ...ownedListing, updated_at: null }] }, {}],
+    [{}, { expected_price_cents: 2400 }],
+    [{}, { expected_updated_at: "2026-12-01T12:15:12.123457Z" }],
+    [{}, { expected_updated_at: undefined }],
+    [{}, { expected_price_cents: undefined }],
+    [{}, { minimum_margin_pct: 90 }],
+    [{}, { purchase_cost_cents: 1.999 }],
+    [{}, { fee_base: "guess" }],
+  ]) {
+    const env = pricing(options);
+    const res = await env.run("recommend_price", {
+      ...proposal,
+      expected_updated_at: ownedListing.updated_at,
+      save_suggestion: true,
+      expected_price_cents: 2495,
+      ...modify,
+    });
+    assert.equal(res.isError, true, JSON.stringify([options, modify]));
+    assert.ok(!env.requests.some((r) => r.method === "POST"));
+    clean(res);
+  }
+  const dbFailure = pricing({ failure: "product_suggestions" });
+  const res = await dbFailure.run("recommend_price", {
+    ...proposal,
+    expected_updated_at: ownedListing.updated_at,
+    save_suggestion: true,
+    expected_price_cents: 2495,
+  });
+  assert.equal(res.isError, true);
+  clean(res);
 });

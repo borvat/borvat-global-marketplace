@@ -31,6 +31,14 @@ Data is in packs. Identity requires SKU, a valid GTIN (including EAN) with all l
 
 Review changed rows and values first. One invalid or duplicate row blocks the full batch. A physical total below the reserved packs is rejected. Undo is available for the latest successful batch until another action changes that shop. New offers and completed drafts go to review. Featured placement, safety evidence and account status require independent verification.
 
+## Estimating a price
+
+Open an offer and expand the margin calculation. It starts empty. Use the example button or enter every amount for the whole pack in EUR after deducting recoverable VAT. Include packaging in shipping, the expected cost of returns, and any fixed fees in other costs. Select whether percentage commission is charged on the VAT-inclusive or VAT-exclusive price. No rate or allowance is inferred.
+
+The estimate rounds net revenue down to cents and commission up to cents. It compares estimated contribution with the target percentage of net sales. Rounding can change the answer even one cent above the first qualifying price. Every new price is recalculated. The estimate omits any cost the seller did not include. It is separate from invoices, ledger, tax reporting and weekly payouts.
+
+At €24.95 with the explicit sample assumptions the illustrated contribution is €3.41. Copying €26.20 into the price field gives €4.33 on €21.65 net sales. Review and save are still required. Closing clears the cost assumptions. Only the reviewed offer terms enter the local journal. The separate authenticated assistant can save an optional, version-bound proposal with its assumptions only after an explicit request.
+
 ## Checks
 
 From this directory use `npm test`, `npm run lint` and `npm run build`. Rebuild before browser checks. The browser scripts require absolute local paths in `PLAYWRIGHT_MODULE`, `AXE_MODULE` and a private empty `BROWSER_EVIDENCE_DIR` per command. Use matching local Playwright engines and `PLAYWRIGHT_BROWSERS_PATH` or set `CHROMIUM_PATH`, `BORVAT_TEST_BROWSER` and `BORVAT_TEST_EXECUTABLE`. No browser downloads are initiated.
@@ -39,6 +47,7 @@ From this directory use `npm test`, `npm run lint` and `npm run build`. Rebuild 
 - `npm run test:pages` checks all sections, viewport widths, language direction, button names and axe findings.
 - `npm run test:journeys` uses the built file bytes on an intercepted local URL. Chromium writes sample print PDFs. Run `python3 -B scripts/check-print.py "$BROWSER_EVIDENCE_DIR"` with local Poppler, Pillow and zxing-cpp to read them independently.
 - `npm run test:files` exercises direct file loading in engines that allow it.
+- `npm run test:pricing` checks five languages, missing costs, rounding, different commission bases, keyboard focus, cancellation and retention of reviewed prices only.
 - `npm run test:ease` records clicks, scans and machine time for identical individual and grouped tasks. Human time and satisfaction need a separate usability study.
 
 WebKit runs the DOM, state, accessibility, network and error checks without the Playwright screenshot helper that injects a style blocked by the file's CSP.

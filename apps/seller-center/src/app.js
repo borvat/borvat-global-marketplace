@@ -142,6 +142,30 @@ sku|Eigen SKU|Eigene SKU|Référence SKU|Seller SKU|رمز المخزون SKU
 gtin|GTIN of EAN|GTIN oder EAN|GTIN ou EAN|GTIN or EAN|GTIN أو EAN
 title|Productnaam|Produktname|Nom du produit|Product name|اسم المنتج
 price|Prijs|Preis|Prix|Price|السعر
+marginStudy|Wat houd ik over per verpakking?|Was bleibt mir pro Packung?|Que me reste-t-il par lot ?|What do I earn per pack?|كم يتبقى لي من كل عبوة؟
+marginHint|Vul de kosten van de hele verkoopverpakking in, na aftrek van verrekenbare btw. Vul 0 in als er geen kosten zijn. De cijfers verdwijnen bij sluiten.|Kosten für die ganze Verkaufspackung nach Vorsteuerabzug eintragen. 0 für keine Kosten. Beim Schließen werden die Angaben gelöscht.|Saisissez les frais du lot entier après déduction de la TVA récupérable. Entrez 0 si le coût est nul. Les données sont effacées à la fermeture.|Enter costs for the full pack after deducting recoverable VAT. Enter 0 for no cost. Closing clears your figures.|أدخل التكاليف لكامل العبوة بعد خصم الضريبة القابلة للاسترداد. أدخل 0 لأي بند بلا تكلفة. تُمسح الأرقام عند إغلاق النافذة.
+costDelivery|Verzending en verpakking|Versand und Verpackung|Envoi et emballage|Shipping and packaging|الشحن والتغليف
+costStorage|Opslag|Lagerung|Stockage|Storage|التخزين
+costReturns|Verwachte retourkosten|Erwartete Retourenkosten|Coût attendu des retours|Expected return cost|تكلفة المرتجعات المتوقّعة
+costOther|Reclame en overige kosten|Werbung und Sonstiges|Publicité et autres frais|Ads and other costs|الإعلانات وبقية التكاليف
+feeOn|Commissie over|Provision auf|Commission calculée sur|Commission charged on|تُحسب العمولة على
+amountGross|Prijs incl. btw|Preis inkl. MwSt.|Prix TTC|Price incl. VAT|السعر شامل الضريبة
+amountNet|Prijs excl. btw|Preis ohne MwSt.|Prix HT|Price excl. VAT|السعر قبل الضريبة
+vatEstimate|Btw op verkoop|Umsatzsteuer|TVA sur la vente|Sales VAT|ضريبة القيمة المضافة
+targetMargin|Gewenste marge|Zielmarge|Marge visée|Target margin|الهامش المطلوب
+computedMargin|Marge op prijs excl. btw|Marge auf Nettopreis|Marge sur prix HT|Margin on price excl. VAT|الهامش من السعر قبل الضريبة
+estProfit|Geschatte winst per verpakking|Geschätzter Gewinn je Packung|Bénéfice estimé par lot|Estimated profit per pack|الربح المقدّر للعبوة
+costTotal|Opgegeven kosten|Angegebene Kosten|Frais saisis|Entered costs|التكاليف المدخلة
+fillExample|Vul een rekenvoorbeeld in|Beispielwerte einsetzen|Charger un exemple|Fill in sample figures|جرّب أرقاماً توضيحية
+clearCosts|Wis invoer|Eingaben löschen|Effacer les données|Clear inputs|مسح الأرقام
+modelRange|Vul alle bedragen en percentages in met maximaal twee decimalen. Kies de grondslag voor de commissie.|Alle Beträge und Prozentsätze mit bis zu zwei Dezimalstellen eingeben. Grundlage der Provision wählen.|Indiquez tous les montants et taux avec deux décimales au maximum. Choisissez la base de la commission.|Enter all amounts and rates with at most two decimals. Choose the commission basis.|أكمل المبالغ والنسب بمنزلتين عشريّتين كحدّ أقصى، واختر أساس احتساب العمولة.
+modelLimits|Btw tot 30%, commissie tot 50% en marge tot 90%.|MwSt. bis 30 %, Provision bis 50 % und Marge bis 90 %.|TVA max. 30 %, commission max. 50 %, marge max. 90 %.|Up to 30% VAT, 50% commission and 90% margin.|الحد الأقصى للضريبة 30% والعمولة 50% والهامش 90%.
+modelScope|Schatting voor deze prijs, los van je uitbetaling. Netto-omzet en marge naar beneden afgerond, commissie naar boven. Controleer de marge bij elke prijswijziging.|Schätzung für diesen Preis unabhängig von der Auszahlung. Nettoerlös und Marge werden abgerundet, die Provision aufgerundet. Bei jeder Preisänderung neu prüfen.|Estimation distincte du versement. Prix HT et marge arrondis vers le bas, commission vers le haut. Vérifiez la marge à chaque changement de prix.|Estimate for this price, separate from payouts. Net sales and margin round down, commission rounds up. Recheck the margin at every new price.|تقدير لهذا السعر مستقل عن دفعتك. نقرّب المبيعات قبل الضريبة والهامش للأسفل، والعمولة للأعلى. تحقّق من الهامش عند كل تغيير للسعر.
+priceGoal|Laagste prijs voor dit doel, incl. btw|Niedrigster Zielpreis inkl. MwSt.|Prix TTC minimal pour cet objectif|Lowest price meeting target incl. VAT|أدنى سعر يحقّق الهدف شامل الضريبة
+priceUse|Neem deze prijs over in het concept|Preis in Entwurf übernehmen|Utiliser ce prix dans le brouillon|Use this price in the draft|استخدم هذا السعر في المسودة
+meetsGoal|Gewenste marge behaald|Zielmarge erreicht|Marge visée atteinte|Target margin met|السعر يحقّق الهامش المطلوب
+underGoal|Onder de gewenste marge|Unter der Zielmarge|Sous la marge visée|Below target margin|أقل من الهامش المطلوب
+priceUnavailable|Geen richtprijs. Controleer je kosten en je margedoel.|Kein Richtpreis verfügbar. Kosten und Zielmarge prüfen.|Aucun prix proposé. Vérifiez les coûts et la marge visée.|No suggested price. Check your costs and target margin.|لا يوجد سعر مقترح. تحقّق من التكاليف والهامش المطلوب.
 cost|Inkoopprijs|Einkaufspreis|Prix d’achat|Purchase cost|سعر الشراء
 pack|Stuks per verpakking|Stück pro Packung|Unités par lot|Units per pack|قطع بالعبوة
 packs|Verpakkingen|Packungen|Lots|Packs|عبوات

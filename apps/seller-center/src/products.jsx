@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { FileDown, FileUp } from "lucide-react";
+import { MarginStudy } from "./margin-study.jsx";
 import {
   available,
   reserved,
@@ -309,13 +310,14 @@ const terms = (values) => ({
   stock: readCount(values.stock),
   service: values.service,
 });
-function Terms({ value, set, product }) {
+function Terms({ value, set, product, priceRef }) {
   const { s, t } = useDesk();
   const change = (k) => (e) => set({ ...value, [k]: e.target.value });
   return (
     <div className="form-grid">
       <Field label={t("price") + " · EUR"}>
         <input
+          ref={priceRef}
           name="price"
           data-testid="price"
           inputMode="decimal"
@@ -447,6 +449,8 @@ function SubmitDraft() {
 function EditOffer() {
   const { s, t, act, overlay, close, amount, open } = useDesk();
   const p = productOf(s, overlay.id);
+  const [study, setStudy] = useState({});
+  const priceRef = useRef(null);
   const [values, set] = useState({
     price: formatInput(p.priceCents),
     stock: String(p.stock),
@@ -538,8 +542,18 @@ function EditOffer() {
           ))}
         </div>
       ) : (
-        <Terms value={values} set={set} product={p} />
+        <Terms value={values} set={set} product={p} priceRef={priceRef} />
       )}
+      <MarginStudy
+        form={study}
+        set={setStudy}
+        price={next.priceCents}
+        preview={preview}
+        copy={(price) => {
+          set({ ...values, price });
+          priceRef.current?.focus();
+        }}
+      />
       {error}
       <Notice>
         {t("future")} {t("packNote")}

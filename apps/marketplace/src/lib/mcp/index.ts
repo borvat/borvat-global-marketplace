@@ -33,6 +33,7 @@ export default defineMcp({
     "Artikelprijzen zijn geen totaalprijzen voor een bezorgadres. Bevestig het exacte aanbod, de winkel, de verpakking, het land en de bezorgkosten. Vraag opnieuw toestemming als een keuze wijzigt.",
     "Koper: get_recommendations, list_my_orders. Bestellen en betalen gebeurt via de website met expliciete goedkeuring van de koper.",
     "Verkoper: analyze_catalog, analyze_sales, analyze_inventory, detect_listing_problems, list_my_products, list_seller_orders, update_order_status, create_product_draft, suggest_product_content, recommend_price, bol_configure, bol_import_products.",
+    "  Bij recommend_price eerst de kosten van één volledige verkoopeenheid opvragen, nooit aannemen. Begin zonder opslag. Toon aannames en resultaat. Vraag apart toestemming voor een opgeslagen voorstel met inkoopkosten en geef dan exact de getoonde prijs en productversie mee.",
     "  Suggesties (title/description/price) worden NIET automatisch toegepast — de verkoper accepteert of weigert ze in het dashboard (/seller/suggestions).",
     "  Concept-producten via create_product_draft zijn onzichtbaar tot de verkoper ze zelf publiceert.",
     "Admin: monitor_marketplace_quality. Admins ontvangen alerts en aanbevelingen; ze blokkeren gebruikers of verwijderen producten uitsluitend via het dashboard.",
