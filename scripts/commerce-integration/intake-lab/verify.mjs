@@ -9,6 +9,7 @@ import {
   loadIntake,
   saveLegal,
   submitIntake,
+  reopenIntake,
   saveApplication,
   identityForm,
   applicationForm,
@@ -83,6 +84,10 @@ const source = [
     [[97, 183]],
   ),
 ];
+const reopenCandidate = reviewed(
+  "./seller-reopen-application-v1.sql",
+  "fc3c5feeb8d7e29703e3ae617a987e70b78d4f11f861f9935ce64cc85270bda1",
+);
 const candidate = reviewed(
   "./seller-request-market-review-v1.sql",
   "520d9d2cfb77fafea6aa313411ddfc05564beb778b53185f772394839df05c7c",
@@ -132,6 +137,7 @@ const fixture = `
 `;
 const method = "seller_request_market_review_v1";
 const names = new Set([
+  "seller_reopen_application_v1",
   method,
   "seller_get_legal_identity",
   "seller_get_application",
@@ -244,6 +250,7 @@ test("member application and independent review, isolated in-memory PostgreSQL",
   );
   await db.exec("reset role");
   await db.exec(candidate);
+  await db.exec(reopenCandidate);
   await actor();
   await t.test(
     "only current members, one shop and one reviewed version",
@@ -393,6 +400,76 @@ test("member application and independent review, isolated in-memory PostgreSQL",
         4,
       );
       await actor();
+    },
+  );
+  await t.test(
+    "seller can reopen a rejection, including a legacy half-reopened application, without erasing the refusal",
+    async () => {
+      await actor(reviewer);
+      await admin(be.app, "start_review");
+      await admin(be.app, "reject", "Correct registration");
+      await actor();
+      const rejected = await open(markets[1]);
+      assert.equal(rejected.legal.verification_status, "rejected");
+      await assert.rejects(
+        saveApplication(
+          api,
+          rejected,
+          applicationForm(rejected.app),
+          be.app.store_id,
+        ),
+        /locked/,
+      );
+      await actor(outsider);
+      await assert.rejects(
+        api.call("seller_reopen_application_v1", request(rejected)),
+        /not_authorised/,
+      );
+      await actor();
+      await assert.rejects(
+        api.call("seller_reopen_application_v1", {
+          ...request(rejected),
+          p_store_id: null,
+        }),
+        /application_changed/,
+      );
+      await db.exec("begin");
+      try {
+        const reopened = await reopenIntake(api, rejected);
+        assert.equal(reopened.app.status, "draft");
+        assert.equal(reopened.legal.verification_status, "draft");
+        assert.equal(reopened.legal.editable, true);
+        assert.equal(reopened.app.rejection_reason, "Correct registration");
+        assert.equal(
+          reopened.app.history.filter((e) => e.event_type === "reopened")
+            .length,
+          1,
+        );
+        await assert.rejects(reopenIntake(api, reopened), /locked/);
+      } finally {
+        await db.exec("rollback");
+      }
+      await api.call("seller_upsert_application", { p_company_id: be.company });
+      const partial = await open(markets[1]);
+      assert.equal(partial.app.status, "draft");
+      assert.equal(partial.legal.verification_status, "rejected");
+      const repaired = await reopenIntake(api, partial);
+      assert.equal(
+        repaired.app.history.filter((e) => e.event_type === "reopened").length,
+        1,
+      );
+      assert.equal(repaired.legal.verification_status, "draft");
+      const edited = await saveLegal(api, repaired, {
+        ...identityForm(repaired.legal),
+        address_line2: "Unit 5",
+      });
+      assert.equal(edited.legal.address_line2, "Unit 5");
+      const resubmitted = await submitIntake(api, edited);
+      assert.equal(resubmitted.app.status, "submitted");
+      await assert.rejects(
+        api.call("seller_reopen_application_v1", request(resubmitted)),
+        /application_changed/,
+      );
     },
   );
   await t.test(

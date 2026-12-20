@@ -32,6 +32,8 @@ import {
   type AppDraft,
   PartialIntakeError,
   appEditable,
+  canReopen,
+  reopenIntake,
   legalEditable,
   conflict,
   lockedIdentifier,
@@ -457,7 +459,7 @@ function Editor({
   const [notice, setNotice] = useState<Notice | null>(null);
   const [invalid, indicate] = useState<FieldName | null>(null);
   const [part, setPart] = useState<Part>(() =>
-    !appEditable(initial.app) || !reviewEligibility(initial)
+    !appEditable(initial.app) || canReopen(initial) || !reviewEligibility(initial)
       ? "review"
       : initial.legal.verification_status && !validateIdentity(identityForm(initial.legal))
         ? "application"
@@ -474,7 +476,7 @@ function Editor({
       region === "DE"
         ? t("Handelsregister", "Registereintrag", "Registre allemand", "German register entry")
         : profile.label;
-  const mayEdit = appEditable(app);
+  const mayEdit = appEditable(app) && !canReopen(saved);
   const editable = mayEdit && legalEditable(saved.legal);
   const firstDirty = JSON.stringify(legal) !== JSON.stringify(identityForm(saved.legal));
   const secondDirty = JSON.stringify(plan) !== JSON.stringify(applicationForm(app));
@@ -483,8 +485,8 @@ function Editor({
   const reason =
     app?.status === "information_required"
       ? app.information_required_reason
-      : app?.status === "rejected"
-        ? app.rejection_reason
+      : canReopen(saved)
+        ? app?.rejection_reason
         : app?.status === "suspended"
           ? app.suspension_reason
           : null;
@@ -547,7 +549,7 @@ function Editor({
       "No review confirmation. Reload the current status. A draft does not count as submitted.",
     ),
   };
-  async function commit(action: Part) {
+  async function commit(action: Part | "reopen") {
     if (lock.current || unavailable) return;
     const error =
       action === "identity"
@@ -575,8 +577,11 @@ function Editor({
           ? await saveLegal(memberIntake, saved, legal)
           : action === "application"
             ? await saveApplication(memberIntake, saved, plan, workspace.store_id)
-            : await submitIntake(memberIntake, saved);
+            : action === "reopen"
+              ? await reopenIntake(memberIntake, saved)
+              : await submitIntake(memberIntake, saved);
       setSaved(next);
+      if (action === "reopen") jump("identity");
       if (action === "identity") {
         setLegal(identityForm(next.legal));
         if (!validateIdentity(identityForm(next.legal))) jump("application");
@@ -592,7 +597,7 @@ function Editor({
       } else if (error instanceof Error && error.message === "clear") setNotice("clear");
       else if (error instanceof Error && ["stale", "scope", "actor"].includes(error.message))
         setNotice("stale");
-      else setNotice(action === "review" ? "unavailable" : "failed");
+      else setNotice(action === "review" || action === "reopen" ? "unavailable" : "failed");
     } finally {
       lock.current = false;
       setBusy(false);
@@ -991,19 +996,12 @@ function Editor({
               <Button className={controlStyle} type="submit" disabled={busy || unavailable}>
                 {busy
                   ? loading(t)
-                  : app?.status === "rejected"
-                    ? t(
-                        "Als concept heropenen",
-                        "Als Entwurf öffnen",
-                        "Réouvrir en brouillon",
-                        "Reopen as draft",
-                      )
-                    : t(
-                        "Verkoopplan opslaan",
-                        "Verkaufsplan speichern",
-                        "Enregistrer l’activité",
-                        "Save selling plan",
-                      )}
+                  : t(
+                      "Verkoopplan opslaan",
+                      "Verkaufsplan speichern",
+                      "Enregistrer l’activité",
+                      "Save selling plan",
+                    )}
                 <ArrowRight aria-hidden />
               </Button>
             )}
@@ -1028,7 +1026,33 @@ function Editor({
                   </div>
                 ))}
             </dl>
-            {mayEdit ? (
+            {canReopen(saved) ? (
+              <div className="space-y-2">
+                <p>
+                  {t(
+                    "Open de gegevens en het verkoopplan opnieuw als concept. De eerdere beoordeling blijft bewaard.",
+                    "Firmendaten und Antrag wieder als Entwurf öffnen. Die frühere Entscheidung bleibt erhalten.",
+                    "Rouvrez les données et le dossier en brouillon. La décision précédente reste enregistrée.",
+                    "Reopen the business details and selling plan as drafts. The earlier decision stays on record.",
+                  )}
+                </p>
+                <Button
+                  className={controlStyle}
+                  type="button"
+                  disabled={busy || unavailable}
+                  onClick={() => commit("reopen")}
+                >
+                  {busy
+                    ? loading(t)
+                    : t(
+                        "Als concept heropenen",
+                        "Als Entwurf öffnen",
+                        "Réouvrir en brouillon",
+                        "Reopen as draft",
+                      )}
+                </Button>
+              </div>
+            ) : mayEdit ? (
               <div className="space-y-4">
                 {(missing || dirty) && (
                   <div className="rounded-xl bg-accent p-4">

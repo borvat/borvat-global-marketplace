@@ -185,7 +185,7 @@ export function legalEditable(r: Legal) {
   );
 }
 export function appEditable(r: Application) {
-  return !r || ["draft", "information_required", "rejected"].includes(r.status);
+  return !r || ["draft", "information_required"].includes(r.status);
 }
 
 export function validateIdentity(input: LegalDraft, complete = true): keyof LegalDraft | null {
@@ -403,7 +403,7 @@ export async function saveApplication(
   draft: AppDraft,
   store: string | null,
 ) {
-  if (!appEditable(s.app)) stop("locked");
+  if (!appEditable(s.app) || s.legal.verification_status === "rejected") stop("locked");
   if (
     (store !== null && !z.uuid().safeParse(store).success) ||
     (s.app?.store_id && s.app.store_id !== store)
@@ -428,7 +428,7 @@ export async function saveApplication(
   )
     stop("clear");
   const now = await current(api, s);
-  if (existing && existing.status !== "rejected" && matches(existing, fields)) return now;
+  if (existing && matches(existing, fields)) return now;
   return confirm(
     api,
     now,
@@ -443,18 +443,48 @@ export async function saveApplication(
   );
 }
 
+export function canReopen(s: IntakeSnapshot) {
+  return (
+    !!s.app &&
+    ["draft", "rejected"].includes(s.app.status) &&
+    s.legal.verification_status === "rejected"
+  );
+}
+function expectedRecords(s: IntakeSnapshot) {
+  if (!s.app) stop("incomplete");
+  return {
+    p_application_id: s.app.id,
+    p_application_updated_at: s.app.updated_at,
+    p_store_id: s.app.store_id,
+    p_identity: s.legal,
+  };
+}
+export async function reopenIntake(api: IntakeSource, s: IntakeSnapshot) {
+  if (!s.app || !canReopen(s)) stop("locked");
+  const now = await current(api, s);
+  const before = s.app;
+  return confirm(
+    api,
+    now,
+    "seller_reopen_application_v1",
+    expectedRecords(now),
+    (r) =>
+      r.app?.id === before.id &&
+      r.app.status === "draft" &&
+      r.app.store_id === before.store_id &&
+      same(applicationForm(r.app), applicationForm(before)) &&
+      r.legal.verification_status === "draft" &&
+      r.legal.editable &&
+      same(identityForm(r.legal), identityForm(now.legal)) &&
+      same(r.legal.identifiers, now.legal.identifiers),
+  );
+}
+
 export async function submitIntake(api: IntakeSource, s: IntakeSnapshot) {
   if (!s.app || reviewEligibility(s)) stop("incomplete");
   const now = await current(api, s);
   const nl = regionOf(now.legal) === "NL";
-  const args = nl
-    ? {}
-    : {
-        p_application_id: s.app.id,
-        p_application_updated_at: s.app.updated_at,
-        p_store_id: s.app.store_id,
-        p_identity: now.legal,
-      };
+  const args = nl ? {} : expectedRecords(now);
   const before = s.app;
   return confirm(
     api,

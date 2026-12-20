@@ -19,3 +19,7 @@ node --import ./scripts/foundation/no-external-network.mjs --import ./apps/marke
 The test pins the complete source files before extracting specific membership, identity, application, review and Dutch submission statements. It exercises the real TypeScript form against an in-memory engine with synthetic users and companies. It reads no connection string and calls no registry. The original migration directory includes unrelated data operations and must never be replayed as a set.
 
 This evidence covers the selected statements and a single connection. It cannot attest to a hosted schema, actual grants, an external registry, parallel production users or legal compliance. Keep candidate SQL, identifiers, private contact details and decision evidence off shared services until a separate privacy, policy, concurrency, grant and deployment review.
+
+## Rejection and correction
+
+A test of the original request after rejection showed an application in `draft` while the company identity stayed `rejected` and uneditable. The separate `seller-reopen-application-v1.sql` candidate restores both records in a single transaction on an explicit request. It can repair the previous partial state. It preserves the rejection reason and history, does not repeat the reopen event and never resubmits automatically. When the function is unavailable the UI does not attempt the original partial operation.

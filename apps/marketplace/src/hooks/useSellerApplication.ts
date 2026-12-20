@@ -98,6 +98,7 @@ const operations = new Set([
   "seller_upsert_application",
   "seller_submit_application",
   "seller_request_market_review_v1",
+  "seller_reopen_application_v1",
 ]);
 // A reviewed optional function may be absent from a hosted installation.
 // Failure must leave a draft and must never route through another market.
