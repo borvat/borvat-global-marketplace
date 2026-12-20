@@ -19,7 +19,17 @@ import {
   applyBatch,
   undoBatch,
 } from "./catalog.mjs";
+import { prepareCheck, packConditions } from "./return-checks.mjs";
+export {
+  packConditions,
+  controlCodes,
+  returnBacklog,
+} from "./return-checks.mjs";
 export { deliveryWeek, holdDeadline, caseMessage };
+
+export function planCheck(s, input) {
+  return prepareCheck(s, who(s.shop), input);
+}
 export * from "./catalog.mjs";
 
 export const shops = Object.freeze({
@@ -86,6 +96,7 @@ export function createDesk(shop = "noord") {
     invoices: [],
     returns: [],
     credits: [],
+    checks: [],
     messages: [],
     delegated: false,
     registration: [],
@@ -106,6 +117,7 @@ export function createDesk(shop = "noord") {
     const o = {
       id,
       sku: row.sku,
+      gtin: row.gtin,
       pack: row.pack,
       priceCents: row.priceCents,
       qty,
@@ -498,7 +510,8 @@ function ticketAction(s, kind, input) {
     ensure(
       r.status === "received" &&
         !r.inspected &&
-        ["sealed", "damaged", "incomplete"].includes(input.condition),
+        (packConditions.includes(input.condition) ||
+          (input.condition === "mixed" && r.qty > 1)),
       "stage",
     );
     r.inspected = input.condition;
@@ -647,6 +660,10 @@ const actions = {
   undo(s, p) {
     fields(p, []);
     undoBatch(s);
+  },
+  checkPack(s, payload) {
+    const row = planCheck(s, payload);
+    s.checks.push({ ...row, checkedAt: s.at });
   },
   simulateProof: recordProof,
   issue,
