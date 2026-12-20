@@ -50,7 +50,8 @@ function SearchPage() {
       let query = supabase
         .from("products")
         .select("id,title,price_cents,image_url,seller_id")
-        .eq("is_active", true);
+        .eq("is_active", true)
+        .eq("is_draft", false);
       if (q) query = query.ilike("title", `%${q}%`);
       if (cat) query = query.eq("category_id", cat);
       if (priceMax) query = query.lte("price_cents", priceMax * 100);

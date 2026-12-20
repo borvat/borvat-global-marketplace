@@ -1,4 +1,6 @@
 import type { ApprovedOfferSnapshot, ReelVariant } from "./domain";
+import { hasContact } from "../../../../../packages/markets/private-contact.mjs";
+import { filled, whole } from "../catalog/evidence";
 
 export const REELS_PRIVATE_BUCKET = "borvat-reels-private";
 export const REEL_UPLOAD_LIMITS = {
@@ -65,16 +67,19 @@ export function validateUploadFile(file: UploadFileDescriptor): void {
   if (file.sizeBytes > REEL_UPLOAD_LIMITS.maxBytes) {
     throw new Error("reel_upload_too_large");
   }
-  if (!checksumPattern.test(file.checksumSha256)) {
+  if (!filled(file.checksumSha256) || !checksumPattern.test(file.checksumSha256)) {
     throw new Error("reel_upload_checksum_invalid");
   }
   if (
+    !Number.isFinite(file.durationSeconds) ||
     file.durationSeconds < REEL_UPLOAD_LIMITS.minDurationSeconds ||
     file.durationSeconds > REEL_UPLOAD_LIMITS.maxDurationSeconds
   ) {
     throw new Error("reel_upload_duration_out_of_range");
   }
   if (
+    !whole(file.width) ||
+    !whole(file.height) ||
     file.width < REEL_UPLOAD_LIMITS.minWidth ||
     file.height < REEL_UPLOAD_LIMITS.minHeight ||
     file.width > REEL_UPLOAD_LIMITS.maxWidth ||
@@ -114,14 +119,18 @@ export function assertUploadIntentAllowed(
   if (request.priceCentsSnapshot !== offer.priceCents) {
     throw new Error("price_changed");
   }
-  if (!request.rightsConsent) throw new Error("rights_consent_missing");
-  if (!request.title.trim() || !request.caption.trim()) {
+  if (request.rightsConsent !== true) throw new Error("rights_consent_missing");
+  if (!filled(request.title) || !filled(request.caption)) {
     throw new Error("copy_missing");
   }
-  if (externalContactPattern.test(`${request.title} ${request.caption}`)) {
+  if (
+    hasContact(request.title) ||
+    hasContact(request.caption) ||
+    externalContactPattern.test(`${request.title} ${request.caption}`)
+  ) {
     throw new Error("external_contact_forbidden");
   }
-  if (!request.idempotencyKey.trim()) {
+  if (!filled(request.idempotencyKey)) {
     throw new Error("reel_upload_idempotency_key_missing");
   }
 }

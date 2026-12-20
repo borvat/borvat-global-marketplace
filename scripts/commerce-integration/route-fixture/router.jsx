@@ -1,0 +1,24 @@
+import { account } from "./sample.mjs";
+export const state = { id: "p0", search: {} };
+export function createFileRoute() {
+  return (setup) => ({
+    component: setup.component,
+    useParams: () => ({ id: state.id }),
+    useSearch: () => setup.validateSearch?.(state.search) ?? state.search,
+    useRouteContext: () => ({ user: { id: account() } }),
+  });
+}
+export function Link({ to, params, search, ...rest }) {
+  const query = new URLSearchParams(search ?? {}).toString();
+  return (
+    <a
+      {...rest}
+      href={to.replace("$id", params?.id ?? "") + (query ? "?" + query : "")}
+    />
+  );
+}
+export function useNavigate() {
+  return () => {
+    throw Error("Not routed in a component fixture");
+  };
+}

@@ -59,6 +59,7 @@ function LegacyHome() {
       .from("products")
       .select("id,title,price_cents,image_url,seller_id")
       .eq("is_active", true)
+      .eq("is_draft", false)
       .order("created_at", { ascending: false })
       .limit(12)
       .then(async ({ data }) => setProducts(await withPublicSellerNames(data ?? [])));
@@ -66,6 +67,7 @@ function LegacyHome() {
       .from("products")
       .select("id,title,price_cents,image_url,seller_id")
       .eq("is_active", true)
+      .eq("is_draft", false)
       .order("created_at", { ascending: false })
       .limit(6)
       .then(async ({ data }) => setDeals(await withPublicSellerNames(data ?? [])));

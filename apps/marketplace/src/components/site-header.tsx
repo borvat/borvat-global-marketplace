@@ -2,50 +2,63 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Search, ShoppingCart, User, Menu, Store, Heart, LogOut } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import type { Session } from "@supabase/supabase-js";
-import borvatLogo from "@/assets/borvat-logo.jpg.asset.json";
+import { useVerifiedBuyer, basketChange } from "@/hooks/use-verified-buyer";
+import { BorvatMark } from "./commercial/shop/brand";
 
 export function SiteHeader() {
-  const [session, setSession] = useState<Session | null>(null);
-  const [cartCount, setCartCount] = useState(0);
-  const [wishlistCount, setWishlistCount] = useState(0);
+  const { id: userId } = useVerifiedBuyer();
+  const [counts, setCounts] = useState<{ owner: string; cart: number; wishlist: number } | null>(
+    null,
+  );
+  const cartCount = counts && counts.owner === userId ? counts.cart : 0;
+  const wishlistCount = counts && counts.owner === userId ? counts.wishlist : 0;
   const [q, setQ] = useState("");
   const [mobileMenu, setMobileMenu] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
-    return () => sub.subscription.unsubscribe();
-  }, []);
-
-  useEffect(() => {
-    if (!session) {
-      setCartCount(0);
-      setWishlistCount(0);
-      return;
+    setCounts(null);
+    if (!userId) return;
+    let revision = 0;
+    function load() {
+      if (!userId) return;
+      const current = ++revision;
+      void Promise.all([
+        supabase.from("cart_items").select("quantity").eq("user_id", userId),
+        supabase
+          .from("wishlist_items")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", userId),
+      ])
+        .then(([cart, wishlist]) => {
+          if (current !== revision) return;
+          setCounts({
+            owner: userId,
+            cart: cart.error ? 0 : (cart.data?.reduce((sum, r) => sum + r.quantity, 0) ?? 0),
+            wishlist: wishlist.error ? 0 : (wishlist.count ?? 0),
+          });
+        })
+        .catch(() => {
+          if (current === revision) setCounts(null);
+        });
     }
-    supabase
-      .from("cart_items")
-      .select("quantity", { count: "exact" })
-      .then(({ data }) => {
-        setCartCount(data?.reduce((s, r) => s + (r.quantity ?? 0), 0) ?? 0);
-      });
-    supabase
-      .from("wishlist_items")
-      .select("id", { count: "exact" })
-      .then(({ count }) => setWishlistCount(count ?? 0));
-  }, [session]);
+    load();
+    window.addEventListener(basketChange, load);
+    return () => {
+      ++revision;
+      window.removeEventListener(basketChange, load);
+    };
+  }, [userId]);
 
   return (
     <header className="bg-brand text-brand-foreground sticky top-0 z-40">
       <div className="max-w-7xl mx-auto px-3 py-2 flex items-center gap-3">
         <Link
           to="/"
-          className="flex items-center shrink-0 bg-white rounded-lg px-3 py-1.5"
+          className="flex shrink-0 items-center rounded-lg bg-white px-2 py-1.5 text-brand [--bv-spark:#d83935] [&_svg]:h-auto [&_svg]:w-20 sm:[&_svg]:w-28"
           aria-label="Borvat home"
         >
-          <img src={borvatLogo.url} alt="Borvat" className="h-8 w-auto" />
+          <BorvatMark />
         </Link>
 
         <form
@@ -53,25 +66,26 @@ export function SiteHeader() {
             e.preventDefault();
             if (q.trim()) navigate({ to: "/search", search: { q } });
           }}
-          className="flex-1 flex bg-white rounded-lg overflow-hidden shadow-sm"
+          className="flex min-w-0 flex-1 rounded-lg bg-white shadow-sm focus-within:ring-2 focus-within:ring-white"
         >
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
+            aria-label="Product zoeken"
             placeholder="Waar ben je naar op zoek?"
-            className="flex-1 px-3 py-2 text-foreground text-sm outline-none"
+            className="min-w-0 flex-1 rounded-s-lg px-3 py-2 text-foreground text-sm outline-none"
           />
           <button
             type="submit"
-            className="bg-accent-yellow text-accent-foreground px-4 flex items-center font-bold"
+            className="flex items-center rounded-e-lg bg-accent-yellow px-3 font-bold text-accent-foreground"
             aria-label="Zoeken"
           >
             <Search className="w-5 h-5" />
           </button>
         </form>
 
-        <nav className="hidden md:flex items-center gap-4 text-sm">
-          {session ? (
+        <nav aria-label="Mijn BORVAT" className="hidden lg:flex items-center gap-4 text-sm">
+          {userId ? (
             <>
               <Link to="/account" className="flex items-center gap-1 hover:underline">
                 <User className="w-4 h-4" /> Account
@@ -93,10 +107,14 @@ export function SiteHeader() {
           <Link to="/seller" className="flex items-center gap-1 hover:underline">
             <Store className="w-4 h-4" /> Verkopen
           </Link>
-          <Link to="/cart" className="flex items-center gap-1 hover:underline relative">
-            <ShoppingCart className="w-5 h-5" />
+          <Link
+            to="/cart"
+            className="relative flex min-h-9 min-w-9 items-center justify-center gap-1 hover:underline"
+            aria-label={`Winkelmandje (${cartCount})`}
+          >
+            <ShoppingCart aria-hidden className="w-5 h-5" />
             {cartCount > 0 && (
-              <span className="absolute -top-2 -right-2 bg-accent-yellow text-accent-foreground text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold">
+              <span className="absolute -top-1 -right-1 bg-accent-yellow text-accent-foreground text-xs rounded-full min-w-5 px-1 h-5 flex items-center justify-center font-bold">
                 {cartCount}
               </span>
             )}
@@ -104,16 +122,28 @@ export function SiteHeader() {
         </nav>
 
         <button
-          className="md:hidden p-2"
+          className="lg:hidden p-2"
           onClick={() => setMobileMenu(!mobileMenu)}
           aria-label="Menu"
+          aria-expanded={mobileMenu}
+          aria-controls={mobileMenu ? "borvat-mobile-menu" : undefined}
         >
           <Menu className="w-6 h-6" />
         </button>
       </div>
 
       {mobileMenu && (
-        <div className="md:hidden border-t border-white/10 bg-brand/95 px-3 py-2 space-y-2 text-sm">
+        <nav
+          aria-label="Mijn BORVAT"
+          id="borvat-mobile-menu"
+          className="lg:hidden border-t border-white/10 bg-brand/95 px-3 py-2 space-y-2 text-sm"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setMobileMenu(false);
+          }}
+          onClick={(e) => {
+            if (e.target instanceof Element && e.target.closest("a")) setMobileMenu(false);
+          }}
+        >
           <Link to="/" className="block py-1 hover:underline">
             Home
           </Link>
@@ -129,7 +159,7 @@ export function SiteHeader() {
           <Link to="/seller" className="block py-1 hover:underline">
             Verkopen
           </Link>
-        </div>
+        </nav>
       )}
 
       <CategoryStrip />

@@ -25,7 +25,7 @@ export type PublicStoreProfile = {
  * The verified badge is derived server-side; it can never be forged client-side.
  */
 export const getPublicStoreProfile = createServerFn({ method: "GET" })
-  .inputValidator((data: { slug: string }) => ({
+  .validator((data: { slug: string }) => ({
     slug: String(data?.slug ?? "")
       .toLowerCase()
       .slice(0, 64),

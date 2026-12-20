@@ -3,6 +3,8 @@ import { filled, whole } from "../catalog/evidence";
 export type ReelStatus =
   | "draft"
   | "queued_generation"
+  | "quarantined"
+  | "rendering"
   | "pending_review"
   | "published"
   | "paused"
@@ -52,6 +54,8 @@ export interface ProductReel {
   title: string;
   caption: string;
   mediaUrl: string | null;
+  /** Epoch milliseconds. Only signed, public clips have this field. */
+  mediaValidUntil?: number;
   posterUrl: string | null;
   durationSeconds: number | null;
   width: number | null;

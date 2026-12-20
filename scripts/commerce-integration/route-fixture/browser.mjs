@@ -1,0 +1,512 @@
+import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { artifacts } from "./bundle.mjs";
+const env = process.env;
+const engine = env.BORVAT_TEST_BROWSER ?? "chromium";
+assert.ok(["chromium", "firefox", "webkit"].includes(engine));
+assert.ok(env.BROWSER_EVIDENCE_DIR && env.AXE_MODULE && env.PLAYWRIGHT_MODULE);
+const out = resolve(env.BROWSER_EVIDENCE_DIR);
+await mkdir(out, { recursive: true });
+const files = await artifacts();
+// A 6-second silent, locally generated colour test, with no person or asset.
+const video = execFileSync("ffmpeg", [
+  "-nostdin",
+  "-loglevel",
+  "error",
+  "-f",
+  "lavfi",
+  "-i",
+  "testsrc2=s=360x640:r=8:d=6",
+  "-an",
+  "-threads",
+  "1",
+  "-c:v",
+  "libvpx",
+  "-b:v",
+  "160k",
+  "-deadline",
+  "realtime",
+  "-f",
+  "webm",
+  "pipe:1",
+]);
+const localBlobs = [];
+const { [engine]: pw } = await import(
+  pathToFileURL(resolve(env.PLAYWRIGHT_MODULE))
+);
+const browser = await pw.launch({
+  headless: true,
+  executablePath:
+    engine === "chromium" ? env.CHROMIUM_PATH : env.BORVAT_TEST_EXECUTABLE,
+});
+const url = "http://127.0.0.1:4143";
+const errors = [],
+  checks = [],
+  requests = [],
+  axe = [];
+let passed = false,
+  page;
+const route = (name, id, search) =>
+  page.evaluate(
+    ([v, i, q]) => window.fixture.render(v, i, q),
+    [name, id, search],
+  );
+const verify = (name) => {
+  checks.push(name);
+  console.log("PASS", name);
+};
+const tid = (id) => page.getByTestId(id);
+const btn = (name) => page.getByRole("button", { name, exact: true });
+const title = (text) =>
+  page.getByRole("heading", { level: 1, name: text, exact: true });
+const wait = async (condition) => page.waitForFunction(condition);
+const change = (fn) => page.evaluate(fn);
+async function shot(name) {
+  await page.evaluate(() => document.fonts.ready);
+  // Let the same finite CSS transitions as the app finish before taking a
+  // contrast sample. All visible toasts remain in the measured document.
+  await page.evaluate(async () => {
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    );
+    await Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime))
+        .map((a) => a.finished),
+    );
+  });
+  const report = await page.evaluate(async () => {
+    const results = await window.axe.run({
+      runOnly: {
+        type: "tag",
+        values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+      },
+    });
+    return {
+      viewport: innerWidth,
+      content: document.documentElement.scrollWidth,
+      gaps: results.violations.map((v) => [
+        v.id,
+        v.nodes.length,
+        v.nodes[0].target,
+        v.nodes[0].failureSummary,
+      ]),
+    };
+  });
+  axe.push({ name, ...report });
+  if (report.gaps.length || report.content > report.viewport + 1)
+    console.log("ISSUE", name, JSON.stringify(report).slice(0, 600));
+  await page.screenshot({ path: join(out, name + ".jpg"), quality: 90 });
+}
+async function begin(width, simulatedTime = false) {
+  if (page) await page.close();
+  page = await browser.newPage({
+    viewport: { width, height: 890 },
+    serviceWorkers: "block",
+    timezoneId: "America/Los_Angeles",
+  });
+  if (simulatedTime)
+    await page.clock.install({ time: new Date("2026-12-20T13:00:00Z") });
+  page.setDefaultTimeout(5800);
+  page.on("pageerror", (err) => errors.push(err.message.slice(0, 185)));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(msg.text().slice(0, 185));
+  });
+  await page.route("**/*", (route) => {
+    const loc = new URL(route.request().url());
+    if (
+      loc.protocol === "blob:" &&
+      loc.origin === url &&
+      route.request().resourceType() === "image"
+    ) {
+      localBlobs.push("local image");
+      return route.continue();
+    }
+    const file = loc.origin === url && files.get(loc.pathname);
+    if (!file) {
+      requests.push(loc.protocol);
+      return route.abort();
+    }
+    return route.fulfill({ contentType: file[1], body: Buffer.from(file[0]) });
+  });
+  await page.addInitScript({ path: resolve(env.AXE_MODULE) });
+  await page.addInitScript(
+    (body) => {
+      window.sampleVideo = body;
+    },
+    "data:video/webm;base64," + video.toString("base64"),
+  );
+  await page.goto(url + "/", { timeout: 15000 });
+  await title("Beker").waitFor();
+}
+async function shopping(width) {
+  await begin(width);
+  const saved = btn("Verwijder uit verlanglijstje · Vaas");
+  await saved.waitFor();
+  const batches = await change(() =>
+    fixture.sample.log.filter(
+      (e) => e.name === "wishlist_items" && e.tests.some((t) => t[0] === "in"),
+    ),
+  );
+  // Main product may mount in the same commit as the suggestions.
+  const lists = batches.map((e) => e.tests.find((t) => t[0] === "in")[2]);
+  assert.deepEqual(lists.flat().sort(), ["p0", "p1", "p2", "p3", "p4"]);
+  assert.equal(
+    lists.filter((ids) =>
+      ["p1", "p2", "p3", "p4"].every((id) => ids.includes(id)),
+    ).length,
+    1,
+  );
+  await page.locator("main video").waitFor();
+  await shot("product-" + width);
+  verify("batched wishlist, active suggestions and product video at " + width);
+  await saved.click();
+  await btn("Voeg toe aan verlanglijstje · Vaas").waitFor();
+  await btn("Voeg toe aan verlanglijstje").click();
+  await btn("Verwijder uit verlanglijstje").waitFor();
+  await route("saved");
+  await btn("Verwijder uit verlanglijstje · Beker").waitFor();
+  await shot("saved-" + width);
+  await btn("Verwijder uit verlanglijstje · Beker").click();
+  await page.getByText("Je verlanglijstje is nog leeg.").waitFor();
+  verify("saved items update the card, header and list");
+  await route("product");
+  await title("Beker").waitFor();
+  await change(() => {
+    fixture.sample.tables.products[0].price_cents = 1380;
+  });
+  await btn("In winkelwagen").click();
+  await wait(() =>
+    document.querySelector("main").textContent.includes("13,80"),
+  );
+  assert.ok(
+    !(await change(() =>
+      fixture.sample.tables.cart_items.some((r) => r.product_id === "p0"),
+    )),
+  );
+  await change(() => {
+    fixture.sample.rejectWrite = true;
+  });
+  await btn("In winkelwagen").click();
+  await wait(() => document.body.textContent.includes("niet worden bevestigd"));
+  assert.ok(
+    !(await page
+      .getByText("Toegevoegd aan je winkelmandje.", { exact: true })
+      .count()),
+  );
+  await change(() => {
+    fixture.sample.rejectWrite = false;
+  });
+  await btn("Vermeerder").click();
+  await btn("In winkelwagen").click();
+  await wait(() =>
+    fixture.sample.tables.cart_items.some(
+      (r) => r.product_id === "p0" && r.quantity === 2,
+    ),
+  );
+  verify(
+    "changed price and rejected write show no success, confirmed update adds two",
+  );
+  await route("cart");
+  await title("Winkelmandje").waitFor();
+  await tid("cart-subtotal").waitFor();
+  assert.match(await tid("cart-subtotal").innerText(), /27,60/);
+  await shot("cart-" + width);
+  await btn("Verwijder Artikel niet meer beschikbaar").click();
+  await btn("Verwijder Artikel niet meer beschikbaar").waitFor({
+    state: "detached",
+  });
+  await change(() => {
+    fixture.sample.tables.cart_items.find(
+      (e) => e.product_id === "p0",
+    ).quantity = 4;
+  });
+  await btn("Verhoog aantal Beker").click();
+  await wait(() =>
+    document.querySelector("main").textContent.includes("55,20"),
+  );
+  assert.ok(await btn("Verhoog aantal Beker").isDisabled());
+  await btn("Verminder aantal Beker").click();
+  await wait(() =>
+    document.querySelector("main").textContent.includes("41,40"),
+  );
+  await change(() => fixture.sample.account("buyer-b"));
+  await page.getByRole("link", { name: "Vaas", exact: true }).waitFor();
+  assert.equal(await btn("Verwijder Beker").count(), 0);
+  await change(() => fixture.sample.account(null));
+  await page.getByText("Log in om je winkelmandje te bekijken.").waitFor();
+  assert.equal(await tid("cart-subtotal").count(), 0);
+  assert.ok(
+    await change(() =>
+      fixture.sample.log
+        .filter((r) => ["cart_items", "wishlist_items"].includes(r.name))
+        .every((r) => r.hasScope),
+    ),
+  );
+  verify("unavailable row, stale quantity, other account and sign out");
+}
+async function switchAccount() {
+  await begin(1440);
+  const second = () => page.getByRole("link", { name: "Vaas", exact: true });
+  await change(() => {
+    fixture.sample.hold = {
+      name: "cart_items",
+      user: "buyer-a",
+      fields: "id,quantity,products",
+    };
+  });
+  await route("cart");
+  await wait(() => !!fixture.sample.release);
+  await change(() => fixture.sample.account("buyer-b"));
+  await second().waitFor();
+  await change(() => fixture.sample.release());
+  await shot("switched-cart");
+  assert.equal(await btn("Verwijder Artikel niet meer beschikbaar").count(), 0);
+  assert.match(await tid("cart-subtotal").innerText(), /13,25/);
+  await change(() => {
+    fixture.sample.hold = {
+      name: "wishlist_items",
+      user: "buyer-b",
+      fields: "product_id,products",
+    };
+  });
+  await route("saved");
+  await wait(() => !!fixture.sample.release);
+  await change(() => fixture.sample.account("buyer-a"));
+  const saved = btn("Verwijder uit verlanglijstje · Vaas");
+  await saved.waitFor();
+  await change(() => fixture.sample.release());
+  await shot("switched-saved");
+  assert.equal(await btn("Verwijder uit verlanglijstje · Lepel").count(), 0);
+  assert.ok(await saved.isVisible());
+  verify("late cart and saved results never replace the second buyer's lists");
+  await route("product");
+  await title("Beker").waitFor();
+  await change(() => {
+    fixture.sample.hold = {
+      name: "cart_items",
+      user: "buyer-a",
+      fields: "id,quantity",
+    };
+  });
+  await btn("In winkelwagen").click();
+  await wait(() => !!fixture.sample.release);
+  await change(() => fixture.sample.account("buyer-b"));
+  await btn("Verwijder uit verlanglijstje · Lepel").waitFor();
+  await change(() => fixture.sample.release());
+  await wait(
+    () =>
+      !Array.from(document.querySelectorAll("button")).find((el) =>
+        el.textContent.includes("In winkelwagen"),
+      )?.disabled,
+  );
+  await shot("switched-product");
+  assert.deepEqual(
+    await change(() => fixture.sample.log.filter((e) => e.method !== "read")),
+    [],
+  );
+  assert.equal(
+    await page.getByText(/wijziging kon niet|Toegevoegd aan je/).count(),
+    0,
+  );
+  verify("no delayed add or result message survives a buyer switch");
+}
+async function refreshStock() {
+  await begin(390, true);
+  await change(() => {
+    fixture.sample.clipTTL = 90000;
+  });
+  await route("videos");
+  await title("BORVAT Reels").waitFor();
+  const link = page.getByRole("link", { name: "Aanbod bekijken" });
+  await link.waitFor();
+  await change(() => {
+    fixture.lastVideo = document.querySelector("main video");
+    fixture.sample.hold = {
+      name: "offer_inventory_public",
+      fields: "commerce_seller_id",
+      user: "buyer-a",
+    };
+  });
+  await page.clock.fastForward(61000);
+  await wait(() => !!fixture.sample.release);
+  assert.ok(
+    await change(
+      () => document.querySelector("main video") === fixture.lastVideo,
+    ),
+  );
+  await change(() => fixture.sample.release());
+  await link.waitFor();
+  assert.ok(
+    await change(
+      () => document.querySelector("main video") === fixture.lastVideo,
+    ),
+  );
+  await page.clock.fastForward(31000);
+  await link.waitFor({ state: "detached" });
+  assert.equal(await page.locator("main video").count(), 0);
+  verify("stock refresh preserves the player and expiry removes the offer");
+  await route("cart");
+  await title("Winkelmandje").waitFor();
+  await route("videos");
+  await title("BORVAT Reels").waitFor();
+  await link.waitFor();
+  await change(() => {
+    fixture.sample.tables.offer_inventory_public[0].available_quantity = 0;
+  });
+  await page.clock.fastForward(61000);
+  await link.waitFor({ state: "detached" });
+  verify("stock exhaustion removes a clip from an open feed");
+}
+async function clips(width) {
+  await begin(width);
+  await route("videos");
+  await title("BORVAT Reels").waitFor();
+  const link = page.getByRole("link", { name: "Aanbod bekijken" });
+  await link.waitFor();
+  assert.equal(
+    await link.getAttribute("href"),
+    "/product/p0?offer=o1&reel=video1",
+  );
+  const playback = await page.locator("main video").evaluate(async (player) => {
+    player.muted = true;
+    await player.play();
+    const dimensions = [player.videoWidth, player.videoHeight];
+    player.pause();
+    return dimensions;
+  });
+  assert.deepEqual(playback, [360, 640]);
+  verify("silent test pattern played on the scoped video card");
+  await shot("videos-" + width);
+  await route("product", "p0", { offer: "o1", reel: "video1" });
+  await tid("linked-product").getByText(/Blauw/).waitFor();
+  assert.equal(await btn("In winkelwagen").count(), 0);
+  await shot("linked-" + width);
+  await change(() => {
+    fixture.sample.tables.offer_inventory_public[0].pack_quantity = 1;
+  });
+  await route("videos");
+  await page.getByText(/geen video.s met een bevestigd aanbod/).waitFor();
+  await route("product", "p0", { offer: "o1", reel: "video1" });
+  await tid("linked-product")
+    .getByText(/niets aan je winkelmandje/)
+    .waitFor();
+  await change(() => {
+    fixture.sample.failReads = "offer_inventory_public";
+  });
+  await route("videos");
+  await title("BORVAT Reels").waitFor();
+  await wait(
+    () => !document.querySelector("main").textContent.includes("controleren…"),
+  );
+  assert.equal(await link.count(), 0);
+  verify("public video, exact product link and stock becoming unavailable");
+  await change(() => {
+    fixture.sample.failReads = "";
+    fixture.sample.tables.offer_inventory_public[0].pack_quantity = 2;
+  });
+  await route("seller", "seller-a");
+  await tid("borvat-trust-badge").waitFor();
+  await shot("seller-" + width);
+  await route("badge", "seller-a");
+  await tid("borvat-trust-badge").waitFor();
+  await route("badge", "seller-b");
+  await tid("borvat-trust-badge").waitFor({ state: "detached" });
+  await change(() => {
+    fixture.sample.tables.seller_trust_badge_public[0].expires_at = new Date(
+      Date.now() + 1600,
+    ).toISOString();
+  });
+  await route("badge", "seller-a");
+  await tid("borvat-trust-badge").waitFor();
+  await tid("borvat-trust-badge").waitFor({ state: "detached" });
+  verify("trust switches owner and expires while the page stays open");
+  await change(() => fixture.sample.account("seller-a"));
+  await route("editor");
+  const menu = tid("clip-selection");
+  await menu.waitFor();
+  assert.equal(await menu.locator("option").count(), 3);
+  await menu.selectOption("o1");
+  await tid("clip-preview").waitFor();
+  await shot("editor-" + width);
+  for (const lang of ["nl", "fr", "de", "en", "ar"]) {
+    await tid("preview-language").selectOption(lang);
+    await tid("clip-preview")
+      .locator("p[lang=" + lang + "]")
+      .first()
+      .waitFor();
+    assert.equal(
+      await tid("vip-generate-reels").count(),
+      Number(lang === "ar"),
+    );
+  }
+  assert.ok(await tid("vip-generate-reels").isDisabled());
+  await tid("clip-preview").getByRole("button").first().click();
+  assert.match(await page.locator("textarea").inputValue(), /Beker/);
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({
+      name: "test.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("sample"),
+    });
+  await page.getByText(/Controleer het bestandstype/).waitFor();
+  await menu.selectOption("o2");
+  assert.equal(await page.locator("textarea").inputValue(), "");
+  assert.equal(await tid("preview-language").inputValue(), "nl");
+  await change(() => fixture.sample.account("seller-b"));
+  await page.getByText(/Je account is gewijzigd/).waitFor();
+  assert.equal(await menu.count(), 0);
+  verify(
+    "authenticated approvals, scripts, attachment reset and seller account change",
+  );
+}
+try {
+  await refreshStock();
+  await switchAccount();
+  for (const width of [390, 1440]) {
+    await shopping(width);
+    await clips(width);
+  }
+  assert.deepEqual(errors, []);
+  assert.deepEqual(requests, []);
+  assert.ok(
+    axe.every((x) => !x.gaps.length && x.content <= x.viewport + 1),
+    "Layout and accessibility checks",
+  );
+  passed = true;
+} finally {
+  if (!passed && page)
+    await page.screenshot({ path: join(out, "failure.jpg") }).catch(() => {});
+  const hashes = Object.fromEntries(
+    [...files].map(([key, [data]]) => [
+      key,
+      createHash("sha256").update(data).digest("hex"),
+    ]),
+  );
+  hashes.pattern = createHash("sha256").update(video).digest("hex");
+  await writeFile(
+    join(out, "route.json"),
+    JSON.stringify(
+      {
+        engine,
+        version: browser.version(),
+        hashes,
+        checks,
+        axe,
+        errors,
+        requests,
+        localImages: localBlobs.length,
+        passed,
+      },
+      null,
+      2,
+    ),
+  );
+  await browser.close();
+}

@@ -1,9 +1,11 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState, useCallback } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState, useRef } from "react";
 import { Trash2, Minus, Plus, ShoppingBag, ArrowRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatEur, productImage } from "@/lib/format";
-import { toast } from "sonner";
+import { useVerifiedBuyer, announceBasketChange } from "@/hooks/use-verified-buyer";
+import { readCart, changeItem } from "@/lib/catalog/basket-actions";
+import { availableLine, published, type CartEntry } from "@/lib/catalog/buyer-cart";
 import { IsolatedBuyerApplication } from "../components/commercial/application-provider";
 import { ISOLATED_COMMERCE } from "../lib/commercial/runtime-mode";
 
@@ -13,185 +15,214 @@ export const Route = createFileRoute("/cart")({
       { title: "Winkelmandje — Borvat" },
       { name: "description", content: "Bekijk je winkelmandje op Borvat." },
       { property: "og:title", content: "Winkelmandje — Borvat" },
-      { property: "og:description", content: "Klaar om af te rekenen?" },
+      { property: "og:description", content: "Bekijk je gekozen producten." },
     ],
   }),
   component: CartPage,
 });
 
-type Row = {
-  id: string;
-  quantity: number;
-  products: {
-    id: string;
-    title: string;
-    price_cents: number;
-    image_url: string | null;
-    stock: number;
-  } | null;
-};
-
+type Cart = Awaited<ReturnType<typeof readCart>>;
+const base = "mx-auto max-w-4xl px-4 py-8";
+const step =
+  "flex h-10 w-10 items-center justify-center rounded-xl border hover:bg-muted disabled:opacity-40";
 function CartPage() {
   return ISOLATED_COMMERCE ? <IsolatedBuyerApplication /> : <LegacyCartPage />;
 }
-
 function LegacyCartPage() {
-  const [rows, setRows] = useState<Row[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [signedIn, setSignedIn] = useState(false);
-  const navigate = useNavigate();
-
-  const load = useCallback(async () => {
-    const { data: sess } = await supabase.auth.getSession();
-    setSignedIn(!!sess.session);
-    if (!sess.session) {
-      setLoading(false);
-      return;
-    }
-    const { data } = await supabase
-      .from("cart_items")
-      .select("id,quantity,products(id,title,price_cents,image_url,stock)")
-      .order("created_at");
-    setRows((data as unknown as Row[]) ?? []);
-    setLoading(false);
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  async function remove(id: string) {
-    await supabase.from("cart_items").delete().eq("id", id);
-    load();
-  }
-  async function setQty(id: string, quantity: number) {
-    if (quantity < 1) return;
-    await supabase.from("cart_items").update({ quantity }).eq("id", id);
-    load();
-  }
-
-  const total = rows.reduce((s, r) => s + (r.products?.price_cents ?? 0) * r.quantity, 0);
-  const shipping = total >= 2000 ? 0 : 495;
-  const itemCount = rows.reduce((s, r) => s + r.quantity, 0);
-
-  if (loading) return <div className="max-w-4xl mx-auto p-4">Laden…</div>;
-
-  if (!signedIn) {
+  const buyer = useVerifiedBuyer();
+  if (buyer.phase !== "ready")
     return (
-      <div className="max-w-md mx-auto px-4 py-10 text-center">
-        <h1 className="text-2xl font-bold mb-4">Winkelmandje</h1>
-        <p className="text-muted-foreground mb-4">Log in om je winkelmandje te bekijken.</p>
-        <Link
-          to="/auth"
-          className="inline-block bg-brand text-brand-foreground px-4 py-2 rounded-lg font-medium"
-        >
-          Inloggen
-        </Link>
+      <div className={base}>
+        <h1 className="mb-3 text-2xl font-bold">Winkelmandje</h1>
+        {buyer.phase === "loading" ? (
+          <p role="status">Laden…</p>
+        ) : buyer.phase === "unavailable" ? (
+          <p role="alert">Je account kon niet worden gecontroleerd. Probeer het later opnieuw.</p>
+        ) : (
+          <>
+            <p className="mb-4">Log in om je winkelmandje te bekijken.</p>
+            <Link
+              to="/auth"
+              search={{ next: "/cart" }}
+              className="inline-block rounded-xl bg-brand px-4 py-3 text-brand-foreground"
+            >
+              Inloggen
+            </Link>
+          </>
+        )}
       </div>
     );
+  return <Basket key={buyer.id} userId={buyer.id} />;
+}
+function Basket({ userId }: { userId: string }) {
+  const [result, set] = useState<Cart | null>(null);
+  const [revision, reload] = useState(0);
+  const [busy, working] = useState(false);
+  const [error, warn] = useState("");
+  const [failed, fail] = useState(false);
+  const lock = useRef(false);
+  useEffect(() => {
+    let active = true;
+    fail(false);
+    void readCart(supabase, userId)
+      .then((cart) => {
+        if (active) set(cart);
+      })
+      .catch(() => {
+        if (active) {
+          set(null);
+          fail(true);
+        }
+      })
+      .finally(() => {
+        if (active) {
+          lock.current = false;
+          working(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [userId, revision]);
+  async function update(line: CartEntry, quantity: number) {
+    if (lock.current) return;
+    lock.current = true;
+    working(true);
+    warn("");
+    try {
+      await changeItem(supabase, userId, line, quantity);
+      announceBasketChange();
+    } catch {
+      warn("De wijziging kon niet worden bevestigd. Controleer de actuele aantallen en prijzen.");
+    } finally {
+      reload((v) => v + 1);
+    }
   }
-
   return (
-    <div className="max-w-4xl mx-auto px-3 py-4">
-      <h1 className="text-2xl font-bold mb-1">Winkelmandje</h1>
-      <p className="text-sm text-muted-foreground mb-4">
-        {itemCount} artikel{itemCount !== 1 ? "en" : ""}
-      </p>
-
-      {rows.length === 0 ? (
-        <div className="bg-card border border-border rounded-xl p-8 text-center">
-          <ShoppingBag className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-          <p className="text-muted-foreground mb-4">Je winkelmandje is leeg.</p>
-          <Link to="/" className="text-brand hover:underline font-medium">
+    <div className={base}>
+      <h1 className="mb-3 text-2xl font-bold">Winkelmandje</h1>
+      {error && (
+        <p role="alert" className="mb-4 rounded-xl border p-4">
+          {error}
+        </p>
+      )}
+      {failed ? (
+        <div role="alert">
+          Het winkelmandje kan niet worden opgehaald.
+          <button
+            type="button"
+            className="ms-2 font-bold underline"
+            onClick={() => reload((v) => v + 1)}
+          >
+            Opnieuw proberen
+          </button>
+        </div>
+      ) : !result ? (
+        <p role="status">Producten ophalen…</p>
+      ) : !result.rows.length ? (
+        <div className="space-y-4 rounded-xl border bg-card p-8 text-center">
+          <ShoppingBag aria-hidden className="mx-auto h-12 w-12 text-muted-foreground" />
+          <p>Je winkelmandje is leeg.</p>
+          <Link to="/" className="inline-block font-bold text-brand hover:underline">
             Verder winkelen
           </Link>
         </div>
       ) : (
-        <div className="grid md:grid-cols-3 gap-4">
-          <div className="md:col-span-2 space-y-3">
-            {rows.map((r) =>
-              r.products ? (
-                <div key={r.id} className="bg-card border border-border rounded-xl p-3 flex gap-3">
-                  <img
-                    src={productImage(r.products.image_url, r.products.id)}
-                    alt={r.products.title}
-                    className="w-24 h-24 object-cover rounded-lg bg-muted"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <Link
-                      to="/product/$id"
-                      params={{ id: r.products.id }}
-                      className="font-medium hover:underline line-clamp-2"
-                    >
-                      {r.products.title}
-                    </Link>
-                    <div className="text-price font-bold mt-1">
-                      {formatEur(r.products.price_cents)}
-                    </div>
-                    {r.products.stock < r.quantity && (
-                      <div className="text-xs text-destructive mt-1">
-                        Slechts {r.products.stock} op voorraad
-                      </div>
+        <>
+          <p role="status" className="mb-4 text-sm text-muted-foreground">
+            {result.summary.count} artikel{result.summary.count !== 1 ? "en" : ""}
+          </p>
+          <div aria-busy={busy} className="grid gap-4 md:grid-cols-3">
+            <ul className="space-y-3 md:col-span-2">
+              {result.rows.map((row) => {
+                const product = published(row.products) ? row.products : null;
+                const title = product?.title || "Artikel niet meer beschikbaar";
+                return (
+                  <li key={row.id} className="flex flex-wrap gap-3 rounded-2xl border bg-card p-4">
+                    {product && (
+                      <img
+                        src={productImage(product.image_url, product.id)}
+                        alt=""
+                        className="h-20 w-20 rounded-lg object-contain"
+                      />
                     )}
-                    <div className="flex items-center gap-2 mt-3">
+                    <div className="flex-1 min-w-[8rem] space-y-1">
+                      {product ? (
+                        <Link
+                          to="/product/$id"
+                          params={{ id: product.id }}
+                          className="break-words font-bold hover:underline"
+                        >
+                          {title}
+                        </Link>
+                      ) : (
+                        <strong>{title}</strong>
+                      )}
+                      {product && <p>{formatEur(product.price_cents)} per stuk</p>}
+                      {!availableLine(row) && (
+                        <p className="text-sm font-bold text-destructive">
+                          {product
+                            ? `Nog ${product.stock} beschikbaar. Pas het aantal aan.`
+                            : "Verwijder dit artikel om je mandje bij te werken."}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex w-full items-center gap-2">
                       <button
-                        onClick={() => setQty(r.id, r.quantity - 1)}
-                        className="border border-border w-8 h-8 rounded-lg flex items-center justify-center hover:bg-muted"
+                        type="button"
+                        disabled={busy || !product || row.quantity <= 1}
+                        className={step}
+                        aria-label={"Verminder aantal " + title}
+                        onClick={() => update(row, row.quantity - 1)}
                       >
-                        <Minus className="w-3.5 h-3.5" />
+                        <Minus size={16} aria-hidden />
                       </button>
-                      <span className="text-sm w-6 text-center font-medium">{r.quantity}</span>
+                      <b className="px-1">{row.quantity}</b>
                       <button
-                        onClick={() => setQty(r.id, r.quantity + 1)}
-                        className="border border-border w-8 h-8 rounded-lg flex items-center justify-center hover:bg-muted"
+                        type="button"
+                        disabled={busy || !product || row.quantity >= product.stock}
+                        className={step}
+                        aria-label={"Verhoog aantal " + title}
+                        onClick={() => update(row, row.quantity + 1)}
                       >
-                        <Plus className="w-3.5 h-3.5" />
+                        <Plus size={16} aria-hidden />
                       </button>
                       <button
-                        onClick={() => remove(r.id)}
-                        className="ml-auto text-muted-foreground hover:text-destructive"
-                        aria-label="Verwijder"
+                        type="button"
+                        className={step + " ms-auto"}
+                        aria-label={"Verwijder " + title}
+                        disabled={busy}
+                        onClick={() => update(row, 0)}
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 size={17} aria-hidden />
                       </button>
                     </div>
-                  </div>
-                </div>
-              ) : null,
-            )}
+                  </li>
+                );
+              })}
+            </ul>
+            <aside className="h-fit space-y-3 rounded-2xl border bg-card p-4">
+              <h2 className="text-lg font-bold">Overzicht</h2>
+              <div className="flex flex-wrap justify-between gap-2">
+                <span>Beschikbare artikelen</span>
+                <strong data-testid="cart-subtotal">{formatEur(result.summary.subtotal)}</strong>
+              </div>
+              {result.summary.unavailable > 0 && (
+                <p className="text-sm">Regels buiten dit bedrag · {result.summary.unavailable}</p>
+              )}
+              <p className="text-sm text-muted-foreground">
+                Verzendkosten zijn nog niet vastgesteld. Je mandje reserveert geen voorraad.
+              </p>
+              <p className="border-t pt-3 font-semibold">Afrekenen is tijdelijk uitgeschakeld.</p>
+              <Link
+                to="/"
+                className="flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 font-semibold text-brand-foreground"
+              >
+                Verder winkelen <ArrowRight size={17} aria-hidden />
+              </Link>
+            </aside>
           </div>
-          <aside className="bg-card border border-border rounded-xl p-4 h-fit sticky top-28">
-            <h2 className="font-bold mb-3">Overzicht</h2>
-            <div className="flex justify-between text-sm mb-2">
-              <span>Subtotaal</span>
-              <span>{formatEur(total)}</span>
-            </div>
-            <div className="flex justify-between text-sm mb-2">
-              <span>Verzending</span>
-              <span>{shipping === 0 ? "Gratis" : formatEur(shipping)}</span>
-            </div>
-            <div className="border-t border-border my-3" />
-            <div className="flex justify-between font-bold mb-3">
-              <span>Totaal</span>
-              <span>{formatEur(total + shipping)}</span>
-            </div>
-            <button
-              onClick={() => {
-                if (rows.some((r) => !r.products || r.products.stock < r.quantity)) {
-                  toast.error("Sommige producten zijn niet meer voldoende voorradig");
-                  return;
-                }
-                navigate({ to: "/checkout" });
-              }}
-              className="w-full bg-accent-yellow text-accent-foreground font-bold py-2.5 rounded-lg hover:opacity-90 flex items-center justify-center gap-2"
-            >
-              Afrekenen <ArrowRight className="w-4 h-4" />
-            </button>
-            <div className="text-xs text-muted-foreground text-center mt-2">
-              Gratis verzending vanaf €20
-            </div>
-          </aside>
-        </div>
+        </>
       )}
     </div>
   );

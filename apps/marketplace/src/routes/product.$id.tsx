@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Truck, Store, Heart, Share2, Minus, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatEur, productImage } from "@/lib/format";
@@ -9,6 +9,11 @@ import { IsolatedBuyerApplication } from "../components/commercial/application-p
 import { ISOLATED_COMMERCE, CONNECTED_TEST_COMMERCE } from "../lib/commercial/runtime-mode";
 import { InitialOfferSummary } from "../components/commercial/shop/initial-offer";
 import type { InitialOffer } from "../lib/commercial/product-document";
+import { productSearch, type ProductSearch } from "@/lib/catalog/buyer-cart";
+import { addItem } from "@/lib/catalog/basket-actions";
+import { useWishlistItem } from "@/hooks/use-wishlist-item";
+import { announceBasketChange, useVerifiedBuyer } from "@/hooks/use-verified-buyer";
+import { ProductVideoSelection } from "@/components/reels/product-video-selection";
 import { ProductReels } from "@/components/reels/product-reels";
 import { publicSellerName } from "@/lib/catalog/public-product-claims";
 import { withPublicSellerNames } from "@/lib/catalog/public-seller-names";
@@ -31,6 +36,8 @@ type Product = {
 };
 
 export const Route = createFileRoute("/product/$id")({
+  validateSearch: (raw: Record<string, unknown>): ProductSearch =>
+    ISOLATED_COMMERCE ? (raw as ProductSearch) : productSearch(raw),
   loader: CONNECTED_TEST_COMMERCE
     ? async ({ location }): Promise<InitialOffer | null> => {
         if (!import.meta.env.SSR) return null;
@@ -88,118 +95,153 @@ function ConnectedProductPage() {
 
 function LegacyProductPage() {
   const { id } = Route.useParams();
+  const selection = Route.useSearch();
+  return <LegacyListing key={JSON.stringify([id, selection])} id={id} selection={selection} />;
+}
+function LegacyListing({ id, selection }: { id: string; selection: ProductSearch }) {
+  const linked = !!(selection.offer || selection.reel || selection.blocked);
+  const buyer = useVerifiedBuyer();
+  const [failure, setFailure] = useState(false);
+  const [revision, retry] = useState(0);
+  const [busy, working] = useState(false);
+  const lock = useRef(false);
   const [p, setP] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [qty, setQty] = useState(1);
   const [related, setRelated] = useState<ProductCardData[]>([]);
-  const [inWishlist, setInWishlist] = useState(false);
+  const wishlist = useWishlistItem(id, !linked);
   const navigate = useNavigate();
-
+  const accountVersion = useRef(0);
   useEffect(() => {
-    (async () => {
-      setLoading(true);
-      const { data: prod } = await supabase
+    const version = ++accountVersion.current;
+    return () => {
+      accountVersion.current = version + 1;
+    };
+  }, [buyer.id]);
+  useEffect(() => {
+    let current = true;
+    setLoading(true);
+    setFailure(false);
+    setRelated([]);
+    setP(null);
+    void (async () => {
+      const { data: prod, error } = await supabase
         .from("products")
         .select(
           "id,title,description,price_cents,stock,image_url,seller_id,category_id,brand,highlights,specs",
         )
         .eq("id", id)
+        .eq("is_active", true)
+        .eq("is_draft", false)
         .maybeSingle();
-      if (prod) {
-        const [profRes, catRes] = await Promise.all([
-          prod.seller_id
-            ? supabase
-                .from("profiles")
-                .select("seller_shop_name")
-                .eq("id", prod.seller_id)
-                .maybeSingle()
-            : Promise.resolve({ data: null }),
-          prod.category_id
-            ? supabase
-                .from("categories")
-                .select("slug,name")
-                .eq("id", prod.category_id)
-                .maybeSingle()
-            : Promise.resolve({ data: null }),
-        ]);
-        setP({ ...prod, profiles: profRes.data, categories: catRes.data } as Product);
-        if (prod.category_id) {
-          supabase
-            .from("products")
-            .select("id,title,price_cents,image_url,seller_id")
-            .eq("category_id", prod.category_id)
-            .neq("id", id)
-            .eq("is_active", true)
-            .limit(6)
-            .then(async ({ data: rel }) => setRelated(await withPublicSellerNames(rel ?? [])));
-        }
-        const { data: sess } = await supabase.auth.getSession();
-        if (sess.session) {
-          const { data: wl } = await supabase
-            .from("wishlist_items")
-            .select("id")
-            .eq("user_id", sess.session.user.id)
-            .eq("product_id", id)
-            .maybeSingle();
-          setInWishlist(!!wl);
-        }
-      } else {
-        setP(null);
+      if (!current) return;
+      if (error) throw error;
+      if (!prod || prod.id !== id) return;
+      const [profile, category] = await Promise.all([
+        prod.seller_id
+          ? supabase
+              .from("profiles")
+              .select("seller_shop_name")
+              .eq("id", prod.seller_id)
+              .maybeSingle()
+          : Promise.resolve({ data: null }),
+        prod.category_id
+          ? supabase.from("categories").select("slug,name").eq("id", prod.category_id).maybeSingle()
+          : Promise.resolve({ data: null }),
+      ]);
+      if (!current) return;
+      setP({ ...prod, profiles: profile.data, categories: category.data } as Product);
+      if (prod.category_id) {
+        void supabase
+          .from("products")
+          .select("id,title,price_cents,image_url,seller_id")
+          .eq("category_id", prod.category_id)
+          .neq("id", id)
+          .eq("is_active", true)
+          .eq("is_draft", false)
+          .limit(6)
+          .then(async ({ data: rel }) => {
+            const similar = await withPublicSellerNames(rel ?? []);
+            if (current) setRelated(similar);
+          })
+          .then(undefined, () => {
+            if (current) setRelated([]);
+          });
       }
-      setLoading(false);
-    })();
-  }, [id]);
+    })()
+      .catch(() => {
+        if (current) setFailure(true);
+      })
+      .finally(() => {
+        if (current) setLoading(false);
+      });
+    return () => {
+      current = false;
+    };
+  }, [id, revision]);
 
-  async function toggleWishlist() {
-    const { data: sess } = await supabase.auth.getSession();
-    if (!sess.session) {
-      navigate({ to: "/auth" });
+  async function change() {
+    if (!p || linked || lock.current || buyer.phase === "loading") return;
+    if (buyer.phase === "unavailable") {
+      toast.error("Je account kon niet worden gecontroleerd.");
       return;
     }
-    if (inWishlist) {
-      await supabase
-        .from("wishlist_items")
-        .delete()
-        .eq("user_id", sess.session.user.id)
-        .eq("product_id", id);
-      setInWishlist(false);
-      toast.success("Verwijderd uit verlanglijstje");
-    } else {
-      await supabase
-        .from("wishlist_items")
-        .insert({ user_id: sess.session.user.id, product_id: id });
-      setInWishlist(true);
-      toast.success("Toegevoegd aan verlanglijstje");
+    if (!buyer.id) {
+      void navigate({ to: "/auth", search: { next: window.location.pathname } });
+      return;
+    }
+    lock.current = true;
+    working(true);
+    const action = accountVersion.current;
+    try {
+      await addItem(supabase, buyer.id, p, qty);
+      if (action !== accountVersion.current) return;
+      announceBasketChange();
+      toast.success("Toegevoegd aan je winkelmandje.");
+    } catch (error) {
+      if (action !== accountVersion.current) return;
+      if (error instanceof Error && ["changed", "stock"].includes(error.message)) {
+        setQty(1);
+        retry((n) => n + 1);
+        toast.error(
+          "Prijs, aanbod of voorraad gewijzigd. Controleer de nieuwe gegevens en je mandje.",
+        );
+      } else
+        toast.error(
+          "De wijziging kon niet worden bevestigd. Controleer je lijst voordat je het opnieuw probeert.",
+        );
+    } finally {
+      lock.current = false;
+      working(false);
+    }
+  }
+  async function share() {
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: p?.title, url: window.location.href });
+        return;
+      }
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(window.location.href);
+        toast.success("Link gekopieerd.");
+        return;
+      }
+      toast.info("Kopieer het adres uit de adresbalk om dit artikel te delen.");
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === "AbortError"))
+        toast.error("Delen is niet gelukt.");
     }
   }
 
-  async function addToCart() {
-    const { data: sess } = await supabase.auth.getSession();
-    if (!sess.session) {
-      toast.info("Log eerst in om te kopen");
-      navigate({ to: "/auth" });
-      return;
-    }
-    if (!p) return;
-    const { data: existing } = await supabase
-      .from("cart_items")
-      .select("id,quantity")
-      .eq("user_id", sess.session.user.id)
-      .eq("product_id", p.id)
-      .maybeSingle();
-    if (existing) {
-      await supabase
-        .from("cart_items")
-        .update({ quantity: existing.quantity + qty })
-        .eq("id", existing.id);
-    } else {
-      await supabase
-        .from("cart_items")
-        .insert({ user_id: sess.session.user.id, product_id: p.id, quantity: qty });
-    }
-    toast.success("Toegevoegd aan winkelmandje");
-  }
-
+  if (failure)
+    return (
+      <div role="alert" className="mx-auto max-w-7xl p-4">
+        Het product kon niet worden opgehaald.{" "}
+        <button className="underline" onClick={() => retry((n) => n + 1)}>
+          Opnieuw proberen
+        </button>
+      </div>
+    );
   if (loading) return <div className="max-w-7xl mx-auto px-3 py-4">Laden…</div>;
   if (!p) return <div className="max-w-7xl mx-auto px-3 py-4">Product niet gevonden.</div>;
 
@@ -265,55 +307,62 @@ function LegacyProductPage() {
               when it exists. */}
           <LegalGuaranteeNotice />
 
-          <div className="flex items-center gap-3 mb-5">
-            <label className="text-sm font-medium">Aantal:</label>
-            <div className="flex items-center border border-border rounded-lg overflow-hidden">
-              <button
-                onClick={() => setQty(Math.max(1, qty - 1))}
-                className="px-3 py-2 hover:bg-muted"
-                aria-label="Verminder"
-              >
-                <Minus className="w-4 h-4" />
-              </button>
-              <span className="w-10 text-center text-sm font-medium">{qty}</span>
-              <button
-                onClick={() => setQty(Math.min(p.stock, qty + 1))}
-                className="px-3 py-2 hover:bg-muted"
-                aria-label="Vermeerder"
-              >
-                <Plus className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
+          {linked ? (
+            <ProductVideoSelection product={p} selection={selection} />
+          ) : (
+            <>
+              <div className="flex items-center gap-3 mb-5">
+                <label className="text-sm font-medium">Aantal:</label>
+                <div className="flex items-center border border-border rounded-lg overflow-hidden">
+                  <button
+                    onClick={() => setQty(Math.max(1, qty - 1))}
+                    className="px-3 py-2 hover:bg-muted"
+                    disabled={busy || qty <= 1}
+                    aria-label="Verminder"
+                  >
+                    <Minus className="w-4 h-4" />
+                  </button>
+                  <span className="w-10 text-center text-sm font-medium">{qty}</span>
+                  <button
+                    onClick={() => setQty(Math.min(p.stock, qty + 1))}
+                    className="px-3 py-2 hover:bg-muted"
+                    disabled={busy || qty >= p.stock}
+                    aria-label="Vermeerder"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
 
-          <div className="flex gap-3">
-            <button
-              onClick={addToCart}
-              disabled={p.stock === 0}
-              className="flex-1 bg-accent-yellow text-accent-foreground font-bold py-3 rounded-xl hover:opacity-90 disabled:opacity-50"
-            >
-              In winkelwagen
-            </button>
-            <button
-              onClick={toggleWishlist}
-              className="px-4 py-3 border border-border rounded-xl hover:bg-muted"
-              aria-label={
-                inWishlist ? "Verwijder uit verlanglijstje" : "Voeg toe aan verlanglijstje"
-              }
-            >
-              <Heart
-                className={`w-5 h-5 ${inWishlist ? "fill-destructive text-destructive" : ""}`}
-              />
-            </button>
-            <button
-              onClick={() => navigator.share?.({ title: p.title, url: window.location.href })}
-              className="px-4 py-3 border border-border rounded-xl hover:bg-muted"
-              aria-label="Delen"
-            >
-              <Share2 className="w-5 h-5" />
-            </button>
-          </div>
-
+              <div className="flex gap-3">
+                <button
+                  onClick={change}
+                  disabled={busy || p.stock < qty || buyer.phase === "loading"}
+                  className="flex-1 bg-accent-yellow text-accent-foreground font-bold py-3 rounded-xl hover:opacity-90 disabled:opacity-50"
+                >
+                  In winkelwagen
+                </button>
+                <button
+                  disabled={busy || wishlist.waiting}
+                  aria-pressed={wishlist.saved}
+                  onClick={wishlist.toggle}
+                  className="rounded-xl border border-border px-4 py-3 hover:bg-muted"
+                  aria-label={wishlist.label}
+                >
+                  <Heart
+                    className={`w-5 h-5 ${wishlist.saved ? "fill-destructive text-destructive" : ""}`}
+                  />
+                </button>
+                <button
+                  onClick={share}
+                  className="px-4 py-3 border border-border rounded-xl hover:bg-muted"
+                  aria-label="Delen"
+                >
+                  <Share2 className="w-5 h-5" />
+                </button>
+              </div>
+            </>
+          )}
           {p.highlights && p.highlights.length > 0 && (
             <div className="mt-6 bg-card border border-border rounded-xl p-5">
               <h2 className="font-bold mb-3">Productkenmerken</h2>
@@ -352,7 +401,7 @@ function LegacyProductPage() {
         </div>
       </div>
 
-      <ProductReels productId={p.id} />
+      {!linked && <ProductReels productId={p.id} />}
 
       {related.length > 0 && (
         <section>

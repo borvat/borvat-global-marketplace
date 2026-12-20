@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
 import type { ProductReel } from "@/lib/reels/domain";
-import { listRankedPublishedReelsForProduct } from "@/lib/reels/repository";
+import { listPublishedReelsForProduct } from "@/lib/reels/repository";
 import { ReelCard } from "./reel-card";
+import { useReelOffers } from "./use-reel-offers";
 
 export function ProductReels({ productId }: { productId: string }) {
   const [reels, setReels] = useState<ProductReel[]>([]);
 
   useEffect(() => {
     let cancelled = false;
-    listRankedPublishedReelsForProduct(productId)
+    listPublishedReelsForProduct(productId)
       .then((items) => {
         if (!cancelled) setReels(items);
       })
@@ -20,13 +21,14 @@ export function ProductReels({ productId }: { productId: string }) {
     };
   }, [productId]);
 
-  if (reels.length === 0) return null;
+  const { visible, resolution } = useReelOffers(reels.filter((r) => r.productId === productId));
+  if (visible.length === 0) return null;
   return (
     <section className="mt-8 space-y-4" aria-label="Product reels">
       <h2 className="text-xl font-bold">Reels</h2>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {reels.map((reel) => (
-          <ReelCard key={reel.id} reel={reel} />
+        {visible.map((reel) => (
+          <ReelCard key={reel.id} reel={reel} inventory={resolution} />
         ))}
       </div>
     </section>

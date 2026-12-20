@@ -46,7 +46,8 @@ function CategoryPage() {
           .from("products")
           .select("id,title,price_cents,image_url,seller_id")
           .eq("category_id", catData.id)
-          .eq("is_active", true);
+          .eq("is_active", true)
+          .eq("is_draft", false);
         if (priceMax) query = query.lte("price_cents", priceMax * 100);
         if (sort === "price_asc") query = query.order("price_cents", { ascending: true });
         else if (sort === "price_desc") query = query.order("price_cents", { ascending: false });

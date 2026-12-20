@@ -3,6 +3,7 @@ import { Package, Play, RotateCcw, Star, Truck, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatEur, productImage } from "@/lib/format";
 import type { ProductReel } from "@/lib/reels/domain";
+import { useReelOffers } from "@/components/reels/use-reel-offers";
 import type { ProvenMetric, SellerTrustSummary } from "@/lib/trust/storefront";
 
 export interface StorefrontProduct {
@@ -39,11 +40,9 @@ function MetricCard({
         </>
       ) : (
         <>
-          <p className="mt-2 text-lg font-bold leading-tight" dir="rtl" lang="ar">
-            غير مثبت
-          </p>
+          <p className="mt-2 text-lg font-bold leading-tight">Nog niet bevestigd</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Nog geen betrouwbare servermeting beschikbaar.
+            Nog onvoldoende gecontroleerde gegevens.
           </p>
         </>
       )}
@@ -139,7 +138,8 @@ export function SellerProducts({ products }: { products: StorefrontProduct[] }) 
   );
 }
 
-export function SellerReels({ reels }: { reels: ProductReel[] }) {
+export function SellerReels({ reels: items }: { reels: ProductReel[] }) {
+  const { visible: reels } = useReelOffers(items);
   return (
     <section aria-labelledby="seller-reels" className="mt-8">
       <h2 id="seller-reels" className="flex items-center gap-2 text-xl font-bold">
@@ -156,6 +156,7 @@ export function SellerReels({ reels }: { reels: ProductReel[] }) {
               key={reel.id}
               to="/product/$id"
               params={{ id: reel.productId }}
+              search={{ offer: reel.offerId, reel: reel.id }}
               className="w-36 shrink-0 snap-start overflow-hidden rounded-2xl border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-44"
             >
               <div className="relative aspect-[9/16] bg-muted">
@@ -183,6 +184,9 @@ export function SellerReels({ reels }: { reels: ProductReel[] }) {
               </div>
               <div className="p-3">
                 <h3 className="line-clamp-2 min-h-10 text-sm font-medium">{reel.title}</h3>
+                <p className="text-sm break-words">
+                  <bdi>{reel.variantName}</bdi> · {reel.packQuantity}×
+                </p>
                 <p className="mt-1 text-sm font-bold">{formatEur(reel.priceCentsSnapshot)}</p>
               </div>
             </Link>
