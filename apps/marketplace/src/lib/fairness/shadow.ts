@@ -14,20 +14,20 @@ export const FAIRNESS_RULE_VERSION = "fairness-nl-shadow-2026-12-18-v2";
 export const FAIRNESS_SHADOW_COUNTRY = "NL";
 export const FAIRNESS_MODE = "shadow_monitoring" as const;
 
-export const BUY_BOX_WEIGHTS = {
+export const BUY_BOX_WEIGHTS = Object.freeze({
   deliveredPrice: 40,
   provenShipping: 25,
   stock: 15,
   returns: 10,
   storeRating: 10,
-} as const;
+} as const);
 
-export const FAIRNESS_EFFECTS = {
+export const FAIRNESS_EFFECTS = Object.freeze({
   changesVisibility: false,
   appliesPenalty: false,
   closesStore: false,
   freezesFunds: false,
-} as const;
+} as const);
 
 export type TrustLevel = "new" | "active" | "bronze" | "silver_trusted" | "gold";
 export type VipSubscription = "standard" | "vip" | "vip_plus";
@@ -98,6 +98,39 @@ export interface ShadowDecisionAudit {
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+const count = (n: number) => Number.isSafeInteger(n) && n >= 0;
+const rate = (n: number | null) => n === null || (Number.isFinite(n) && n >= 0 && n <= 1);
+const identifier = (s: string) =>
+  typeof s === "string" && s.length > 0 && s.length <= 160 && s === s.trim() && !/[\r\n]/.test(s);
+const compare = (a: string, b: string) => (a === b ? 0 : a < b ? -1 : 1);
+
+function assertComparable(offers: ShadowOffer[], seed: string) {
+  const seen = new Set<string>();
+  if (!identifier(seed) || !Array.isArray(offers)) throw new Error("invalid_shadow_input");
+  for (const item of offers) {
+    if (
+      !item ||
+      ![item.offerId, item.ownerAccountId, item.sellerId].every(identifier) ||
+      seen.has(item.offerId) ||
+      typeof item.published !== "boolean" ||
+      ![
+        item.availableQuantity,
+        item.deliveredPriceCents,
+        item.deliveredOrders,
+        item.sampledRatingCount,
+      ].every(count) ||
+      !rate(item.sellerReturnRate) ||
+      (item.provenDeliveryDays !== null &&
+        (!Number.isSafeInteger(item.provenDeliveryDays) || item.provenDeliveryDays < 1)) ||
+      (item.sampledStoreRating !== null &&
+        (!Number.isFinite(item.sampledStoreRating) ||
+          item.sampledStoreRating < 1 ||
+          item.sampledStoreRating > 5))
+    )
+      throw new Error("invalid_shadow_offer");
+    seen.add(item.offerId);
+  }
+}
 
 /** Deterministic announced rotation key: seed + offer only, never owner. */
 export function rotationKey(rotationSeed: string, offerId: string): string {
@@ -141,10 +174,10 @@ function eligibility(offer: ShadowOffer): string[] {
  * VIP/owner identity carry no weight.
  */
 export function rankShadowOffers(offers: ShadowOffer[], rotationSeed: string): ShadowDecisionAudit {
+  assertComparable(offers, rotationSeed);
   const eligible = offers.filter((offer) => eligibility(offer).length === 0);
-  const prices = eligible.map((offer) => offer.deliveredPriceCents);
-  const minPrice = prices.length ? Math.min(...prices) : 0;
-  const maxPrice = prices.length ? Math.max(...prices) : 0;
+  const minPrice = eligible.reduce((n, offer) => Math.min(n, offer.deliveredPriceCents), Infinity);
+  const maxPrice = eligible.reduce((n, offer) => Math.max(n, offer.deliveredPriceCents), 0);
   const documentedShippingScores = eligible
     .filter((offer) => offer.provenDeliveryDays !== null && offer.provenDeliveryDays > 0)
     .map(
@@ -153,7 +186,7 @@ export function rankShadowOffers(offers: ShadowOffer[], rotationSeed: string): S
         clamp01(1 - ((offer.provenDeliveryDays as number) - 1) / 6),
     );
   const unknownShippingCap = documentedShippingScores.length
-    ? Math.min(...documentedShippingScores)
+    ? documentedShippingScores.reduce((a, b) => Math.min(a, b))
     : null;
 
   const scores: ShadowOfferScore[] = offers.map((offer) => {
@@ -236,16 +269,16 @@ export function rankShadowOffers(offers: ShadowOffer[], rotationSeed: string): S
         // At equal totals, documented evidence beats «غير مثبت»
         // before rotation is consulted.
         a.unproven.length - b.unproven.length ||
-        a.rotationKey.localeCompare(b.rotationKey) ||
-        a.offerId.localeCompare(b.offerId),
+        compare(a.rotationKey, b.rotationKey) ||
+        compare(a.offerId, b.offerId),
     );
   // Mark exact ties: rotation, announced in advance, decides — never owner.
-  for (let i = 0; i < ranked.length; i += 1) {
-    const tied = ranked.filter(
-      (score) =>
-        score.total === ranked[i].total && score.unproven.length === ranked[i].unproven.length,
-    );
-    if (tied.length > 1) ranked[i].tieGroup = `tie:${ranked[i].total}`;
+  for (let i = 1; i < ranked.length; i += 1) {
+    const a = ranked[i - 1],
+      b = ranked[i];
+    if (a.total === b.total && a.unproven.length === b.unproven.length) {
+      a.tieGroup = b.tieGroup = `tie:${a.total}`;
+    }
   }
 
   return {
@@ -298,6 +331,15 @@ export interface BatteryDecision {
  * subscription is accepted in the input shape and ignored.
  */
 export function decideBattery(metrics: BatteryMetrics): BatteryDecision {
+  if (
+    !count(metrics.deliveredOrders) ||
+    ![metrics.onTimeRate, metrics.cancellationRate, metrics.sellerReturnRate].every(rate) ||
+    typeof metrics.documentsCurrent !== "boolean" ||
+    typeof metrics.trustBadgeActive !== "boolean" ||
+    (metrics.respondsWithinBusinessDay !== null &&
+      typeof metrics.respondsWithinBusinessDay !== "boolean")
+  )
+    throw new Error("invalid_shadow_metrics");
   const unproven: string[] = [];
   if (metrics.onTimeRate === null) unproven.push("on_time_rate");
   if (metrics.cancellationRate === null) unproven.push("cancellation_rate");

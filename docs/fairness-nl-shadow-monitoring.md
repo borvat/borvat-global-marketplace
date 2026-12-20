@@ -63,3 +63,11 @@ offers, fast or slow documented shipping), battery/
 counter separation, grace reset, gold-vs-VIP, delay attribution, and
 idempotent persistence of one isolated shadow cycle (in-memory and
 JSONL file store read back).
+
+## 20 December review
+
+The weights and all four disabled effects are unchanged. Identical offer sets now produce a common decision identity even when a page or worker returns them in a different order. The original owner attribution stays in the first record. An invalid rate, non-integer quantity, duplicate offer identity or inconsistent replay stops the trial. A short identifier alone cannot resolve a replay. The recorded facts are used to rerun the comparison before accepting a stored result.
+
+The local JSONL writer serializes requests by path. It takes an exclusive sidecar lock during the read and append and syncs before releasing it. Another process encountering an active lock must retry. Following an interrupted writer, preserve the original file and lock for inspection. Use a fresh private output path for a separate experiment. Incomplete or inconsistent rows stop further appends. This is a local audit trial with no claim of tamper resistance.
+
+The tie pass compares adjacent entries after sorting. The test reorders 4,000 synthetic eligible offers and checks the same ranking in both directions. The first exercise uses the documented NL trial assumptions only. It does not activate a reward, sanction, fee or customer-facing placement.

@@ -58,14 +58,21 @@ function stableStringify(value: unknown): string {
   if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
   if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
   const entries = Object.entries(value as Record<string, unknown>)
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([key, entry]) => `${JSON.stringify(key)}:${stableStringify(entry)}`);
   return `{${entries.join(",")}}`;
 }
 
-/** FNV-1a over the stable decisive payload; owner identity excluded. */
-export function shadowDecisionId(cycleId: string, audit: ShadowDecisionAudit): string {
-  const payload = stableStringify({
+const byOffer = (a: { offerId: string }, b: { offerId: string }) =>
+  a.offerId < b.offerId ? -1 : a.offerId > b.offerId ? 1 : 0;
+function decisivePayload(cycleId: string, audit: ShadowDecisionAudit, originalOrder = false) {
+  const decisiveInputs = [...audit.decisiveInputs],
+    scores = [...audit.scores];
+  if (!originalOrder) {
+    decisiveInputs.sort(byOffer);
+    scores.sort(byOffer);
+  }
+  return stableStringify({
     cycleId,
     ruleVersion: audit.ruleVersion,
     country: audit.country,
@@ -73,8 +80,8 @@ export function shadowDecisionId(cycleId: string, audit: ShadowDecisionAudit): s
     rotationSeed: audit.rotationSeed,
     weights: audit.weights,
     rankedOfferIds: audit.rankedOfferIds,
-    decisiveInputs: audit.decisiveInputs,
-    scores: audit.scores.map((score) => ({
+    decisiveInputs,
+    scores: scores.map((score) => ({
       offerId: score.offerId,
       eligible: score.eligible,
       eligibilityReasons: score.eligibilityReasons,
@@ -86,6 +93,11 @@ export function shadowDecisionId(cycleId: string, audit: ShadowDecisionAudit): s
       rotationKey: score.rotationKey,
     })),
   });
+}
+
+// Keep the trial's legacy identifier readable. Never use a short identifier
+// alone to decide a replay. Compare the full decisive payload as well.
+function identifier(payload: string) {
   let hash = 2166136261;
   for (let i = 0; i < payload.length; i += 1) {
     hash ^= payload.charCodeAt(i);
@@ -94,7 +106,73 @@ export function shadowDecisionId(cycleId: string, audit: ShadowDecisionAudit): s
   return `fairness-shadow-${(hash >>> 0).toString(16).padStart(8, "0")}`;
 }
 
+export function shadowDecisionId(cycleId: string, audit: ShadowDecisionAudit): string {
+  return identifier(decisivePayload(cycleId, audit));
+}
+
+function assertCycle(cycleId: string, time: string) {
+  if (
+    typeof cycleId !== "string" ||
+    !cycleId.trim() ||
+    cycleId !== cycleId.trim() ||
+    cycleId.length > 180 ||
+    typeof time !== "string" ||
+    !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/.test(time) ||
+    !Number.isFinite(Date.parse(time)) ||
+    new Date(time).toISOString().slice(0, 19) !== time.slice(0, 19)
+  )
+    throw new Error("invalid_shadow_cycle");
+}
+
+export function verifyShadowRecord(record: ShadowDecisionRecord) {
+  try {
+    assertCycle(record.cycleId, record.recordedAt);
+    const audit = record.audit;
+    const hash = identifier(decisivePayload(record.cycleId, audit));
+    if (
+      record.mode !== FAIRNESS_MODE ||
+      record.country !== FAIRNESS_SHADOW_COUNTRY ||
+      record.ruleVersion !== audit.ruleVersion ||
+      audit.mode !== record.mode ||
+      audit.country !== record.country ||
+      stableStringify(record.effects) !== stableStringify(FAIRNESS_EFFECTS) ||
+      stableStringify(audit.effects) !== stableStringify(FAIRNESS_EFFECTS) ||
+      (record.decisionId !== hash &&
+        record.decisionId !== identifier(decisivePayload(record.cycleId, audit, true)))
+    )
+      throw new Error("inconsistent decision");
+    // Recompute the decision from the recorded facts. The owner and VIP
+    // attributes are intentionally irrelevant to scoring.
+    const owners = new Map(audit.scores.map((s) => [s.offerId, s.ownerAccountId]));
+    const replay = rankShadowOffers(
+      audit.decisiveInputs.map((fact) => ({
+        ...fact,
+        ownerAccountId: owners.get(fact.offerId) ?? "",
+        sellerId: "audit-replay",
+        vipSubscription: "standard",
+      })),
+      audit.rotationSeed,
+    );
+    if (stableStringify(replay) !== stableStringify(audit))
+      throw new Error("inconsistent evidence");
+  } catch {
+    throw new Error("invalid_shadow_record");
+  }
+}
+
+export function existingDecision(records: ShadowDecisionRecord[], next: ShadowDecisionRecord) {
+  verifyShadowRecord(next);
+  const nextBody = decisivePayload(next.cycleId, next.audit);
+  return records.find((record) => {
+    if (record.decisionId !== next.decisionId && record.cycleId !== next.cycleId) return false;
+    const same = decisivePayload(record.cycleId, record.audit) === nextBody;
+    if (!same && record.decisionId === next.decisionId) throw new Error("shadow_decision_conflict");
+    return same;
+  });
+}
+
 export function buildShadowDecisionRecord(input: ShadowCycleInput): ShadowDecisionRecord {
+  assertCycle(input.cycleId, input.recordedAt);
   const audit = rankShadowOffers(input.offers, input.rotationSeed);
   return {
     decisionId: shadowDecisionId(input.cycleId, audit),
@@ -118,12 +196,12 @@ export async function runShadowCycle(
   input: ShadowCycleInput,
 ): Promise<ShadowCycleResult> {
   const record = buildShadowDecisionRecord(input);
-  const { inserted } = await store.append(record);
+  const { inserted, record: saved } = await store.append(record);
   return {
-    decisionId: record.decisionId,
-    cycleId: record.cycleId,
+    decisionId: saved.decisionId,
+    cycleId: saved.cycleId,
     inserted,
-    rankedOfferIds: record.audit.rankedOfferIds,
+    rankedOfferIds: [...saved.audit.rankedOfferIds],
     effects: FAIRNESS_EFFECTS,
   };
 }
@@ -133,10 +211,10 @@ export class InMemoryShadowDecisionStore implements ShadowDecisionStore {
   readonly #records: ShadowDecisionRecord[] = [];
 
   async append(record: ShadowDecisionRecord) {
-    const existing = this.#records.find((entry) => entry.decisionId === record.decisionId);
-    if (existing) return { inserted: false, record: existing };
+    const existing = existingDecision(this.#records, record);
+    if (existing) return { inserted: false, record: structuredClone(existing) };
     this.#records.push(structuredClone(record));
-    return { inserted: true, record };
+    return { inserted: true, record: structuredClone(record) };
   }
 
   async list() {
