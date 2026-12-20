@@ -787,6 +787,13 @@ export function ShopFooter() {
                   {copy("Mijn vragen aan BORVAT")}
                 </LocalLink>
               )}
+              {title === "Verzending en betaling" &&
+                CONNECTED_TEST_COMMERCE &&
+                !snapshot.operator && (
+                  <LocalLink href={link("/requests")} data-testid="footer-withdrawal">
+                    {copy("Overeenkomst herroepen")}
+                  </LocalLink>
+                )}
               {items.map((k) => (
                 <button
                   key={k}

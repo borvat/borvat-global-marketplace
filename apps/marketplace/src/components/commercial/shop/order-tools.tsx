@@ -227,7 +227,22 @@ export function OrderTools({ order }: { order: Parameters<typeof orderSummary>[0
     [error, setError] = useState(false);
   const language = useShopLanguage();
   const summary = orderSummary(order);
-  if (!summary || typeof document === "undefined") return null;
+  if (typeof document === "undefined") return null;
+  if (!summary)
+    return "portions" in order ? (
+      <section className="rounded-xl border border-border bg-card p-4 text-sm">
+        <h2 className="text-base font-bold">{copy("Besteloverzicht")}</h2>
+        <p
+          className="mt-1 text-muted-foreground"
+          role="status"
+          data-testid="order-tools-unavailable"
+        >
+          {copy(
+            "We kunnen dit overzicht nog niet bevestigen. Vernieuw de status om het opnieuw te proberen.",
+          )}
+        </p>
+      </section>
+    ) : null;
   const save = () => {
     setError(false);
     try {

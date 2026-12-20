@@ -16,7 +16,7 @@ import { readDesk, type DeskData, type ShopSection } from "../../lib/commercial/
 import { BalancePanel, type BalanceView } from "./operations/balance-panel";
 import { CommandPanel, type CommandQueue } from "./operations/command-panel";
 import { EarlierReturns } from "./operations/earlier-returns";
-import { confirmedReturns } from "../../lib/commercial/order-summary";
+import { verifiedReturns } from "../../lib/commercial/order-summary";
 import { DayPanel, type DayView } from "./operations/day-panel";
 import { DeliveryReview } from "./operations/delivery-review";
 import type { OperatorDelivery } from "../../lib/commercial/local-delivery";
@@ -60,6 +60,7 @@ import { PaymentReviewPanel, type ReviewQueue } from "./operations/payment-revie
 import { ApplicationPanel, type Application } from "./operations/application-panel";
 import { YearPanel, type YearCard } from "./operations/year-panel";
 import { SellerReport } from "./operations/seller-report";
+import { SellerWeeklyPreview } from "./operations/seller-weekly-preview";
 import { SellerCalculation } from "./operations/seller-calculation";
 import { ServerStep } from "./operations/server-step";
 import { OperationsHeader } from "./workspace";
@@ -98,12 +99,13 @@ function OrderCard({
   );
   const rejected = order.portions.some((p) => p.state === "reservation_rejected");
   const waiting = order.portions.some((p) => p.state === "pending_reservation");
-  const records = confirmedReturns(order);
-  const review = order.portions.some((p) => p.returnReview);
+  const records = verifiedReturns(order);
+  const review = records === null;
   const recorded =
-    records.some((r) => r.source === "accounting") ||
-    order.portions.some((p) => p.state === "refund_recorded" && !p.refund);
-  const returnedAmount = !review ? records.reduce((sum, r) => sum + r.amountCents, 0) : 0;
+    records !== null &&
+    (records.some((r) => r.source === "accounting") ||
+      order.portions.some((p) => p.state === "refund_recorded" && !p.refund));
+  const returnedAmount = records?.reduce((sum, r) => sum + r.amountCents, 0) ?? 0;
   const refunded = recorded || returnedAmount > 0;
   const partial =
     returnedAmount > 0 && returnedAmount < order.totalCents && operator?.role !== "seller";
@@ -477,9 +479,11 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
   const [orders, setOrders] = useState<ServerOrder[]>([]),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true),
+    [readUnavailable, setReadUnavailable] = useState(false),
     [busy, setBusy] = useState(false);
   const [windowPage, setWindowPage] = useState<OrderPage | null>(null);
   const inbox = useRef<HTMLFieldSetElement>(null);
+  const retryQuery = useRef<OrderQuery | null>(null);
   const focusReply = useRef(false);
   const showAll = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -502,8 +506,17 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
     [orderId],
   );
   const reload = useCallback(
-    async (query: OrderQuery = windowPage ?? initialOrders) => {
-      const result = await read(query);
+    async (requested?: OrderQuery) => {
+      // A refused read must not silently revert the buyer's search to the
+      // previous successful page; an explicit new filter still takes priority.
+      const query = requested ?? retryQuery.current ?? windowPage ?? initialOrders;
+      const result = await read(query).catch((cause) => {
+        retryQuery.current = query;
+        setReadUnavailable(true);
+        throw cause;
+      });
+      retryQuery.current = null;
+      setReadUnavailable(false);
       setOrders(result.orders);
       setWindowPage(result.orderPage);
       void refresh();
@@ -515,9 +528,11 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
   );
   useEffect(() => {
     let active = true;
+    retryQuery.current = null;
     setOrders([]);
     setWindowPage(null);
     setLoading(true);
+    setReadUnavailable(false);
     setError("");
     void read(initialOrders)
       .then((result) => {
@@ -530,8 +545,8 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
           if (withdrawn.length) void adapter.refreshRecalls?.(withdrawn);
         }
       })
-      .catch((e) => {
-        if (active) setError(e.message);
+      .catch(() => {
+        if (active) setReadUnavailable(true);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -610,10 +625,24 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
         {copy("Status vernieuwen")}
       </button>
       {loading && <p role="status">{copy("Laden…")}</p>}
-      {error && (
-        <p role="alert" className="rounded-lg border border-destructive p-3">
-          {copy(error)}
+      {readUnavailable ? (
+        <p
+          role="alert"
+          data-testid="buyer-order-read-unavailable"
+          className="rounded-lg border border-destructive p-3"
+        >
+          {copy(
+            orderId
+              ? "De bestelling kon niet worden geladen. Vernieuw de status."
+              : "De bestellingen konden niet worden geladen. Vernieuw de status.",
+          )}
         </p>
+      ) : (
+        error && (
+          <p role="alert" className="rounded-lg border border-destructive p-3">
+            {copy(error)}
+          </p>
+        )
       )}
       {windowPage && (!!windowPage.total || !!windowPage.number || windowPage.queue !== "all") && (
         <OrderFilters
@@ -624,23 +653,31 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
         />
       )}
       {!loading &&
+        !busy &&
         !error &&
+        !readUnavailable &&
         orders.length === 0 &&
         (!windowPage || (!windowPage.number && windowPage.queue === "all")) && (
-          <p className="rounded-xl border border-dashed p-8">
-            {copy("Nog geen bestellingen voor deze sessie.")}
-          </p>
+          <div className="space-y-2 rounded-xl border border-dashed p-8">
+            <p>{copy("Nog geen bestellingen voor deze sessie.")}</p>
+            <p className="text-sm text-muted-foreground" data-testid="guest-session-limit">
+              {copy(
+                "Open de testbestelling in de browser waarin je ze hebt geplaatst. Herstel op een ander apparaat is niet beschikbaar in deze test.",
+              )}
+            </p>
+          </div>
         )}
-      {orders.map((order) => (
-        <OrderCard
-          key={order.id}
-          order={order}
-          run={run}
-          reload={reload}
-          focusReplies={windowPage?.queue === "reply"}
-        />
-      ))}
-      {orderId && orders.length === 1 && orders[0].id === orderId && (
+      {!readUnavailable &&
+        orders.map((order) => (
+          <OrderCard
+            key={order.id}
+            order={order}
+            run={run}
+            reload={reload}
+            focusReplies={windowPage?.queue === "reply"}
+          />
+        ))}
+      {!readUnavailable && orderId && orders.length === 1 && orders[0].id === orderId && (
         <OrderTools order={orders[0]} />
       )}
     </fieldset>
@@ -695,6 +732,7 @@ function ActiveWorkspace() {
   const [stock, setStock] = useState<StockData | null>(null);
   const [section, setSection] = useState<ShopSection>("overview");
   const [deskMissing, setDeskMissing] = useState(false);
+  const [weeklyPreview, setWeeklyPreview] = useState(false);
   const visible = (item: ShopSection) => !desk || section === item;
   const copy = useShopCopy(),
     date = useShopDate();
@@ -746,6 +784,7 @@ function ActiveWorkspace() {
     ) => {
       const s = await commerceApi<Session>("session");
       if (s.role === "guest") {
+        setWeeklyPreview(false);
         setDesk(null);
         setStock(null);
         setDeskMissing(false);
@@ -774,6 +813,7 @@ function ActiveWorkspace() {
           offers: OperatorOffer[];
           priceSheets?: PriceSheet[];
           merchantDesk?: boolean;
+          weeklyPreview?: boolean;
           matches?: MatchCard[];
           annual?: YearCard[];
           applications?: Application[];
@@ -829,6 +869,7 @@ function ActiveWorkspace() {
       }
       setStock(supply);
       setDesk(data);
+      setWeeklyPreview(s.role === "seller" && inventory.weeklyPreview === true);
       setDeskMissing(active && !data);
       setSession(s);
       const page = admin?.orderPage ?? list?.orderPage ?? null;
@@ -859,7 +900,8 @@ function ActiveWorkspace() {
     setError("");
     try {
       await fn();
-      await adapter.refresh?.();
+      // Merchant controls depend on their own response, not the buyer catalogue.
+      void adapter.refresh?.();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Actie mislukt");
     } finally {
@@ -935,6 +977,7 @@ function ActiveWorkspace() {
                       setDesk(null);
                       setStock(null);
                       setDeskMissing(false);
+                      setWeeklyPreview(false);
                       setSection("overview");
                       currentOrders.current = initialOrders;
                       setWindowPage(null);
@@ -1202,6 +1245,16 @@ function ActiveWorkspace() {
                   rows={annual}
                 />
               )}
+              {weeklyPreview &&
+                session.role === "seller" &&
+                session.seller &&
+                visible("payments") && (
+                  <SellerWeeklyPreview
+                    key={"weekly-preview/" + session.seller}
+                    seller={session.seller}
+                    version={orders}
+                  />
+                )}
               {visible("payments") && (
                 <SellerReport
                   key={session.role + "/" + (session.seller ?? "")}

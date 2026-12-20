@@ -994,6 +994,18 @@ export const storefrontCopy: Translations = {
   ],
   Opschorten: ["Sperren", "Suspendre", "Suspend", "تعليق"],
   Goedkeuren: ["Genehmigen", "Approuver", "Approve", "اعتماد"],
+  "De bestelling kon niet worden geladen. Vernieuw de status.": [
+    "Die Bestellung konnte nicht geladen werden. Aktualisiere den Status.",
+    "Impossible de charger la commande. Actualisez le statut.",
+    "The order couldn't load. Refresh its status.",
+    "تعذّر تحميل الطلب. حدّث الحالة.",
+  ],
+  "De bestellingen konden niet worden geladen. Vernieuw de status.": [
+    "Die Bestellungen konnten nicht geladen werden. Aktualisiere den Status.",
+    "Impossible de charger les commandes. Actualisez le statut.",
+    "The orders couldn't load. Refresh their status.",
+    "تعذّر تحميل الطلبات. حدّث الحالة.",
+  ],
   "Status vernieuwen": [
     "Status aktualisieren",
     "Actualiser le statut",
@@ -3372,6 +3384,12 @@ export const storefrontCopy: Translations = {
     "Récapitulatif de commande",
     "Order summary",
     "ملخّص الطلب",
+  ],
+  "We kunnen dit overzicht nog niet bevestigen. Vernieuw de status om het opnieuw te proberen.": [
+    "Wir konnten diese Übersicht noch nicht bestätigen. Aktualisieren Sie den Status und versuchen Sie es erneut.",
+    "Nous n’avons pas encore pu vérifier ce récapitulatif. Actualisez le statut pour réessayer.",
+    "We couldn’t verify this summary yet. Refresh the status to try again.",
+    "ما قدرنا نتحقّق من ملخّص الطلب بعد. حدّث الحالة وحاول من جديد.",
   ],
   "Afdrukken of opslaan als pdf": [
     "Drucken oder als PDF speichern",

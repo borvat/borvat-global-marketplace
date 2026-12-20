@@ -3,6 +3,7 @@ import { withdraw, captureNotice, seeWithdrawal } from "./withdrawal.mjs";
 import { writeReview, decideReview } from "./product-reviews.mjs";
 import { applications, changeApplication } from "./seller-applications.mjs";
 import { sellerReport } from "./seller-report.mjs";
+import { sellerOverview } from "./seller-settlement.mjs";
 import { operatorRates, reviewRate } from "./delivery-review.mjs";
 import { publicCatalog } from "./catalog.mjs";
 import {
@@ -95,6 +96,9 @@ export function createCommerceHandler({
     payments.provider?.name === "simulated";
   const merchantDesk =
     localBank && testMerchants?.scope === "test-merchant-desk-v1";
+  // The full merchant desk already accounts for its own transfers and proofs.
+  // This narrower projection belongs only to the simpler loopback exercise.
+  const weeklyPreview = !secure && !merchantDesk;
   const carrier =
     merchantDesk && testMerchants.carrier?.scope === "test-carrier-v1"
       ? testMerchants.carrier
@@ -339,6 +343,16 @@ export function createCommerceHandler({
       }
       if (path === "/api/commerce/seller-report" && request.method === "GET")
         return response(sellerReport(store, token, request.url));
+      if (path === "/api/commerce/seller-weekly-preview") {
+        const target = new URL(request.url);
+        if (!weeklyPreview || target.origin !== origin)
+          throw new CommerceError("NOT_FOUND", 404);
+        if (request.method !== "GET")
+          throw new CommerceError("METHOD_NOT_ALLOWED", 405);
+        if (target.search) throw new CommerceError("INVALID_SCOPE", 422);
+        if (!expected) throw new CommerceError("STALE_TEST_WORKSPACE", 409);
+        return response(sellerOverview(store, token).summary);
+      }
       if (path === "/api/commerce/delivery-rates" && request.method === "GET")
         return response(operatorRates(store, token));
       if (path === "/api/commerce/delivery-rates" && request.method === "POST")
@@ -467,6 +481,8 @@ export function createCommerceHandler({
       if (path === "/api/commerce/offers" && request.method === "GET")
         return response({
           offers: store.operatorOffers(token),
+          ...(weeklyPreview &&
+            store.identity(token)?.role === "seller" && { weeklyPreview: true }),
           ...(merchantDesk &&
             testMerchants.enabled(token) && { merchantDesk: true }),
           priceSheets: priceSheets(store, token),
