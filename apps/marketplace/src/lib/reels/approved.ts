@@ -1,3 +1,4 @@
+import { vipUsage } from "../vip/plans";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { evidenceTime, filled, whole } from "../catalog/evidence";
@@ -65,7 +66,7 @@ export async function readEntitlement(db: Db, userId: string): Promise<VipEntitl
   const { data, error } = await db
     .from("seller_reel_entitlements")
     .select(
-      "seller_id,active,tier,generations_used_this_month,monthly_generation_limit,current_period_start,current_period_end",
+      "seller_id,active,plan_code,tier,generations_used_this_month,monthly_generation_limit,current_period_start,current_period_end",
     )
     .eq("seller_id", userId)
     .maybeSingle();
@@ -73,8 +74,11 @@ export async function readEntitlement(db: Db, userId: string): Promise<VipEntitl
     return null;
   const now = Date.now();
   if (
-    (data.current_period_start !== null && !(evidenceTime(data.current_period_start) <= now)) ||
-    (data.current_period_end !== null && !(evidenceTime(data.current_period_end) > now))
+    !(evidenceTime(data.current_period_start) <= now) ||
+    !(evidenceTime(data.current_period_end) > now) ||
+    // A named plan must match its own cap. The pre-plan custom quota is
+    // separate and also needs an explicit start, end and remaining units.
+    (data.plan_code != null && !vipUsage(data, new Date(now)).active)
   )
     return null;
   const value: VipEntitlement = {

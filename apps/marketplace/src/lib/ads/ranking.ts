@@ -69,7 +69,7 @@ export function scoreAdCandidate(candidate: AdCandidate): AdScore {
     finite(metrics?.ratingAverage) &&
     metrics.ratingAverage >= 1 &&
     metrics.ratingAverage <= 5 &&
-    Number.isInteger(metrics.reviewCount) &&
+    Number.isSafeInteger(metrics.reviewCount) &&
     (metrics.reviewCount ?? 0) >= 5;
   if (!qualityProven) unproven.push("quality");
   const quality = qualityProven
@@ -77,7 +77,7 @@ export function scoreAdCandidate(candidate: AdCandidate): AdScore {
     : 0;
 
   const delivered = metrics?.deliveredOrders;
-  const salesProven = serverMetrics && Number.isInteger(delivered) && (delivered ?? 0) >= 10;
+  const salesProven = serverMetrics && Number.isSafeInteger(delivered) && (delivered ?? 0) >= 10;
   if (!salesProven) unproven.push("sales");
   const sales = salesProven
     ? AD_RANKING_WEIGHTS.sales * Math.min(1, Math.log1p(delivered ?? 0) / Math.log1p(1000))
@@ -86,7 +86,7 @@ export function scoreAdCandidate(candidate: AdCandidate): AdScore {
   const returned = metrics?.returnedOrders;
   const returnsProven =
     salesProven &&
-    Number.isInteger(returned) &&
+    Number.isSafeInteger(returned) &&
     (returned ?? -1) >= 0 &&
     (returned ?? 0) <= (delivered ?? 0);
   if (!returnsProven) unproven.push("returns");
@@ -94,22 +94,26 @@ export function scoreAdCandidate(candidate: AdCandidate): AdScore {
     ? AD_RANKING_WEIGHTS.returns * (1 - (returned ?? 0) / (delivered ?? 1))
     : 0;
 
+  const knownBudget =
+    Number.isSafeInteger(candidate.dailyBudgetCents) &&
+    candidate.dailyBudgetCents >= 0 &&
+    candidate.dailyBudgetCents <= AD_DAILY_BUDGET_CAP_CENTS;
   const budgetCents = Math.min(
     AD_DAILY_BUDGET_CAP_CENTS,
-    Math.max(0, finite(candidate.dailyBudgetCents) ? candidate.dailyBudgetCents : 0),
+    Math.max(0, Number.isSafeInteger(candidate.dailyBudgetCents) ? candidate.dailyBudgetCents : 0),
   );
   const budget =
     AD_RANKING_WEIGHTS.budget * (Math.log1p(budgetCents) / Math.log1p(AD_DAILY_BUDGET_CAP_CENTS));
 
   const reasons: string[] = [];
+  if (!candidate.campaignId?.trim() || !candidate.offerId?.trim()) reasons.push("missing_link");
+  if (!knownBudget) reasons.push("invalid_budget");
   if (candidate.status !== "approved_paused") reasons.push("campaign_not_approved");
   if (candidate.offerState !== "published") reasons.push("offer_not_published");
-  if (!(candidate.availableQuantity > 0)) reasons.push("out_of_stock");
+  if (!Number.isSafeInteger(candidate.availableQuantity) || candidate.availableQuantity < 1)
+    reasons.push("out_of_stock");
+  const eligible = reasons.length === 0;
   if (!AD_LAUNCH_ENABLED) reasons.push("launch_disabled");
-  const eligible =
-    candidate.status === "approved_paused" &&
-    candidate.offerState === "published" &&
-    candidate.availableQuantity > 0;
 
   const components = {
     quality: round2(quality),
@@ -122,7 +126,9 @@ export function scoreAdCandidate(candidate: AdCandidate): AdScore {
     offerId: candidate.offerId,
     sponsored: true,
     label: "Sponsored · ممول",
-    total: round2(components.quality + components.sales + components.returns + components.budget),
+    // The SQL preview rounds the complete score independently of the four
+    // displayed components. Re-adding rounded numbers can change the order.
+    total: round2(quality + sales + returns + budget),
     components,
     unproven,
     eligible,
