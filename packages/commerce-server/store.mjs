@@ -922,7 +922,29 @@ export class CommerceStore {
     return this.order(token, orderId);
   }
   order(token, orderId) {
-    const p = this.require(token);
+    return this.#readOrder(token, orderId);
+  }
+  // Internal reconciliation only. A multi-shop checkout must be narrowed
+  // before parsing references or attributing return and shipment evidence.
+  reviewPortion(token, orderId, sellerId) {
+    const order = this.#readOrder(token, orderId, id(sellerId));
+    if (order.portions.length !== 1 || !order.lines.length)
+      fail("NOT_FOUND", 404);
+    return {
+      id: order.id,
+      createdAt: order.createdAt,
+      lines: order.lines,
+      portions: order.portions,
+      cancellationRequested: order.cancellationRequested,
+      payment: { mode: order.payment.mode, status: order.payment.status },
+      cases: order.cases.map(({ state }) => ({ state })),
+    };
+  }
+  #readOrder(token, orderId, reviewedSeller) {
+    const p = this.require(
+      token,
+      reviewedSeller !== undefined ? "admin" : undefined,
+    );
     const row = this.db
       .prepare("SELECT * FROM orders WHERE id=?")
       .get(id(orderId));
@@ -933,11 +955,13 @@ export class CommerceStore {
       row.owner === p.owner ||
       (p.role === "seller" && body.lines.some((l) => l.sellerId === p.seller));
     if (!allowed) fail("NOT_FOUND", 404);
-    const sellerView = p.role === "seller";
+    const sellerView = p.role === "seller" || reviewedSeller !== undefined;
+    const sellerScope = sellerView ? (reviewedSeller ?? p.seller) : null;
     const notices = new Map(
       this.db
         .prepare("SELECT * FROM return_notices WHERE order_id=?")
         .all(orderId)
+        .filter((row) => !sellerView || row.seller === sellerScope)
         .map((row) => [
           row.seller,
           {
@@ -954,7 +978,7 @@ export class CommerceStore {
     const portions = this.db
       .prepare("SELECT * FROM portions WHERE order_id=?")
       .all(orderId)
-      .filter((x) => !sellerView || x.seller === p.seller)
+      .filter((x) => !sellerView || x.seller === sellerScope)
       .map((x) => ({
         sellerId: x.seller,
         company: x.company,
@@ -965,7 +989,7 @@ export class CommerceStore {
           : {}),
       }));
     const lines = body.lines.filter(
-      (l) => !sellerView || l.sellerId === p.seller,
+      (l) => !sellerView || l.sellerId === sellerScope,
     );
     const subtotal = lines.reduce(
       (s, l) => s + l.quantity * l.unitPriceCents,
@@ -1001,7 +1025,7 @@ export class CommerceStore {
             feedback: buyerFeedback(this.db, orderId, lines, tracked, payment),
           }
         : {}),
-      cases: casesForOrder(this.db, orderId, sellerView ? p.seller : null, p),
+      cases: casesForOrder(this.db, orderId, sellerScope, p),
       productNotices: orderNotices(this.db, orderId, lines, sellerView),
       cancellationRequested: !!lifecycle.cancel_requested,
       reservationExpiresAt: new Date(lifecycle.expires).toISOString(),

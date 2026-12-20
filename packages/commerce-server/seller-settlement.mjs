@@ -1,5 +1,6 @@
 /** Derive seller-scoped EUR estimates only from the test checkout's own
  * confirmed order, parcel, return and accounting observations. */
+import { createHash } from "node:crypto";
 import { settlement } from "../markets/settlement.mjs";
 import { testCredit } from "../markets/test-credit.mjs";
 import { feeShares } from "./seller-statement.mjs";
@@ -117,6 +118,7 @@ export function returnClaims(
   shares,
   proofs = new Map(),
   asOf = 0,
+  ticketPrefix = order.id,
 ) {
   const lines = order.lines;
   const claims = [],
@@ -144,6 +146,10 @@ export function returnClaims(
     const credit = entry.credit ?? { ...quote, reference: "TEST-CREDIT-" + id };
     ensure(credit.totalCents === quote.totalCents);
     const completed = !!(entry.credit && entry.providerRefund && entry.refund);
+    if (ticketPrefix !== order.id && id.startsWith(ticketPrefix + "-R")) {
+      // Old proofs under a bare order/round key cannot be attributed safely.
+      ensure(!proofs.has(order.id + id.slice(ticketPrefix.length)));
+    }
     const observed = proofs.get(id);
     const disputed = order.cases?.some(
       (c) =>
@@ -191,7 +197,7 @@ export function returnClaims(
     ensure(line && (!n || n.sellerId === part.sellerId));
     // A warehouse-first receipt without a prior notice is never expired.
     const openedAt = n ? Date.parse(n.requestedAt) : null;
-    const id = order.id + "-R" + (i + 1);
+    const id = ticketPrefix + "-R" + (i + 1);
     if (!n || r) {
       cover(id, line, n?.units ?? r.quantity, openedAt, entry);
       continue;
@@ -284,9 +290,19 @@ export function settlementOrder(order, body, shop, proofs, asOf) {
       shippingBasis: { rate: body.deliveryRate, method: body.shippingMethod },
     }),
   };
+  // A single proof map can cover all reviewed shops. Round one of a
+  // combined checkout is a different ticket in every participating shop.
+  // Keep the existing separate-order references stable.
+  const ticketPrefix =
+    joined && body.lines.length !== lines.length
+      ? "BVT-PART-" +
+        createHash("sha256")
+          .update(JSON.stringify([order.id, seller, company]))
+          .digest("hex")
+      : order.id;
   const claims = review
     ? []
-    : returnClaims(order, part, invoice, shares, proofs, asOf);
+    : returnClaims(order, part, invoice, shares, proofs, asOf, ticketPrefix);
   const feeCents = shares.reduce((a, b) => a + b.feeCents, 0);
   if (state === "matched") {
     ensure(v.invoiceCents === grossCents && v.grossFeeCents === feeCents);
@@ -357,6 +373,7 @@ export function merchantReview(
           transfers,
           proofs,
           asOf,
+          true,
         );
         return {
           ...shop,
@@ -394,7 +411,15 @@ export function merchantReview(
     return { asOf, simulation: true, rows };
   });
 }
-function shopStatement(store, token, shop, transfers, proofs, asOf) {
+function shopStatement(
+  store,
+  token,
+  shop,
+  transfers,
+  proofs,
+  asOf,
+  operator = false,
+) {
   // An unshared dispute must protect its ticket too. Read only the current
   // state for the calculation. The seller's own inbox remains role-filtered.
   const statuses = store.db
@@ -413,8 +438,15 @@ function shopStatement(store, token, shop, transfers, proofs, asOf) {
     tasks = [];
   for (const row of rows) {
     ensure(row.company === shop.company);
-    const order = store.order(token, row.id);
+    const order = operator
+      ? store.reviewPortion(token, row.id, shop.seller)
+      : store.order(token, row.id);
     const [part] = order.portions;
+    ensure(
+      order.portions.length === 1 &&
+        part.sellerId === shop.seller &&
+        part.company === shop.company,
+    );
     if (
       order.cancellationRequested ||
       ["reservation_rejected", "cancelled"].includes(part.state)
