@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useHydrated } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Eye, EyeOff, MailCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -28,6 +28,9 @@ function AuthPage() {
 const input =
   "mt-1.5 min-h-12 w-full rounded-xl border border-slate-400 bg-background px-3 text-base outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/50";
 function Credentials({ target }: { target: string }) {
+  // Don't accept autofill or typing while a server-rendered form is waiting
+  // for React to attach its controlled inputs and submit handler.
+  const hydrated = useHydrated();
   const [register, signup] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -153,7 +156,7 @@ function Credentials({ target }: { target: string }) {
             <button
               type="button"
               onClick={google}
-              disabled={busy}
+              disabled={!hydrated || busy}
               className="mb-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-slate-400 text-sm font-semibold hover:bg-muted"
             >
               <svg aria-hidden className="w-4 h-4" viewBox="0 0 24 24">
@@ -189,13 +192,13 @@ function Credentials({ target }: { target: string }) {
                 {error}
               </p>
             )}
-            <form onSubmit={submit} aria-busy={busy} className="space-y-4 text-sm">
+            <form onSubmit={submit} aria-busy={!hydrated || busy} className="space-y-4 text-sm">
               {register && (
                 <label className="block font-medium">
                   Volledige naam
                   <input
                     autoComplete="name"
-                    disabled={busy}
+                    disabled={!hydrated || busy}
                     required
                     maxLength={150}
                     value={name}
@@ -207,7 +210,7 @@ function Credentials({ target }: { target: string }) {
               <label className="block font-medium">
                 E-mailadres
                 <input
-                  disabled={busy}
+                  disabled={!hydrated || busy}
                   type="email"
                   required
                   autoComplete="email"
@@ -229,7 +232,7 @@ function Credentials({ target }: { target: string }) {
                     type={visible ? "text" : "password"}
                     autoComplete={register ? "new-password" : "current-password"}
                     minLength={register ? 6 : undefined}
-                    disabled={busy}
+                    disabled={!hydrated || busy}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     aria-describedby={register ? "account-guidance" : undefined}
@@ -238,7 +241,7 @@ function Credentials({ target }: { target: string }) {
                   <button
                     type="button"
                     aria-label={visible ? "Verberg wachtwoord" : "Toon wachtwoord"}
-                    disabled={busy}
+                    disabled={!hydrated || busy}
                     onClick={() => reveal(!visible)}
                     className="absolute bottom-0 end-0 flex size-12 items-center justify-center rounded-xl text-brand"
                   >
@@ -256,15 +259,21 @@ function Credentials({ target }: { target: string }) {
                 )}
               </div>
               <button
-                disabled={busy}
+                disabled={!hydrated || busy}
                 className="min-h-12 w-full rounded-xl bg-brand font-bold text-brand-foreground hover:opacity-95"
               >
-                {busy ? "Controleren…" : register ? "Account aanmaken" : "Inloggen"}
+                {!hydrated
+                  ? "Laden…"
+                  : busy
+                    ? "Controleren…"
+                    : register
+                      ? "Account aanmaken"
+                      : "Inloggen"}
               </button>
             </form>
             <button
               type="button"
-              disabled={busy}
+              disabled={!hydrated || busy}
               className="mt-3 min-h-11 w-full text-sm font-semibold text-brand underline underline-offset-2"
               onClick={() => choose(!register)}
             >

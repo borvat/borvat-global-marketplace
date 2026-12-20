@@ -61,3 +61,6 @@ const navigate = (to) => {
   throw Error("Not routed in a component fixture");
 };
 export const useNavigate = () => navigate;
+
+// This fixture always renders on the client. site-browser checks real SSR.
+export const useHydrated = () => true;
