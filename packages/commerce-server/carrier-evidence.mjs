@@ -37,6 +37,22 @@ export const carrierTables = `
    verdict TEXT NOT NULL CHECK(verdict IN ('approve','keep')),
    actor TEXT NOT NULL REFERENCES users(id), decided INTEGER NOT NULL);
  ${protectEvidence}
+ -- SQLite REPLACE can silently delete a conflicting row without firing the
+ -- DELETE trigger. Reject collisions on every unique key before insertion.
+ CREATE TRIGGER IF NOT EXISTS test_carrier_scans_no_replace
+ BEFORE INSERT ON test_carrier_scans
+ WHEN EXISTS(SELECT 1 FROM test_carrier_scans WHERE seq=NEW.seq
+   OR (seller=NEW.seller AND event=NEW.event)
+   OR (NEW.corrects IS NULL AND corrects IS NULL AND parcel=NEW.parcel AND (kind='ready')=(NEW.kind='ready')))
+ BEGIN SELECT RAISE(ABORT,'CARRIER_APPEND_ONLY'); END;
+ CREATE TRIGGER IF NOT EXISTS test_carrier_applied_no_replace
+ BEFORE INSERT ON test_carrier_applied
+ WHEN EXISTS(SELECT 1 FROM test_carrier_applied WHERE scan=NEW.scan OR (parcel=NEW.parcel AND version=NEW.version))
+ BEGIN SELECT RAISE(ABORT,'CARRIER_APPEND_ONLY'); END;
+ CREATE TRIGGER IF NOT EXISTS test_carrier_decisions_no_replace
+ BEFORE INSERT ON test_carrier_decisions
+ WHEN EXISTS(SELECT 1 FROM test_carrier_decisions WHERE scan=NEW.scan)
+ BEGIN SELECT RAISE(ABORT,'CARRIER_APPEND_ONLY'); END;
 `;
 
 // The log version spans parcels. Only a separate, accepted decision can

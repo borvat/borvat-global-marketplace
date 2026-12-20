@@ -603,6 +603,28 @@ test("Accidental direct edits and deletions cannot change applied scans or indep
       () => s.db.exec(`DELETE FROM test_carrier_${table}`),
       /CARRIER_APPEND_ONLY/,
     );
+    assert.throws(
+      () =>
+        s.db.exec(
+          `INSERT OR REPLACE INTO test_carrier_${table} SELECT * FROM test_carrier_${table}`,
+        ),
+      /CARRIER_APPEND_ONLY/,
+    );
+  }
+  // With a fresh row id, the event and parcel uniqueness constraints can
+  // still replace an existing observation.
+  for (const [parcel, event] of [
+    ["parcel", "'other'"],
+    ["'other'", "event"],
+  ]) {
+    assert.throws(
+      () =>
+        s.db.exec(`INSERT OR REPLACE INTO test_carrier_scans
+      (order_id,seller,company,parcel,event,kind,occurred,reported)
+      SELECT order_id,seller,company,${parcel},${event},kind,occurred,reported
+      FROM test_carrier_scans WHERE kind='home'`),
+      /CARRIER_APPEND_ONLY/,
+    );
   }
   assert.deepEqual(read(), statement);
 });
