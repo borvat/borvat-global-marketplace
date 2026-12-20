@@ -1,3 +1,6 @@
+import { readMarket, storeTarget } from "@/lib/catalog/store-market";
+import { useStoreMarket } from "@/hooks/use-store-market";
+import { authLabels } from "@/lib/catalog/store-auth";
 import { createFileRoute, Link, useHydrated } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Eye, EyeOff, MailCheck } from "lucide-react";
@@ -8,26 +11,32 @@ import { internalDestination, sessionOwner } from "@/lib/identity-screen";
 export const Route = createFileRoute("/auth")({
   validateSearch: (raw: Record<string, unknown>): { next?: string } =>
     raw.next === undefined ? {} : { next: internalDestination(raw.next) },
-  head: () => ({
-    meta: [
-      { title: "Inloggen of registreren · BORVAT" },
-      { name: "description", content: "Log in op BORVAT of maak een account aan." },
-      { name: "robots", content: "noindex,nofollow" },
-      { name: "referrer", content: "no-referrer" },
-    ],
-  }),
+  head: ({ match }) => {
+    const ui = authLabels[readMarket(match.search).language];
+    return {
+      meta: [
+        { title: ui.title },
+        { name: "description", content: ui.description },
+        { name: "robots", content: "noindex,nofollow" },
+        { name: "referrer", content: "no-referrer" },
+      ],
+    };
+  },
   component: AuthPage,
 });
 
 function AuthPage() {
-  const { next } = Route.useSearch();
-  const target = internalDestination(next);
-  return <Credentials key={target} target={target} />;
+  const search = Route.useSearch();
+  const destination = internalDestination(search.next);
+  return <Credentials key={destination} target={storeTarget(destination, search)} />;
 }
 
 const input =
   "mt-1.5 min-h-12 w-full rounded-xl border border-slate-400 bg-background px-3 text-base outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/50";
 function Credentials({ target }: { target: string }) {
+  const market = useStoreMarket(),
+    ui = authLabels[market.language];
+
   // Don't accept autofill or typing while a server-rendered form is waiting
   // for React to attach its controlled inputs and submit handler.
   const hydrated = useHydrated();
@@ -37,7 +46,9 @@ function Credentials({ target }: { target: string }) {
   const [name, setName] = useState("");
   const [busy, working] = useState(false);
   const [sent, confirm] = useState(false);
-  const [error, warn] = useState("");
+  const [error, warn] = useState<"" | "nameError" | "registerError" | "loginError" | "googleError">(
+    "",
+  );
   const [visible, reveal] = useState(false);
   const lock = useRef(false),
     active = useRef(false);
@@ -72,7 +83,7 @@ function Credentials({ target }: { target: string }) {
     try {
       const address = email.trim();
       if (register && !name.trim()) {
-        warn("Vul je naam in.");
+        warn("nameError");
         return;
       }
       const credentials = { email: address, password };
@@ -97,12 +108,7 @@ function Credentials({ target }: { target: string }) {
       await sessionOwner(supabase.auth, response.data.user.id);
       if (active.current) window.location.assign(target);
     } catch {
-      if (active.current)
-        warn(
-          register
-            ? "Registreren is niet gelukt. Controleer je gegevens of probeer het later opnieuw."
-            : "Inloggen is niet gelukt. Controleer je e-mailadres en wachtwoord of probeer het later opnieuw.",
-        );
+      if (active.current) warn(register ? "registerError" : "loginError");
     } finally {
       finish();
     }
@@ -119,8 +125,7 @@ function Credentials({ target }: { target: string }) {
       await sessionOwner(supabase.auth);
       if (active.current) window.location.assign(target);
     } catch {
-      if (active.current)
-        warn("Inloggen met Google is niet gelukt. Probeer het opnieuw of gebruik e-mail.");
+      if (active.current) warn("googleError");
     } finally {
       finish();
     }
@@ -132,26 +137,21 @@ function Credentials({ target }: { target: string }) {
         {sent ? (
           <div role="status" className="space-y-4">
             <MailCheck aria-hidden className="size-8 text-brand" />
-            <h1 className="text-2xl font-bold">Controleer je e-mail</h1>
-            <p className="text-sm leading-relaxed">
-              Als je een bevestigingsmail ontvangt, open dan de link om je registratie af te ronden.
-              Je bent nog niet ingelogd.
-            </p>
+            <h1 className="text-2xl font-bold">{ui.confirm}</h1>
+            <p className="text-sm leading-relaxed">{ui.confirmText}</p>
             <button
               className="min-h-12 w-full rounded-xl bg-brand font-bold text-brand-foreground"
               type="button"
               onClick={() => choose(false)}
             >
-              Terug naar inloggen
+              {ui.back}
             </button>
           </div>
         ) : (
           <>
-            <h1 className="mb-1 text-2xl font-bold">
-              {register ? "Account aanmaken" : "Inloggen"}
-            </h1>
+            <h1 className="mb-1 text-2xl font-bold">{register ? ui.create : ui.login}</h1>
             <p className="mb-5 text-sm text-muted-foreground">
-              {register ? "Maak je BORVAT-account aan." : "Welkom terug bij BORVAT."}
+              {register ? ui.createIntro : ui.welcome}
             </p>
             <button
               type="button"
@@ -177,11 +177,11 @@ function Credentials({ target }: { target: string }) {
                   d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
                 />
               </svg>{" "}
-              Doorgaan met Google
+              {ui.google}
             </button>
             <div className="mb-4 flex items-center justify-center gap-3 text-xs text-muted-foreground">
               <span className="h-px flex-1 bg-border" />
-              of met e-mail
+              {ui.or}
               <span className="h-px flex-1 bg-border" />
             </div>
             {error && (
@@ -189,13 +189,13 @@ function Credentials({ target }: { target: string }) {
                 role="alert"
                 className="mb-4 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-900"
               >
-                {error}
+                {ui[error]}
               </p>
             )}
             <form onSubmit={submit} aria-busy={!hydrated || busy} className="space-y-4 text-sm">
               {register && (
                 <label className="block font-medium">
-                  Volledige naam
+                  {ui.name}
                   <input
                     autoComplete="name"
                     disabled={!hydrated || busy}
@@ -208,10 +208,11 @@ function Credentials({ target }: { target: string }) {
                 </label>
               )}
               <label className="block font-medium">
-                E-mailadres
+                {ui.email}
                 <input
                   disabled={!hydrated || busy}
                   type="email"
+                  dir="ltr"
                   required
                   autoComplete="email"
                   autoCapitalize="none"
@@ -223,7 +224,7 @@ function Credentials({ target }: { target: string }) {
               </label>
               <div>
                 <label className="font-medium" htmlFor="account-password">
-                  Wachtwoord
+                  {ui.password}
                 </label>
                 <div className="relative">
                   <input
@@ -240,7 +241,7 @@ function Credentials({ target }: { target: string }) {
                   />
                   <button
                     type="button"
-                    aria-label={visible ? "Verberg wachtwoord" : "Toon wachtwoord"}
+                    aria-label={visible ? ui.hide : ui.show}
                     disabled={!hydrated || busy}
                     onClick={() => reveal(!visible)}
                     className="absolute bottom-0 end-0 flex size-12 items-center justify-center rounded-xl text-brand"
@@ -254,21 +255,16 @@ function Credentials({ target }: { target: string }) {
                 </div>
                 {register && (
                   <p id="account-guidance" className="mt-1.5 text-xs text-muted-foreground">
-                    Gebruik minstens zes tekens en kies een uniek wachtwoord.
+                    {ui.hint}
                   </p>
                 )}
               </div>
               <button
+                type="submit"
                 disabled={!hydrated || busy}
                 className="min-h-12 w-full rounded-xl bg-brand font-bold text-brand-foreground hover:opacity-95"
               >
-                {!hydrated
-                  ? "Laden…"
-                  : busy
-                    ? "Controleren…"
-                    : register
-                      ? "Account aanmaken"
-                      : "Inloggen"}
+                {!hydrated ? ui.loading : busy ? ui.checking : register ? ui.create : ui.login}
               </button>
             </form>
             <button
@@ -277,13 +273,13 @@ function Credentials({ target }: { target: string }) {
               className="mt-3 min-h-11 w-full text-sm font-semibold text-brand underline underline-offset-2"
               onClick={() => choose(!register)}
             >
-              {register ? "Al een account? Log in." : "Nog geen account? Registreer nu."}
+              {register ? ui.registered : ui.noAccount}
             </button>
           </>
         )}
       </div>
       <Link to="/" className="mt-5 block text-center text-sm text-brand underline">
-        Terug naar de homepage
+        {ui.home}
       </Link>
     </div>
   );

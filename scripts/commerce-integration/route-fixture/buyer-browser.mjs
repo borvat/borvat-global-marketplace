@@ -304,6 +304,23 @@ export async function internationalAccount({ page, api, origin, view, check }) {
   );
   await direct.waitFor();
   await view("account-summary");
+  if (translated) {
+    const shortcuts = main.locator('[aria-labelledby="account-greeting"]');
+    const measure = async (label) =>
+      shortcuts.getByText(label, { exact: true }).evaluate((el) => {
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        return new Set(
+          [...r.getClientRects()].filter((x) => x.width > 0).map((x) => x.top),
+        ).size;
+      });
+    for (const label of ["Commandes", "Factures", "Retours"])
+      assert.equal(
+        await measure(label),
+        1,
+        label + " should fit on a single line at 320px",
+      );
+  }
   await direct.click();
   await main.getByText("Eettafel van eikenhout", { exact: true }).waitFor();
   assert.deepEqual(params(), {

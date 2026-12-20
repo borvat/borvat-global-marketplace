@@ -1,3 +1,6 @@
+import { marketQuery, isShoppingPath } from "@/lib/catalog/store-market";
+import { useStoreMarket } from "@/hooks/use-store-market";
+import { authLabels } from "@/lib/catalog/store-auth";
 import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { useVerifiedBuyer } from "@/hooks/use-verified-buyer";
@@ -9,7 +12,10 @@ export const Route = createFileRoute("/_authenticated")({
     if (error || !data.user) {
       throw redirect({
         to: "/auth",
-        search: { next: location.href },
+        search: {
+          next: location.href,
+          ...(isShoppingPath(location.pathname) ? marketQuery(location.search) : {}),
+        },
       });
     }
     return { user: data.user };
@@ -18,25 +24,28 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 function VerifiedOutlet() {
+  const market = useStoreMarket(),
+    ui = authLabels[market.language];
+
   const { user } = Route.useRouteContext();
   const actor = useVerifiedBuyer();
   if (actor.phase === "loading")
     return (
       <div className="p-6" role="status">
-        Account controleren…
+        {ui.verifying}
       </div>
     );
   if (actor.id !== user.id) {
     return (
       <div className="mx-auto max-w-lg p-6">
-        <h1 className="mb-4 text-xl font-bold">Je account is gewijzigd</h1>
+        <h1 className="mb-4 text-xl font-bold">{ui.changed}</h1>
         {actor.id ? (
           <Link className="text-brand underline" to="/account">
-            Naar mijn account
+            {ui.account}
           </Link>
         ) : (
           <Link className="text-brand underline" to="/auth">
-            Inloggen
+            {ui.login}
           </Link>
         )}
       </div>
