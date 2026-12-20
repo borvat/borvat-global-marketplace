@@ -742,6 +742,10 @@ async function proposals(width) {
     ["decision", "draft-1", true],
     ["decision", "draft-2", false],
   ]);
+  // Removing the old card also happens while the list is reloading.
+  // Wait for the successor, then check the decision survived that read.
+  await tid("accept-draft-4").waitFor();
+  assert.equal(await tid("proposal-draft-2").count(), 0);
   assert.equal(await tid("accept-draft-4").count(), 1);
   await change(() => fixture.sample.account("buyer-b"));
   await tid("proposal-draft-4").waitFor({ state: "detached" });
@@ -764,6 +768,10 @@ async function profit(width) {
   await begin(width);
   await change(() => {
     const { tables } = fixture.sample;
+    tables.user_roles = [
+      { user_id: "seller-a", role: "seller" },
+      { user_id: "seller-b", role: "seller" },
+    ];
     tables.seller_commerce_identities.push({
       seller_id: "seller-a",
       commerce_seller_id: "shop-c",

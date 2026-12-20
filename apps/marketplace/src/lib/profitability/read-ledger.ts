@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { hasContact } from "../../../../../packages/markets/private-contact.mjs";
 import { filled, evidenceTime, whole } from "../catalog/evidence";
 import { assertEntry, type ProfitabilityLedgerEntry } from "./domain";
 
@@ -33,14 +34,7 @@ function entry(row: LedgerRow): ProfitabilityLedgerEntry {
   return e;
 }
 
-/** All reads use the caller's RLS client. Pin an upper recording time and
- * require a stable exact count across pages. A changing or partial feed has
- * no defensible total. Advance by the returned length, even below 500. */
-export async function readLedger(db: Reader, owner: string, range: LedgerPeriod) {
-  const from = evidenceTime(range.fromIso),
-    to = evidenceTime(range.toIso);
-  if (!filled(owner) || !(from < to)) throw Error("ledger_invalid_request");
-  const cutoff = new Date().toISOString();
+async function activeLinks(db: Reader, owner: string) {
   const links = await db
     .from("seller_commerce_identities")
     .select("seller_id,commerce_seller_id,active", { count: "exact" })
@@ -52,11 +46,31 @@ export async function readLedger(db: Reader, owner: string, range: LedgerPeriod)
     !links.data.length ||
     links.count !== links.data.length ||
     links.data.some(
-      (r) => r.seller_id !== owner || !filled(r.commerce_seller_id) || r.active !== true,
+      (r) =>
+        r.seller_id !== owner ||
+        !filled(r.commerce_seller_id) ||
+        r.commerce_seller_id.length > 128 ||
+        hasContact(r.commerce_seller_id) ||
+        /[\p{Cc}\p{Cf}]/u.test(r.commerce_seller_id) ||
+        r.active !== true,
     )
   )
     throw Error("ledger_identity_unavailable");
   const shops = new Set(links.data.map((r) => r.commerce_seller_id));
+
+  if (shops.size !== links.data.length) throw Error("ledger_identity_ambiguous");
+  return shops;
+}
+
+/** All reads use the caller's RLS client. Pin an upper recording time and
+ * require a stable exact count across pages. A changing or partial feed has
+ * no defensible total. Advance by the returned length, even below 500. */
+export async function readLedger(db: Reader, owner: string, range: LedgerPeriod) {
+  const from = evidenceTime(range.fromIso),
+    to = evidenceTime(range.toIso);
+  if (!filled(owner) || !(from < to)) throw Error("ledger_invalid_request");
+  const cutoff = new Date().toISOString();
+  const shops = await activeLinks(db, owner);
   const entries: ProfitabilityLedgerEntry[] = [];
   const ids = new Set<string>(),
     events = new Set<string>();
@@ -103,6 +117,10 @@ export async function readLedger(db: Reader, owner: string, range: LedgerPeriod)
       entries.push(e);
     }
   }
+  // A membership can change between pages without changing the count.
+  const final = await activeLinks(db, owner);
+  if (final.size !== shops.size || [...final].some((id) => !shops.has(id)))
+    throw Error("ledger_identity_changed");
   return entries;
 }
 

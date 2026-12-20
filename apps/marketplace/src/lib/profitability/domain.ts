@@ -61,6 +61,8 @@ export interface ProfitabilitySummary {
   period: string; // YYYY-MM (UTC month of occurredAt)
   currency: string;
   revenueCents: number | null;
+  /** Margin basis after any included VAT, only with matched tax evidence. */
+  netRevenueCents: number | null;
   costsCents: Record<CostCategory, number | null>;
   vatTreatments: VatTreatment[];
   /** Categories with no ledger record at all: غير مثبت, never assumed zero. */
@@ -212,6 +214,7 @@ function summarizeGroup(
     period: periodOf(first),
     currency: first.currency,
     revenueCents,
+    netRevenueCents,
     costsCents,
     vatTreatments,
     missingCategories: missing,

@@ -28,6 +28,7 @@ function rows(n: number) {
 }
 function fixture(list = rows(5100), mode = "", cap = 250) {
   const log: URL[] = [];
+  let verified = 0;
   const reader = createClient<Database>("http://127.0.0.1:4148", "local-test", {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     global: {
@@ -38,10 +39,19 @@ function fixture(list = rows(5100), mode = "", cap = 250) {
         log.push(address);
         assert.equal(init?.method, "GET");
         if (address.pathname.endsWith("/seller_commerce_identities")) {
+          verified++;
+          const linked =
+            mode === "moved" && verified > 1
+              ? ["s2", "s3"]
+              : mode === "repeated"
+                ? ["s1", "s1"]
+                : mode === "contact"
+                  ? ["s1", "buyer@example.invalid"]
+                  : ["s1", "s2"];
           return Response.json(
             mode === "inactive"
               ? []
-              : ["s1", "s2"].map((id) => ({
+              : linked.map((id) => ({
                   seller_id: seller,
                   commerce_seller_id: id,
                   active: true,
@@ -70,12 +80,13 @@ test("a server cap below the requested page size and more than 5,000 postings do
   const { reader, log } = fixture();
   const entries = await readLedger(reader, seller, period);
   assert.equal(entries.length, 5100);
-  assert.equal(log.length, 1 + Math.ceil(5100 / 250));
+  assert.equal(log.length, 2 + Math.ceil(5100 / 250));
   for (const [i, url] of log.entries()) {
     const p = url.searchParams;
     assert.equal(p.get("seller_id"), "eq." + seller);
     assert.doesNotMatch(p.get("select") ?? "", /\*|recorded_by|other/);
-    if (!i) {
+    if (!i || i === log.length - 1) {
+      assert.ok(url.pathname.endsWith("/seller_commerce_identities"));
       assert.equal(p.get("active"), "eq.true");
       continue;
     }
@@ -86,6 +97,12 @@ test("a server cap below the requested page size and more than 5,000 postings do
   }
   assert.doesNotMatch(JSON.stringify(entries[0]), /not-for-reports/);
   assert.equal(salesReport(entries)[0].revenue_cents, 2550000);
+});
+test("verify the same unique, safe shop links after the last page, even when counts agree", async () => {
+  for (const mode of ["moved", "repeated", "contact"]) {
+    const { reader } = fixture(rows(4), mode, 2);
+    await assert.rejects(readLedger(reader, seller, period), undefined, mode);
+  }
 });
 test("no partial report after dropped, repeated or changing pages, and no data from an unlinked shop", async () => {
   for (const mode of ["drift", "short", "fail", "no-count", "duplicate", "inactive"]) {

@@ -300,7 +300,7 @@ test("the seller tool reports recorded revenue by store and VAT basis without qu
   );
   assert.deepEqual(
     env.requests.map((r) => r.table),
-    ["seller_commerce_identities", "seller_profitability_ledger"],
+    ["seller_commerce_identities", "seller_profitability_ledger", "seller_commerce_identities"],
   );
   assert.ok(env.requests.every((r) => r.p.get("seller_id") === "eq." + owner));
   const denied = await fixture({ role: "seller", failure: "seller_profitability_ledger" }).run(

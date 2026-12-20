@@ -23,6 +23,13 @@ export default defineTool({
       const fromIso = new Date(now - days * 86400000).toISOString();
       const toIso = new Date(now).toISOString();
       const rows = await readLedger(supabaseForUser(ctx), owner, { fromIso, toIso });
+      if (
+        !ctx.isAuthenticated() ||
+        ctx.getUserId() !== owner ||
+        (await requireRole(ctx, "seller", "admin")) !== role ||
+        ctx.getUserId() !== owner
+      )
+        throw Error("account_changed");
       const groups = salesReport(rows);
       await logAudit(ctx, "analyze_sales", "success", { role, output: { groups: groups.length } });
       return ok(

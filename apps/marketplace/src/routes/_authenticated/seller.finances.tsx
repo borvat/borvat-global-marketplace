@@ -1,111 +1,127 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
-import practiceCss from "../../practice.css?url";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { lazy, Suspense, useState } from "react";
 import {
-  ManagerShell,
-  DataTable,
-  Row,
-  Cell,
-  StatusBadge,
-  Tabs,
-  Toolbar,
-  SearchInput,
-} from "@/components/demo/shell";
-import { SELLER_NAV, toneForStatus } from "@/components/demo/shell-data";
-import { demoActiveStoreId, storeById } from "@/demo/companies";
-import { demoInvoices } from "@/demo/ops";
-import { PayoutPractice } from "@/components/commercial/operations/merchant/example/practice";
-import { ShopLanguageContext } from "@/components/commercial/shop/i18n";
-import { formatEur } from "@/lib/format";
+  ArrowLeft,
+  Calculator,
+  ChartNoAxesCombined,
+  FileText,
+  Languages,
+  ReceiptText,
+} from "lucide-react";
 import { ProfitabilityDashboard } from "@/components/profitability/profitability-dashboard";
+import {
+  FinanceLanguage,
+  financeLanguages,
+  useFinance,
+  type Language,
+} from "@/components/profitability/finance-labels";
+
+const PaymentPractice = lazy(() => import("@/components/profitability/payout-lab"));
+const Issuance = lazy(() => import("@/components/profitability/invoice-study"));
+const Samples = lazy(() => import("@/components/profitability/sample-history"));
 
 export const Route = createFileRoute("/_authenticated/seller/finances")({
   ssr: false,
   head: () => ({
-    links: [{ rel: "stylesheet", href: practiceCss }],
-    meta: [
-      { title: "Finances — Borvat Seller Manager" },
-      {
-        name: "description",
-        content: "Billing periods, payouts, commission and invoice history for your Borvat shop.",
-      },
-      { name: "robots", content: "noindex" },
-      { property: "og:title", content: "Finances — Borvat Seller Manager" },
-      { property: "og:description", content: "Payouts, commission and invoices." },
-    ],
+    meta: [{ title: "Financiën · BORVAT" }, { name: "robots", content: "noindex,nofollow" }],
   }),
   component: SellerFinances,
 });
-
 function SellerFinances() {
-  const store = storeById(demoActiveStoreId)!;
-  const [tab, setTab] = useState("calculation");
-  const [q, setQ] = useState("");
-  const rows = demoInvoices
-    .filter((i) => (tab === "all" ? true : i.type === tab))
-    .filter((i) => (q ? (i.period + i.type).toLowerCase().includes(q.toLowerCase()) : true));
-
+  const [lang, change] = useState<Language>("nl");
   return (
-    <ManagerShell
-      workspace="seller"
-      navTitle="Seller Manager"
-      shopName={tab === "profitability" ? "Gekoppelde winkels" : store.name}
-      nav={SELLER_NAV}
-      title="Financiën"
-      subtitle={
-        tab === "profitability"
-          ? "Boekingen per winkel en valuta. Alleen lezen."
-          : "Demo · Reken met de ontvangstdatum of bekijk afzonderlijke voorbeelddocumenten."
-      }
-      tabs={
-        <Tabs
-          tabs={[
-            { id: "calculation", label: "Uitbetaling simuleren" },
-            { id: "profitability", label: "Winst" },
-            { id: "all", label: "Voorbeelden", count: demoInvoices.length },
-            { id: "payout", label: "Uitbetalingen" },
-            { id: "commission", label: "Commissie" },
-            { id: "advertising", label: "Advertenties" },
-            { id: "correction", label: "Correcties" },
-          ]}
-          active={tab}
-          onChange={setTab}
-        />
-      }
+    <FinanceLanguage.Provider value={lang}>
+      <Account onLanguage={change} />
+    </FinanceLanguage.Provider>
+  );
+}
+const choices = [
+  ["actual", ChartNoAxesCombined],
+  ["simulate", Calculator],
+  ["invoices", ReceiptText],
+  ["samples", FileText],
+] as const;
+type Panel = (typeof choices)[number][0];
+
+function Account({ onLanguage }: { onLanguage: (value: Language) => void }) {
+  const { t, lang } = useFinance();
+  const [panel, set] = useState<Panel>("actual");
+  return (
+    <section
+      aria-labelledby="account-finance"
+      lang={lang}
+      dir={lang === "ar" ? "rtl" : "ltr"}
+      className="min-h-screen bg-slate-50 text-slate-950 [overflow-wrap:anywhere]"
     >
-      {tab === "profitability" ? (
-        <ProfitabilityDashboard />
-      ) : tab === "calculation" ? (
-        <ShopLanguageContext.Provider value="nl">
-          <div className="bv" lang="nl">
-            <PayoutPractice />
-          </div>
-        </ShopLanguageContext.Provider>
-      ) : (
-        <div>
-          <Toolbar>
-            <SearchInput value={q} onChange={setQ} placeholder="Zoek op periode of type…" />
-            <span className="ml-auto text-[12px] text-muted-foreground">
-              Historische voorbeelden · los van de berekening
-            </span>
-          </Toolbar>
-          <DataTable columns={["Uitgegeven", "Periode", "Type", "Bedrag", "Status"]} minWidth={720}>
-            {rows.map((i) => (
-              <Row key={i.id}>
-                <Cell className="text-[12px]">{i.issuedAt}</Cell>
-                <Cell>{i.period}</Cell>
-                <Cell className="capitalize">{i.type}</Cell>
-                <Cell className={`tabular-nums ${i.amountCents < 0 ? "text-red-700" : ""}`}>
-                  {formatEur(i.amountCents)}
-                </Cell>
-                <Cell>
-                  <StatusBadge tone={toneForStatus(i.status)}>{i.status}</StatusBadge>
-                </Cell>
-              </Row>
-            ))}
-          </DataTable>
+      <div className="mx-auto max-w-7xl space-y-5 px-3 pb-16 pt-3 sm:px-7 sm:pt-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            className="inline-flex min-h-11 items-center gap-2 font-bold text-brand underline underline-offset-4"
+            to="/seller/dashboard"
+          >
+            <ArrowLeft size={17} className="rtl:rotate-180" aria-hidden />
+            {t("back")}
+          </Link>
+          <label className="inline-flex max-w-full items-center gap-2">
+            <Languages size={18} aria-hidden />
+            <span className="sr-only">{t("language")}</span>
+            <select
+              data-testid="finance-language"
+              value={lang}
+              className="min-h-11 min-w-0 rounded-xl border border-slate-400 bg-white px-3 text-base"
+              onChange={(e) => onLanguage(e.target.value as Language)}
+            >
+              {Object.entries(financeLanguages).map(([v, name]) => (
+                <option key={v} lang={v} value={v}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
-      )}
-    </ManagerShell>
+        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl" id="account-finance">
+          {t("heading")}
+        </h1>
+        <div
+          className="grid items-start gap-4 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 lg:grid-cols-[minmax(12rem,auto)_1fr] lg:gap-6"
+          role="group"
+          aria-label={t("panels")}
+        >
+          {(["account", "exercise"] as const).map((part, i) => (
+            <div key={part} className="min-w-0 space-y-2">
+              <p className="px-1 text-xs font-bold text-slate-700">{t(part)}</p>
+              <div className="flex flex-wrap gap-2">
+                {choices
+                  .filter(([name]) => (i === 0 ? name === "actual" : name !== "actual"))
+                  .map(([name, Icon]) => (
+                    <button
+                      type="button"
+                      aria-pressed={name === panel}
+                      data-testid={"finance-" + name}
+                      key={name}
+                      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 px-3 py-2 text-start text-sm font-bold text-brand hover:bg-accent aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-white max-sm:flex-auto"
+                      onClick={() => set(name)}
+                    >
+                      <Icon aria-hidden className="shrink-0" size={17} />
+                      {t(name)}
+                    </button>
+                  ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <Suspense fallback={<p role="status">{t("loading")}</p>}>
+          {panel === "actual" ? (
+            <ProfitabilityDashboard />
+          ) : panel === "simulate" ? (
+            <PaymentPractice />
+          ) : panel === "invoices" ? (
+            <Issuance />
+          ) : (
+            <Samples />
+          )}
+        </Suspense>
+      </div>
+    </section>
   );
 }

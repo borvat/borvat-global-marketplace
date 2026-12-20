@@ -755,6 +755,8 @@ export const demoServiceStandards: DemoServiceStandard[] = [
 ];
 
 export type DemoInvoice = {
+  periodStart: string;
+  periodEnd: string;
   id: string;
   period: string;
   type: "commission" | "payout" | "advertising" | "correction";
@@ -774,7 +776,12 @@ function sampleReceiptWeek(handover: string) {
       year: "numeric",
       timeZone: "Europe/Amsterdam",
     });
-  return { period: label(from) + " – " + label(through), issuedAt: due };
+  return {
+    period: label(from) + " – " + label(through),
+    periodStart: from,
+    periodEnd: through,
+    issuedAt: due,
+  };
 }
 
 export const demoInvoices: DemoInvoice[] = [
@@ -788,6 +795,8 @@ export const demoInvoices: DemoInvoice[] = [
   {
     id: "inv_2",
     period: "01–15 Jul 2026",
+    periodStart: "2026-07-01",
+    periodEnd: "2026-07-15",
     type: "commission",
     amountCents: -221000,
     status: "paid",
@@ -803,6 +812,8 @@ export const demoInvoices: DemoInvoice[] = [
   {
     id: "inv_4",
     period: "16–31 Jul 2026",
+    periodStart: "2026-07-16",
+    periodEnd: "2026-07-31",
     type: "advertising",
     amountCents: -18900,
     status: "open",
@@ -811,6 +822,8 @@ export const demoInvoices: DemoInvoice[] = [
   {
     id: "inv_5",
     period: "16–30 Jun 2026",
+    periodStart: "2026-06-16",
+    periodEnd: "2026-06-30",
     type: "correction",
     amountCents: -4200,
     status: "paid",

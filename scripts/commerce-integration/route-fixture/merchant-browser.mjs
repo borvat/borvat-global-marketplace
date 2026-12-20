@@ -140,6 +140,51 @@ export function intercept(s, req, url, route, headers, report) {
       headers: { ...headers, "content-range": "*/0" },
     });
   }
+  if (read && key === "seller_profitability_ledger") {
+    const p = url.searchParams;
+    assert.equal(p.get("seller_id"), "eq." + person);
+    assert.equal(p.get("commerce_seller_id"), "in.(Oost,West)");
+    assert.equal(p.getAll("occurred_at").length, 2);
+    assert.match(p.get("created_at"), /^lte\./);
+    assert.doesNotMatch(p.get("select"), /recorded_by|email|\*/);
+    const stamp = new Date(Date.now() - 86400000).toISOString();
+    const ledger = ["Oost", "West"].flatMap((shop, i) =>
+      Object.entries({
+        revenue: 12100,
+        cogs: 4000,
+        commission: 800,
+        ...(i ? {} : { shipping: 700 }),
+        returns_refunds: 0,
+        ad_spend: 300,
+        vat: 2100,
+      }).map(([entry_type, amount_cents]) => ({
+        id: shop + entry_type,
+        seller_id: person,
+        commerce_seller_id: shop,
+        currency: "EUR",
+        entry_type,
+        amount_cents,
+        product_id: "Beker",
+        order_id: "internal-" + shop,
+        reel_id: null,
+        offer_id: "o1",
+        confirmed_zero: amount_cents === 0,
+        source: "test",
+        external_ref: shop + entry_type,
+        occurred_at: stamp,
+        vat_treatment: "included_in_revenue",
+      })),
+    );
+    s.ledgerReads = (s.ledgerReads || 0) + 1;
+    if (s.revoked) s.tables.user_roles = [];
+    return route.fulfill({
+      headers: {
+        ...headers,
+        "content-range": "0-" + (ledger.length - 1) + "/" + ledger.length,
+      },
+      json: ledger,
+    });
+  }
   if (!read || !Object.hasOwn(s.tables, key)) throw Error("not a read");
   if (s.interrupted === key)
     return route.fulfill({
@@ -197,6 +242,8 @@ export async function merchantJourney({ page, s, origin, view, check }) {
   check(
     "direct store listing link renders its child and can read the first item",
   );
+  if (process.argv.includes("--finance-only"))
+    return financeJourney({ page, s, origin, view, check });
   if (process.argv.includes("--account-reports"))
     return accountReports({ page, origin, view, check, s });
   const exact = (text) => main.getByText(text, { exact: true });
@@ -455,4 +502,151 @@ export async function merchantJourney({ page, s, origin, view, check }) {
     "revoked inventory or publication access and unknown direct links never become totals or public status",
   );
   await accountReports({ page, origin, view, check, s });
+}
+
+async function financeJourney({ page, s, origin, view, check }) {
+  const home = () =>
+    page.goto(origin + "/seller/finances", { waitUntil: "domcontentloaded" });
+  await home();
+  const lab = page.getByTestId("practice");
+  await page.getByRole("heading", { name: "Financiën", exact: true }).waitFor();
+  if (await lab.isVisible()) {
+    await view("finance-first");
+  }
+  assert.equal(
+    await page.locator("main").count(),
+    1,
+    "keep one main landmark in the account",
+  );
+  assert.equal(
+    await lab.count(),
+    0,
+    "the account must not open on sample payments",
+  );
+  await page
+    .getByRole("heading", { name: "Winst per winkel", exact: true })
+    .waitFor();
+  const id = (name) => page.getByTestId(name);
+  const lang = id("finance-language");
+  await id("ledger-profit").waitFor();
+  assert.match(await id("ledger-profit").innerText(), /EUR\s+42,00/);
+  assert.doesNotMatch(
+    await page.locator("main").innerText(),
+    /Vandenberg|internal-Oost|DEMO MODE|TEST-/,
+  );
+  assert.equal(
+    await page.locator('link[rel="stylesheet"][href*="practice"]').count(),
+    0,
+  );
+  assert.match(await id("ledger-net-sales").innerText(), /EUR\s+100,00/);
+  assert.match(
+    await id("ledger-result").innerText(),
+    /Marge op de omzet zonder btw/,
+  );
+  await view("finance-account");
+  await id("ledger-shop").selectOption("West");
+  assert.equal(await id("ledger-profit").innerText(), "Nog niet bevestigd");
+  const count = s.ledgerReads;
+  await lang.selectOption("de");
+  assert.equal(await id("ledger-profit").innerText(), "Noch nicht bestätigt");
+  await page
+    .getByText("Kosten und fehlende Zuordnungen", { exact: true })
+    .click();
+  await view("finance-costs-de");
+  await lang.selectOption("nl");
+  assert.equal(s.ledgerReads, count);
+  check(
+    "the account opens on its ledger, preserves the shop through a language change and avoids estimating missing shipping",
+  );
+  await page
+    .getByRole("button", { name: "Uitbetaling simuleren", exact: true })
+    .click();
+  await lab.waitFor();
+  assert.equal(
+    await lab
+      .locator(".pv-number")
+      .first()
+      .evaluate((n) => getComputedStyle(n).display),
+    "grid",
+  );
+  assert.equal(await page.getByTestId("ledger-result").count(), 0);
+  await view("finance-practice");
+  check(
+    "an explicitly selected simulation has its own styling and cannot be mistaken for the account ledger",
+  );
+  await page.getByRole("button", { name: "Ma 7 dec.", exact: true }).click();
+  await lab
+    .getByText(/woensdag 23 dec 2026/)
+    .first()
+    .waitFor();
+  await lang.selectOption("fr");
+  assert.match(await lab.innerText(), /commandes fictives/);
+  await view("finance-simulation-fr");
+  await id("finance-invoices").click();
+  await id("invoice-store-1").waitFor();
+  assert.equal(await lab.count(), 0);
+  const fee = (n) => id("invoice-fee-" + n).innerText();
+  assert.match(await fee(1), /0,35/);
+  assert.match(await fee(2), /0,07/);
+  await id("invoice-total-1").locator("summary").click();
+  await view("finance-week-fr");
+  await id("invoice-company-3").selectOption("1");
+  assert.match(await fee(1), /1,10/);
+  assert.equal(await id("invoice-total-2").count(), 0);
+  await id("invoice-source-3").selectOption("own");
+  assert.match(await fee(1), /0,35/);
+  await id("invoice-count-1").fill("5.5");
+  await page.getByRole("alert").waitFor();
+  assert.equal(await id("invoice-fee-1").count(), 0);
+  await id("invoice-count-1").fill("994");
+  assert.match(await fee(1), /33,57/);
+  check(
+    "the free allowance is shared across stores of the same legal seller and excludes self-issued documents",
+  );
+  await page.setViewportSize({ width: 320, height: 900 });
+  await lang.selectOption("ar");
+  await id("invoice-count-1").fill("٩٩٤");
+  assert.ok(
+    await id("invoice-fee-1").evaluate(
+      (n) =>
+        getComputedStyle(n).direction === "rtl" || !!n.closest("[dir=rtl]"),
+    ),
+  );
+  await id("invoice-total-1").scrollIntoViewIfNeeded();
+  await view("finance-week-ar");
+  await lang.selectOption("en");
+  await page.getByRole("button", { name: "Add shop", exact: true }).click();
+  await id("invoice-count-4").waitFor();
+  await page.waitForFunction(() => document.activeElement?.id === "volume-4");
+  await id("invoice-count-4").fill("2");
+  assert.match(await fee(1), /33\.61/);
+  await page.getByRole("button", { name: /^Remove · Shop 4/ }).click();
+  assert.match(await fee(1), /33\.57/);
+  await page.getByRole("button", { name: "Reset example" }).click();
+  assert.match(await fee(1), /0\.35/);
+  await view("finance-week-en");
+  await id("finance-samples").click();
+  const search = page.getByRole("searchbox");
+  await search.fill("2026-07-16");
+  assert.ok((await page.locator("main li").count()) >= 1);
+  await search.fill("No match for this period");
+  await page.getByText("No matching examples.", { exact: true }).waitFor();
+  await view("finance-documents-en");
+  assert.equal(s.ledgerReads, count);
+  check(
+    "the five languages, local calculator, keyboard focus and example filters are independent of account reads",
+  );
+  await lang.selectOption("nl");
+  s.revoked = true;
+  await id("finance-actual").click();
+  await page.getByRole("alert").waitFor();
+  assert.equal(await id("ledger-result").count(), 0);
+  assert.equal(s.ledgerReads, count + 1);
+  await page.getByRole("button", { name: "Vernieuwen", exact: true }).click();
+  await page.getByRole("alert").waitFor();
+  assert.equal(s.ledgerReads, count + 1);
+  await view("finance-removed");
+  check(
+    "revocation after a ledger read withholds the result and retry cannot fetch new entries without a role",
+  );
 }

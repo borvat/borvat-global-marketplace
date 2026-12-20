@@ -151,3 +151,21 @@ test("labels containing separators never collide and no-reel is distinct from an
   ];
   assert.equal(summarizeProfitability(empty, "reel").length, 2);
 });
+
+test("the margin denominator is explicit and withheld where the VAT record is missing", () => {
+  const [v] = summarizeProfitability(complete());
+  assert.equal(v.netRevenueCents, 10000);
+  assert.equal(v.marginRatio, v.netProfitCents! / v.netRevenueCents!);
+  const [noTax] = summarizeProfitability(complete().filter((r) => r.entryType !== "vat"));
+  assert.equal(noTax.netRevenueCents, null);
+  for (const vatTreatment of ["excluded_from_revenue", "reverse_charge", "exempt"] as const) {
+    const [p] = summarizeProfitability(
+      complete().map((r) =>
+        r.entryType === "vat"
+          ? { ...r, amountCents: 0, confirmedZero: true, vatTreatment }
+          : { ...r, vatTreatment },
+      ),
+    );
+    assert.equal(p.netRevenueCents, 12100);
+  }
+});
