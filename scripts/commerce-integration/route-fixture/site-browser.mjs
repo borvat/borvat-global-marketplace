@@ -10,6 +10,11 @@ import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { nitroOrigin } from "../nitro-origin.mjs";
 import { browseSample } from "./browse.mjs";
+import {
+  intercept,
+  merchantSample,
+  merchantJourney,
+} from "./merchant-browser.mjs";
 
 const app = fileURLToPath(
   new URL("../../../apps/marketplace/", import.meta.url),
@@ -28,6 +33,7 @@ const {
 } = process.env;
 assert.ok(PLAYWRIGHT_MODULE && AXE_MODULE && BROWSER_EVIDENCE_DIR);
 assert.ok(["chromium", "firefox", "webkit"].includes(engine));
+const repeat = process.argv.includes("--repeat-category");
 const output = resolve(BROWSER_EVIDENCE_DIR);
 await mkdir(output, { recursive: true });
 const sdkOrigin = "https://catalogue.borvat.invalid";
@@ -79,6 +85,7 @@ const s = {
   },
 };
 browseSample(s);
+const merchant = merchantSample();
 function rowsFor(path, p) {
   const rows = s.tables[path];
   assert.ok(Array.isArray(rows));
@@ -147,6 +154,7 @@ try {
   page.on("pageerror", (err) => {
     console.log(
       "SCRIPT",
+      new URL(page.url()).pathname,
       err.name,
       err.message.slice(0, 128),
       String(err.stack ?? "")
@@ -164,6 +172,29 @@ try {
   await page.addInitScript({ path: resolve(AXE_MODULE) });
   await page.addInitScript(() => {
     window.policyBlocks = [];
+    if (location.pathname === "/c/wonen") {
+      window.initialHeadings = [];
+      const observed = new MutationObserver(() => {
+        const h = document.querySelector("#browse-name");
+        const values = window.initialHeadings;
+        if (h && values.at(-1)?.name !== h.textContent)
+          values.push({
+            name: h.textContent,
+            ms: Math.round(performance.now()),
+          });
+      });
+      observed.observe(document, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+      });
+      window.addEventListener("error", () => {
+        window.initialHeadings.push({
+          name: "error",
+          ms: Math.round(performance.now()),
+        });
+      });
+    }
     document.addEventListener("securitypolicyviolation", (e) =>
       window.policyBlocks.push([
         e.effectiveDirective,
@@ -184,17 +215,19 @@ try {
     }
     const headers = {
       "access-control-allow-origin": origin,
-      "access-control-allow-methods": "GET,OPTIONS",
+      "access-control-allow-methods": "GET,HEAD,POST,OPTIONS",
       "access-control-allow-headers":
-        "apikey,x-client-info,accept,authorization,prefer,accept-profile,content-type,range",
+        "apikey,x-client-info,accept,authorization,prefer,accept-profile,content-type,range,content-profile,x-supabase-api-version",
       "access-control-expose-headers": "content-range",
     };
     if (req.method() === "OPTIONS")
       return route.fulfill({ status: 204, headers });
     const resource = url.pathname.split("/").pop();
     try {
-      assert.ok(url.pathname.startsWith("/rest/v1/") && req.method() === "GET");
       assert.equal(req.headers().apikey, "local-browser-test-only");
+      const answer = intercept(merchant, req, url, route, headers, report);
+      if (answer) return answer;
+      assert.ok(url.pathname.startsWith("/rest/v1/") && req.method() === "GET");
       const { data, count, start } = rowsFor(resource, url.searchParams);
       report.reads[resource] = (report.reads[resource] || 0) + 1;
       const range = data.length
@@ -292,8 +325,21 @@ try {
   await page.waitForURL(
     (u) => u.pathname === "/c/wonen" && u.searchParams.get("order") === "low",
   );
-  await page.reload({ waitUntil: "domcontentloaded" });
-  await main.getByText("1 – 10 van 10 artikelen").waitFor();
+  for (let i = 0; i < (repeat ? 12 : 1); i++) {
+    const documentResponse = await page.reload({
+      waitUntil: "domcontentloaded",
+    });
+    await main.getByText("1 – 10 van 10 artikelen").waitFor();
+    if (repeat) {
+      const initial = (await documentResponse.text()).match(
+        /<h1[^>]*id="browse-name"[^>]*>([^<]+)/,
+      );
+      const events = await page.evaluate(() => window.initialHeadings);
+      console.log("HYDRATION", i + 1, initial?.[1], JSON.stringify(events));
+      assert.equal(initial?.[1], "Categorie");
+      assert.equal(events.at(-1).name, "Wonen");
+    }
+  }
   assert.equal(
     await main.getByRole("combobox", { name: "Sorteren op" }).inputValue(),
     "low",
@@ -306,55 +352,62 @@ try {
   check(
     "links, history, literal query, reloadable filters and transient comparison use the actual router",
   );
-  await page.goto(origin + "/seller/seller-b", {
-    waitUntil: "domcontentloaded",
-  });
-  await main.getByRole("heading", { name: "Linde Test", level: 1 }).waitFor();
-  await page.getByRole("link", { name: "Borvat home" }).waitFor();
-  assert.equal(
-    await main.getByText("Verkopen op BORVAT", { exact: true }).count(),
-    0,
-  );
-  await view("site-public-shop");
-  check(
-    "public seller deep link renders the selected storefront with the buyer navigation",
-  );
-  await page.setViewportSize({ width: 360, height: 890 });
-  await page.goto(origin + "/seller");
-  await main
-    .getByRole("heading", { name: "Verkopen op BORVAT", level: 1 })
-    .waitFor();
-  await view("site-seller");
-  check("seller landing remains available separately on narrow screens");
-  s.tables.categories = [
-    "boeken",
-    "elektronica",
-    "speelgoed",
-    "wonen",
-    "mode",
-    "sport",
-    "beauty",
-    "games",
-  ].map((slug, i) => ({
-    id: "category-" + i,
-    slug,
-    name: slug[0].toUpperCase() + slug.slice(1),
-    sort_order: i,
-  }));
-  await page.goto(origin + "/");
-  await main.locator('a[href="/c/boeken"]').waitFor();
-  const icons = main.locator('a[href^="/c/"] svg');
-  assert.equal(
-    new Set(await icons.evaluateAll((list) => list.map((svg) => svg.innerHTML)))
-      .size,
-    6,
-  );
-  await view("site-departments-mobile");
-  await page.setViewportSize({ width: 1440, height: 910 });
-  await view("site-departments-desktop");
-  check(
-    "six distinct icons when the original department slugs have no dedicated photos",
-  );
+  if (!repeat) {
+    await page.goto(origin + "/seller/seller-b", {
+      waitUntil: "domcontentloaded",
+    });
+    await main.getByRole("heading", { name: "Linde Test", level: 1 }).waitFor();
+    await page.getByRole("link", { name: "Borvat home" }).waitFor();
+    assert.equal(
+      await main.getByText("Verkopen op BORVAT", { exact: true }).count(),
+      0,
+    );
+    await view("site-public-shop");
+    check(
+      "public seller deep link renders the selected storefront with the buyer navigation",
+    );
+    await page.setViewportSize({ width: 360, height: 890 });
+    await page.goto(origin + "/seller");
+    await main
+      .getByRole("heading", { name: "Verkopen op BORVAT", level: 1 })
+      .waitFor();
+    await view("site-seller");
+    check("seller landing remains available separately on narrow screens");
+    s.tables.categories = [
+      "boeken",
+      "elektronica",
+      "speelgoed",
+      "wonen",
+      "mode",
+      "sport",
+      "beauty",
+      "games",
+    ].map((slug, i) => ({
+      id: "category-" + i,
+      slug,
+      name: slug[0].toUpperCase() + slug.slice(1),
+      sort_order: i,
+    }));
+    await page.goto(origin + "/");
+    await main.locator('a[href="/c/boeken"]').waitFor();
+    const icons = main.locator('a[href^="/c/"] svg');
+    assert.equal(
+      new Set(
+        await icons.evaluateAll((list) => list.map((svg) => svg.innerHTML)),
+      ).size,
+      6,
+    );
+    await view("site-departments-mobile");
+    await page.setViewportSize({ width: 1440, height: 910 });
+    await view("site-departments-desktop");
+    check(
+      "six distinct icons when the original department slugs have no dedicated photos",
+    );
+    await merchantJourney({ page, s: merchant, origin, view, check });
+  } else
+    check(
+      "twelve server responses agree with the first client render before the category resolves",
+    );
   assert.deepEqual(report.policy, { framed: true, sdk: true, deny: true });
   assert.ok(
     report.accessibility.every(

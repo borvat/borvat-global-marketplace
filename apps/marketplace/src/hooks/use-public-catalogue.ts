@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useHydrated } from "@tanstack/react-router";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -11,12 +12,25 @@ import {
 import { useVerifiedBuyer } from "./use-verified-buyer";
 
 export function useCategories() {
-  return useQuery({
+  // Header and route hydrate in separate boundaries. A fast header request
+  // can populate the shared cache before the route has attached to its HTML.
+  const hydrated = useHydrated();
+  const result = useQuery({
+    enabled: hydrated,
     queryKey: ["public-categories"],
     queryFn: () => loadCategories(supabase),
     staleTime: 60_000,
     retry: false,
   });
+  return hydrated
+    ? result
+    : {
+        isPending: true as const,
+        isSuccess: false as const,
+        isError: false as const,
+        data: undefined,
+        refetch: result.refetch,
+      };
 }
 export function usePage(filters: BrowseSearch, limit: 12 | 24 = 24, enabled = true) {
   return useQuery({
