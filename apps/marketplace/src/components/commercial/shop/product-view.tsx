@@ -42,9 +42,6 @@ import { ProductRail } from "./home";
 import { inspiration, demoMedia } from "./demo-media";
 import { LoadError } from "./discovery-view";
 import { ShopDialog } from "./shop-header";
-import { VipGenerateButton } from "../../reels/vip-generate-button";
-import { TrustBadge } from "../../trust/trust-badge";
-import { useInventoryOffers } from "../../inventory/use-inventory";
 
 function Gallery({ id, title, sku }: { id: string; title: string; sku: string }) {
   const copy = useShopCopy(),
@@ -193,7 +190,7 @@ function Product({ row, items }: { row: ProductListing; items: ProductListing[] 
     copy = useShopCopy(),
     money = useShopMoney();
   const { product } = row,
-    offers = useInventoryOffers(row.offers),
+    offers = row.offers,
     title = copy(product.title);
   const [pending, setPending] = useState<{ from: string; to: string } | null>(null);
   const routeKey = JSON.stringify([route.offerId, route.skuId]);
@@ -354,7 +351,6 @@ function Product({ row, items }: { row: ProductListing; items: ProductListing[] 
               {copy(active.sellerName)}
             </LocalLink>
           </p>
-          <TrustBadge commerceSellerId={active.sellerId} />
           {changed ? (
             <button
               className="brv-cta"
@@ -365,10 +361,7 @@ function Product({ row, items }: { row: ProductListing; items: ProductListing[] 
               {copy("Kies deze aanbieding")}
             </button>
           ) : (
-            <>
-              <OrderAction key={active.id} offer={active} />
-              <VipGenerateButton commerceSellerId={active.sellerId} offerId={active.id} />
-            </>
+            <OrderAction key={active.id} offer={active} />
           )}
           {!changed && active.availabilityExample > 0 && (
             <LocalLink

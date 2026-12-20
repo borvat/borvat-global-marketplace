@@ -5,7 +5,7 @@ import { createCommercialDemoAdapter } from "../../../lib/commercial/demo-adapte
 import { anonymousCatalog } from "../../../lib/commercial/public-assistant-catalog";
 import { CONNECTED_TEST_COMMERCE } from "../../../lib/commercial/runtime-mode";
 import { groundShoppingCatalogue } from "../../../lib/commercial/shopping-assistant";
-import { fetchInventorySnapshots } from "../../../lib/inventory/repository";
+import { rehearsalInventory } from "../../../lib/commercial/rehearsal-inventory";
 const seed = createCommercialDemoAdapter().getServerSnapshot();
 export const shoppingReference = { products: seed.products, offers: seed.offers };
 const key = "borvat:site-tools:disabled";
@@ -68,9 +68,7 @@ export function useSiteTools({
         { country, language },
         async (signal) => {
           const catalogue = CONNECTED_TEST_COMMERCE ? await anonymousCatalog(signal, "") : source;
-          const resolution = await fetchInventorySnapshots(
-            catalogue.offers.map((offer) => offer.id),
-          );
+          const resolution = rehearsalInventory(catalogue.offers);
           signal.throwIfAborted();
           return groundShoppingCatalogue(catalogue, resolution);
         },

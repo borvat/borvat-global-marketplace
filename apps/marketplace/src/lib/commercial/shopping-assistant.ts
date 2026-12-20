@@ -211,6 +211,28 @@ export function groundShoppingCatalogue<T extends Catalogue>(
   if (resolution.status !== "loaded" || source.offers.some((offer) => !requested.has(offer.id))) {
     throw Error("CATALOGUE_UNAVAILABLE");
   }
+  // A changed pack is a different purchase. Do not silently substitute
+  // its price, or select the last of two conflicting public observations.
+  const expected = new Map(source.offers.map((offer) => [offer.id, offer]));
+  const seen = new Set<string>();
+  for (const record of resolution.snapshots) {
+    const offer = expected.get(record.offerId);
+    if (
+      !offer ||
+      seen.has(record.offerId) ||
+      record.packQuantity !== offer.packQuantity ||
+      record.skuId !== offer.skuId ||
+      record.productId !== offer.productId ||
+      record.commerceSellerId !== offer.sellerId ||
+      record.offerState !== "published" ||
+      !Number.isSafeInteger(record.priceCents) ||
+      record.priceCents < 0 ||
+      !Number.isSafeInteger(record.availableQuantity) ||
+      record.availableQuantity < 0
+    )
+      throw Error("CATALOGUE_UNAVAILABLE");
+    seen.add(record.offerId);
+  }
   return { ...source, offers: applyInventorySnapshots(source.offers, resolution) };
 }
 
