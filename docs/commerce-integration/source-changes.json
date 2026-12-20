@@ -321,13 +321,14 @@
     {
       "path": "apps/marketplace/src/components/site-header.tsx",
       "before": "008e516633cb073d521555bc1013cdb889b3c5c4c8117d635d0cf10350c60384",
-      "after": "9ceabb666dcd4ed166313f7f4063b975415b00046a32516bb6f95e36734724c3",
-      "reason": "Restore basket access, search and a stable local brand mark. Keep comparison and filter targets reachable on mobile and check ownership before showing counts.",
+      "after": "bd4f657c98a930c51c0b884e389ae2b7a88aa4546f794a473768448645938ef9",
+      "reason": "Restore basket access, search and a stable local brand mark. Keep comparison and filter targets reachable, link customer help and check ownership before showing counts.",
       "previousReviewedAfterHashes": [
         "329c62fbae160d36164a3bee48eabdf98d45b87336c37a35cdda579fb252faa2",
-        "411ef9d0fb090f2f203602ebf01200c5182251402461ab4050b18be9edc15aee"
+        "411ef9d0fb090f2f203602ebf01200c5182251402461ab4050b18be9edc15aee",
+        "9ceabb666dcd4ed166313f7f4063b975415b00046a32516bb6f95e36734724c3"
       ],
-      "previousReviewedAfter": "411ef9d0fb090f2f203602ebf01200c5182251402461ab4050b18be9edc15aee"
+      "previousReviewedAfter": "9ceabb666dcd4ed166313f7f4063b975415b00046a32516bb6f95e36734724c3"
     },
     {
       "path": "apps/marketplace/src/components/ui/alert-dialog.tsx",
@@ -921,14 +922,22 @@
     {
       "path": "apps/marketplace/src/routes/_authenticated/account.support.$conversationId.tsx",
       "before": "6d2fec21032f173e2af86c6ff7dd1ccf1745ed7fae4402dce144d651c80758a3",
-      "after": "6a871467a7913a66d4efeb71756f65c700153bfb70347855eaf1ea54cdbe43f4",
-      "reason": "Keep manager navigation and shared status helpers in one non-component module. Preserve component imports and labels."
+      "after": "1512cb18bbe6a9b9c95b9e23c6738d6192531ab72ad45c58ff2c84f072adb85d",
+      "reason": "Use a validated private conversation identifier with no demo fallback. Recheck the audience before rendering any messages.",
+      "previousReviewedAfterHashes": [
+        "6a871467a7913a66d4efeb71756f65c700153bfb70347855eaf1ea54cdbe43f4"
+      ],
+      "previousReviewedAfter": "6a871467a7913a66d4efeb71756f65c700153bfb70347855eaf1ea54cdbe43f4"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/account.support.index.tsx",
       "before": "69b3bce82f16e7eef392947737413d95c66b9a24ddb9aace4b41f3af129f8efa",
-      "after": "3705d2778e7a9a72ce689228e5892debb4cb251b75206c9cf5682300af0cf354",
-      "reason": "Keep manager navigation and shared status helpers in one non-component module. Preserve component imports and labels."
+      "after": "36ef594cc9ac98bf25b52f77d7b05cfa1d13bd47561d34a9f7a63951b0633779",
+      "reason": "Open purchase help with an exact owned line or published article. The ordinary build offers self-service guidance with no active mailbox.",
+      "previousReviewedAfterHashes": [
+        "3705d2778e7a9a72ce689228e5892debb4cb251b75206c9cf5682300af0cf354"
+      ],
+      "previousReviewedAfter": "3705d2778e7a9a72ce689228e5892debb4cb251b75206c9cf5682300af0cf354"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/admin/audit.tsx",
@@ -1042,12 +1051,13 @@
     {
       "path": "apps/marketplace/src/routes/_authenticated/admin/support.tsx",
       "before": "5e04d3febcc08df0ef2ebf19ecd13999099aa5250ad1d5675ef95939cc444a36",
-      "after": "d6299cdcad342fbc5774c704a455d1a204990a8cd1d2f76614b0fc6f304c93d3",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Bind list refresh to the stable current page cursor. Separate paging and query helpers from components.",
+      "after": "7b6398b7aecb5e52cbd93a908bafd1ec8a4d9743341184a09aafd437fd52d3c9",
+      "reason": "Display a specific assigned case, two labelled histories and reviewed replies. Replace unrestricted sample escalation.",
       "previousReviewedAfterHashes": [
-        "6fcd97f8ba351bfb4bd556f696a5963eca55244ead6dca7fd14d11692aeb72ce"
+        "6fcd97f8ba351bfb4bd556f696a5963eca55244ead6dca7fd14d11692aeb72ce",
+        "d6299cdcad342fbc5774c704a455d1a204990a8cd1d2f76614b0fc6f304c93d3"
       ],
-      "previousReviewedAfter": "6fcd97f8ba351bfb4bd556f696a5963eca55244ead6dca7fd14d11692aeb72ce"
+      "previousReviewedAfter": "d6299cdcad342fbc5774c704a455d1a204990a8cd1d2f76614b0fc6f304c93d3"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/admin/users.tsx",
@@ -1064,20 +1074,25 @@
     {
       "path": "apps/marketplace/src/routes/_authenticated/orders.tsx",
       "before": "918c7e63d685e55d899a3a664563811585c7d6d2c621151d18c56ee162634268",
-      "after": "dbe25514c370376058221b9735f9c5f54245bd9a2213eb872c056c29f3ef4bc5",
-      "reason": "Open an exact owned order or page recent results. Distinguish missing, unavailable and empty data.",
+      "after": "57576be011edfe1fe538ee8890d8799b06df178d271cdb14a01c708e68de49c9",
+      "reason": "Open an exact owned order or page recent results. Distinguish missing, unavailable and empty data. Link a single order line to rehearsal help.",
       "integrationBaseAfter": "918c7e63d685e55d899a3a664563811585c7d6d2c621151d18c56ee162634268",
       "previousReviewedAfterHashes": [
         "7624255d29fbeeda9926bac85ba14edbd0a67b4d5ba848174811290531c71a6a",
-        "5d030ebe7c8266b85e6f3abaaa00e34dc5a3e713ab131b2d41776bd2a2307468"
+        "5d030ebe7c8266b85e6f3abaaa00e34dc5a3e713ab131b2d41776bd2a2307468",
+        "dbe25514c370376058221b9735f9c5f54245bd9a2213eb872c056c29f3ef4bc5"
       ],
-      "previousReviewedAfter": "5d030ebe7c8266b85e6f3abaaa00e34dc5a3e713ab131b2d41776bd2a2307468"
+      "previousReviewedAfter": "dbe25514c370376058221b9735f9c5f54245bd9a2213eb872c056c29f3ef4bc5"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/owner-review.tsx",
       "before": "61fe7a234c01e3852a0af1f0cf6fb11f63ec1edf93776781c8a1e846a4004982",
-      "after": "d2a2e3d018b5862723dcd2c00c3f2c5a26f0e5cbde42c548678280b253e717b2",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "871bd8cad876d42983ac055ad59cd06dbb73fd0fa75582074ad557ab6edc2dab",
+      "reason": "Link to the actual help entry points and remove the fixed sample case from review links.",
+      "previousReviewedAfterHashes": [
+        "d2a2e3d018b5862723dcd2c00c3f2c5a26f0e5cbde42c548678280b253e717b2"
+      ],
+      "previousReviewedAfter": "d2a2e3d018b5862723dcd2c00c3f2c5a26f0e5cbde42c548678280b253e717b2"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/review/route.tsx",
@@ -1136,12 +1151,13 @@
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.dashboard.tsx",
       "before": "1eb9babd10949514027ee69ddbe99cb7e54223d0843b85693a750a72cee906c1",
-      "after": "e15b0a1dab7d497a101e7f122101ab334e7fe06a6fda0cd885cb37c7e59f3d05",
-      "reason": "Show real account workload counts and links to the shop and reports. Replace the unqualified total of all order lines.",
+      "after": "f821a11ce91f375fdfa94c9f41de764dfd57b5b6bd188cb669a5160083d15768",
+      "reason": "Show account workload counts and links to the shop, reports and separate assistance channels. Remove the unqualified total of all order lines.",
       "previousReviewedAfterHashes": [
-        "2192be06f6ca534505466e9ec097ce1cfb96d9b7f3f577162fd39859e7883870"
+        "2192be06f6ca534505466e9ec097ce1cfb96d9b7f3f577162fd39859e7883870",
+        "e15b0a1dab7d497a101e7f122101ab334e7fe06a6fda0cd885cb37c7e59f3d05"
       ],
-      "previousReviewedAfter": "2192be06f6ca534505466e9ec097ce1cfb96d9b7f3f577162fd39859e7883870"
+      "previousReviewedAfter": "e15b0a1dab7d497a101e7f122101ab334e7fe06a6fda0cd885cb37c7e59f3d05"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.finances.tsx",
@@ -1190,12 +1206,13 @@
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.messages.tsx",
       "before": "c106c425a3ae762435c1c0155b659c6e048964b3a4b2d5fb43f9395a3b414363",
-      "after": "f42d6a09f6828957b3b4879d87197de4b5341961c1c0ad80ddcbb8271608ac1e",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Keep manager navigation and shared status helpers in one non-component module. Preserve component imports and labels.",
+      "after": "5aa29ae0cfef11156a4cf3f93d2cb2692dd1e2a8cffeeeee39f3d816eb9b0956",
+      "reason": "Separate seller service questions from the merchant’s own requests. Only an attributed active shop sees a fixed question.",
       "previousReviewedAfterHashes": [
-        "865a64186400d02b9f1d89bc60d94d1b46776b0488fb67bfa4187a287ecad1b9"
+        "865a64186400d02b9f1d89bc60d94d1b46776b0488fb67bfa4187a287ecad1b9",
+        "f42d6a09f6828957b3b4879d87197de4b5341961c1c0ad80ddcbb8271608ac1e"
       ],
-      "previousReviewedAfter": "865a64186400d02b9f1d89bc60d94d1b46776b0488fb67bfa4187a287ecad1b9"
+      "previousReviewedAfter": "f42d6a09f6828957b3b4879d87197de4b5341961c1c0ad80ddcbb8271608ac1e"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.onboarding.tsx",
@@ -1271,12 +1288,13 @@
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.questions.tsx",
       "before": "ca0e0e3e3ec11706f9be546040d8a9a3ff7fb3fe520f78f4a0bd9b2ee58a4a2b",
-      "after": "f3a8ed63f9d9922fc73f5b0bac790e7534ef1dd386547fd8bd4ed667ea70d6cb",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Keep manager navigation and shared status helpers in one non-component module. Preserve component imports and labels.",
+      "after": "554a020c7d10d94c0f4d9bb086a92fd6adc60a31d0f55dd6d11a10a936bea20b",
+      "reason": "Remove sample volumes from the support overview. A support roster check is mandatory even for an administrator.",
       "previousReviewedAfterHashes": [
-        "4bd55ed247d18da2fd1fb53ab2c401b38819b3c454601826fc55c07603899e78"
+        "4bd55ed247d18da2fd1fb53ab2c401b38819b3c454601826fc55c07603899e78",
+        "f3a8ed63f9d9922fc73f5b0bac790e7534ef1dd386547fd8bd4ed667ea70d6cb"
       ],
-      "previousReviewedAfter": "4bd55ed247d18da2fd1fb53ab2c401b38819b3c454601826fc55c07603899e78"
+      "previousReviewedAfter": "f3a8ed63f9d9922fc73f5b0bac790e7534ef1dd386547fd8bd4ed667ea70d6cb"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.quotes.tsx",
@@ -1372,34 +1390,44 @@
     {
       "path": "apps/marketplace/src/routes/_authenticated/support.cases.$caseId.tsx",
       "before": "9a91d97e1d24eec6b36a460f01a074c1846f24ddc01495643719473d82a2b6ac",
-      "after": "3f003033f09271fba96aa3d6fb170e1d51ccf35078effcc2aab4802afd8e3a06",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Keep manager navigation and shared status helpers in one non-component module. Preserve component imports and labels.",
+      "after": "afa881bfa0eb795e87f034acb60722ea55d078a6aec6148b8a5f3c0e08a4fcd4",
+      "reason": "Read the separately authorised merchant service queue. Keep each request with the submitting shop representative.",
       "previousReviewedAfterHashes": [
-        "e298f4f698d1d960e27bc4e611c5a738904f906222078d10b4bd86370d47477e"
+        "e298f4f698d1d960e27bc4e611c5a738904f906222078d10b4bd86370d47477e",
+        "3f003033f09271fba96aa3d6fb170e1d51ccf35078effcc2aab4802afd8e3a06"
       ],
-      "previousReviewedAfter": "e298f4f698d1d960e27bc4e611c5a738904f906222078d10b4bd86370d47477e"
+      "previousReviewedAfter": "3f003033f09271fba96aa3d6fb170e1d51ccf35078effcc2aab4802afd8e3a06"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/support.inbox.customers.tsx",
       "before": "b935fae642bb592dd414b9be8154f7181ed3ecfeb5f151e3bdb3b559d1051071",
-      "after": "020fccb8c41690da26f7e9b6cd9326d437988881dbe9847034d0114cd0004fbb",
-      "reason": "Keep manager navigation and shared status helpers in one non-component module. Preserve component imports and labels."
+      "after": "f1be37c817db30893d7f9aaf4d0e0ad2356bff174092a3075543b1b3fc667eb1",
+      "reason": "Scope support queues and their totals to the operator’s assignment. Keep a second opinion independent from participants.",
+      "previousReviewedAfterHashes": [
+        "020fccb8c41690da26f7e9b6cd9326d437988881dbe9847034d0114cd0004fbb"
+      ],
+      "previousReviewedAfter": "020fccb8c41690da26f7e9b6cd9326d437988881dbe9847034d0114cd0004fbb"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/support.inbox.merchants.tsx",
       "before": "b0088115e0bcf97443c709ec2d3423911d75de90c29c0896ac1da434873c8ccb",
-      "after": "afba8bc11d3159237042e24839a3964c17aa1c8171a4bd8b5e34168b7bfb5a50",
-      "reason": "Keep manager navigation and shared status helpers in one non-component module. Preserve component imports and labels."
+      "after": "3a07858290627eb8a6353272d665070467b06fc80376652a91316cadad4f92e8",
+      "reason": "List mediated customer tickets and expose only a fixed service request to the bound shop during rehearsal.",
+      "previousReviewedAfterHashes": [
+        "afba8bc11d3159237042e24839a3964c17aa1c8171a4bd8b5e34168b7bfb5a50"
+      ],
+      "previousReviewedAfter": "afba8bc11d3159237042e24839a3964c17aa1c8171a4bd8b5e34168b7bfb5a50"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/support.queue.tsx",
       "before": "7795a09707a48a2ef3267829c506afd0dba862165dd3b9469c900314b2855bed",
-      "after": "b2e6b01671cc44a94085425f190c80ead09e31961b68a819326a539f35f8d8e1",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Keep manager navigation and shared status helpers in one non-component module. Preserve component imports and labels.",
+      "after": "2fbcf3c53d79f5ddd95dfd8dcab9219645980d4774a4219437f0aeab16a3ef0b",
+      "reason": "Open merchant assistance with explicit representation of one company and shop, optional GTIN validation and no buyer message access.",
       "previousReviewedAfterHashes": [
-        "3565e40df04826802750476618666d2f2f29684703fec24fd705239694224d86"
+        "3565e40df04826802750476618666d2f2f29684703fec24fd705239694224d86",
+        "b2e6b01671cc44a94085425f190c80ead09e31961b68a819326a539f35f8d8e1"
       ],
-      "previousReviewedAfter": "3565e40df04826802750476618666d2f2f29684703fec24fd705239694224d86"
+      "previousReviewedAfter": "b2e6b01671cc44a94085425f190c80ead09e31961b68a819326a539f35f8d8e1"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/wishlist.tsx",
@@ -1415,13 +1443,14 @@
     {
       "path": "apps/marketplace/src/routes/account.tsx",
       "before": "a7934bc72968e790c8cc242c6d6cfea822b90dc6e324233ac2a9e4c8c323dc87",
-      "after": "59785a3f891a7b6d097656ae1088516fcac00fc50b58b966e216d4f9920695f0",
-      "reason": "Use verified account navigation with honest availability for the customer’s order, saved item and sign-in paths.",
+      "after": "5414720a9321162a731c1c9ebce0cc5abe54916f8f8be5b9ef67e07864046d41",
+      "reason": "Use verified account navigation and honest availability for orders, saved items, sign-in and customer help.",
       "previousReviewedAfterHashes": [
         "5859548285689c68486d8aef7fdd90bc28a70d7e930cb468de0b4232d3b4a7d0",
-        "e0a722d56c6c457e8856b545b2d411b55c6ed8d9dcc7e331b166395a79b0814b"
+        "e0a722d56c6c457e8856b545b2d411b55c6ed8d9dcc7e331b166395a79b0814b",
+        "59785a3f891a7b6d097656ae1088516fcac00fc50b58b966e216d4f9920695f0"
       ],
-      "previousReviewedAfter": "e0a722d56c6c457e8856b545b2d411b55c6ed8d9dcc7e331b166395a79b0814b"
+      "previousReviewedAfter": "59785a3f891a7b6d097656ae1088516fcac00fc50b58b966e216d4f9920695f0"
     },
     {
       "path": "apps/marketplace/src/routes/auth.tsx",
@@ -1491,16 +1520,17 @@
     {
       "path": "apps/marketplace/src/routes/product.$id.tsx",
       "before": "0df360e8b49be6133742186afa2fc38f096bde1638a700947e21fa41697e4cb7",
-      "after": "c96796719abe2fa9fd4f8931c8e723a4014f6c6b12f50c7d45e7d2c16b35d893",
-      "reason": "Separate exact video selections, validated product fields and live alternatives. Show the applicable notice, isolate stock, recheck comparisons and share only the product address.",
+      "after": "121fc1c1e70fd2ed485f74764ece45c47efcb2fb98336e9105b582897d98d732",
+      "reason": "Separate exact video selections, validated product fields and live alternatives. Show the applicable notice, isolate stock, recheck comparisons, share only the product address and bind a question to the base item only.",
       "previousReviewedAfterHashes": [
         "85aab7f7e22ca79a86c6c40068f53d79dd7b1bf091b0dbcf60fd586d7f30e48b",
         "3371129e5fab407517b56e3e5803ebf494c0de58dc81b9050737520fc017e6e8",
         "dc857d54a945898e9107b4e90303521a056b3bca14ed7b9ab9bea9593b23defd",
         "efa909ce609072e25d83f4fb34137c4eba2a641c4588bf52e8cdf9e25ea01c13",
-        "b0bb328b45b4c32623c88d799d910d6bc3413f82a7a9ced7eea5338a5b11034e"
+        "b0bb328b45b4c32623c88d799d910d6bc3413f82a7a9ced7eea5338a5b11034e",
+        "c96796719abe2fa9fd4f8931c8e723a4014f6c6b12f50c7d45e7d2c16b35d893"
       ],
-      "previousReviewedAfter": "b0bb328b45b4c32623c88d799d910d6bc3413f82a7a9ced7eea5338a5b11034e",
+      "previousReviewedAfter": "c96796719abe2fa9fd4f8931c8e723a4014f6c6b12f50c7d45e7d2c16b35d893",
       "integrationBaseAfter": "3371129e5fab407517b56e3e5803ebf494c0de58dc81b9050737520fc017e6e8"
     },
     {
