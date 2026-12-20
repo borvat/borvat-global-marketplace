@@ -631,7 +631,16 @@ function Overlay() {
   if (kind === "find") return <Finder />;
   if (["offer", "create", "import", "submitDraft"].includes(kind))
     return <ProductModal />;
-  if (["order", "pickList", "label", "ticket", "openReturn"].includes(kind))
+  if (
+    [
+      "order",
+      "pickList",
+      "label",
+      "ticket",
+      "openReturn",
+      "reviewPack",
+    ].includes(kind)
+  )
     return <ShipmentModal />;
   if (["issue", "document"].includes(kind)) return <BillingModal />;
   if (["message", "question", "registration"].includes(kind))

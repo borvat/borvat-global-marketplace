@@ -41,6 +41,12 @@ The estimate rounds net revenue down to cents and commission up to cents. It com
 
 At €24.95 with the explicit sample assumptions the illustrated contribution is €3.41. Copying €26.20 into the price field gives €4.33 on €21.65 net sales. Review and save are still required. Closing clears the cost assumptions. Only the reviewed offer terms enter the local journal. The separate authenticated assistant can save an optional, version-bound proposal with its assumptions only after an explicit request.
 
+## A mixed return
+
+In an untouched Noord & Co session, return both packs on `BV-N-984`. After simulated receipt, choose separate inspections, then the test refund. Use `0206400000224` for each of the two-unit packs. Record a sealed and a damaged one. The daily task keeps the ticket visible until both are checked. A rescan cites its predecessor and cannot clear a safety or privacy alert. The assessment stays on the same shop, including when a second shop shares its issuer.
+
+Each test recommendation is advisory. Scans are matched to the historical sale. A missing or unreadable label is recorded as unknown. A credit, review, dispute or correction never puts goods on sale. The operator supplies sample observations, including title and safety checks. This file cannot check a recall list, sanitize a device, notify anyone or prove custody. There is no warehouse release, second-hand offer or auction here.
+
 ## Checks
 
 From this directory use `npm test`, `npm run lint` and `npm run build`. Rebuild before browser checks. The browser scripts require absolute local paths in `PLAYWRIGHT_MODULE`, `AXE_MODULE` and a private empty `BROWSER_EVIDENCE_DIR` per command. Use matching local Playwright engines and `PLAYWRIGHT_BROWSERS_PATH` or set `CHROMIUM_PATH`, `BORVAT_TEST_BROWSER` and `BORVAT_TEST_EXECUTABLE`. No browser downloads are initiated.
@@ -51,6 +57,7 @@ From this directory use `npm test`, `npm run lint` and `npm run build`. Rebuild 
 - `npm run test:files` exercises direct file loading in engines that allow it.
 - `npm run test:pricing` checks five languages, missing costs, rounding, different commission bases, keyboard focus, cancellation and retention of reviewed prices only.
 - `npm run test:company` checks the allowance across two shops, recovery, local CSV contents and five mobile navigation widths in all five languages.
+- `npm run test:returns` checks the 2 × 2 case, warning retention, stock and privacy controls and a second shop in all five languages.
 - `npm run test:ease` records clicks, scans and machine time for identical individual and grouped tasks. Human time and satisfaction need a separate usability study.
 
 WebKit runs the DOM, state, accessibility, network and error checks without the Playwright screenshot helper that injects a style blocked by the file's CSP.

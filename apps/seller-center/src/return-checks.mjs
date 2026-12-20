@@ -21,6 +21,11 @@ export const controlCodes = Object.freeze([
 const someCases = ["review", "dispute", "credited"];
 const rowsFor = (s, id, n) =>
   s.checks.filter((row) => row.ticket === id && row.number === n);
+export function flaggedReturns(s) {
+  return new Set(
+    s.checks.filter((row) => row.alerts.length).map((row) => row.ticket),
+  );
+}
 export function returnBacklog(s, ticket) {
   if (
     !ticket.receivedAt ||

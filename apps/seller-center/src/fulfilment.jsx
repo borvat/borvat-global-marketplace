@@ -14,7 +14,11 @@ import {
   readCount,
   ensure,
   holdDeadline,
+  packConditions,
+  returnBacklog,
 } from "./workflows.mjs";
+import { ReviewedPacks, PackReview } from "./pack-review.jsx";
+import { flaggedReturns } from "./return-checks.mjs";
 import { pickList, checkScan } from "./picking.mjs";
 import {
   useDesk,
@@ -703,12 +707,16 @@ export function Returns() {
     ...r,
     status: caseInfo(summary, r.id).status,
   }));
-  const count = (k) =>
-    claims.filter((r) => k === "all" || r.status === k).length;
+  const alerts = flaggedReturns(s);
+  const includes = (r, k) =>
+    k === "packAlerts"
+      ? alerts.has(r.id)
+      : k === "pendingChecks"
+        ? returnBacklog(s, r).length > 0
+        : k === "all" || r.status === k;
+  const count = (k) => claims.filter((r) => includes(r, k)).length;
   const rows = claims.filter(
-    (r) =>
-      (key === "all" || r.status === key) &&
-      matches(q, r.id, r.order, r.tracking),
+    (r) => includes(r, key) && matches(q, r.id, r.order, r.tracking),
   );
   return (
     <>
@@ -765,6 +773,8 @@ export function Returns() {
             "open",
             "transit",
             "received",
+            "pendingChecks",
+            "packAlerts",
             "credited",
             "review",
             "dispute",
@@ -788,6 +798,11 @@ export function Returns() {
                   <bdi>{r.id}</bdi>
                   <State name={r.status} />
                 </div>
+                {alerts.has(r.id) && (
+                  <Notice kind="danger">
+                    <strong>{t("packAlerts")}</strong> · {t("isolatePack")}
+                  </Notice>
+                )}
                 <ProductTitle
                   p={productOf(s, r.sku)}
                   caption={<bdi>{r.order}</bdi>}
@@ -806,6 +821,13 @@ export function Returns() {
                 <Row label={t("decision")}>
                   {r.decision ? t(r.decision) : t("waiting")}
                 </Row>
+                {r.decision && (
+                  <Row label={t("packChecked")}>
+                    <bdi>
+                      {r.qty - returnBacklog(s, r).length}/{r.qty}
+                    </bdi>
+                  </Row>
+                )}
                 {r.status === "open" && (
                   <small>
                     {t("expires")} · {when(holdDeadline(r.openedAt))}
@@ -999,7 +1021,7 @@ function Ticket() {
               onChange={(e) => inspect(e.target.value)}
             >
               <option value="">—</option>
-              {["sealed", "damaged", "incomplete"].map((k) => (
+              {[...packConditions, ...(r.qty > 1 ? ["mixed"] : [])].map((k) => (
                 <option key={k} value={k}>
                   {t(k === "damaged" ? "damage" : k)}
                 </option>
@@ -1095,6 +1117,7 @@ function Ticket() {
           {t("credit")} · {credit.id}
         </Button>
       )}
+      <ReviewedPacks ticket={r} />
     </Modal>
   );
 }
@@ -1105,6 +1128,7 @@ export function ShipmentModal() {
     pickList: Pick,
     label: ShippingDocuments,
     ticket: Ticket,
+    reviewPack: PackReview,
     openReturn: NewReturn,
   }[overlay.kind];
   return <Component />;

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { CalendarDays, Clock3 } from "lucide-react";
 import { shopDay } from "../../../packages/markets/settlement.mjs";
-import { cutoff, goods, available } from "./workflows.mjs";
+import { cutoff, goods, available, returnBacklog } from "./workflows.mjs";
+import { flaggedReturns } from "./return-checks.mjs";
 import {
   Badge,
   Button,
@@ -51,6 +52,7 @@ export function Today() {
   const { s, t, go, open, counts, summary, today, shopInfo, active, date } =
     useDesk();
   const recent = s.orders.filter((o) => shopDay(o.createdAt) === shopDay(s.at));
+  const alertCount = flaggedReturns(s).size;
   const sales = recent.reduce((n, o) => n + goods(o), 0);
   const items = s.products
     .map((p) => {
@@ -86,6 +88,13 @@ export function Today() {
       () => go("returns", { key: "received" }),
     ],
     [
+      "packChecks",
+      "products",
+      "pendingChecks",
+      s.returns.filter((r) => returnBacklog(s, r).length).length,
+      () => go("returns", { key: "pendingChecks" }),
+    ],
+    [
       "invoices",
       "invoices",
       "newRequests",
@@ -112,6 +121,18 @@ export function Today() {
   ].filter((row) => row[3] > 0);
   return (
     <>
+      {alertCount > 0 && (
+        <Button
+          variant="danger"
+          icon="warning"
+          tail
+          data-testid="return-alert"
+          data-cases={alertCount}
+          onClick={() => go("returns", { key: "packAlerts" })}
+        >
+          {t("packAlerts")} ({alertCount}) · {t("isolatePack")}
+        </Button>
+      )}
       <section className="hero" aria-labelledby="day-heading">
         <div className="hero-copy">
           <span className="hero-date">
@@ -205,7 +226,12 @@ export function Today() {
         >
           <div className="links priority">
             {priority.map(([id, icon, label, count, click]) => (
-              <button key={id} type="button" onClick={click}>
+              <button
+                key={id}
+                data-testid={id === "packChecks" ? "today-checks" : undefined}
+                type="button"
+                onClick={click}
+              >
                 <span
                   className={"mark " + (id === "orders" ? "amber" : "blue")}
                 >

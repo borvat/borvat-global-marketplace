@@ -1557,3 +1557,63 @@ tbody tr.selected {
   font-size: 0.92rem;
   color: #374d6e;
 }
+
+.stock-card,
+.pack-controls,
+.stock-advice {
+  padding: 14px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.stock-advice {
+  background: #eaf3ff;
+  color: #143975;
+  line-height: 1.55;
+}
+.stock-advice.alert {
+  background: #fff1ef;
+  color: #8e1e32;
+}
+.stock-advice > div + div {
+  margin-block-start: 10px;
+}
+.pack-controls {
+  margin: 0;
+}
+.pack-controls legend {
+  font-weight: 780;
+}
+.pack-controls small {
+  display: block;
+  margin-block-end: 8px;
+}
+.pack-controls .tick {
+  display: flex;
+  padding: 9px;
+  min-height: 44px;
+  border-radius: 10px;
+  align-items: center;
+}
+.pack-controls .tick:has(input:checked) {
+  background: var(--light);
+  color: var(--blue);
+}
+.pack-controls input[type="radio"] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+.check-log summary {
+  font-weight: 720;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 10px 0;
+  color: var(--blue);
+}
+.check-log ol {
+  margin: 0;
+  padding-inline-start: 22px;
+}

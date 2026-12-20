@@ -13,6 +13,7 @@
     "test:journeys": "node scripts/journeys-browser.mjs",
     "test:pricing": "node scripts/pricing-browser.mjs",
     "test:company": "node scripts/company-browser.mjs",
+    "test:returns": "node scripts/return-browser.mjs",
     "test:files": "node scripts/artifacts-browser.mjs",
     "test:ease": "node scripts/ease-browser.mjs",
     "start": "node scripts/serve.mjs"
