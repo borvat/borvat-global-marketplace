@@ -2,7 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Truck, Store, Heart, Share2, Minus, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { formatEur, productImage } from "@/lib/format";
+import { ProductGallery } from "@/components/catalogue-photo";
+import { formatEur } from "@/lib/format";
 import { toast } from "sonner";
 import { ProductCard, type ProductCardData } from "@/components/product-card";
 import { IsolatedBuyerApplication } from "../components/commercial/application-provider";
@@ -26,6 +27,7 @@ type Product = {
   price_cents: number;
   stock: number;
   image_url: string | null;
+  gallery?: string[];
   seller_id: string;
   category_id: string | null;
   brand: string | null;
@@ -128,7 +130,7 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
       const { data: prod, error } = await supabase
         .from("products")
         .select(
-          "id,title,description,price_cents,stock,image_url,seller_id,category_id,brand,highlights,specs",
+          "id,title,description,price_cents,stock,image_url,gallery,seller_id,category_id,brand,highlights,specs",
         )
         .eq("id", id)
         .eq("is_active", true)
@@ -249,20 +251,16 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
 
   return (
     <div className="max-w-7xl mx-auto px-3 py-4 space-y-8">
-      <div className="grid md:grid-cols-2 gap-6">
-        <div className="bg-card border border-border rounded-2xl p-4 flex items-center justify-center">
-          <img
-            src={productImage(p.image_url, p.id)}
-            alt={p.title}
-            className="w-full max-w-md aspect-square object-contain"
-          />
+      <div className="grid items-start gap-4 md:grid-cols-2 md:gap-8">
+        <div className="min-w-0 md:sticky md:top-28">
+          <ProductGallery key={p.id} title={p.title} primary={p.image_url} gallery={p.gallery} />
         </div>
-        <div>
+        <div className="min-w-0 [overflow-wrap:anywhere]" data-testid="listing-summary">
           {p.categories && (
             <Link
               to="/c/$slug"
               params={{ slug: p.categories.slug }}
-              className="text-sm text-brand hover:underline"
+              className="text-sm text-brand underline underline-offset-2"
             >
               {p.categories.name}
             </Link>
@@ -273,74 +271,82 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
             </div>
           )}
           <h1 className="text-2xl md:text-3xl font-bold mt-1 mb-2">{p.title}</h1>
-          <Link
-            to="/seller/$id"
-            params={{ id: p.seller_id }}
-            className="text-sm text-muted-foreground hover:text-brand"
-          >
-            {shopName ? `Verkocht door ${shopName}` : "Verkoper op BORVAT"}
-          </Link>
-          <p className="my-3 text-sm text-muted-foreground">Nog geen geverifieerde reviews</p>
-
-          <div className="my-4 flex items-end gap-3">
-            <div className="text-3xl md:text-4xl font-bold text-price">
-              {formatEur(p.price_cents)}
-            </div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <Link
+              to="/seller/$id"
+              params={{ id: p.seller_id }}
+              className="inline-flex min-h-9 items-center gap-1.5 font-medium text-brand underline underline-offset-2"
+            >
+              <Store className="size-4 shrink-0" aria-hidden />
+              {shopName ? `Verkocht door ${shopName}` : "Verkoper op BORVAT"}
+            </Link>
+            <span className="text-muted-foreground">Nog geen geverifieerde reviews</span>
           </div>
-
-          <div className="space-y-2 text-sm mb-5">
-            <div className="flex items-center gap-2">
-              <Store className="w-4 h-4 text-brand" />
-              {shopName ? `Verkocht door ${shopName}` : "Verkocht door de verkoper"}
-            </div>
-            <div className="flex items-center gap-2">
-              <Truck className="w-4 h-4 text-brand" /> Verzend- en retourvoorwaarden van de verkoper
-            </div>
-            <div className={p.stock > 0 ? "text-success" : "text-destructive"}>
+          <div className="my-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-3xl font-bold text-price md:text-4xl">{formatEur(p.price_cents)}</p>
+            <p
+              className={
+                p.stock > 0
+                  ? "text-sm font-bold text-success"
+                  : "text-sm font-bold text-destructive"
+              }
+            >
               {p.stock > 0 ? `✓ Op voorraad (${p.stock} beschikbaar)` : "Uitverkocht"}
-            </div>
+            </p>
           </div>
-
-          {/* Harmonised EU legal guarantee notice, before purchase. No
-              producer-guarantee evidence is on record for products yet, so
-              no GARAN label is shown; bind server-verified evidence here
-              when it exists. */}
+          <p className="mb-4 flex items-start gap-2 text-sm text-muted-foreground">
+            <Truck aria-hidden className="mt-0.5 size-4 shrink-0 text-brand" />
+            Verzendkosten en bezorgdatum zijn nog niet bevestigd.
+          </p>
+          {/* Keep the official notice before quantity and basket controls. */}
           <LegalGuaranteeNotice />
-
           {linked ? (
             <ProductVideoSelection product={p} selection={selection} />
           ) : (
             <>
-              <div className="flex items-center gap-3 mb-5">
-                <label className="text-sm font-medium">Aantal:</label>
+              <div
+                className="mb-3 flex flex-wrap items-center gap-3"
+                role="group"
+                aria-label="Aantal"
+              >
+                <span className="text-sm font-medium">Aantal</span>
                 <div className="flex items-center border border-border rounded-lg overflow-hidden">
                   <button
                     onClick={() => setQty(Math.max(1, qty - 1))}
-                    className="px-3 py-2 hover:bg-muted"
+                    className="p-3.5 hover:bg-muted"
                     disabled={busy || qty <= 1}
                     aria-label="Verminder"
                   >
                     <Minus className="w-4 h-4" />
                   </button>
-                  <span className="w-10 text-center text-sm font-medium">{qty}</span>
+                  <span
+                    aria-live="polite"
+                    className="w-10 text-center text-sm font-medium tabular-nums"
+                  >
+                    {qty}
+                  </span>
                   <button
                     onClick={() => setQty(Math.min(p.stock, qty + 1))}
-                    className="px-3 py-2 hover:bg-muted"
+                    className="p-3.5 hover:bg-muted"
                     disabled={busy || qty >= p.stock}
                     aria-label="Vermeerder"
                   >
                     <Plus className="w-4 h-4" />
                   </button>
                 </div>
+                {qty > 1 && Number.isSafeInteger(qty * p.price_cents) && (
+                  <span role="status" className="text-sm font-bold tabular-nums">
+                    {qty} stuks · {formatEur(qty * p.price_cents)}
+                  </span>
+                )}
               </div>
-
-              <div className="flex gap-3">
+              <div className="flex gap-2 sm:gap-3">
                 <button
                   onClick={change}
                   disabled={busy || p.stock < qty || buyer.phase === "loading"}
                   className="flex-1 bg-accent-yellow text-accent-foreground font-bold py-3 rounded-xl hover:opacity-90 disabled:opacity-50"
                 >
-                  In winkelwagen
+                  {busy ? "Controleren…" : p.stock > 0 ? "In winkelwagen" : "Uitverkocht"}
                 </button>
                 <button
                   disabled={busy || wishlist.waiting}

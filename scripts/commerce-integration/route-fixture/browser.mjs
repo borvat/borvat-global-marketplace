@@ -144,6 +144,81 @@ async function begin(width, simulatedTime = false) {
   await page.goto(url + "/", { timeout: 15000 });
   await title("Beker").waitFor();
 }
+async function photos(width) {
+  await begin(width);
+  const cartLink = page.locator('header a[href="/cart"]:visible');
+  assert.equal(
+    await cartLink.count(),
+    1,
+    "Cart reachable from the closed header",
+  );
+  await tid("listing-photo-missing").waitFor();
+  const box = await btn("In winkelwagen").boundingBox();
+  assert.ok(box.y + box.height < 890);
+  assert.equal(
+    await tid("listing-summary")
+      .getByText("Verkocht door Noord Test", { exact: true })
+      .count(),
+    1,
+  );
+  await change(() => {
+    Object.assign(fixture.sample.tables.products[3], {
+      title: "Tafel en servies",
+      image_url: "/demo/not-a-photo.jpg",
+      gallery: [
+        "/demo/v6/p09-servies.jpg",
+        "/demo/v6/p09-servies.jpg",
+        null,
+        "/demo/prd_001.jpg",
+        "javascript:void 0",
+        "//other.invalid/path.jpg",
+      ],
+    });
+  });
+  await route("product", "p3");
+  await title("Tafel en servies").waitFor();
+  const open = btn("Vergroot foto 1 van 2");
+  await open.waitFor();
+  await wait(
+    () =>
+      document.querySelector('[data-testid="listing-photo"]')?.naturalWidth > 0,
+  );
+  await shot("photos-" + width);
+  await open.click();
+  const dialog = page.getByRole("dialog", { name: "Tafel en servies" });
+  await dialog.waitFor();
+  await btn("Inzoomen").click();
+  await btn("Uitzoomen").waitFor();
+  await page.keyboard.press("ArrowRight");
+  await btn("Inzoomen").waitFor();
+  await dialog.getByText("2 van 2", { exact: true }).waitFor();
+  await shot("expanded-" + width);
+  await btn("Vorige foto").click();
+  await dialog.getByText("1 van 2", { exact: true }).waitFor();
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "detached" });
+  await wait(
+    () =>
+      document.activeElement?.getAttribute("aria-label") ===
+      "Vergroot foto 1 van 2",
+  );
+  await btn("Toon foto 2 van 2").click();
+  await btn("Vergroot foto 2 van 2").waitFor();
+  if (width < 1024) {
+    await btn("Menu").click();
+    await shot("menu-" + width);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Escape");
+    await wait(
+      () =>
+        document.activeElement?.getAttribute("aria-label") === "Menu" &&
+        document.activeElement?.getAttribute("aria-expanded") === "false",
+    );
+  }
+  verify(
+    "direct cart, empty and broken photos, keyboard zoom and focus at " + width,
+  );
+}
 async function shopping(width) {
   await begin(width);
   const saved = btn("Verwijder uit verlanglijstje · Vaas");
@@ -299,11 +374,10 @@ async function switchAccount() {
   await change(() => fixture.sample.account("buyer-b"));
   await btn("Verwijder uit verlanglijstje · Lepel").waitFor();
   await change(() => fixture.sample.release());
-  await wait(
-    () =>
-      !Array.from(document.querySelectorAll("button")).find((el) =>
-        el.textContent.includes("In winkelwagen"),
-      )?.disabled,
+  await wait(() =>
+    Array.from(document.querySelectorAll("button")).some(
+      (el) => !el.disabled && el.textContent.includes("In winkelwagen"),
+    ),
   );
   await shot("switched-product");
   assert.deepEqual(
@@ -448,13 +522,11 @@ async function clips(width) {
   assert.ok(await tid("vip-generate-reels").isDisabled());
   await tid("clip-preview").getByRole("button").first().click();
   assert.match(await page.locator("textarea").inputValue(), /Beker/);
-  await page
-    .locator('input[type="file"]')
-    .setInputFiles({
-      name: "test.txt",
-      mimeType: "text/plain",
-      buffer: Buffer.from("sample"),
-    });
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "test.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("sample"),
+  });
   await page.getByText(/Controleer het bestandstype/).waitFor();
   await menu.selectOption("o2");
   assert.equal(await page.locator("textarea").inputValue(), "");
@@ -467,6 +539,7 @@ async function clips(width) {
   );
 }
 try {
+  for (const width of [320, 390, 1440]) await photos(width);
   await refreshStock();
   await switchAccount();
   for (const width of [390, 1440]) {

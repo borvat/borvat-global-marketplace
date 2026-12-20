@@ -13,7 +13,11 @@ export function Link({ to, params, search, ...rest }) {
   return (
     <a
       {...rest}
-      href={to.replace("$id", params?.id ?? "") + (query ? "?" + query : "")}
+      href={
+        to
+          .replace("$id", params?.id ?? "")
+          .replace("$slug", params?.slug ?? "") + (query ? "?" + query : "")
+      }
     />
   );
 }

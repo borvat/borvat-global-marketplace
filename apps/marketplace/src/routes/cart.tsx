@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, useRef } from "react";
 import { Trash2, Minus, Plus, ShoppingBag, ArrowRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { formatEur, productImage } from "@/lib/format";
+import { ProductThumbnail } from "@/components/catalogue-photo";
+import { formatEur } from "@/lib/format";
 import { useVerifiedBuyer, announceBasketChange } from "@/hooks/use-verified-buyer";
 import { readCart, changeItem } from "@/lib/catalog/basket-actions";
 import { availableLine, published, type CartEntry } from "@/lib/catalog/buyer-cart";
@@ -139,13 +140,7 @@ function Basket({ userId }: { userId: string }) {
                 const title = product?.title || "Artikel niet meer beschikbaar";
                 return (
                   <li key={row.id} className="flex flex-wrap gap-3 rounded-2xl border bg-card p-4">
-                    {product && (
-                      <img
-                        src={productImage(product.image_url, product.id)}
-                        alt=""
-                        className="h-20 w-20 rounded-lg object-contain"
-                      />
-                    )}
+                    {product && <ProductThumbnail src={product.image_url} small />}
                     <div className="flex-1 min-w-[8rem] space-y-1">
                       {product ? (
                         <Link

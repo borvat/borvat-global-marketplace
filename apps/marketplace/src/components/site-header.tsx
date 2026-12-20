@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Search, ShoppingCart, User, Menu, Store, Heart, LogOut } from "lucide-react";
+import { Search, ShoppingCart, User, Menu, Store, Heart, PlayCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useVerifiedBuyer, basketChange } from "@/hooks/use-verified-buyer";
 import { BorvatMark } from "./commercial/shop/brand";
@@ -13,6 +13,7 @@ export function SiteHeader() {
   const cartCount = counts && counts.owner === userId ? counts.cart : 0;
   const wishlistCount = counts && counts.owner === userId ? counts.wishlist : 0;
   const [q, setQ] = useState("");
+  const menuButton = useRef<HTMLButtonElement>(null);
   const [mobileMenu, setMobileMenu] = useState(false);
   const navigate = useNavigate();
 
@@ -51,11 +52,19 @@ export function SiteHeader() {
   }, [userId]);
 
   return (
-    <header className="bg-brand text-brand-foreground sticky top-0 z-40">
-      <div className="max-w-7xl mx-auto px-3 py-2 flex items-center gap-3">
+    <header
+      className="bg-brand text-brand-foreground sticky top-0 z-40"
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && mobileMenu) {
+          setMobileMenu(false);
+          menuButton.current?.focus();
+        }
+      }}
+    >
+      <div className="max-w-7xl mx-auto px-2 py-2 flex items-center gap-1.5 sm:px-3 sm:gap-3">
         <Link
           to="/"
-          className="flex shrink-0 items-center rounded-lg bg-white px-2 py-1.5 text-brand [--bv-spark:#d83935] [&_svg]:h-auto [&_svg]:w-20 sm:[&_svg]:w-28"
+          className="flex shrink-0 items-center rounded-lg bg-white px-2 py-1.5 text-brand [--bv-spark:#d83935] [&_svg]:h-auto [&_svg]:w-[4.25rem] sm:[&_svg]:w-28"
           aria-label="Borvat home"
         >
           <BorvatMark />
@@ -72,12 +81,12 @@ export function SiteHeader() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             aria-label="Product zoeken"
-            placeholder="Waar ben je naar op zoek?"
-            className="min-w-0 flex-1 rounded-s-lg px-3 py-2 text-foreground text-sm outline-none"
+            placeholder="Zoeken"
+            className="min-w-0 flex-1 rounded-s-lg px-2 py-2 text-foreground text-sm outline-none sm:px-3"
           />
           <button
             type="submit"
-            className="flex items-center rounded-e-lg bg-accent-yellow px-3 font-bold text-accent-foreground"
+            className="flex size-10 shrink-0 items-center justify-center rounded-e-lg bg-accent-yellow font-bold text-accent-foreground"
             aria-label="Zoeken"
           >
             <Search className="w-5 h-5" />
@@ -93,7 +102,7 @@ export function SiteHeader() {
               <Link to="/wishlist" className="flex items-center gap-1 hover:underline relative">
                 <Heart className="w-4 h-4" /> Verlanglijstje
                 {wishlistCount > 0 && (
-                  <span className="absolute -top-2 -right-2 bg-accent-yellow text-accent-foreground text-xs rounded-full w-4 h-4 flex items-center justify-center font-bold">
+                  <span className="absolute -top-2 -right-2 bg-accent-yellow text-accent-foreground text-xs rounded-full min-w-4 px-1 h-4 flex items-center justify-center font-bold">
                     {wishlistCount}
                   </span>
                 )}
@@ -107,22 +116,26 @@ export function SiteHeader() {
           <Link to="/seller" className="flex items-center gap-1 hover:underline">
             <Store className="w-4 h-4" /> Verkopen
           </Link>
-          <Link
-            to="/cart"
-            className="relative flex min-h-9 min-w-9 items-center justify-center gap-1 hover:underline"
-            aria-label={`Winkelmandje (${cartCount})`}
-          >
-            <ShoppingCart aria-hidden className="w-5 h-5" />
-            {cartCount > 0 && (
-              <span className="absolute -top-1 -right-1 bg-accent-yellow text-accent-foreground text-xs rounded-full min-w-5 px-1 h-5 flex items-center justify-center font-bold">
-                {cartCount}
-              </span>
-            )}
-          </Link>
         </nav>
-
+        <Link
+          to="/cart"
+          className="relative flex size-10 shrink-0 items-center justify-center rounded-xl hover:bg-white/10"
+          onClick={() => setMobileMenu(false)}
+          aria-label={`Winkelmandje (${cartCount})`}
+        >
+          <ShoppingCart aria-hidden className="size-5" />
+          {cartCount > 0 && (
+            <span
+              aria-hidden
+              className="absolute -end-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-yellow px-1 text-xs font-bold text-accent-foreground"
+            >
+              {cartCount > 99 ? "99+" : cartCount}
+            </span>
+          )}
+        </Link>
         <button
-          className="lg:hidden p-2"
+          ref={menuButton}
+          className="flex size-10 shrink-0 items-center justify-center rounded-xl hover:bg-white/10 lg:hidden"
           onClick={() => setMobileMenu(!mobileMenu)}
           aria-label="Menu"
           aria-expanded={mobileMenu}
@@ -137,9 +150,6 @@ export function SiteHeader() {
           aria-label="Mijn BORVAT"
           id="borvat-mobile-menu"
           className="lg:hidden border-t border-white/10 bg-brand/95 px-3 py-2 space-y-2 text-sm"
-          onKeyDown={(e) => {
-            if (e.key === "Escape") setMobileMenu(false);
-          }}
           onClick={(e) => {
             if (e.target instanceof Element && e.target.closest("a")) setMobileMenu(false);
           }}
@@ -147,15 +157,20 @@ export function SiteHeader() {
           <Link to="/" className="block py-1 hover:underline">
             Home
           </Link>
-          <Link to="/cart" className="block py-1 hover:underline">
-            Winkelmandje ({cartCount})
-          </Link>
-          <Link to="/wishlist" className="block py-1 hover:underline">
-            Verlanglijstje ({wishlistCount})
-          </Link>
-          <Link to="/account" className="block py-1 hover:underline">
-            Account
-          </Link>
+          {userId ? (
+            <>
+              <Link to="/wishlist" className="block py-1 hover:underline">
+                Verlanglijstje ({wishlistCount})
+              </Link>
+              <Link to="/account" className="block py-1 hover:underline">
+                Account
+              </Link>
+            </>
+          ) : (
+            <Link to="/auth" className="block py-1 hover:underline">
+              Inloggen
+            </Link>
+          )}
           <Link to="/seller" className="block py-1 hover:underline">
             Verkopen
           </Link>
@@ -179,7 +194,12 @@ function CategoryStrip() {
   return (
     <div className="bg-brand/90 border-t border-white/10">
       <div className="max-w-7xl mx-auto px-3 py-2 flex gap-4 overflow-x-auto text-sm items-center">
-        <Menu className="w-4 h-4 shrink-0" />
+        <Link
+          to="/reels"
+          className="inline-flex items-center gap-1.5 whitespace-nowrap font-semibold hover:underline"
+        >
+          <PlayCircle aria-hidden className="size-4 shrink-0" /> Reels
+        </Link>
         {cats.map((c) => (
           <Link
             key={c.slug}
@@ -198,37 +218,58 @@ function CategoryStrip() {
 export function SiteFooter() {
   return (
     <footer className="bg-brand text-brand-foreground mt-12">
-      <div className="max-w-7xl mx-auto px-4 py-8 grid grid-cols-2 md:grid-cols-4 gap-6 text-sm">
+      <nav
+        aria-label="Snel naar"
+        className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-4 py-8 text-sm sm:grid-cols-3"
+      >
         <div>
-          <h4 className="font-bold mb-2">Service & contact</h4>
-          <ul className="space-y-1 opacity-90">
-            <li>Klantenservice</li>
-            <li>Retourneren</li>
-          </ul>
-        </div>
-        <div>
-          <h4 className="font-bold mb-2">Over BORVAT</h4>
-          <ul className="space-y-1 opacity-90">
-            <li>Over ons</li>
-            <li>Werken bij</li>
-            <li>Pers</li>
-          </ul>
-        </div>
-        <div>
-          <h4 className="font-bold mb-2">Verkopen</h4>
-          <ul className="space-y-1 opacity-90">
+          <h2 className="mb-2 font-bold">Ontdekken</h2>
+          <ul className="space-y-3">
             <li>
-              <Link to="/seller" className="hover:underline">
-                Word verkoper
+              <Link to="/" className="hover:underline">
+                Home
               </Link>
             </li>
-            <li>Verkopers-hulp</li>
+            <li>
+              <Link to="/reels" className="hover:underline">
+                Productvideo’s
+              </Link>
+            </li>
           </ul>
         </div>
-      </div>
-      <div className="border-t border-white/10 py-3 text-center text-xs opacity-80">
-        © Borvat® — Smart living, made affordable.
-      </div>
+        <div>
+          <h2 className="mb-2 font-bold">Mijn BORVAT</h2>
+          <ul className="space-y-3">
+            <li>
+              <Link to="/account" className="hover:underline">
+                Account
+              </Link>
+            </li>
+            <li>
+              <Link to="/orders" className="hover:underline">
+                Bestellingen
+              </Link>
+            </li>
+            <li>
+              <Link to="/wishlist" className="hover:underline">
+                Verlanglijstje
+              </Link>
+            </li>
+            <li>
+              <Link to="/account/support" className="hover:underline">
+                Gesprekken (demo)
+              </Link>
+            </li>
+          </ul>
+        </div>
+        <div>
+          <h2 className="mb-2 font-bold">Verkopen</h2>
+          <Link to="/seller" className="hover:underline">
+            Verkopen op BORVAT
+          </Link>
+        </div>
+      </nav>
+      <div className="border-t border-white/10 py-3 text-center text-xs opacity-80">© Borvat®</div>
     </footer>
   );
 }

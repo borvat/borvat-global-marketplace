@@ -9,7 +9,7 @@ import { Route as seller } from "@/routes/seller.$id";
 import { Route as product } from "@/routes/product.$id";
 import { Route as cart } from "@/routes/cart";
 import { Route as saved } from "@/routes/_authenticated/wishlist";
-import { SiteHeader } from "@/components/site-header";
+import { SiteHeader, SiteFooter } from "@/components/site-header";
 import { TrustBadge } from "@/components/trust/trust-badge";
 const routes = { videos, editor, seller, product, cart, saved };
 const client = new QueryClient({
@@ -37,6 +37,7 @@ function render(name, id = "p0", search = {}) {
       ) : (
         Content
       )}
+      <SiteFooter />
       <Toaster position="top-center" richColors />
     </QueryClientProvider>,
   );

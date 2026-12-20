@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Star, Heart, Store } from "lucide-react";
-import { formatEur, productImage } from "@/lib/format";
+import { ProductThumbnail } from "./catalogue-photo";
+import { formatEur } from "@/lib/format";
 import { useWishlistItem } from "@/hooks/use-wishlist-item";
 import { publicSellerName, verifiedProductRating } from "@/lib/catalog/public-product-claims";
 
@@ -44,15 +45,12 @@ export function ProductCard({ p }: { p: ProductCardData }) {
         params={{ id: p.id }}
         className="group flex h-full min-w-0 flex-col p-3"
       >
-        <div className="aspect-square bg-muted rounded-lg overflow-hidden mb-3">
-          <img
-            src={productImage(p.image_url, p.id)}
-            alt={p.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition"
-            loading="lazy"
-          />
+        <div className="mb-3">
+          <ProductThumbnail src={p.image_url} />
         </div>
-        <h3 className="text-sm line-clamp-2 min-h-[2.5rem] mb-1 font-medium">{p.title}</h3>
+        <h3 className="text-sm line-clamp-2 break-words min-h-[2.5rem] mb-1 font-medium">
+          {p.title}
+        </h3>
         <div className="mb-2 flex items-center gap-1 text-xs text-muted-foreground">
           <Store className="h-3 w-3 shrink-0" aria-hidden />
           <span className="truncate">
