@@ -111,6 +111,11 @@ clock|Testklok|Testuhr|Horloge test|Test clock|ساعة التجربة
 shortHours|UUR|STD|H|HR|سا
 shortMinutes|MIN|MIN|MIN|MIN|د
 shortSeconds|SEC|SEK|S|SEC|ث
+firstTask|Eerst|Zuerst|Priorité|Up next|الأولوية
+throughToday|Te verzenden t/m vandaag|Bis heute zu versenden|À expédier au plus tard aujourd’hui|Due by today|للشحن حتى اليوم
+emptySales|Vandaag zijn er nog geen bestellingen.|Heute gibt es noch keine Bestellungen.|Aucune commande aujourd’hui pour le moment.|No orders yet today.|لا توجد طلبات لهذا اليوم بعد.
+activeReturns|Lopende retouren|Offene Retouren|Retours en cours|Open returns|مرتجعات قيد المتابعة
+handoverDone|Alle pakketten zijn overgedragen|Alle Pakete übergeben|Tous les colis ont été remis|All parcels handed over|سُلّمت كل الطرود للناقل
 beforeCutoff|Tot de sluitingstijd|Bis Annahmeschluss|Avant la collecte|Until cut-off|المتبقي لموعد القطع
 cutoff|Uiterlijk om|Frist|Heure limite|Cut-off|موعد القطع
 greeting|Goedendag|Willkommen|Bonjour|Welcome|أهلاً

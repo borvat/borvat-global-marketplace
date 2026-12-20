@@ -1617,3 +1617,50 @@ tbody tr.selected {
   margin: 0;
   padding-inline-start: 22px;
 }
+
+.focus-now {
+  display: flex;
+  align-items: center;
+  text-align: start;
+  gap: 10px;
+  color: #f8fbff;
+  background: #102954;
+  border: 1px solid #6fa4ed;
+  border-radius: 12px;
+  padding: 10px 12px;
+  min-height: 44px;
+  font-size: 0.94rem;
+  line-height: 1.55;
+  max-width: 100%;
+  margin-block: 14px 18px;
+  cursor: pointer;
+}
+.focus-now:focus-visible {
+  outline-color: #fff;
+}
+.focus-now:hover {
+  background: #173975;
+}
+.focus-now > span {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 13px;
+  flex: 1;
+  align-items: baseline;
+}
+.focus-now > span > span {
+  color: #c6e8ff;
+}
+.focus-now svg {
+  flex: none;
+}
+.timer > span {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.timer > span bdi {
+  white-space: nowrap;
+}
+.hero-count + .actions {
+  margin-block-start: 17px;
+}

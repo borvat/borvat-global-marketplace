@@ -131,7 +131,13 @@ export function Orders() {
       <div className="metrics four">
         {[
           ["openOrders", active.length, "orders", "blue", "pending"],
-          ["readyToday", today.length, "waiting", "amber", "today"],
+          [
+            today.some((o) => o.cutoff <= s.at) ? "throughToday" : "readyToday",
+            today.length,
+            "waiting",
+            "amber",
+            "today",
+          ],
           [
             "dispatched",
             s.orders.length - active.length,
@@ -206,7 +212,15 @@ export function Orders() {
             "ready",
             "delivered",
           ]
-            .map((k) => [k, t(k), scope.filter((o) => condition(o, k)).length])
+            .map((k) => [
+              k,
+              t(
+                k === "today" && today.some((o) => o.cutoff <= s.at)
+                  ? "throughToday"
+                  : k,
+              ),
+              scope.filter((o) => condition(o, k)).length,
+            ])
             .filter(([k, , count]) => count || k === key || k === "all")}
         />
         {["recent", "pending"].includes(key) && (
@@ -728,7 +742,7 @@ export function Returns() {
           tone="amber"
         />
         <Metric
-          name={t("returns")}
+          name={t("activeReturns")}
           value={counts.returns}
           icon="returns"
           onClick={() => setKey("all")}

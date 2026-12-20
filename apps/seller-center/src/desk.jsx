@@ -26,9 +26,10 @@ import {
   statement,
   companyUsage,
   companyShops,
-  companyClock,
   missingSteps,
 } from "./workflows.mjs";
+import { dayPlan } from "./day-plan.mjs";
+import { useWorkday } from "./use-workday.mjs";
 import {
   Desk,
   useDesk,
@@ -46,6 +47,7 @@ import {
   atRisk,
 } from "./ui.jsx";
 import { Today } from "./today.jsx";
+import { WorkLinks } from "./work-links.jsx";
 import { Catalogue, ProductModal } from "./products.jsx";
 import { Orders, Returns, ShipmentModal } from "./fulfilment.jsx";
 import { Finance, Invoices, BillingModal } from "./billing.jsx";
@@ -116,16 +118,10 @@ function App() {
   const [flash, setFlash] = useState("");
   const heading = useRef(null);
   const [shelf, setShelf] = useState(() => companyShelf(prefs.shop));
-  const { s, storage } = shelf[prefs.shop];
-  const clock = useRef({
-    at: companyClock(prefs.shop, shelf),
-    start: performance.now(),
-  });
-  const now = () =>
-    clock.current.at +
-    Math.max(0, Math.floor(performance.now() - clock.current.start));
+  const { s: stored, storage } = shelf[prefs.shop];
+  const { s, now, switchClock } = useWorkday(stored, shelf);
   const [panel, setPanel] = useState(false);
-  const stateRef = useRef(s);
+  const stateRef = useRef(stored);
   const l = useMemo(() => localize(lang), [lang]);
   const { t } = l;
   const shopInfo = who(s.shop);
@@ -156,10 +152,7 @@ function App() {
     const linked = companyShelf(shop, shelf);
     stateRef.current = linked[shop].s;
     setShelf(linked);
-    clock.current = {
-      at: companyClock(shop, linked),
-      start: performance.now(),
-    };
+    switchClock(shop, linked);
     setPrefs({ ...prefs, shop });
     setFlash("");
     go("home");
@@ -167,17 +160,14 @@ function App() {
   const restart = () => {
     const next = createDesk(s.shop);
     setWorkspace(next, persist(s.shop, next));
-    clock.current = {
-      at: companyClock(next.shop, { ...shelf, [next.shop]: { s: next } }),
-      start: performance.now(),
-    };
+    switchClock(next.shop, { ...shelf, [next.shop]: { s: next } }, true);
     go("home");
     setFlash("resetDone");
   };
   const act = (kind, payload = {}, opts = {}) => {
-    if (stateRef.current !== s) throw Error("stale");
-    const entry = command(s, kind, payload, Math.max(now(), s.at));
-    const next = dispatch(s, entry);
+    if (stateRef.current !== stored) throw Error("stale");
+    const entry = command(stored, kind, payload, Math.max(now(), s.at));
+    const next = dispatch(stored, entry);
     const mode =
       storage === "damagedSession" ? storage : persist(next.shop, next);
     setWorkspace(next, mode);
@@ -251,10 +241,11 @@ function App() {
       counts,
       active,
       claims,
-      fees: companyUsage(s.shop, shelf),
+      plan: dayPlan(s, summary),
+      fees: companyUsage(s.shop, { ...shelf, [s.shop]: { s, storage } }),
       today: active.filter((o) => atRisk(s, o)),
     };
-  }, [s, shelf]);
+  }, [s, shelf, storage]);
   const ctx = {
     ...l,
     ...derived,
@@ -355,9 +346,8 @@ function App() {
                   onClick={() => open("notices")}
                 >
                   <Bell size={18} />
-                  {derived.counts.support + derived.today.length > 0 && (
-                    <span className="dot" />
-                  )}
+                  {(derived.plan.alerts > 0 ||
+                    derived.plan.tasks.length > 0) && <span className="dot" />}
                 </button>
                 <button
                   className="round"
@@ -623,7 +613,6 @@ function Overlay() {
     t,
     go,
     close,
-    counts,
     storage,
     restart,
     open,
@@ -652,15 +641,7 @@ function Overlay() {
           {document.querySelector("#licenses")?.content.textContent}
         </pre>
       )}
-      {kind === "notices" && (
-        <div className="links">
-          {["orders", "support", "returns", "invoices", "register"].map((k) => (
-            <button key={k} type="button" onClick={() => go(k)}>
-              {t(k)} <Badge tone="blue">{counts[k]}</Badge>
-            </button>
-          ))}
-        </div>
-      )}
+      {kind === "notices" && <WorkLinks menu />}
       {kind === "help" && (
         <>
           <Notice>{t("disclaimer")}</Notice>

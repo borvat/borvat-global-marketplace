@@ -41,6 +41,12 @@ The estimate rounds net revenue down to cents and commission up to cents. It com
 
 At €24.95 with the explicit sample assumptions the illustrated contribution is €3.41. Copying €26.20 into the price field gives €4.33 on €21.65 net sales. Review and save are still required. Closing clears the cost assumptions. Only the reviewed offer terms enter the local journal. The separate authenticated assistant can save an optional, version-bound proposal with its assumptions only after an explicit request.
 
+## Workday and deadlines
+
+The first link opens a review of the most urgent group or request. Safety and privacy alerts stay above it. Later steps still need the same confirmation, scope and eligibility checks. A countdown follows pending handovers, including overdue ones. Pending replies have their own deadline. A completed queue has no countdown. Open cases on the return metric exclude credits and released holds. The full history includes them.
+
+The clock uses elapsed tab time starting at the latest event of the current demo issuer. Switches retain a separate clock per company in this tab. The screen refreshes at calendar and ticket boundaries, including Amsterdam midnight. A refresh never posts a transaction. Reload restores saved actions only. The next documented step is testing real users' first choices, time, missed deadlines and support needs.
+
 ## A mixed return
 
 In an untouched Noord & Co session, return both packs on `BV-N-984`. After simulated receipt, choose separate inspections, then the test refund. Use `0206400000224` for each of the two-unit packs. Record a sealed and a damaged one. The daily task keeps the ticket visible until both are checked. A rescan cites its predecessor and cannot clear a safety or privacy alert. The assessment stays on the same shop, including when a second shop shares its issuer.
@@ -57,6 +63,8 @@ From this directory use `npm test`, `npm run lint` and `npm run build`. Rebuild 
 - `npm run test:files` exercises direct file loading in engines that allow it.
 - `npm run test:pricing` checks five languages, missing costs, rounding, different commission bases, keyboard focus, cancellation and retention of reviewed prices only.
 - `npm run test:company` checks the allowance across two shops, recovery, local CSV contents and five mobile navigation widths in all five languages.
+- `npm run test:focus` checks an earlier service brief, the next handover, a pending check and an unopened invoice in the task list.
+- `npm run test:deadlines` uses a paused browser clock before advancing to calendar and hold boundaries. It resumes the clock for accessibility measurement.
 - `npm run test:returns` checks the 2 × 2 case, warning retention, stock and privacy controls and a second shop in all five languages.
 - `npm run test:ease` records clicks, scans and machine time for identical individual and grouped tasks. Human time and satisfaction need a separate usability study.
 

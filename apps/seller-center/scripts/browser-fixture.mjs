@@ -39,7 +39,12 @@ export const record = (name) => {
 export async function begin(
   language,
   width,
-  { ephemeral = false, localFile = false, split = false } = {},
+  {
+    ephemeral = false,
+    localFile = false,
+    split = false,
+    testClock = false,
+  } = {},
 ) {
   if (page) await page.close();
   scenario =
@@ -105,6 +110,10 @@ export async function begin(
     return route.abort();
   });
   await page.addInitScript({ path: resolve(env.AXE_MODULE) });
+  if (testClock) {
+    await page.clock.install({ time: new Date("2026-12-20T12:44:50Z") });
+    await page.clock.pauseAt(new Date("2026-12-20T12:45:00Z"));
+  }
   if (ephemeral)
     await page.addInitScript(() =>
       Object.defineProperty(window, "sessionStorage", {

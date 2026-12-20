@@ -1,38 +1,49 @@
 import { useEffect, useState } from "react";
 import { CalendarDays, Clock3 } from "lucide-react";
 import { shopDay } from "../../../packages/markets/settlement.mjs";
-import { cutoff, goods, available, returnBacklog } from "./workflows.mjs";
-import { flaggedReturns } from "./return-checks.mjs";
+import { goods } from "./workflows.mjs";
+import { timeLeft } from "./day-plan.mjs";
+import { FirstJob, PackAlert, WorkLinks } from "./work-links.jsx";
 import {
   Badge,
   Button,
   Card,
-  Icon,
   Metric,
   ProductTitle,
   TextMoney,
   useDesk,
-  Blank,
 } from "./ui.jsx";
 
 function Timer() {
-  const { now, t } = useDesk();
+  const {
+    now,
+    t,
+    when,
+    plan: { cutoff },
+  } = useDesk();
   const [stamp, set] = useState(now);
   useEffect(() => {
     const tick = setInterval(() => set(now()), 1000);
     return () => clearInterval(tick);
   }, [now]);
-  const remaining = Math.max(0, Math.floor((cutoff - stamp) / 1000));
+  const remaining = timeLeft(cutoff, stamp);
+  if (remaining === null)
+    return (
+      <div className="timer" data-testid="no-handover">
+        <span>{t("handoverDone")}</span>
+        <small>{t("clock")} · Amsterdam</small>
+      </div>
+    );
   const digits = [
     Math.floor(remaining / 3600),
     Math.floor(remaining / 60) % 60,
     remaining % 60,
   ];
   return (
-    <div className="timer">
+    <div className="timer" data-testid="dispatch-time" data-cutoff={cutoff}>
       <span>
         <Clock3 size={15} aria-hidden />
-        {t(remaining ? "beforeCutoff" : "late")} · <bdi>16:00</bdi>
+        {t(remaining ? "beforeCutoff" : "late")} · <bdi>{when(cutoff)}</bdi>
       </span>
       <div role="timer" dir="ltr" aria-label={t("timer")} aria-live="off">
         {digits.map((n, i) => (
@@ -52,8 +63,8 @@ export function Today() {
   const { s, t, go, open, counts, summary, today, shopInfo, active, date } =
     useDesk();
   const recent = s.orders.filter((o) => shopDay(o.createdAt) === shopDay(s.at));
-  const alertCount = flaggedReturns(s).size;
   const sales = recent.reduce((n, o) => n + goods(o), 0);
+  const late = today.filter((o) => o.cutoff <= s.at).length;
   const items = s.products
     .map((p) => {
       const orders = recent.filter((o) => o.sku === p.sku);
@@ -65,74 +76,9 @@ export function Today() {
     })
     .filter((row) => row.qty)
     .sort((a, b) => b.qty - a.qty || b.total - a.total);
-  const priority = [
-    [
-      "orders",
-      "orders",
-      "readyToday",
-      today.length,
-      () => go("orders", { key: "today", tab: "all" }),
-    ],
-    [
-      "support",
-      "support",
-      "pendingResponse",
-      counts.support,
-      () => go("support", { key: "waitingSeller" }),
-    ],
-    [
-      "returns",
-      "returns",
-      "inspection",
-      s.returns.filter((r) => r.status === "received" && !r.inspected).length,
-      () => go("returns", { key: "received" }),
-    ],
-    [
-      "packChecks",
-      "products",
-      "pendingChecks",
-      s.returns.filter((r) => returnBacklog(s, r).length).length,
-      () => go("returns", { key: "pendingChecks" }),
-    ],
-    [
-      "invoices",
-      "invoices",
-      "newRequests",
-      counts.invoices,
-      () => go("invoices", { tab: "newRequests" }),
-    ],
-    [
-      "products",
-      "products",
-      "lowStock",
-      s.preferences.warnings
-        ? s.products.filter((p) => p.state === "live" && available(s, p) <= 5)
-            .length
-        : 0,
-      () => go("products", { key: "lowStock" }),
-    ],
-    [
-      "register",
-      "register",
-      "remainingSteps",
-      counts.register,
-      () => go("register"),
-    ],
-  ].filter((row) => row[3] > 0);
   return (
     <>
-      {alertCount > 0 && (
-        <Button
-          variant="danger"
-          icon="warning"
-          tail
-          data-testid="return-alert"
-          data-cases={alertCount}
-          onClick={() => go("returns", { key: "packAlerts" })}
-        >
-          {t("packAlerts")} ({alertCount}) · {t("isolatePack")}
-        </Button>
-      )}
+      <PackAlert />
       <section className="hero" aria-labelledby="day-heading">
         <div className="hero-copy">
           <span className="hero-date">
@@ -147,9 +93,16 @@ export function Today() {
             {t("openOrders")}
             <span> · </span>
             <strong data-testid="today-due">{today.length}</strong>{" "}
-            {t("readyToday")}
+            {t(late ? "throughToday" : "readyToday")}
+            {late > 0 && (
+              <>
+                {" "}
+                <span>·</span>
+                <strong data-testid="today-late">{late}</strong> {t("late")}
+              </>
+            )}
           </div>
-          <p>{today.length ? t("handoverTip") : t("readyAll")}</p>
+          <FirstJob />
           <div className="actions">
             <Button
               data-testid="prepare"
@@ -158,7 +111,11 @@ export function Today() {
               onClick={() =>
                 go("orders", {
                   tab: "all",
-                  key: today.length ? "today" : "all",
+                  key: today.length
+                    ? "today"
+                    : active.length
+                      ? "pending"
+                      : "all",
                 })
               }
             >
@@ -210,7 +167,7 @@ export function Today() {
           onClick={() => go("finance")}
         />
         <Metric
-          name={t("returns")}
+          name={t("activeReturns")}
           icon="returns"
           tone="red"
           value={counts.returns}
@@ -224,29 +181,7 @@ export function Today() {
           icon="check"
           action={<Badge tone="blue">{t("workQueue")}</Badge>}
         >
-          <div className="links priority">
-            {priority.map(([id, icon, label, count, click]) => (
-              <button
-                key={id}
-                data-testid={id === "packChecks" ? "today-checks" : undefined}
-                type="button"
-                onClick={click}
-              >
-                <span
-                  className={"mark " + (id === "orders" ? "amber" : "blue")}
-                >
-                  <Icon name={icon} size={19} />
-                </span>
-                <span className="line">
-                  <b>{t(label)}</b>
-                  <small>{id === "orders" ? t("pickToday") : t(id)}</small>
-                </span>
-                <span className="number">{count}</span>
-                <Icon name="forward" size={16} />
-              </button>
-            ))}
-          </div>
-          {!priority.length && <Blank text={t("tasksDone")} />}
+          <WorkLinks />
         </Card>
         <Card
           title={t("yourSales")}
@@ -257,6 +192,11 @@ export function Today() {
             </Button>
           }
         >
+          {!items.length && (
+            <div data-testid="empty-sales" className="notice">
+              {t("emptySales")}
+            </div>
+          )}
           <div className="links">
             {items.slice(0, 5).map(({ p, qty, total }) => (
               <button
