@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { Printer } from "lucide-react";
 import { previewInvoiceTiers } from "../../../packages/markets/invoice-tiers.mjs";
+import { shopInvoiceCsv } from "../../../packages/markets/company-invoices.mjs";
 import {
+  who,
+  companyShops,
   orderFor,
   invoiceFor,
   goods,
@@ -36,7 +39,7 @@ import {
 
 function InvoicePreferences() {
   const { s, t, act, fees, amount } = useDesk();
-  const week = fees.weeks[0],
+  const week = fees.weeks?.[0],
     { error, attempt } = useErrors();
   return (
     <Card
@@ -45,21 +48,24 @@ function InvoicePreferences() {
       action={<State name={s.delegated ? "enabled" : "disabled"} />}
     >
       <p>{t("consentNote")}</p>
-      <div className="facts">
-        <Row label={t("issuedWeek")}>
-          <bdi>
-            {week.from} – {week.through}
-          </bdi>
-        </Row>
-        <Row label={t("issued")}>{week.quantity}</Row>
-        <Row label={t("estimate")}>{amount(week.feeCents)}</Row>
-        <Row label={t("nextOriginal")} bold>
-          {amount(previewInvoiceTiers(week.quantity).nextCents)}
-        </Row>
-      </div>
+      {week && (
+        <div className="facts">
+          <Row label={t("company")}>{who(s.shop).entity}</Row>
+          <Row label={t("issuedWeek")}>
+            <bdi>
+              {week.from} – {week.through}
+            </bdi>
+          </Row>
+          <Row label={t("shareCount")}>{week.quantity}</Row>
+          <Row label={t("nextOriginal")} bold>
+            {amount(previewInvoiceTiers(week.quantity).nextCents)}
+          </Row>
+        </div>
+      )}
       <small>{t("noCharge")}</small>
       {error}
       <Button
+        disabled={!week && !s.delegated}
         variant={s.delegated ? "base" : "primary"}
         data-testid="delegation"
         onClick={() =>
@@ -72,7 +78,169 @@ function InvoicePreferences() {
   );
 }
 
+function CompanyWeek() {
+  const { s, fees, t, amount, shopInfo } = useDesk();
+  const [period, setPeriod] = useState("");
+  if (fees.state !== "ready")
+    return (
+      <Card title={t("issuancePool")} icon="invoice">
+        <Notice test="company-incomplete">{t("issuerPartial")}</Notice>
+        <p>{t("issuedElsewhere")}</p>
+        <ul className="issuer-member-list">
+          {companyShops(s.shop).map((key) => (
+            <li key={key}>{who(key).name}</li>
+          ))}
+        </ul>
+      </Card>
+    );
+  const week = fees.weeks.find((w) => w.from === period) ?? fees.weeks[0];
+  const own = week.originals.filter((row) => row.store === s.shop);
+  const csv = shopInvoiceCsv(week, s.shop);
+  const used = Math.min(week.quantity, 10);
+  return (
+    <Card
+      className="issuer-card"
+      title={t("issuancePool")}
+      icon="invoice"
+      data-testid="company-week"
+      data-quantity={week.quantity}
+      data-preview={week.feeCents}
+    >
+      <div className="issuer-heading">
+        <bdi>{shopInfo.entity}</bdi>
+        <Field label={t("issuedWeek")}>
+          <select
+            dir="ltr"
+            data-testid="company-period"
+            value={week.from}
+            onChange={(event) => setPeriod(event.target.value)}
+          >
+            {fees.weeks.map((range) => (
+              <option key={range.from} value={range.from}>
+                {range.from} – {range.through}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </div>
+      <div className="issuer-totals" aria-live="polite">
+        <div>
+          <span>{t("issuerReviewLabel")}</span>
+          <strong>
+            <TextMoney n={week.feeCents} />
+          </strong>
+        </div>
+        <div>
+          <span>{t("issuerUsage")}</span>
+          <bdi dir="ltr">{used} / 10</bdi>
+        </div>
+        <div className="issuer-track" aria-hidden>
+          {Array.from({ length: 10 }, (_, i) => (
+            <i key={i} className={i < used ? "filled" : ""} />
+          ))}
+        </div>
+      </div>
+      <p>{t("issuerRule")}</p>
+      <table
+        className="tiers issuer-by-shop"
+        aria-label={t("issuerRecordLabel")}
+      >
+        <thead>
+          <tr>
+            {["shop", "shareCount", "issuerOnly"].map((k) => (
+              <th key={k} scope="col">
+                {t(k)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {week.stores.map((row) => (
+            <tr
+              key={row.store}
+              className={row.store === s.shop ? "selected" : ""}
+            >
+              <th scope="row">
+                <bdi>{who(row.store).name}</bdi>
+              </th>
+              <td>{row.quantity}</td>
+              <td>{row.own}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <details className="price-study issuer-detail" key={week.from}>
+        <summary data-testid="company-detail">
+          {t("activeShopOnly")} ({own.length})
+        </summary>
+        {!own.length ? (
+          <p>{t("issuerEmpty")}</p>
+        ) : (
+          <>
+            <p>{t("issuerPositionNote")}</p>
+            <table
+              data-testid="company-lines"
+              className="tiers"
+              aria-label={t("activeShopOnly")}
+            >
+              <thead>
+                <tr>
+                  {["issuerPosition", "invoice", "estimate"].map((k) => (
+                    <th key={k} scope="col">
+                      {t(k)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {own.map((row) => (
+                  <tr key={row.id}>
+                    <td>{row.position}</td>
+                    <th scope="row">
+                      <bdi>{row.id}</bdi>
+                    </th>
+                    <td>
+                      <bdi>
+                        {row.rateCents ? amount(row.rateCents) : t("free")}
+                      </bdi>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {csv && (
+              <Button
+                data-testid="company-export"
+                onClick={() =>
+                  download(`BORVAT-TEST-${shopInfo.tag}-${week.from}.csv`, csv)
+                }
+              >
+                {t("issuerExport")}
+              </Button>
+            )}
+          </>
+        )}
+      </details>
+    </Card>
+  );
+}
+function InvoiceFee() {
+  const { fees, t } = useDesk();
+  return fees.state === "ready" ? (
+    <TextMoney n={fees.weeks[0].feeCents} />
+  ) : (
+    <span className="unknown-fee">{t("issuerUnavailable")}</span>
+  );
+}
+
 function Calculator() {
+  const { fees } = useDesk();
+  if (fees.state !== "ready") return null;
+  const [current] = fees.weeks;
+  return <WhatIf key={current.from + "/" + current.quantity} />;
+}
+
+function WhatIf() {
   const { t, fees, amount } = useDesk();
   const [input, setInput] = useState(String(fees.weeks[0].quantity));
   const quantity = readCount(input);
@@ -167,10 +335,10 @@ export function Invoices() {
           />
         ))}
         <Metric
-          name={t("costStudy")}
+          name={t("currentIssuerFee")}
           icon="finance"
           tone="green"
-          value={<TextMoney n={fees.weeks[0].feeCents} />}
+          value={<InvoiceFee />}
         />
       </div>
       <div className="columns billing">
@@ -250,6 +418,7 @@ export function Invoices() {
           )}
         </Card>
         <div className="stack">
+          <CompanyWeek key={fees.weeks?.[0]?.from} />
           <InvoicePreferences />
           <Calculator />
         </div>
@@ -266,7 +435,9 @@ function Issue() {
     [busy, setBusy] = useState(false);
   const { error, attempt, setError } = useErrors();
   const order = orderFor(s, id);
-  const canIssue = !busy && (mode === "delegated" ? s.delegated : valid);
+  const canIssue =
+    !busy &&
+    (mode === "delegated" ? s.delegated && fees.state === "ready" : valid);
   const select = async (e) => {
     setValid(false);
     setError(null);
@@ -356,16 +527,24 @@ function Issue() {
       ) : (
         <>
           <p>{t("consentNote")}</p>
-          <Row label={t("costStudy")} bold>
-            {amount(previewInvoiceTiers(fees.weeks[0].quantity).nextCents)}
-          </Row>
-          {!s.delegated && (
-            <Button
-              data-testid="enable-issue"
-              onClick={() => attempt(() => act("consent", { delegated: true }))}
-            >
-              {t("enable")} · {t("invoiceMode")}
-            </Button>
+          {fees.state !== "ready" ? (
+            <Notice>{t("issuerPartial")}</Notice>
+          ) : (
+            <>
+              <Row label={t("nextOriginal")} bold>
+                {amount(previewInvoiceTiers(fees.weeks[0].quantity).nextCents)}
+              </Row>
+              {!s.delegated && (
+                <Button
+                  data-testid="enable-issue"
+                  onClick={() =>
+                    attempt(() => act("consent", { delegated: true }))
+                  }
+                >
+                  {t("enable")} · {t("invoiceMode")}
+                </Button>
+              )}
+            </>
           )}
           <small>{t("noCharge")}</small>
         </>
@@ -653,7 +832,7 @@ function Statement() {
 }
 
 export function Finance() {
-  const { s, t, route, date, summary, fees, shopInfo } = useDesk();
+  const { s, t, route, date, summary, shopInfo } = useDesk();
   const [tab, setTab] = useState(route.tab || "settlement");
   const shipping = s.orders.reduce(
     (n, o) => n + flow(s, o.id).shippingCents,
@@ -716,8 +895,8 @@ export function Finance() {
               <Row label={t("shipping")}>
                 <TextMoney n={shipping} />
               </Row>
-              <Row label={t("costStudy")}>
-                <TextMoney n={fees.weeks[0].feeCents} />
+              <Row label={t("currentIssuerFee")}>
+                <InvoiceFee />
               </Row>
             </div>
             <p>{t("dispatchHint")}</p>

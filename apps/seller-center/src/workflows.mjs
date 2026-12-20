@@ -6,6 +6,7 @@ import {
   settlement,
 } from "../../../packages/markets/settlement.mjs";
 import { invoiceWeeks } from "../../../packages/markets/invoice-usage.mjs";
+import { companyInvoices } from "../../../packages/markets/company-invoices.mjs";
 import { caseMessage } from "../../../packages/markets/support.mjs";
 import {
   ensure,
@@ -45,6 +46,14 @@ export const shops = Object.freeze({
     name: "Maison Marée",
     entity: "Marée Test SAS",
     offset: 2,
+  },
+  atelier: {
+    seller: "test-atelier",
+    company: "sample-co-1",
+    tag: "A",
+    name: "Noord Atelier",
+    entity: "Noord Test B.V.",
+    offset: 3,
   },
 });
 export function who(id) {
@@ -139,7 +148,7 @@ export function createDesk(shop = "noord") {
       id: `TEST-INV-${tag}-${i + 1}`,
       order: order.id,
       issuedAt: i < 3 ? order.receivedAt : s.at - (i - 2) * hour,
-      mode: i < 3 ? "own" : "delegated",
+      mode: i < 3 || shop === "atelier" ? "own" : "delegated",
     });
   }
   for (const [i, status] of ["open", "transit", "received"].entries()) {
@@ -186,6 +195,70 @@ export function usage(s) {
     asOf: s.at,
     issued: s.invoices.filter((doc) => doc.mode === "delegated"),
   });
+}
+
+// This local actor owns all demo shops. The roster comes from the fixed
+// exercise and never from the session journal or an editable store name.
+export function companyShops(shop) {
+  const { company } = who(shop);
+  return Object.keys(shops).filter((key) => who(key).company === company);
+}
+export function companyClock(shop, shelf) {
+  return Math.max(
+    experimentStart,
+    ...companyShops(shop).map((key) => shelf[key]?.s?.at ?? experimentStart),
+  );
+}
+export function companyUsage(shop, shelf) {
+  const unavailable = { state: "unavailable" };
+  const stores = companyShops(shop);
+  const company = who(shop).company,
+    asOf = companyClock(shop, shelf);
+  const registers = [];
+  for (const store of stores) {
+    const workspace = shelf[store],
+      s = workspace?.s;
+    if (
+      !s ||
+      s.shop !== store ||
+      s.company !== company ||
+      s.seller !== who(store).seller ||
+      !["storage", "volatile"].includes(workspace.storage) ||
+      !Array.isArray(s.invoices) ||
+      !Array.isArray(s.eventLog) ||
+      !Array.isArray(s.orders)
+    )
+      return unavailable;
+    // Historical originals plus exact issue events are independent of
+    // downloads, consent toggles, credit notes and the order's receipt date.
+    const expected = createDesk(store).invoices;
+    for (const event of s.eventLog) {
+      if (event.kind !== "issue") continue;
+      if (event.company !== company || event.shop !== store) return unavailable;
+      expected.push({
+        id: `TEST-INV-${who(store).tag}-${expected.length + 1}`,
+        order: event.payload.id,
+        mode: event.payload.mode,
+        issuedAt: event.at,
+      });
+    }
+    if (expected.length !== s.invoices.length) return unavailable;
+    const originals = [];
+    for (const [index, doc] of expected.entries()) {
+      const current = s.invoices[index],
+        order = orderFor(s, doc.order);
+      if (
+        !order ||
+        !current ||
+        doc.issuedAt > s.at ||
+        Object.keys(doc).some((k) => current[k] !== doc[k])
+      )
+        return unavailable;
+      originals.push({ ...doc, createdAt: order.createdAt });
+    }
+    registers.push({ company, store, asOf, originals });
+  }
+  return companyInvoices({ company, stores, asOf, registers });
 }
 
 export function flow(s, id) {

@@ -13,7 +13,9 @@ Open a built file in a browser which permits local HTML. The source `index.html`
 
 ## What persists
 
-Each of three fictional companies has a separate shop. Only sample actions belong in this exercise. Each action includes shop, company, previous revision and test clock. A tab can recover by replaying valid events in order. Unsupported storage falls back to memory. Invalid history is left untouched until the user resets the selected shop. The session ends on tab closure, subject to browser session restore. There is no account, server, encrypted vault or synchronization across devices. A copied tab can start with a copy of the old session.
+The exercise uses three fictional companies and four shops. Only sample actions belong in this exercise. Each action includes shop, company, previous revision and test clock. A tab can recover by replaying valid events in order. Unsupported storage falls back to memory. Invalid history is left untouched until the user resets the selected shop. The session ends on tab closure, subject to browser session restore. There is no account, server, encrypted vault or synchronization across devices. A copied tab can start with a copy of the old session.
+
+The example owner can open all four shops. Noord & Co and Noord Atelier belong to Noord Test B.V. The two shops start with ten delegated and ten self-issued originals respectively in the current week. Each shop chooses whether to try delegated issuance. The two shops share one allowance of ten delegated originals per Amsterdam issue week. Their order books, stock, receipts, credits, consent and payouts stay separate. The company panel provides aggregate quantities. The reference list and CSV show only the currently selected shop's originals, at their company-wide positions. Equal timestamps sort by original number. A damaged linked journal withholds the estimate and delegated issue action until recovery. The self-managed file exercise remains available. The separate commerce server still assumes a unique legal company per receiver. This exercise cannot confer access or combine real accounts.
 
 The synthetic order book starts on Sunday 20 December 2026 on an Amsterdam clock, with nine open shipments and three due that day. It assumes one parcel per order, one warehouse location per line and at most one return ticket per parcel. A local handover, delivery proof, approval checkbox or team role has no external effect. Printed test labels and invoice examples are invalid for shipping or tax. The seller-managed attachment exercise accepts only its own exact sample PDF for that request. Never insert an actual invoice, buyer detail, API key, account or stock file.
 
@@ -48,6 +50,7 @@ From this directory use `npm test`, `npm run lint` and `npm run build`. Rebuild 
 - `npm run test:journeys` uses the built file bytes on an intercepted local URL. Chromium writes sample print PDFs. Run `python3 -B scripts/check-print.py "$BROWSER_EVIDENCE_DIR"` with local Poppler, Pillow and zxing-cpp to read them independently.
 - `npm run test:files` exercises direct file loading in engines that allow it.
 - `npm run test:pricing` checks five languages, missing costs, rounding, different commission bases, keyboard focus, cancellation and retention of reviewed prices only.
+- `npm run test:company` checks the allowance across two shops, recovery, local CSV contents and five mobile navigation widths in all five languages.
 - `npm run test:ease` records clicks, scans and machine time for identical individual and grouped tasks. Human time and satisfaction need a separate usability study.
 
 WebKit runs the DOM, state, accessibility, network and error checks without the Playwright screenshot helper that injects a style blocked by the file's CSP.

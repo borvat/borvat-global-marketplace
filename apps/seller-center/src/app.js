@@ -8,11 +8,31 @@ export const languages = Object.freeze({
 });
 const labels = String.raw`
 home|Vandaag|Heute|Aujourd’hui|Today|لوحة اليوم
+navHome|Vandaag|Heute|Accueil|Today|اليوم
+navOrders|Orders|Aufträge|Commandes|Orders|الطلبات
+navProducts|Artikelen|Artikel|Produits|Products|المنتجات
+navInvoices|Facturen|Belege|Factures|Invoices|الفواتير
 products|Producten|Produkte|Produits|Products|المنتجات
 orders|Bestellingen|Bestellungen|Commandes|Orders|الطلبات
 returns|Retouren|Retouren|Retours|Returns|المرتجعات
 support|Berichten|Nachrichten|Messages|Messages|الرسائل
 invoices|Facturen|Rechnungen|Factures|Invoices|الفواتير
+issuancePool|Facturen per bedrijf|Rechnungen je Unternehmen|Factures par entreprise|Invoices by company|الفواتير حسب الشركة
+issuerRule|De eerste 10 originelen via BORVAT zijn per bedrijf gratis, van maandag tot zondag in Amsterdam. De uitgiftedatum bepaalt de week.|Die ersten 10 Originale über BORVAT sind je Unternehmen von Montag bis Sonntag gratis. Es zählt die Ausstellung nach Amsterdamer Zeit.|Les 10 premiers originaux émis via BORVAT sont gratuits par entreprise, du lundi au dimanche, heure d’Amsterdam. La date d’émission détermine la semaine.|Each company gets its first 10 originals through BORVAT free each week, Monday to Sunday. The issue date in Amsterdam determines the week.|أول 10 فواتير أصلية عبر BORVAT مجانية لكل شركة من الإثنين للأحد، حسب تاريخ الإصدار بتوقيت أمستردام.
+activeShopOnly|Referenties van deze winkel|Belege dieses Shops|Références de cette boutique|This shop’s references|مراجع هذا المتجر
+currentIssuerFee|Bedrijf deze week|Firma diese Woche|Entreprise cette semaine|Company this week|الشركة هذا الأسبوع
+issuerPosition|Volgnummer|Position|Rang|Position|الترتيب
+issuerExport|Posities van deze winkel (.csv)|Positionen dieses Shops (.csv)|Rangs de cette boutique (.csv)|This shop’s positions (.csv)|ترتيب فواتير المتجر (.csv)
+issuerEmpty|Deze winkel heeft in deze week geen originelen via BORVAT.|Dieser Shop hat in dieser Woche keine Originale über BORVAT ausgestellt.|Aucun original émis via BORVAT pour cette boutique cette semaine.|No originals through BORVAT for this shop this week.|لا توجد فواتير أصلية عبر BORVAT لهذا المتجر في الأسبوع المختار.
+issuerPartial|Het bedrijfsregister is onvolledig. Controleer de testwinkels van dit bedrijf. Eigen documenten blijven beschikbaar.|Das Register ist unvollständig. Prüfe die Testshops des Unternehmens. Eigene Belege bleiben verfügbar.|Le registre est incomplet. Vérifiez les boutiques test de cette entreprise. Vos propres documents restent accessibles.|Incomplete register. Check this company’s test shops. Your own documents remain available.|سجل الشركة غير مكتمل. راجع متاجر الشركة التجريبية. ملفاتك الخاصة ما زالت متاحة.
+shareCount|Via BORVAT|Über BORVAT|Via BORVAT|Via BORVAT|عبر BORVAT
+issuerUsage|Gebruikt van de 10 gratis|Von 10 gratis genutzt|Sur les 10 gratuites|Used of 10 free|المُستخدم من العشر المجانية
+issuerOnly|Eigen uitgifte|Selbst ausgestellt|Émission directe|Self-issued|إصدار ذاتي
+issuerPositionNote|Het volgnummer telt alle winkels van dit bedrijf mee. Je ziet alleen de referenties van deze winkel.|Die Position gilt für alle Shops des Unternehmens. Hier stehen nur Belege dieses Shops.|Le rang tient compte de toutes les boutiques de cette entreprise. Seules les références de cette boutique sont visibles.|Positions include every shop in this company. Only this shop’s references appear here.|الترتيب يشمل كل متاجر الشركة. تظهر هنا مراجع فواتير هذا المتجر فقط.
+issuerUnavailable|Onbekend|Unbekannt|Indisponible|Unavailable|غير متاح
+issuedElsewhere|Winkels van dit bedrijf|Shops des Unternehmens|Boutiques de l’entreprise|Shops in this company|متاجر الشركة
+issuerRecordLabel|Uitgifte per winkel|Ausstellung je Shop|Émission par boutique|Issues by shop|الإصدار حسب المتجر
+issuerReviewLabel|Raming vóór btw · per bedrijf|Schätzung vor USt. je Unternehmen|Estimation HT par entreprise|Company estimate before VAT|تقدير الشركة قبل الضريبة
 finance|Financiën|Finanzen|Finances|Finance|المالية
 promos|Acties|Angebote|Promotions|Promotions|العروض
 ads|Advertenties|Anzeigen|Publicités|Ads|الإعلانات

@@ -24,7 +24,9 @@ import {
   queue,
   requested,
   statement,
-  usage,
+  companyUsage,
+  companyShops,
+  companyClock,
   missingSteps,
 } from "./workflows.mjs";
 import {
@@ -97,6 +99,11 @@ function persist(shop, s) {
     return "volatile";
   }
 }
+function companyShelf(shop, current = {}) {
+  const next = { ...current };
+  for (const key of companyShops(shop)) next[key] ??= load(key);
+  return next;
+}
 function App() {
   const [prefs, setPrefs] = useState(preferences);
   const [lang, setLang] = useState(prefs.lang);
@@ -108,11 +115,12 @@ function App() {
   const [overlay, setOverlay] = useState(null);
   const [flash, setFlash] = useState("");
   const heading = useRef(null);
-  const [shelf, setShelf] = useState(() => ({
-    [prefs.shop]: load(prefs.shop),
-  }));
+  const [shelf, setShelf] = useState(() => companyShelf(prefs.shop));
   const { s, storage } = shelf[prefs.shop];
-  const clock = useRef({ at: s.at, start: performance.now() });
+  const clock = useRef({
+    at: companyClock(prefs.shop, shelf),
+    start: performance.now(),
+  });
   const now = () =>
     clock.current.at +
     Math.max(0, Math.floor(performance.now() - clock.current.start));
@@ -145,9 +153,13 @@ function App() {
   const close = () => setOverlay(null);
   const changeShop = (shop) => {
     if (shop === s.shop) return;
-    const value = shelf[shop] ?? load(shop);
-    setWorkspace(value.s, value.storage);
-    clock.current = { at: value.s.at, start: performance.now() };
+    const linked = companyShelf(shop, shelf);
+    stateRef.current = linked[shop].s;
+    setShelf(linked);
+    clock.current = {
+      at: companyClock(shop, linked),
+      start: performance.now(),
+    };
     setPrefs({ ...prefs, shop });
     setFlash("");
     go("home");
@@ -155,7 +167,10 @@ function App() {
   const restart = () => {
     const next = createDesk(s.shop);
     setWorkspace(next, persist(s.shop, next));
-    clock.current = { at: next.at, start: performance.now() };
+    clock.current = {
+      at: companyClock(next.shop, { ...shelf, [next.shop]: { s: next } }),
+      start: performance.now(),
+    };
     go("home");
     setFlash("resetDone");
   };
@@ -236,10 +251,10 @@ function App() {
       counts,
       active,
       claims,
-      fees: usage(s),
+      fees: companyUsage(s.shop, shelf),
       today: active.filter((o) => atRisk(s, o)),
     };
-  }, [s]);
+  }, [s, shelf]);
   const ctx = {
     ...l,
     ...derived,
@@ -443,7 +458,16 @@ function NavLink({ id, mini = false }) {
       onClick={() => go(id)}
     >
       <Icon name={id} size={mini ? 20 : 17} />
-      {t(mini && id === "home" ? "today" : id)}
+      {mini
+        ? t(
+            {
+              home: "navHome",
+              orders: "navOrders",
+              products: "navProducts",
+              invoices: "navInvoices",
+            }[id],
+          )
+        : t(id)}
       {counts[id] > 0 && (!mini || ["orders", "invoices"].includes(id)) && (
         <span className="nav-count">{counts[id]}</span>
       )}

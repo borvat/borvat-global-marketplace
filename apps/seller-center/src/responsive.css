@@ -253,7 +253,13 @@ dialog .side-nav p {
     text-align: center;
     padding: 5px 2px;
     font-weight: 680;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
+  }
+  :lang(fr) .mobile-nav {
+    grid-template-columns: minmax(44px, 0.92fr) minmax(44px, 1.32fr) minmax(
+        44px,
+        1fr
+      ) minmax(44px, 1fr) minmax(44px, 0.76fr);
   }
   .mobile-nav button[aria-current] {
     background: linear-gradient(145deg, #2564e3, #1442b5);
@@ -678,6 +684,10 @@ dialog .side-nav p {
   }
 }
 @media (max-width: 360px) {
+  .mobile-nav {
+    width: calc(100vw - 12px);
+    padding: 4px;
+  }
   .tools .search-launch {
     min-width: 0;
     justify-content: center;
@@ -774,5 +784,141 @@ dialog .side-nav p {
   }
   .shipping-documents + .shipping-documents {
     break-before: page;
+  }
+}
+
+/* Issuer totals use the business calendar. Label and store data stay readable
+   even when this panel sits in the narrow desktop column. */
+.issuer-card {
+  container-type: inline-size;
+}
+.issuer-card > p,
+.issuer-detail p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.issuer-heading {
+  display: grid;
+  gap: 12px;
+}
+.issuer-heading > bdi {
+  font-size: 1.08rem;
+  font-weight: 800;
+}
+.issuer-heading select {
+  font-variant-numeric: tabular-nums;
+  padding-inline: 9px;
+  font-size: 0.92rem;
+}
+.issuer-totals {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 13px 15px;
+  border-radius: 14px;
+  padding: 17px;
+  background: #102e68;
+  color: white;
+}
+.issuer-totals > div {
+  display: grid;
+  gap: 5px;
+}
+.issuer-totals > div:nth-child(2) {
+  text-align: end;
+  justify-items: end;
+}
+.issuer-totals span {
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: #d4e5ff;
+}
+.issuer-totals strong {
+  font-variant-numeric: tabular-nums;
+  font-size: 1.48rem;
+  line-height: 1.3;
+}
+.issuer-totals bdi {
+  font-weight: 780;
+}
+.issuer-totals > .issuer-track {
+  grid-column: 1/-1;
+  gap: 4px;
+  grid-template-columns: repeat(10, 1fr);
+}
+.issuer-track i {
+  display: block;
+  border-radius: 2px;
+  height: 7px;
+  background: #607aaa;
+}
+.issuer-track i.filled {
+  background: #79edce;
+}
+.issuer-card .tiers {
+  table-layout: fixed;
+  width: 100%;
+  margin: 0;
+}
+.issuer-card .tiers :is(th, td) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+  padding-block: 10px;
+}
+.issuer-card .tiers :is(th, td):last-child {
+  text-align: end;
+}
+.issuer-by-shop th:first-child {
+  width: 40%;
+}
+.issuer-by-shop :is(th, td):nth-child(2) {
+  text-align: center;
+}
+.issuer-detail .tiers th:nth-child(2) {
+  width: 44%;
+}
+.issuer-detail .tiers th:first-child {
+  width: 26%;
+}
+.issuer-detail .btn {
+  width: 100%;
+  min-height: 44px;
+}
+.issuer-detail[open] {
+  display: grid;
+  gap: 11px;
+}
+.issuer-detail[open] summary {
+  margin-bottom: 4px;
+}
+.issuer-member-list {
+  margin: 0;
+  padding-inline-start: 20px;
+}
+.unknown-fee {
+  font-size: 0.94rem;
+}
+@container (max-width:310px) {
+  .issuer-totals {
+    grid-template-columns: 1fr;
+    padding: 13px;
+  }
+  .issuer-totals > div:nth-child(2) {
+    display: flex;
+    justify-content: space-between;
+    text-align: start;
+    gap: 6px;
+    align-items: end;
+  }
+  .issuer-totals > div:nth-child(2) bdi {
+    flex: none;
+  }
+  .issuer-card .tiers {
+    font-size: 0.83rem;
+  }
+  .issuer-heading select {
+    font-size: 0.88rem;
   }
 }
