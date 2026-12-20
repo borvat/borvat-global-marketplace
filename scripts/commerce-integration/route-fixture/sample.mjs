@@ -1,5 +1,6 @@
 /* Synthetic account and query double for the route components. It never
  * creates a Supabase client, receives keys, writes files or makes requests. */
+import { startIntake, intakeRpc, changeMember } from "./intake.mjs";
 const profiles = [
   { id: "seller-a", seller_shop_name: "Noord Test" },
   { id: "seller-b", seller_shop_name: "Linde Test" },
@@ -135,6 +136,9 @@ export const sample = {
   log: [],
   rejectWrite: false,
   failReads: "",
+  beginIntake() {
+    startIntake(sample);
+  },
   hold: null,
   release: null,
   account(next) {
@@ -173,6 +177,7 @@ export const supabase = {
     },
   },
   async rpc(method, args) {
+    if (sample.intake) return intakeRpc(sample, user, method, args);
     if (method === "seller_is_approved_for_publication" && sample.catalogue) {
       if (sample.noGate || args.p_seller_id !== user)
         return { data: null, error: { message: "unavailable" } };
@@ -276,6 +281,10 @@ export const supabase = {
         settings = options || {};
         return query;
       },
+      is(k, v) {
+        if (v !== null) throw Error("expected null");
+        return query.eq(k, v);
+      },
       eq(k, v) {
         tests.push(["eq", k, v]);
         return query;
@@ -366,6 +375,8 @@ export const supabase = {
         (sample.rejectWrite && method !== "read")
       )
         return fail;
+      if (sample.intake && method !== "read")
+        return changeMember(sample, user, name, method, payload, tests);
       if (
         method !== "read" &&
         !(

@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { loadIntake, type IntakeSource } from "@/lib/seller-intake";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 /* ------------------------------------------------------------------ */
 /* M1V-1D — Seller application & verification workflow                 */
@@ -88,50 +90,40 @@ async function rpcMany<T>(fn: string, args: Record<string, unknown>): Promise<T[
 
 /* ---------------------------- seller side --------------------------- */
 
-export function useSellerApplication(companyId?: string | null) {
-  return useQuery({
-    queryKey: ["seller", "application", companyId],
-    enabled: Boolean(companyId),
-    queryFn: () => rpcOne<SellerApplication>("seller_get_application", { p_company_id: companyId }),
-  });
-}
-
-export type SellerApplicationDraft = {
-  store_id?: string | null;
-  contact_name?: string | null;
-  contact_email?: string | null;
-  contact_phone?: string | null;
-  intended_categories?: string[] | null;
-  expected_monthly_orders?: number | null;
-  business_summary?: string | null;
-  seller_note?: string | null;
+const operations = new Set([
+  "seller_get_legal_identity",
+  "seller_get_application",
+  "seller_upsert_legal_identity",
+  "seller_upsert_legal_identifier",
+  "seller_upsert_application",
+  "seller_submit_application",
+  "seller_request_market_review_v1",
+]);
+// A reviewed optional function may be absent from a hosted installation.
+// Failure must leave a draft and must never route through another market.
+export const memberIntake: IntakeSource = {
+  actor: async () => {
+    const { data, error } = await supabase.auth.getUser();
+    return error ? null : (data.user?.id ?? null);
+  },
+  call: async (method, args) => {
+    if (!operations.has(method)) throw new Error("operation");
+    const { data, error } = await (supabase as Pick<SupabaseClient, "rpc">).rpc(method, args);
+    if (error) throw new Error("intake");
+    return data;
+  },
 };
 
-export function useSaveSellerApplication(companyId?: string | null) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (draft: SellerApplicationDraft) =>
-      rpcOne<SellerApplication>("seller_upsert_application", {
-        p_company_id: companyId,
-        p_store_id: draft.store_id ?? null,
-        p_contact_name: draft.contact_name ?? null,
-        p_contact_email: draft.contact_email ?? null,
-        p_contact_phone: draft.contact_phone ?? null,
-        p_intended_categories: draft.intended_categories ?? null,
-        p_expected_monthly_orders: draft.expected_monthly_orders ?? null,
-        p_business_summary: draft.business_summary ?? null,
-        p_seller_note: draft.seller_note ?? null,
-      }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["seller", "application", companyId] }),
-  });
-}
-
-export function useSubmitSellerApplication(companyId?: string | null) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: () =>
-      rpcOne<SellerApplication>("seller_submit_application", { p_company_id: companyId }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["seller", "application", companyId] }),
+export function useSellerIntake(actor: string, company: string) {
+  return useQuery({
+    queryKey: ["seller", "application", actor, company],
+    queryFn: () => loadIntake(memberIntake, actor, company),
+    enabled: !!actor && !!company,
+    gcTime: 0,
+    retry: false,
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 }
 
@@ -188,7 +180,8 @@ export function applicationErrorMessage(err: unknown): string {
     application_incomplete: "Contact name, contact e-mail and at least one category are required.",
     legal_identity_incomplete:
       "Complete the legal identity (legal name, country, address, city) first.",
-    legal_identifiers_incomplete: "An active KvK number and VAT number are required.",
+    legal_identifiers_incomplete:
+      "Check the company registration and VAT fields for the chosen market.",
     application_not_editable: "This application can no longer be edited.",
     not_submittable: "This application cannot be submitted in its current state.",
     reason_required: "A reason is required for this decision.",
@@ -197,92 +190,5 @@ export function applicationErrorMessage(err: unknown): string {
     store_not_in_company: "The selected store does not belong to this company.",
   };
   for (const key of Object.keys(map)) if (raw.includes(key)) return map[key];
-  return raw || "Something went wrong.";
-}
-
-export type SellerLegalIdentity = {
-  company_id: string;
-  legal_name: string | null;
-  registration_country: string | null;
-  legal_entity_type: string | null;
-  address_line1: string | null;
-  address_line2: string | null;
-  postal_code: string | null;
-  city: string | null;
-  region: string | null;
-  address_country: string | null;
-  business_email: string | null;
-  business_phone: string | null;
-  website_url: string | null;
-  verification_status: string | null;
-  editable?: boolean;
-  identifiers?: Array<{
-    id: string;
-    type: string;
-    country: string;
-    display_value: string;
-    status: string;
-    verification_status: string;
-  }>;
-};
-
-export type SellerLegalIdentityDraft = {
-  legal_name: string;
-  registration_country: string;
-  legal_entity_type: string;
-  address_line1: string;
-  postal_code: string;
-  city: string;
-  address_country: string;
-  business_email: string;
-  kvk_number: string;
-  vat_number: string;
-};
-
-export function useSellerLegalIdentity(companyId?: string | null) {
-  return useQuery({
-    queryKey: ["seller", "legal-identity", companyId],
-    enabled: Boolean(companyId),
-    queryFn: () =>
-      rpcOne<SellerLegalIdentity>("seller_get_legal_identity", { p_company_id: companyId }),
-  });
-}
-
-export function useSaveSellerLegalIdentity(companyId?: string | null) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (draft: SellerLegalIdentityDraft) => {
-      await rpcOne<SellerLegalIdentity>("seller_upsert_legal_identity", {
-        p_company_id: companyId,
-        p_legal_name: draft.legal_name,
-        p_registration_country: draft.registration_country,
-        p_legal_entity_type: draft.legal_entity_type,
-        p_address_line1: draft.address_line1,
-        p_address_line2: null,
-        p_postal_code: draft.postal_code,
-        p_city: draft.city,
-        p_region: null,
-        p_address_country: draft.address_country,
-        p_business_email: draft.business_email,
-        p_business_phone: null,
-        p_website_url: null,
-      });
-      await rpcOne<SellerLegalIdentity>("seller_upsert_legal_identifier", {
-        p_company_id: companyId,
-        p_identifier_type: "kvk",
-        p_country_code: draft.registration_country,
-        p_display_value: draft.kvk_number,
-      });
-      return rpcOne<SellerLegalIdentity>("seller_upsert_legal_identifier", {
-        p_company_id: companyId,
-        p_identifier_type: "vat",
-        p_country_code: draft.registration_country,
-        p_display_value: draft.vat_number,
-      });
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["seller", "legal-identity", companyId] });
-      qc.invalidateQueries({ queryKey: ["seller", "application", companyId] });
-    },
-  });
+  return "The request could not be confirmed. Refresh the application before trying again.";
 }

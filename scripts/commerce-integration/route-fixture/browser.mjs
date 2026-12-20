@@ -1492,7 +1492,24 @@ async function clips(width) {
     "authenticated approvals, scripts, attachment reset and seller account change",
   );
 }
+import { enrollment } from "./intake-browser.mjs";
 try {
+  for (const [width, market] of [
+    [390, "NL"],
+    [1440, "DE"],
+    [320, "BE"],
+    [390, "FR"],
+  ])
+    await enrollment(width, market, {
+      begin,
+      route,
+      shot,
+      btn,
+      verify,
+      change,
+      wait,
+      page: () => page,
+    });
   for (const width of [390, 1440]) await operations(width);
   for (const width of [390, 1440]) await listings(width);
   for (const width of [390, 1440]) await storefront(width);

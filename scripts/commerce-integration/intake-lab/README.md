@@ -1,0 +1,21 @@
+# Member applications in a disposable database
+
+A Dutch KVK number is a domestic registration. The original submit routine requires an active identifier of type `kvk`, even for an application from another country. A company can also have several stores. Changing the selected store must never transfer an application to a different store by accident.
+
+The seller form defaults to Dutch and has German, French and English copies. In Belgium, either Dutch or French can be used without changing the registration country. Identity and application are separate drafts. The member RPCs are separate transactions. A failed operation can leave a partly saved draft. The form checks ownership and the saved values, keeps the remaining edits and allows an explicit retry. The legacy upsert and Dutch submission APIs lack an atomic version comparison. Readback detects a mismatch but cannot prevent all concurrent changes. A public trading name is a separate, account-wide choice.
+
+## Review candidate
+
+`seller-request-market-review-v1.sql` is outside the migration directory. It only requests independent review of a saved Belgian, French or German application. It matches the exact company, active membership, shop, application version and member-visible identity under locks. It cannot grant a role, decide a review, certify a registration, activate tax treatment or publish an offer. The existing Dutch endpoint remains in use for the Netherlands. An absent service keeps the other markets in draft. A rejected or conflicting identifier requires a correction. The pilot asks for a matching VAT number. This describes the scope of the test, not national eligibility law.
+
+## Running the isolated checks
+
+From the repository root with the marketplace dependencies installed, point `PGLITE_PACKAGE_DIR` at an existing local installation of `@electric-sql/pglite` version 0.6.3 and run
+
+```sh
+node --import ./scripts/foundation/no-external-network.mjs --import ./apps/marketplace/node_modules/tsx/dist/loader.mjs --test scripts/commerce-integration/intake-lab/verify.mjs
+```
+
+The test pins the complete source files before extracting specific membership, identity, application, review and Dutch submission statements. It exercises the real TypeScript form against an in-memory engine with synthetic users and companies. It reads no connection string and calls no registry. The original migration directory includes unrelated data operations and must never be replayed as a set.
+
+This evidence covers the selected statements and a single connection. It cannot attest to a hosted schema, actual grants, an external registry, parallel production users or legal compliance. Keep candidate SQL, identifiers, private contact details and decision evidence off shared services until a separate privacy, policy, concurrency, grant and deployment review.

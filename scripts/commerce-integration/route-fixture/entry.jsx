@@ -3,6 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "sonner";
 import { sample } from "./sample.mjs";
 import { state } from "./router.jsx";
+import { Route as intake } from "@/routes/_authenticated/seller.onboarding";
+import { Route as sell } from "@/routes/seller";
 import { Route as videos } from "@/routes/reels";
 import { Route as listed } from "@/routes/_authenticated/seller.products";
 import { Route as editProduct } from "@/routes/_authenticated/seller.products.$id.edit";
@@ -32,6 +34,8 @@ function Finance() {
   );
 }
 const routes = {
+  intake,
+  sell,
   finance: { component: Finance },
   videos,
   suggestions,
