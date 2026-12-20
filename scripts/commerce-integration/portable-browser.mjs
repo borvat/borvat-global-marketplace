@@ -1,5 +1,6 @@
 /** Verify the self-contained review file. No HTTP server or web session is involved. */
 import { fullPriceJourney } from "./full-price-browser.mjs";
+import { inspectNotice } from "./guarantee-check.mjs";
 import { comparisonJourney } from "./comparison-browser.mjs";
 import { studioJourney } from "./studio-browser.mjs";
 import { listJourney } from "./lists-browser.mjs";
@@ -184,6 +185,7 @@ try {
       await page.keyboard.press("ArrowDown");
       await page.keyboard.press("Enter");
       await test("product-title").waitFor();
+      await inspectNotice(page, lang, { portable:true, capture:()=>shot("guarantee") });
       assert.match(await test("product-price").innerText(), /29[,.]95/);
       await test("add-to-cart-button").click();
       await test("nav-cart").click();
@@ -198,6 +200,8 @@ try {
       await test("cart-checkout-button").click();
       await test("fill-example").click();
       assert.equal(await test("checkout-country").inputValue(), country);
+      await inspectNotice(page, lang, { portable:true });
+      assert.equal(await test("checkout-acceptTest").isChecked(),false);
       await test("checkout-acceptTest").check();
       await test("place-order-button").click();
       await test("order-id").waitFor();
@@ -206,6 +210,7 @@ try {
       await documentLoad(() => page.reload());
       await test("order-id").waitFor();
       assert.equal(await test("order-id").innerText(), id);
+      await inspectNotice(page,lang,{portable:true});
       await shot("order");
       await test("footer-workbench").click();
       await test("ops-seller").selectOption("demo-b");

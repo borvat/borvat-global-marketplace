@@ -3,6 +3,7 @@ import { useState } from "react";
 import { initialOrders, localOrderPage } from "../../../lib/commercial/order-feed";
 import { OrderFilters } from "./order-filters";
 import { LocalLink } from "./local-link";
+import { LegalGuaranteeNotice } from "../../legal-guarantee-notice";
 import { useShopDate, usePaymentCopy, countryNames } from "./i18n";
 import { useShopCopy, useShopMoney } from "./i18n";
 import { useShopText } from "./i18n";
@@ -189,6 +190,9 @@ export function ConfirmationView() {
       <TestNotice testId="confirmation-test-notice" />
       <OrderDetails order={order} />
       <OrderTools order={order} />
+      {order.checkout && (
+        <LegalGuaranteeNotice country={order.checkout.country} language={route.language} />
+      )}
       {snapshot.cart.length > 0 && (
         <LocalLink data-testid="remaining-cart" className="bv-link" href={link("/cart")}>
           {copy("Retour naar mandje")} ({snapshot.cart.reduce((n, line) => n + line.quantity, 0)})

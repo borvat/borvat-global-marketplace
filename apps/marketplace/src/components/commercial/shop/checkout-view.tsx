@@ -1,4 +1,5 @@
 import { LocalLink } from "./local-link";
+import { LegalGuaranteeNotice } from "../../legal-guarantee-notice";
 import { useShopCopy, useShopMoney } from "./i18n";
 import { useShopText, countryNames, usePaymentCopy } from "./i18n";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -507,6 +508,7 @@ export function CheckoutView() {
             />
           </div>
           <QuoteNotice offer={offer} />
+          <LegalGuaranteeNotice country={route.country} language={route.language} />
           {adapter.placeServerOrder && (
             <section
               className="space-y-1 rounded-lg border border-border p-3 text-sm"

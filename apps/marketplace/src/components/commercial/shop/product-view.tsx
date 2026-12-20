@@ -1,4 +1,5 @@
 import { onePack } from "../../../lib/commercial/one-pack";
+import { LegalGuaranteeNotice } from "../../legal-guarantee-notice";
 import { pairedItems } from "../../../lib/commercial/shopping-pairs";
 import { SaveToList } from "./list-editor";
 import { LocalLink } from "./local-link";
@@ -351,6 +352,12 @@ function Product({ row, items }: { row: ProductListing; items: ProductListing[] 
               {copy(active.sellerName)}
             </LocalLink>
           </p>
+          <LegalGuaranteeNotice
+            country={route.country}
+            language={route.language}
+            productId={product.id}
+            offerId={active.id}
+          />
           {changed ? (
             <button
               className="brv-cta"

@@ -3,6 +3,7 @@
  * No ERPNext, payment provider, carrier or external environment is exercised.
  */
 import { demoProduct } from "../../packages/markets/demo-product.mjs";
+import { inspectNotice } from "./guarantee-check.mjs";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { spawn } from "node:child_process";
@@ -398,6 +399,7 @@ try {
   );
 
   await add(guest, "prd_025", "a-bottle", 2);
+  await inspectNotice(guest, "fr", {capture:()=>shot(guest,"fr-BE-guarantee")});
   const sheet = tid(guest, "product-info");
   await sheet.locator("summary").click();
   assert.match(await sheet.innerText(), /TEST-PRD-025/);
@@ -415,6 +417,8 @@ try {
   await tid(guest, "cart-seller-seller-b").waitFor();
   await shot(guest, "fr-BE-server-cart");
   await tid(guest, "cart-checkout-button").click();
+  await inspectNotice(guest,"fr");
+  assert.equal(await tid(guest, "checkout-acceptTest").isChecked(), false);
   await enterDetails(guest);
   assert.equal(await tid(guest, "payment-test-bancontact").isChecked(), true);
   assert.match(await tid(guest, "checkout-total").innerText(), /100[,.]00/);
@@ -514,6 +518,8 @@ try {
   await expectPortion(guest, "seller-a", "reserved");
   await expectPortion(guest, "seller-b", "reserved");
   assert.equal(await tid(guest, "server-order-id").innerText(), orderId);
+  await inspectNotice(guest,"fr");
+  check("The French EU notice opens by keyboard before checkout and remains available on the recovered order");
   assert.equal(posts, 1);
   assert.equal(commands.filter((c) => c.operation === "reserve").length, 2);
   assert.equal(
@@ -1036,6 +1042,7 @@ try {
   await field("acceptTest").check();
   await field("country").selectOption("FR");
   await addressCheck.locator('[data-testid="quote-ready"][data-country="FR"]').waitFor();
+  await inspectNotice(addressCheck,"fr");
   for (const name of ["street", "houseNumber", "addition", "postalCode", "city"])
     assert.equal(await field(name).inputValue(), "");
   assert.equal(await field("email").inputValue(), "separate@example.test");
@@ -1045,6 +1052,7 @@ try {
   await field("street-error").waitFor();
   await field("country").selectOption("DE");
   await addressCheck.locator('[data-testid="quote-ready"][data-country="DE"]').waitFor();
+  await inspectNotice(addressCheck,"de");
   assert.equal(await field("street").inputValue(), "Testweg");
   assert.equal(await field("postalCode").inputValue(), "10115");
   assert.equal(await field("acceptTest").isChecked(), false);

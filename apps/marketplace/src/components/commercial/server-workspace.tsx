@@ -1,4 +1,5 @@
 import { PayoutPractice } from "./operations/merchant/example/practice";
+import { LegalGuaranteeNotice } from "../legal-guarantee-notice";
 import { OperatorReview, ReturnHandIn, type ShopReview } from "./operations/merchant/operator";
 import { ReceiptReviews } from "./operations/merchant/receipt-review";
 import { ProductWorkspace, Picking } from "./operations/merchant/stock";
@@ -473,6 +474,7 @@ function OrderCard({
 export function ServerOrders({ orderId }: { orderId?: string | null }) {
   const {
     adapter,
+    route,
     answers: { counts, refresh },
   } = useShop();
   const copy = useShopCopy();
@@ -678,7 +680,10 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
           />
         ))}
       {!readUnavailable && orderId && orders.length === 1 && orders[0].id === orderId && (
-        <OrderTools order={orders[0]} />
+        <>
+          <OrderTools order={orders[0]} />
+          <LegalGuaranteeNotice country={orders[0].country} language={route.language} />
+        </>
       )}
     </fieldset>
   );
