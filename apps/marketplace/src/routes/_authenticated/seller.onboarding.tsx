@@ -1,3 +1,4 @@
+import { entityNames } from "@/lib/intake-entities";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -693,32 +694,7 @@ function Editor({
       </div>
     );
   };
-  const entities: Record<(typeof entityTypes)[number], string> = {
-    sole_trader: t("Eenmanszaak", "Einzelunternehmen", "Entreprise individuelle", "Sole trader"),
-    partnership: t(
-      "Personenvennootschap",
-      "Personengesellschaft",
-      "Société de personnes",
-      "Partnership",
-    ),
-    private_limited: t(
-      "Besloten vennootschap",
-      "Gesellschaft mit beschränkter Haftung",
-      "Société à responsabilité limitée",
-      "Private limited company",
-    ),
-    public_limited: t(
-      "Naamloze vennootschap",
-      "Aktiengesellschaft",
-      "Société anonyme",
-      "Public limited company",
-    ),
-    cooperative: t("Coöperatie", "Genossenschaft", "Coopérative", "Cooperative"),
-    foundation: t("Stichting", "Stiftung", "Fondation", "Foundation"),
-    association: t("Vereniging", "Verein", "Association", "Association"),
-    branch: t("Bijkantoor", "Niederlassung", "Succursale", "Branch"),
-    other: t("Anders", "Andere", "Autre", "Other"),
-  };
+  const entities = entityNames(t);
   const complete = app?.status === "approved";
   const steps: Part[] = ["identity", "application", "review"];
   const problem =

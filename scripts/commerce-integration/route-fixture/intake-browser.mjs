@@ -161,10 +161,124 @@ export async function enrollment(
     market +
       " saved review has a single confirmed submission and no implied approval",
   );
-  await change(() => {
-    fixture.sample.intake.approved = true;
-  });
+  async function reviewer() {
+    await change(() => fixture.sample.account(fixture.sample.intake.alternate));
+    await route("review");
+    await p
+      .getByRole("heading", { name: "Verkopersaanvragen", exact: true })
+      .waitFor();
+  }
+  const openReview = () =>
+    p.getByRole("button", { name: /^Aanvraag bekijken/ });
+  const status = () => p.getByRole("combobox", { name: "Status", exact: true });
+  const check = () => p.getByRole("checkbox");
+  async function start() {
+    await openReview().click();
+    await btn("Beoordeling starten").waitFor();
+    assert.equal(await btn("Afwijzen").count(), 0);
+    assert.doesNotMatch(
+      await p.locator("main").innerText(),
+      /team@example|3100000|private fixture/,
+    );
+    await btn("Beoordeling starten").click();
+    assert.equal(await btn("Besluit vastleggen").isDisabled(), true);
+    await check().check();
+    await btn("Besluit vastleggen").click();
+    await p.getByText(/^Besluit vastgelegd/).waitFor();
+    await status().selectOption("under_review");
+    await openReview().click();
+    await btn("Goedkeuren").waitFor();
+  }
+  await reviewer();
+  if (market === "DE") {
+    await change(() => {
+      fixture.sample.intake.fail = "review_seller_application_v2";
+    });
+    await openReview().click();
+    await p.getByText(/Dit dossier is gewijzigd/).waitFor();
+    assert.equal(await btn("Besluit vastleggen").count(), 0);
+    await change(() => {
+      fixture.sample.intake.fail = "";
+    });
+    await btn("Terug naar de lijst").click();
+  }
+  if (market === "NL") {
+    await openReview().click();
+    await btn("Beoordeling starten").click();
+    await check().check();
+    await change(() => {
+      Object.values(fixture.sample.intake.drafts)[0].app.updated_at =
+        "2030-01-01T10:00:00.000001Z";
+    });
+    await btn("Besluit vastleggen").click();
+    await p.getByText(/Geen betrouwbare bevestiging/).waitFor();
+    assert.equal(
+      await change(() =>
+        fixture.sample.intake.replies.includes("start_review"),
+      ),
+      false,
+    );
+    await btn("Terug naar de lijst").click();
+  }
+  await start();
+  if (market === "NL") {
+    await btn("Afwijzen").click();
+    const reason = p.getByRole("textbox", { name: /Reden voor de verkoper/ });
+    await reason.fill("test@example.invalid");
+    await check().check();
+    assert.equal(await btn("Besluit vastleggen").isDisabled(), true);
+    await reason.fill("Controleer het adres.");
+    assert.equal(await check().isChecked(), false);
+    await check().check();
+    await btn("Besluit vastleggen").click();
+    await p.getByText(/^Besluit vastgelegd/).waitFor();
+    await change(() => fixture.sample.account(fixture.sample.intake.owner));
+    await route("intake");
+    await text("Controleer het adres.").waitFor();
+    await btn("Als concept heropenen").click();
+    await field("address_line2").waitFor();
+    assert.equal(await field("address_line2").inputValue(), "Unit 3");
+    await field("city").fill("Nieuwe stad");
+    await btn("Bedrijfsgegevens opslaan").click();
+    await btn("Verkoopplan opslaan").click();
+    await btn("Indienen voor beoordeling").click();
+    await p.getByText(/Ingediend voor beoordeling/).waitFor();
+    await reviewer();
+    await start();
+    await text("Controleer het adres.").waitFor({ state: "attached" });
+    verify(
+      "stale reviewer, reason, rejection, joint reopen and buyer-independent resubmission",
+    );
+  }
+  await btn("Goedkeuren").click();
+  await shot("reviewer-" + market);
+  assert.equal(await btn("Besluit vastleggen").isDisabled(), true);
+  await check().check();
+  if (market === "BE")
+    await change(() => {
+      fixture.sample.intake.lost = "review_seller_application_v2";
+    });
+  await btn("Besluit vastleggen").click();
+  if (market === "BE") {
+    await p.getByText(/Geen betrouwbare bevestiging/).waitFor();
+    assert.equal(await btn("Besluit vastleggen").count(), 0);
+    await btn("Terug naar de lijst").click();
+    await status().selectOption("approved");
+    await openReview().waitFor();
+  } else await p.getByText(/^Besluit vastgelegd/).waitFor();
+  assert.equal(
+    await change(
+      () => fixture.sample.intake.replies.filter((k) => k === "approve").length,
+    ),
+    1,
+  );
+  await change(() => fixture.sample.account(fixture.sample.intake.owner));
   await route("sell");
+  verify(
+    market +
+      " independent reviewer, manual confirmation, one recorded decision",
+  );
+
   await btn("Toegang activeren").click();
   await text("Toegang bevestigd.").waitFor();
   const name = p.getByLabel("Nieuwe winkelnaam", { exact: true });

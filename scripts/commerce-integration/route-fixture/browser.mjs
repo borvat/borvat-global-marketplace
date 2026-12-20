@@ -1055,6 +1055,10 @@ async function ordersAndProfile(width) {
   await route("orders", "p0", {
     order: "a1111111-3124-475a-b89e-12c31222eebd",
   });
+  // The account page contains the same order reference. Wait for the
+  // direct-order route itself before asserting its narrower result set.
+  await title("Mijn bestellingen").waitFor();
+  await page.getByRole("link", { name: /Alle bestellingen/ }).waitFor();
   await mine.waitFor();
   assert.equal(
     await page.getByText("Bestelling #C0000000", { exact: true }).count(),

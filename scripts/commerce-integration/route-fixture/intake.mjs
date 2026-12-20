@@ -30,6 +30,14 @@ export function intakeRpc(sample, user, method, args) {
   const ok = (data) => ({ data: structuredClone(data), error: null });
   s.calls.push(method);
   if (s.fail === method) return refuse();
+  if (
+    ["admin_list_seller_applications", "review_seller_application_v2"].includes(
+      method,
+    )
+  ) {
+    if (user !== s.alternate) return refuse();
+    return inspectFixture(s, method, args, ok, refuse);
+  }
   if (user !== s.owner)
     return method === "seller_list_workspaces" ? ok([]) : refuse();
   if (method === "seller_list_workspaces")
@@ -130,6 +138,23 @@ export function intakeRpc(sample, user, method, args) {
     });
     draft.legal.verification_status = "submitted";
     draft.legal.editable = false;
+  } else if (method === "seller_reopen_application_v1") {
+    if (
+      draft.app.id !== fields.application_id ||
+      draft.app.updated_at !== fields.application_updated_at ||
+      draft.app.status !== "rejected" ||
+      draft.legal.verification_status !== "rejected"
+    )
+      return refuse();
+    draft.legal.verification_status = "draft";
+    draft.legal.editable = true;
+    draft.app.status = "draft";
+    draft.app.updated_at = stamp;
+    draft.app.history.unshift({
+      event_type: "reopened",
+      occurred_at: stamp,
+      to_status: "draft",
+    });
   } else throw Error("Unexpected test method");
   s.replies.push(method);
   if (s.lost === method) return refuse();
@@ -180,4 +205,91 @@ export function changeMember(sample, user, name, method, payload, filters) {
     return success;
   }
   throw Error("Unexpected member write");
+}
+
+function inspectFixture(s, method, args, ok, refuse) {
+  const [{ app: a, legal: l }] = Object.values(s.drafts);
+  const row = {
+    application_id: a.id,
+    company_id: a.company_id,
+    company_name: l.legal_name,
+    legal_name: l.legal_name,
+    registration_country: l.registration_country,
+    store_id: a.store_id,
+    store_name: null,
+    status: a.status,
+    legal_status: l.verification_status,
+    submitted_at: a.history.find((e) => e.event_type === "submitted")
+      .occurred_at,
+    updated_at: a.updated_at,
+  };
+  if (method === "admin_list_seller_applications")
+    return ok(args.p_status === row.status && args.p_offset === 0 ? [row] : []);
+  if (
+    row.application_id !== args.p_application_id ||
+    row.company_id !== args.p_company_id ||
+    row.updated_at !== args.p_application_updated_at
+  )
+    return refuse();
+  const facts = Object.fromEntries(
+    [
+      "registration_country",
+      "legal_entity_type",
+      "legal_name",
+      "address_line1",
+      "address_line2",
+      "postal_code",
+      "city",
+      "region",
+      "address_country",
+      "verification_status",
+      "identifiers",
+    ].map((k) => [k, l[k]]),
+  );
+  if (args.p_action === "inspect")
+    return ok({
+      ...row,
+      expected_monthly_orders: a.expected_monthly_orders,
+      business_summary: a.business_summary,
+      intended_categories: a.intended_categories,
+      seller_note: a.seller_note,
+      facts,
+      history: a.history.map((e) => ({ actor_role: "seller", ...e })),
+    });
+  if (!args.p_confirmed || args.p_expected_facts?.legal_name !== l.legal_name)
+    return refuse();
+  const state = {
+    start_review: "under_review",
+    reject: "rejected",
+    approve: "approved",
+  }[args.p_action];
+  if (
+    !state ||
+    a.status !== (state === "under_review" ? "submitted" : "under_review")
+  )
+    return refuse();
+  a.status = state;
+  a.updated_at = new Date(
+    new Date(row.updated_at).valueOf() + 4000,
+  ).toISOString();
+  a.history.unshift({
+    event_type: state,
+    actor_role: "seller_verification_reviewer",
+    to_status: state,
+    occurred_at: a.updated_at,
+    reason: args.p_reason,
+  });
+  if (state === "rejected") a.rejection_reason = args.p_reason;
+  l.verification_status = state;
+  s.approved = state === "approved";
+  s.replies.push(args.p_action);
+  if (s.lost === method) return refuse();
+  return ok({
+    application_id: a.id,
+    company_id: a.company_id,
+    status: a.status,
+    updated_at: a.updated_at,
+    event_id: crypto.randomUUID(),
+    action: args.p_action,
+  });
 }

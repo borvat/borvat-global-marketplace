@@ -23,3 +23,11 @@ This evidence covers the selected statements and a single connection. It cannot 
 ## Rejection and correction
 
 A test of the original request after rejection showed an application in `draft` while the company identity stayed `rejected` and uneditable. The separate `seller-reopen-application-v1.sql` candidate restores both records in a single transaction on an explicit request. It can repair the previous partial state. It preserves the rejection reason and history, does not repeat the reopen event and never resubmits automatically. When the function is unavailable the UI does not attempt the original partial operation.
+
+## Reviewer decisions
+
+The original list is read by one status at a time in pages of 20 plus a look-ahead row. An account or version change invalidates the open decision. The separate `review-seller-application-v2.sql` candidate uses the existing review role check and refuses self-review, including at the detail step. The private dossier projects the submitted registration and address, declared plan, seller note and history. It omits contact columns and unrelated identifiers. Free text can still contain personal information. Treat the whole dossier and request bodies as confidential.
+
+The reviewer checks evidence independently. An acknowledgement does not change an identifier to verified. A decision needs a deliberate confirmation, matching identity facts, the current application version and a valid transition. It must return the exact recorded event. If the endpoint is absent, the list may still load but no decision can be posted from the updated panel. A missing receipt is an unknown result. Check the current status before any retry.
+
+The separate legacy decision endpoint remains in the historical sources. The lab tests do not remove its existing authorisations. The wrapper is a review proposal and cannot guarantee enforcement for other clients. Extend neither the deployment grants nor the approved-routines list from this test.
