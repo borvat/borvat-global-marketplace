@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/seller/products")({
   ssr: false,
+  validateSearch: (q: Record<string, unknown>): { filter?: "empty" } =>
+    q.filter === "empty" ? { filter: "empty" } : {},
   head: () => ({
     meta: [{ title: "Mijn producten — BORVAT" }, { name: "robots", content: "noindex" }],
   }),
@@ -23,6 +25,7 @@ function SellerProductsLayout() {
 }
 function OwnRows() {
   const actor = useVerifiedBuyer();
+  const { filter } = Route.useSearch();
   if (!actor.id)
     return (
       <p role="status" className="p-6">
@@ -31,13 +34,19 @@ function OwnRows() {
           : "Je account kon niet worden gecontroleerd."}
       </p>
     );
-  return <MyProducts seller={actor.id} key={actor.id} />;
+  return <MyProducts seller={actor.id} key={actor.id + (filter ?? "")} initial={filter ?? "all"} />;
 }
-const labels = { all: "Alles", live: "Actief", drafts: "Concepten", paused: "Gepauzeerd" };
-function MyProducts({ seller }: { seller: string }) {
+const labels = {
+  all: "Alles",
+  live: "Actief",
+  drafts: "Concepten",
+  paused: "Gepauzeerd",
+  empty: "Uitverkocht",
+};
+function MyProducts({ seller, initial }: { seller: string; initial: View }) {
   const [page, show] = useState(0),
     [revision, next] = useState(0);
-  const [view, choose] = useState<View>("all");
+  const [view, choose] = useState<View>(initial);
   const [text, enter] = useState(""),
     [query, search] = useState("");
   const [notice, set] = useState("");
@@ -53,7 +62,12 @@ function MyProducts({ seller }: { seller: string }) {
   return (
     <div className="container mx-auto max-w-4xl space-y-4 px-3 py-5 text-sm" lang="nl">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Mijn producten</h1>
+        <div>
+          <Link to="/seller/dashboard" className="font-semibold text-brand underline">
+            Werkoverzicht
+          </Link>
+          <h1 className="mt-1 text-2xl font-bold">Mijn producten</h1>
+        </div>
         <div className="flex flex-wrap items-center gap-3">
           <Link to="/seller/suggestions" className="font-bold text-brand underline">
             Voorstellen bekijken

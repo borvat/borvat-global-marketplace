@@ -30,6 +30,9 @@ export async function artifacts() {
           host.onResolve({ filter: /^@tanstack\/react-router$/ }, () => ({
             path: join(root, "router.jsx"),
           }));
+          host.onResolve({ filter: /order-status\.functions$/ }, () => ({
+            path: join(root, "status.mjs"),
+          }));
           host.onResolve({ filter: /integrations\/lovable\/index$/ }, () => ({
             path: join(root, "sample.mjs"),
           }));
@@ -48,7 +51,7 @@ export async function artifacts() {
   for (const name of Object.keys(metafile.inputs))
     assert.doesNotMatch(
       name,
-      /@supabase|integrations\/(?:supabase\/client|lovable\/index)|@lovable.dev|\.server\.ts|media\.functions\.ts/,
+      /@supabase|integrations\/(?:supabase\/client|lovable\/index)|@lovable.dev|\.server\.ts|(?:media|order-status)\.functions\.ts/,
     );
   const where = join(app, ".output/public/assets");
   const styles = (await readdir(where)).filter((k) =>

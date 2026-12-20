@@ -369,6 +369,25 @@ export const supabase = {
       if (
         method !== "read" &&
         !(
+          sample.operations &&
+          name === "order_items" &&
+          method === "update" &&
+          ["id", "seller_id", "status", "updated_at"].every((k) =>
+            tests.some(
+              ([op, key, v]) =>
+                op === "eq" && key === k && (k !== "seller_id" || v === user),
+            ),
+          ) &&
+          Object.keys(payload).every((k) =>
+            [
+              "tracking_carrier",
+              "tracking_code",
+              "tracking_url",
+              "status",
+            ].includes(k),
+          )
+        ) &&
+        !(
           sample.catalogue &&
           name === "products" &&
           ((method === "insert" && payload.seller_id === user) ||
@@ -429,6 +448,13 @@ export const supabase = {
       }
       if (method === "update")
         for (const row of matches) Object.assign(row, payload);
+      if (name === "order_items" && method === "update") {
+        for (const row of matches) row.updated_at = new Date().toISOString();
+        if (sample.loseOrderReply) {
+          sample.loseOrderReply = false;
+          return fail;
+        }
+      }
       if (name === "products" && method !== "read" && method !== "delete") {
         if (sample.forceDraft)
           for (const row of matches) {

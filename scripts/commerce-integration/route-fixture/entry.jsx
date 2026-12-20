@@ -14,6 +14,8 @@ import { Route as product } from "@/routes/product.$id";
 import { Route as cart } from "@/routes/cart";
 import { Route as saved } from "@/routes/_authenticated/wishlist";
 import { Route as orders } from "@/routes/_authenticated/orders";
+import { Route as work } from "@/routes/_authenticated/seller.dashboard";
+import { Route as incoming } from "@/routes/_authenticated/seller.orders";
 import { Route as account } from "@/routes/account";
 import { Route as guard } from "@/routes/_authenticated/route";
 import { Route as auth } from "@/routes/auth";
@@ -42,6 +44,8 @@ const routes = {
   cart,
   saved,
   orders,
+  work,
+  incoming,
   account,
   guard,
   auth,

@@ -10,7 +10,8 @@ import { carrierName, publicTracking, trackingCode } from "./carrier-tracking";
 type Reader = Pick<SupabaseClient<Database>, "from">;
 const rejected =
   "Controleer de vervoerder en de verzendcode. Voeg geen link of contactgegevens toe.";
-const statuses = ["processing", "shipped", "delivered", "cancelled"] as const;
+// Receipt is determined independently, and cancellation needs a separate resolution.
+const statuses = ["processing", "shipped"] as const;
 const updateShape = z.strictObject({
   itemId: z.uuid(),
   status: z.enum(statuses),
@@ -27,7 +28,10 @@ export function statusUpdate(input: StatusInput) {
   const valid = updateShape.safeParse(input);
   if (!valid.success) throw new Error(rejected);
   const { itemId, status, tracking } = valid.data;
-  if (!tracking) return { itemId, status };
+  if (!tracking) {
+    if (status === "shipped") throw new Error(rejected);
+    return { itemId, status };
+  }
   const carrier = carrierName(tracking.carrier);
   const code = trackingCode(tracking.code);
   if (status !== "shipped" || !carrier || !code || !/[0-9]/.test(code)) throw new Error(rejected);
@@ -114,6 +118,7 @@ export async function changeShopItem(client: Reader, userId: string, input: Stat
     .update(statusFields(data))
     .eq("id", data.itemId)
     .eq("seller_id", userId)
+    .eq("status", data.status === "shipped" ? "processing" : "new")
     .select(sellerFields)
     .single();
   return error || !row ? null : sellerItem(row);

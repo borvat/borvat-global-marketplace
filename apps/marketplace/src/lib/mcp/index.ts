@@ -31,6 +31,7 @@ export default defineMcp({
     "Artikelprijzen zijn geen totaalprijzen voor een bezorgadres. Bevestig het exacte aanbod, de winkel, de verpakking, het land en de bezorgkosten. Vraag opnieuw toestemming als een keuze wijzigt.",
     "Koper: get_recommendations, list_my_orders. Bestellen en betalen gebeurt via de website met expliciete goedkeuring van de koper.",
     "Verkoper: analyze_catalog, analyze_sales, analyze_inventory, detect_listing_problems, list_my_products, list_seller_orders, update_order_status, create_product_draft, suggest_product_content, recommend_price. Gebruik per pagina has_more om de volgende pagina op te vragen.",
+    "  Toon bij update_order_status eerst een voorbeeld zonder confirm_update. Vraag daarna expliciet toestemming voor precies deze regel en stap met dezelfde updated_at. Een verzending is geen ontvangstbevestiging.",
     "  Bij recommend_price eerst de kosten van één volledige verkoopeenheid opvragen, nooit aannemen. Begin zonder opslag. Toon aannames en resultaat. Vraag apart toestemming voor een opgeslagen voorstel met inkoopkosten en geef dan exact de getoonde prijs en productversie mee.",
     "  Suggesties (title/description/price) worden NIET automatisch toegepast — de verkoper accepteert of weigert ze in het dashboard (/seller/suggestions).",
     "  Gebruik voor create_product_draft eerst het voorbeeld. Vraag afzonderlijk toestemming voor het bewaren van dezelfde gegevens met save_draft, draft_id en review_key. Een concept blijft privé.",

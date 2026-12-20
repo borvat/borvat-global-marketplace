@@ -4,13 +4,12 @@ import { guid } from "zod";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatEur } from "@/lib/format";
-import { publicTracking } from "@/lib/carrier-tracking";
 import {
-  ORDER_STATUS_FLOW,
-  STATUS_BADGE,
-  STATUS_LABEL,
-  type OrderStatus,
-} from "@/lib/order-status";
+  readBuyerPage,
+  buyerPageSize as pageSize,
+  type BuyerHistoryRow as Order,
+} from "@/lib/buyer-account";
+import { ORDER_STATUS_FLOW, STATUS_BADGE, STATUS_LABEL } from "@/lib/order-status";
 
 export const Route = createFileRoute("/_authenticated/orders")({
   validateSearch: (q: Record<string, unknown>): { order?: string } =>
@@ -31,28 +30,9 @@ export const Route = createFileRoute("/_authenticated/orders")({
   component: Orders,
 });
 
-type Item = {
-  title: string;
-  quantity: number;
-  price_cents: number;
-  status: OrderStatus;
-  tracking_carrier: string | null;
-  tracking_code: string | null;
-  processing_at: string | null;
-  shipped_at: string | null;
-  delivered_at: string | null;
-  cancelled_at: string | null;
-};
-type Order = {
-  id: string;
-  total_cents: number;
-  status: string;
-  created_at: string;
-  order_items: Item[];
-};
-
+type Item = Order["order_items"][number];
 function ParcelReference({ item }: { item: Item }) {
-  const { code, carrier, link } = publicTracking(item.tracking_carrier, item.tracking_code);
+  const { tracking_code: code, tracking_carrier: carrier, tracking_url: link } = item;
   if (!code) return null;
   return (
     <div className="mt-2 text-xs bg-muted rounded px-2 py-1.5 [overflow-wrap:anywhere]">
@@ -138,7 +118,6 @@ function Orders() {
     );
   return <History key={JSON.stringify([buyer.id, order])} userId={buyer.id} selected={order} />;
 }
-const pageSize = 20;
 function History({ userId, selected }: { userId: string; selected?: string }) {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [failed, fail] = useState(false);
@@ -154,31 +133,17 @@ function History({ userId, selected }: { userId: string; selected?: string }) {
       return;
     }
     void (async () => {
-      const base = supabase
-        .from("orders")
-        .select(
-          "id,total_cents,status,created_at,order_items(title,quantity,price_cents,status,tracking_carrier,tracking_code,processing_at,shipped_at,delivered_at,cancelled_at)",
-          { count: "exact" },
-        )
-        .eq("user_id", userId);
-      const query = selected ? base.eq("id", selected) : base;
-      const {
-        data,
-        error,
-        count: amount,
-      } = await query
-        .order("created_at", { ascending: false })
-        .order("id")
-        .range(page * pageSize, (page + 1) * pageSize - 1);
+      const { orders: data, total: amount } = await readBuyerPage(supabase, userId, {
+        page: page + 1,
+        ...(selected && { order_id: selected }),
+      });
       if (!active) return;
-      if (error || !data || amount === null) throw Error("unavailable");
       if (!selected && page > 0 && !data.length) {
         go(Math.max(0, page - 1));
         return;
       }
-      if (selected && data.some((r) => r.id !== selected)) throw Error("unavailable");
       count(amount);
-      setOrders(data as Order[]);
+      setOrders(data);
     })().catch(() => {
       if (active) fail(true);
     });
@@ -239,21 +204,21 @@ function History({ userId, selected }: { userId: string; selected?: string }) {
                 <div className="text-price font-bold">{formatEur(o.total_cents)}</div>
               </div>
               <div className="divide-y divide-border">
-                {o.order_items.map((i, k) => (
-                  <div key={k} className="py-3">
+                {o.order_items.map((i) => (
+                  <div key={i.id} className="py-3">
                     <div className="flex justify-between gap-3 flex-wrap">
                       <div className="min-w-0 text-sm [overflow-wrap:anywhere]">
-                        <div className="font-medium">{i.title}</div>
+                        <div className="font-medium">
+                          {i.title ?? "Artikel · titel niet beschikbaar"}
+                        </div>
                         <div className="text-muted-foreground text-xs">
                           {i.quantity} × {formatEur(i.price_cents)}
                         </div>
                       </div>
                       <span
-                        className={`text-xs px-2 py-1 rounded h-fit ${i.status === "delivered" ? "bg-emerald-50 text-emerald-900" : i.status === "cancelled" ? "bg-red-50 text-red-900" : Object.hasOwn(STATUS_BADGE, i.status) ? STATUS_BADGE[i.status] : "bg-muted text-foreground"}`}
+                        className={`text-xs px-2 py-1 rounded h-fit ${i.status === "delivered" ? "bg-emerald-50 text-emerald-900" : i.status === "cancelled" ? "bg-red-50 text-red-900" : i.status !== "unknown" ? STATUS_BADGE[i.status] : "bg-muted text-foreground"}`}
                       >
-                        {Object.hasOwn(STATUS_LABEL, i.status)
-                          ? STATUS_LABEL[i.status]
-                          : "Status onbekend"}
+                        {i.status !== "unknown" ? STATUS_LABEL[i.status] : "Status onbekend"}
                       </span>
                     </div>
                     <Timeline item={i} createdAt={o.created_at} />

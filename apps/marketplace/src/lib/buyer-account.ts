@@ -1,3 +1,7 @@
+import { z } from "zod";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { publicTracking } from "./carrier-tracking";
+import { hasContact } from "../../../../packages/markets/private-contact.mjs";
 import type { Database } from "@/integrations/supabase/types";
 
 export type RecentBuyerOrder = Pick<
@@ -70,3 +74,105 @@ export function buyerOrderStatus(status: string): {
       return { label: "Status onbekend", tone: "neutral" };
   }
 }
+
+export const buyerPageSize = 20;
+export const historyFields = {
+  page: z.int().min(1).max(1000000).optional(),
+  order_id: z.guid().optional(),
+};
+const filters = z.strictObject(historyFields);
+const event = z.iso.datetime({ offset: true }).nullable();
+const itemStatus = z
+  .enum(["new", "processing", "shipped", "delivered", "cancelled", "unknown"])
+  .catch("unknown");
+const purchased = z.object({
+  id: z.guid(),
+  order_id: z.guid(),
+  title: z.string().trim().min(1).max(512),
+  price_cents: z.int().nonnegative(),
+  quantity: z.int().positive(),
+  status: itemStatus,
+  tracking_code: z.string().nullable(),
+  tracking_carrier: z.string().nullable(),
+  processing_at: event,
+  shipped_at: event,
+  delivered_at: event,
+  cancelled_at: event,
+});
+const history = z.object({
+  id: z.guid(),
+  user_id: z.string().min(1),
+  total_cents: z.int().nonnegative(),
+  created_at: z.iso.datetime({ offset: true }),
+  status: z
+    .enum(["pending", "paid", "new", "processing", "shipped", "delivered", "cancelled", "unknown"])
+    .catch("unknown"),
+  order_items: z.array(purchased),
+});
+export async function readBuyerPage(
+  db: Pick<SupabaseClient<Database>, "from">,
+  owner: string,
+  options: z.input<typeof filters>,
+) {
+  const { page = 1, order_id } = filters.parse(options);
+  if (!owner.trim() || (order_id && page !== 1)) throw Error("invalid");
+  const start = (page - 1) * buyerPageSize;
+  let request = db
+    .from("orders")
+    .select(
+      "id,user_id,total_cents,status,created_at,order_items(id,order_id,title,quantity,price_cents,status,tracking_carrier,tracking_code,processing_at,shipped_at,delivered_at,cancelled_at)",
+      { count: "exact" },
+    )
+    .eq("user_id", owner);
+  if (order_id) request = request.eq("id", order_id);
+  const { data, count, error } = await request
+    .order("created_at", { ascending: false })
+    .order("id")
+    .range(start, start + buyerPageSize - 1);
+  if (
+    error ||
+    !data ||
+    count === null ||
+    !Number.isSafeInteger(count) ||
+    count < 0 ||
+    (order_id && count > 1) ||
+    data.length !== Math.min(buyerPageSize, Math.max(0, count - start))
+  )
+    throw Error("unavailable");
+  const seen = new Set<string>(),
+    lines = new Set<string>();
+  const orders = z
+    .array(history)
+    .parse(data)
+    .map((row) => {
+      if (row.user_id !== owner || (order_id && row.id !== order_id) || seen.has(row.id))
+        throw Error("unavailable");
+      seen.add(row.id);
+      const order_items = row.order_items.map(({ order_id: parent, ...item }) => {
+        if (
+          parent !== row.id ||
+          lines.has(item.id) ||
+          !Number.isSafeInteger(item.price_cents * item.quantity)
+        )
+          throw Error("unavailable");
+        lines.add(item.id);
+        const parcel = publicTracking(item.tracking_carrier, item.tracking_code);
+        return {
+          ...item,
+          title: hasContact(item.title) ? null : item.title,
+          tracking_carrier: parcel.carrier,
+          tracking_code: parcel.code,
+          tracking_url: parcel.link,
+        };
+      });
+      return {
+        id: row.id,
+        status: row.status,
+        created_at: row.created_at,
+        total_cents: row.total_cents,
+        order_items,
+      };
+    });
+  return { orders, total: count, page, has_more: start + orders.length < count };
+}
+export type BuyerHistoryRow = Awaited<ReturnType<typeof readBuyerPage>>["orders"][number];

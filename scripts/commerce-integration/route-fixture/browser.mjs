@@ -144,6 +144,247 @@ async function begin(width, simulatedTime = false) {
   await page.goto(url + "/", { timeout: 15000 });
   await title("Beker").waitFor();
 }
+async function operations(width) {
+  await begin(width);
+  await change(() => {
+    const { sample: s } = fixture;
+    s.account("seller-a");
+    s.operations = true;
+    s.tables.user_roles = ["seller-a", "seller-b"].map((user_id) => ({
+      user_id,
+      role: "seller",
+    }));
+    s.tables.product_suggestions = [
+      { id: "s-a", seller_id: "seller-a", status: "pending" },
+      { id: "s-b", seller_id: "seller-b", status: "pending" },
+    ];
+    s.tables.products.push({
+      ...s.tables.products[0],
+      id: "only-zero",
+      seller_id: "seller-a",
+      is_active: true,
+      is_draft: false,
+      stock: 0,
+      title: "Lamp zonder voorraad",
+      updated_at: "2026-12-19T13:15:12Z",
+    });
+    const record = (n, status, title, seller_id = "seller-a") => ({
+      id: `c213100${n}-0000-4000-8000-000000000000`,
+      order_id: `f40a045${n}-0000-4000-8000-000000000000`,
+      seller_id,
+      title,
+      status,
+      updated_at: "2026-12-18T23:15:12.123456Z",
+      price_cents: 1295,
+      quantity: 2,
+      tracking_code: null,
+      tracking_carrier: null,
+      tracking_url: "https://private.example.invalid",
+      shipping_address: { email: "private@example.invalid" },
+    });
+    s.tables.order_items = [
+      record(1, "new", "Tafellamp zwart met klem"),
+      record(2, "processing", "Ontbijtbord blauw"),
+      record(3, "cancelled", "Geannuleerde bestelling"),
+      record(4, "new", "Verzending winkel B", "seller-b"),
+    ];
+  });
+  await route("work");
+  await title("Mijn werkoverzicht").waitFor();
+  await tid("task-incoming").waitFor();
+  assert.match(await tid("task-incoming").innerText(), /1/);
+  assert.equal(
+    await tid("task-incoming").getAttribute("href"),
+    "/seller/orders?stage=new",
+  );
+  assert.equal(
+    await tid("task-unavailable").getAttribute("href"),
+    "/seller/products?filter=empty",
+  );
+  assert.doesNotMatch(
+    await page.locator("main").innerText(),
+    /omzet|€|private|winkel B/i,
+  );
+  await shot("seller-work-" + width);
+  await change(() => (fixture.sample.failReads = "product_suggestions"));
+  await btn("Vernieuwen").click();
+  await page.getByText("Niet beschikbaar", { exact: true }).waitFor();
+  assert.match(await tid("task-preparing").innerText(), /1/);
+  await change(() => (fixture.sample.failReads = ""));
+  await route("listed", "p0", { filter: "empty" });
+  await page.getByText("Lamp zonder voorraad", { exact: true }).waitFor();
+  assert.equal(await btn("Uitverkocht").getAttribute("aria-pressed"), "true");
+  verify(
+    "seller workload with exact counts, unavailable totals and out-of-stock filter at " +
+      width,
+  );
+  await route("incoming", "p0", { stage: "new" });
+  await title("Bestelregels").waitFor();
+  await btn("Verwerking starten").waitFor();
+  assert.match(await tid("order-count").innerText(), /^1 bestelregel /);
+  assert.doesNotMatch(
+    await page.locator("main").innerText(),
+    /winkel B|Ontbijtbord|Geannuleerde|private/,
+  );
+  await btn("Verwerking starten").click();
+  await btn("Verwerking bevestigen").waitFor();
+  assert.ok(
+    !(await change(() => fixture.sample.actions.includes("order transition"))),
+  );
+  await change(
+    () =>
+      (fixture.sample.tables.order_items[0].updated_at =
+        "2026-12-18T23:15:12.123457Z"),
+  );
+  await btn("Verwerking bevestigen").click();
+  await page.getByText(/wijziging is niet bevestigd/).waitFor();
+  assert.equal(
+    await change(() => fixture.sample.tables.order_items[0].status),
+    "new",
+  );
+  await btn("Vernieuwen").click();
+  await btn("Verwerking starten").click();
+  await btn("Verwerking bevestigen").click();
+  await page.getByText(/staat nu in verwerking/).waitFor();
+  await page.getByText(/Geen bestelregels/).waitFor();
+  verify(
+    "a one-microsecond change stops a stale transition, then the refreshed line is processed at " +
+      width,
+  );
+  await btn("In verwerking").click();
+  await tid("order-count").filter({ hasText: "2 bestelregels" }).waitFor();
+  await shot("seller-orders-" + width);
+  await btn("Verzending invoeren").first().click();
+  await page
+    .getByRole("combobox", { name: "Vervoerder", exact: true })
+    .selectOption("PostNL");
+  const field = page.getByLabel("Verzendcode", { exact: true });
+  await field.fill("test@example.invalid");
+  await btn("Gegevens controleren").click();
+  await page.getByRole("alert").waitFor();
+  await field.fill("3SBORVAT123456");
+  await btn("Gegevens controleren").click();
+  await btn("Aanpassen").click();
+  await field.fill("3SBORVAT123457");
+  await btn("Gegevens controleren").click();
+  await btn("Overdracht bevestigen").waitFor();
+  await shot("seller-shipping-" + width);
+  await change(() => (fixture.sample.rejectWrite = true));
+  await btn("Overdracht bevestigen").click();
+  await page.getByText(/wijziging is niet bevestigd/).waitFor();
+  assert.equal(
+    await change(() => fixture.sample.tables.order_items[0].status),
+    "processing",
+  );
+  await change(() => {
+    fixture.sample.rejectWrite = false;
+    fixture.sample.loseOrderReply = true;
+  });
+  await btn("Vernieuwen").click();
+  await btn("Verzending invoeren").first().click();
+  await page
+    .getByRole("combobox", { name: "Vervoerder", exact: true })
+    .selectOption("PostNL");
+  await field.fill("3SBORVAT123457");
+  await btn("Gegevens controleren").click();
+  await btn("Overdracht bevestigen").click();
+  await page
+    .getByText(/ontvangst door de klant is nog niet bevestigd/)
+    .waitFor();
+  await btn("Verzonden").click();
+  await page.getByText("3SBORVAT123457", { exact: true }).waitFor();
+  assert.equal(
+    await page
+      .getByRole("link", { name: "Naar vervoerder" })
+      .getAttribute("href"),
+    "https://www.postnl.nl/tracktrace/",
+  );
+  assert.equal(
+    await page.getByRole("button", { name: /^Geleverd$/ }).count(),
+    1,
+  );
+  assert.equal(await page.locator("article button").count(), 0);
+  assert.equal(
+    await change(() => fixture.sample.tables.order_items[0].tracking_url),
+    null,
+  );
+  assert.ok(
+    await change(() =>
+      fixture.sample.log
+        .filter((e) => e.name === "order_items")
+        .every(
+          (e) =>
+            e.tests.some(
+              ([op, key, v]) =>
+                op === "eq" && key === "seller_id" && v === e.user,
+            ) && !/(address|email|tracking_url|\*)/.test(e.fields),
+        ),
+    ),
+  );
+  verify(
+    "correct, reject and reconcile a shipping confirmation without a purchased label, buyer data or receipt claim at " +
+      width,
+  );
+  await change(
+    () =>
+      (fixture.sample.tables.order_items[1].order_id =
+        "f40a0451-1111-4000-8000-000000000000"),
+  );
+  const box = page.getByLabel("Zoekwaarde");
+  const submitSearch = async (v) => {
+    await box.fill(v);
+    await box.press("Enter");
+  };
+  await submitSearch("F40A0451");
+  await tid("order-count").filter({ hasText: "2 bestelregels" }).waitFor();
+  await page.getByText("Volledige nummers", { exact: true }).nth(1).click();
+  const complete = "f40a0451-1111-4000-8000-000000000000";
+  await page.getByText(complete, { exact: true }).waitFor();
+  await submitSearch(complete);
+  await tid("order-count").filter({ hasText: "1 bestelregel" }).waitFor();
+  await page.getByText("Ontbijtbord blauw", { exact: true }).waitFor();
+  await page
+    .getByRole("combobox", { name: "Zoeken op", exact: true })
+    .selectOption("tracking_code");
+  await submitSearch("test@example.invalid");
+  await page.getByText(/Gebruik de volledige verzendcode/).waitFor();
+  await submitSearch("3SBORVAT123457");
+  await page.getByText("Tafellamp zwart met klem", { exact: true }).waitFor();
+  assert.equal(
+    await page.getByText("Ontbijtbord blauw", { exact: true }).count(),
+    0,
+  );
+  await page.getByRole("button", { name: /Zoekfilter wissen/ }).click();
+  await tid("order-count").filter({ hasText: "3 bestelregels" }).waitFor();
+  verify(
+    "two matching short order references resolve to the intended full order or parcel at " +
+      width,
+  );
+  await change(() => {
+    fixture.sample.hold = {
+      name: "order_items",
+      user: "seller-a",
+      fields: "id,",
+    };
+  });
+  await btn("Alles").click();
+  await wait(() => !!fixture.sample.release);
+  await change(() => fixture.sample.account("seller-b"));
+  await page.getByText("Verzending winkel B", { exact: true }).waitFor();
+  await change(() => fixture.sample.release());
+  await shot("seller-queue-switch-" + width);
+  assert.doesNotMatch(
+    await page.locator("main").innerText(),
+    /Tafellamp zwart|Ontbijtbord|3SBORVAT|Geannuleerde|private/,
+  );
+  await change(() => fixture.sample.account("buyer-a"));
+  await page.getByRole("alert").waitFor();
+  assert.equal(await page.locator("article").count(), 0);
+  verify(
+    "late orders cannot reappear after seller change or buyer sign-in at " +
+      width,
+  );
+}
 async function listings(width) {
   await begin(width);
   await change(() => {
@@ -702,6 +943,8 @@ async function ordersAndProfile(width) {
       total_cents: 1295,
       order_items: [
         {
+          id: id + "-4222-45ec-b89e-12c31222eebd",
+          order_id: id + "-3124-475a-b89e-12c31222eebd",
           title: "Order " + id,
           quantity: 1,
           price_cents: 1295,
@@ -1250,6 +1493,7 @@ async function clips(width) {
   );
 }
 try {
+  for (const width of [390, 1440]) await operations(width);
   for (const width of [390, 1440]) await listings(width);
   for (const width of [390, 1440]) await storefront(width);
   for (const width of [390, 1440]) await proposals(width);

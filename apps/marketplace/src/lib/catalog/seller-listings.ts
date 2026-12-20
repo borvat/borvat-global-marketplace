@@ -80,7 +80,7 @@ function owned(row: Item, seller: string) {
   );
 }
 export const pageSize = 24;
-export type View = "all" | "live" | "drafts" | "paused";
+export type View = "all" | "live" | "drafts" | "paused" | "empty";
 export async function listingPage(
   db: CatalogueClient,
   seller: string,
@@ -94,6 +94,7 @@ export async function listingPage(
   let q = db.from("products").select(listFields, { count: "exact" }).eq("seller_id", seller);
   if (title.trim()) q = q.ilike("title", "%" + title.trim().replace(/[\\_%]/gu, "\\$&") + "%");
   if (view !== "all") q = q.eq("is_draft", view === "drafts");
+  if (view === "empty") q = q.eq("is_active", true).eq("stock", 0);
   if (view === "live" || view === "paused") q = q.eq("is_active", view === "live");
   const { data, error, count } = await q
     .order("created_at", { ascending: false })
@@ -105,7 +106,10 @@ export async function listingPage(
     count === null ||
     data.length !== Math.min(pageSize, Math.max(0, count - start)) ||
     new Set(data.map((r) => r.id)).size !== data.length ||
-    data.some((r) => !owned(r, seller))
+    data.some(
+      (r) =>
+        !owned(r, seller) || (view === "empty" && (!r.is_active || r.is_draft || r.stock !== 0)),
+    )
   )
     throw Error("list_unavailable");
   return { rows: data, total: count, more: start + data.length < count };
