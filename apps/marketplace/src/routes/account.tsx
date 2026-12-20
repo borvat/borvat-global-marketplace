@@ -244,7 +244,7 @@ function MyAccount({ owner }: { owner: string }) {
             <NavEntry icon={Package} label="Bestellingen" to="/orders" />
             <NavEntry icon={ReceiptText} label="Facturen" />
             <NavEntry icon={RotateCcw} label="Retouren" />
-            <NavEntry icon={MessageCircle} label="Gesprekken" to="/account/support" demo />
+            <NavEntry icon={MessageCircle} label="Hulp bij je aankoop" to="/account/support" />
             <NavEntry icon={Settings} label="Gegevens & voorkeuren" />
             <NavEntry icon={Heart} label="Verlanglijst" to="/wishlist" />
             <div className="my-3 border-t border-border" />
@@ -306,9 +306,8 @@ function MyAccount({ owner }: { owner: string }) {
               <Shortcut
                 icon={MessageCircle}
                 label="Klantenservice"
-                detail="Voorbeeld — geen live service"
+                detail="Hulp bij je bestelling"
                 to="/account/support"
-                demo
               />
             </div>
           </section>
@@ -489,16 +488,14 @@ function MyAccount({ owner }: { owner: string }) {
                 <h2 id="borvat-support" className="font-semibold">
                   Hulp via BORVAT
                 </h2>
-                <DemoBadge />
               </div>
               <p className="mt-2 max-w-xl text-xs leading-relaxed text-muted-foreground">
-                BORVAT bemiddelt tussen jou en de verkoper. Gesprekken zijn uitsluitend een demo:
-                berichten worden niet echt verzonden.
+                Bekijk de uitleg over je bestelling en lees hoe BORVAT je vraag behandelt.
               </p>
             </div>
             <Button asChild variant="secondary">
               <Link to="/account/support">
-                Bekijk de demo <ArrowRight aria-hidden="true" />
+                Bekijk de hulp <ArrowRight aria-hidden="true" />
               </Link>
             </Button>
           </section>
@@ -508,26 +505,16 @@ function MyAccount({ owner }: { owner: string }) {
   );
 }
 
-function DemoBadge() {
-  return (
-    <span className="rounded border border-brand/25 bg-brand/5 px-1.5 py-0.5 text-[10px] font-bold text-brand">
-      DEMO
-    </span>
-  );
-}
-
 function NavEntry({
   icon: Icon,
   label,
   to,
   active,
-  demo,
 }: {
   icon: LucideIcon;
   label: string;
   to?: Destination;
   active?: boolean;
-  demo?: boolean;
 }) {
   if (!to)
     return (
@@ -551,7 +538,6 @@ function NavEntry({
       <Link to={to} aria-current={active ? "page" : undefined}>
         <Icon aria-hidden="true" />
         <span>{label}</span>
-        {demo && <DemoBadge />}
       </Link>
     </Button>
   );
@@ -562,13 +548,11 @@ function Shortcut({
   label,
   detail,
   to,
-  demo,
 }: {
   icon: LucideIcon;
   label: string;
   detail: string;
   to?: Destination;
-  demo?: boolean;
 }) {
   const contents = (
     <>
@@ -577,11 +561,7 @@ function Shortcut({
           className={`size-6 ${to ? "text-account-sky-foreground" : "text-muted-foreground"}`}
           aria-hidden="true"
         />
-        {demo ? (
-          <DemoBadge />
-        ) : to ? (
-          <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
-        ) : null}
+        {to ? <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" /> : null}
       </div>
       <span className="mt-5 block break-words text-sm font-semibold">{label}</span>
       <span className="mt-1 block text-xs font-normal leading-relaxed text-muted-foreground">

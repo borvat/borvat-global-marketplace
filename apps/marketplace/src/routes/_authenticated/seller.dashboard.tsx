@@ -6,6 +6,8 @@ import {
   ChartNoAxesCombined,
   ChevronRight,
   ClipboardList,
+  MessageCircle,
+  MessagesSquare,
   PackageCheck,
   PackageOpen,
   Plus,
@@ -62,6 +64,18 @@ const links = [
     icon: Store,
     name: "Winkels en kanalen",
     hint: "Bekijk je winkels en gekoppelde verkoopkanalen.",
+  },
+  {
+    to: "/seller/questions",
+    icon: MessageCircle,
+    name: "Servicevragen",
+    hint: "Controleer of BORVAT informatie nodig heeft.",
+  },
+  {
+    to: "/seller/messages",
+    icon: MessagesSquare,
+    name: "Hulp voor je winkel",
+    hint: "Houd je eigen vragen apart van serviceverzoeken.",
   },
 ] as const;
 const tasks = [

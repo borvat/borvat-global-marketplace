@@ -6,6 +6,7 @@ import { ProductGallery } from "@/components/catalogue-photo";
 import { formatEur } from "@/lib/format";
 import { toast } from "sonner";
 import { ChoiceToggle } from "@/components/catalogue-browse";
+import { localSupport } from "@/lib/support/mode";
 import { ProductAlternatives } from "@/components/product-alternatives";
 import { useChoices } from "@/hooks/use-public-catalogue";
 import { publicProduct, productUrl, type PublicProduct } from "@/lib/catalog/public-product";
@@ -407,6 +408,15 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
         </div>
       </div>
 
+      {!linked && localSupport() && (
+        <Link
+          to="/account/support"
+          search={{ product: p.id }}
+          className="inline-flex min-h-11 items-center gap-1 font-bold text-brand underline underline-offset-4"
+        >
+          Vraag over dit artikel aan BORVAT
+        </Link>
+      )}
       {!linked && <ProductReels productId={p.id} />}
 
       {!linked && <ProductAlternatives product={p} choices={choices} />}

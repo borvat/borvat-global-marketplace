@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { localSupport } from "@/lib/support/mode";
 import { useVerifiedBuyer } from "@/hooks/use-verified-buyer";
 import { guid } from "zod";
 import { useEffect, useState } from "react";
@@ -229,6 +230,19 @@ function History({ userId, selected }: { userId: string; selected?: string }) {
                       </p>
                     )}
                     <ParcelReference item={i} />
+                    {localSupport() && (
+                      <Link
+                        to="/account/support"
+                        search={{ item: i.id }}
+                        className="mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-bold text-brand underline underline-offset-4"
+                      >
+                        Vraag over dit artikel
+                        <span className="sr-only">
+                          {" "}
+                          · {i.title} · {i.id.slice(-8)}
+                        </span>
+                      </Link>
+                    )}
                   </div>
                 ))}
               </div>

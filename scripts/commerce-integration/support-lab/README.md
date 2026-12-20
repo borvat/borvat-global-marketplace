@@ -26,3 +26,25 @@ The runner uses `initdb`, `postgres` and `pg_ctl` from the specified installatio
 - The test limit of 40 events reserves room for an answer and closure. An active case per topic on the same article or purchase avoids accidental duplicates. Closing a conversation has no effect on a buyer's statutory rights.
 
 Before any real use, require independent approval of the role design, identity and source provisioning, audit and retention, legal disclosures, moderation, staffing, redress, deletion, rate limits and management of confidential data. Replace the test roles and fixtures through a separate review. Never copy a test cluster into a real service. An additional protocol would be needed for managed notifications. No email address, mailbox alias, attachment, push notification or outbound message is supplied to another user here.
+
+## Browser and client checks
+
+Use the same isolated PostgreSQL tools. Provide absolute paths to a locally installed Playwright module (`PLAYWRIGHT_MODULE`), axe core script (`AXE_MODULE`) and browser (`BORVAT_TEST_EXECUTABLE` or `CHROMIUM_PATH` for Chromium). Choose `BORVAT_TEST_BROWSER` from `chromium`, `firefox` and `webkit`. Provide a private `BROWSER_EVIDENCE_DIR` for each run. Run in a disposable tree and keep the output private.
+
+```sh
+(
+  cd apps/marketplace &&
+  node --import ../../scripts/foundation/no-external-network.mjs --import tsx --test \
+    scripts/support-boundary.test.ts scripts/support-lab.test.mjs
+)
+guard=./scripts/foundation/no-external-network.mjs
+node --import "$guard" scripts/commerce-integration/build.mjs default --synthetic-site --support-lab
+node --import "$guard" scripts/commerce-integration/route-fixture/site-browser.mjs --support-only
+node --import "$guard" scripts/commerce-integration/build.mjs default --synthetic-site
+BROWSER_EVIDENCE_DIR="$BROWSER_EVIDENCE_DIR/off" \
+  node --import "$guard" scripts/commerce-integration/route-fixture/site-browser.mjs --help-off
+```
+
+The browser hits a loopback Nitro server. The harness answers the fixed `.invalid` SDK requests locally. It supplies invented identities and sessions. The support request itself runs against a new native PostgreSQL cluster. This is a test of the actual pages, SDK and function with simulated Auth and HTTP transport. Neither Supabase hosting nor email delivery is exercised. All other outbound requests are rejected and logged by resource type. Do not serve or distribute either synthetic build.
+
+A lost reply, invalid payload, desk reassignment, revoked permission, duplicate action, different active user, independent review, filter change, translated preview and old purchase in a different shop are covered at their respective boundaries. A buyer can reload a confirmed ticket. A draft stays in component memory. Selecting another shop clears the draft. The ordinary build has localised guidance and no message submission. There is no background delivery worker.

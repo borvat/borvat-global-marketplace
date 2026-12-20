@@ -276,7 +276,7 @@ export function SiteFooter() {
             </li>
             <li>
               <Link to="/account/support" className="hover:underline">
-                Gesprekken (demo)
+                Hulp bij je aankoop
               </Link>
             </li>
           </ul>

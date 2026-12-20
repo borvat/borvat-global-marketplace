@@ -43,6 +43,13 @@ const stores = process.argv.includes("--store-only")
   ? await import("./store-browser.mjs")
   : null;
 const profileApi = stores ? await stores.profileServer() : null;
+const supportOnly =
+  process.argv.includes("--support-only") ||
+  process.argv.includes("--help-off");
+const help = supportOnly ? await import("./support-browser.mjs") : null;
+const helpApi = help
+  ? await help.bridge(process.argv.includes("--help-off"))
+  : null;
 const server = spawn(
   process.execPath,
   ["--import", guard, ".output/server/index.mjs"],
@@ -231,6 +238,17 @@ try {
     const resource = url.pathname.split("/").pop();
     try {
       assert.equal(req.headers().apikey, "local-browser-test-only");
+      const intercepted = helpApi?.route(
+        req,
+        url,
+        (json, range) =>
+          route.fulfill({
+            json,
+            headers: range ? { ...headers, "content-range": range } : headers,
+          }),
+        report,
+      );
+      if (intercepted) return intercepted;
       const answer = intercept(merchant, req, url, route, headers, report);
       if (answer) return answer;
       assert.ok(url.pathname.startsWith("/rest/v1/") && req.method() === "GET");
@@ -385,7 +403,10 @@ try {
   check(
     "links, history, literal query, reloadable filters and transient comparison use the actual router",
   );
-  if (stores && profileApi) {
+  if (helpApi && help) {
+    await help.helpJourney({ page, api: helpApi, origin, view, check });
+    assert.ok(!helpApi.state.error);
+  } else if (stores && profileApi) {
     await stores.storeJourney({ page, api: profileApi, origin, view, check });
     report.reads.public_get_store_profile = profileApi.seen.length;
   } else if (!repeat) {
@@ -481,5 +502,6 @@ try {
   await exited;
   clearTimeout(timer);
   await profileApi?.close();
+  await helpApi?.close();
   await writeFile(join(output, "site.json"), JSON.stringify(report, null, 2));
 }
