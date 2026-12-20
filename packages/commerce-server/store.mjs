@@ -31,6 +31,7 @@ import {
   applicationTables,
   enrollmentRequired,
 } from "./seller-applications.mjs";
+import { returnScanTables, readReturnScan } from "./test-return-scans.mjs";
 import { feeTerms, sellerStatement } from "./seller-statement.mjs";
 import { matchesCredit, CREDIT_RULE } from "../markets/test-credit.mjs";
 import {
@@ -242,6 +243,7 @@ export class CommerceStore {
       ${questionTables}
       ${priceTables}
       ${shipmentTables}
+      ${returnScanTables}
       ${this.testMailbox ? withdrawalTables : ""}
       ${orderIndexes}
       CREATE TABLE IF NOT EXISTS order_lifecycle(order_id TEXT PRIMARY KEY REFERENCES orders(id),cancel_requested INTEGER NOT NULL DEFAULT 0,expires INTEGER NOT NULL,reason TEXT);
@@ -1010,6 +1012,7 @@ export class CommerceStore {
       .get(orderId);
     const tracked = portions.map((part) => ({
       ...part,
+      ...withdrawalsFor(this, orderId, part, lines, p, payment),
       ...shipmentView(
         this,
         orderId,
@@ -1033,8 +1036,7 @@ export class CommerceStore {
       lines,
       portions: tracked.map((part) => ({
         ...part,
-        ...withdrawalsFor(this, orderId, part, lines, p, payment),
-        ...(this.testReturnScans?.view(orderId, part) ?? {}),
+        ...readReturnScan(this, orderId, part, lines),
         ...(this.testInvoicing && {
           testDocuments: this.testInvoicing.documents(orderId, part),
         }),

@@ -4,6 +4,9 @@ import { createHash } from "node:crypto";
 import { settlement } from "../markets/settlement.mjs";
 import { testCredit } from "../markets/test-credit.mjs";
 import { feeShares } from "./seller-statement.mjs";
+import { firstNotices } from "./return-series.mjs";
+import { reconciliationWithdrawals } from "./withdrawal.mjs";
+import { readReturnScan } from "./test-return-scans.mjs";
 import { fail } from "./commerce-errors.mjs";
 const unavailable = () => fail("SETTLEMENT_REVIEW_REQUIRED", 409);
 function ensure(ok) {
@@ -82,35 +85,6 @@ export function deliveredParts(order, part, shares, shippingCents) {
   return parts;
 }
 
-// Each return round consumes a distinct prefix of physical SKU units. A
-// withdrawal and a parcel notice can concern the same units. Only reserve
-// the union. An explicit warehouse arrival always outranks a timer.
-function firstNotices(part, offerId, prior, units, notice) {
-  // A buyer can withdraw first and register a parcel afterwards. Overlapping
-  // units keep their original clock. Only additional units start a new one.
-  const chunks = [];
-  let position = 0,
-    left = units;
-  const allocate = (count, at) => {
-    if (!count) return;
-    const previous = chunks.at(-1);
-    if (previous?.at === at) previous.units += count;
-    else chunks.push({ units: count, at });
-    left -= count;
-  };
-  for (const entry of part.withdrawals?.entries ?? []) {
-    const n = entry.items.find((i) => i.offerId === offerId)?.units ?? 0;
-    const overlap = Math.max(
-      0,
-      Math.min(prior + units, position + n) - Math.max(prior, position),
-    );
-    allocate(overlap, Math.min(notice, Date.parse(entry.receivedAt)));
-    position += n;
-    if (!left) break;
-  }
-  allocate(left, notice);
-  return chunks;
-}
 export function returnClaims(
   order,
   part,
@@ -131,6 +105,7 @@ export function returnClaims(
     ...active,
     notice: part.returnNotice,
     transitAt: part.testReturnScan?.at,
+    transitReview: part.testReturnScan?.review,
   };
   const history = part.priorReturns ?? [];
   function cover(id, line, units, openedAt, entry = {}) {
@@ -166,7 +141,7 @@ export function returnClaims(
       ? "credited"
       : entry.return
         ? "received"
-        : observed === "review"
+        : observed === "review" || entry.transitReview
           ? "review"
           : disputed
             ? "dispute"
@@ -434,6 +409,13 @@ function shopStatement(
     )
     .all(shop.seller);
   ensure(rows.length <= 2000);
+  const historyOnly =
+    !store.testMailbox &&
+    store.db
+      .prepare(
+        "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='withdrawals'",
+      )
+      .get();
   const sales = [],
     tasks = [];
   for (const row of rows) {
@@ -458,6 +440,16 @@ function shopStatement(
       )
     )
       continue;
+    if (historyOnly) {
+      // Only enrich this transaction's private calculation. No change to
+      // the public order API, sender configuration or acknowledgement rights.
+      Object.assign(
+        part,
+        reconciliationWithdrawals(store, row.id, part, order.lines),
+      );
+      if (part.withdrawals && part.testReturnScan)
+        Object.assign(part, readReturnScan(store, row.id, part, order.lines));
+    }
     const fact = settlementOrder(
       { ...order, cases: statuses.all(order.id, shop.seller) },
       JSON.parse(row.body),
@@ -495,7 +487,12 @@ function shopStatement(
       )
     )
       add("delay");
-    if (fact.state === "review" || (awaitingDispatch && paused)) add("check");
+    if (
+      fact.state === "review" ||
+      (awaitingDispatch && paused) ||
+      fact.claims.some((c) => c.status === "review")
+    )
+      add("check");
   }
   const own = transfers.filter((t) => t.seller === shop.seller);
   let projection;

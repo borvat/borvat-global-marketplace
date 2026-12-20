@@ -41,7 +41,23 @@ const byId = (a, b) =>
   a.offerId < b.offerId ? -1 : a.offerId > b.offerId ? 1 : 0;
 export function withdrawalsFor(store, orderId, part, lines, actor, payment) {
   if (!store.testMailbox) return {};
-  const guest = actor.role === "guest";
+  return registeredWithdrawals(
+    store,
+    orderId,
+    part,
+    lines,
+    actor.role === "guest",
+    payment,
+  );
+}
+
+// Internal reconciliation only. A worker without the optional mailbox must
+// still account for existing notices. No receipt content or buyer fields.
+export function reconciliationWithdrawals(store, orderId, part, lines) {
+  return registeredWithdrawals(store, orderId, part, lines, false);
+}
+
+function registeredWithdrawals(store, orderId, part, lines, guest, payment) {
   const rows = store.db
     .prepare(
       `SELECT w.id,w.revision,w.received,w.language,w.items,w.sha256,a.seen_at,a.role

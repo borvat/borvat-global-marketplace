@@ -336,3 +336,33 @@ export function actionScope(raw, action, round, receiver, key) {
         : {},
   };
 }
+
+// Each return round consumes a distinct prefix of physical SKU units. A
+// withdrawal and a parcel notice can concern the same units. Only reserve
+// the union. An explicit warehouse arrival always outranks a timer.
+export function firstNotices(part, offerId, prior, units, notice) {
+  // A buyer can withdraw first and register a parcel afterwards. Overlapping
+  // units keep their original clock. Only additional units start a new one.
+  const chunks = [];
+  let position = 0,
+    left = units;
+  const allocate = (count, at) => {
+    if (!count) return;
+    const previous = chunks.at(-1);
+    if (previous?.at === at) previous.units += count;
+    else chunks.push({ units: count, at });
+    left -= count;
+  };
+  for (const entry of part.withdrawals?.entries ?? []) {
+    const n = entry.items.find((i) => i.offerId === offerId)?.units ?? 0;
+    const overlap = Math.max(
+      0,
+      Math.min(prior + units, position + n) - Math.max(prior, position),
+    );
+    allocate(overlap, Math.min(notice, Date.parse(entry.receivedAt)));
+    position += n;
+    if (!left) break;
+  }
+  allocate(left, notice);
+  return chunks;
+}
