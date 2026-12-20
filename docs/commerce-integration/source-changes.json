@@ -289,12 +289,13 @@
     {
       "path": "apps/marketplace/src/components/product-card.tsx",
       "before": "fd393960e8fbbfadea9585c3934568cbe93738ed045c0739489181ac8a45e8f4",
-      "after": "7ef4463ab47c7db1ac8f1550c14962c0d3acc55d7cf9031d48089189404a24f6",
-      "reason": "Use the seller’s public name, approved images, available quantities and verified-only ratings. Keep the saved action outside the product link.",
+      "after": "a04ec858f2b329041a4eeb94ffcb47d254c934682ce5968db58e6e43492fde5c",
+      "reason": "Use an explicit seller name choice, permitted media, availability and verified-only ratings. Keep the saved action outside the product link.",
       "previousReviewedAfterHashes": [
-        "01e1d1e4a3733c5c247ae1829e6f5a886113e65e2f4b920bf704da5e3e8d66a0"
+        "01e1d1e4a3733c5c247ae1829e6f5a886113e65e2f4b920bf704da5e3e8d66a0",
+        "7ef4463ab47c7db1ac8f1550c14962c0d3acc55d7cf9031d48089189404a24f6"
       ],
-      "previousReviewedAfter": "01e1d1e4a3733c5c247ae1829e6f5a886113e65e2f4b920bf704da5e3e8d66a0"
+      "previousReviewedAfter": "7ef4463ab47c7db1ac8f1550c14962c0d3acc55d7cf9031d48089189404a24f6"
     },
     {
       "path": "apps/marketplace/src/components/product-form.tsx",
@@ -320,12 +321,13 @@
     {
       "path": "apps/marketplace/src/components/site-header.tsx",
       "before": "008e516633cb073d521555bc1013cdb889b3c5c4c8117d635d0cf10350c60384",
-      "after": "411ef9d0fb090f2f203602ebf01200c5182251402461ab4050b18be9edc15aee",
-      "reason": "Restore direct basket access, real search, a stable local brand mark and verified account navigation on narrow and wide screens.",
+      "after": "9ceabb666dcd4ed166313f7f4063b975415b00046a32516bb6f95e36734724c3",
+      "reason": "Restore basket access, search and a stable local brand mark. Keep comparison and filter targets reachable on mobile and check ownership before showing counts.",
       "previousReviewedAfterHashes": [
-        "329c62fbae160d36164a3bee48eabdf98d45b87336c37a35cdda579fb252faa2"
+        "329c62fbae160d36164a3bee48eabdf98d45b87336c37a35cdda579fb252faa2",
+        "411ef9d0fb090f2f203602ebf01200c5182251402461ab4050b18be9edc15aee"
       ],
-      "previousReviewedAfter": "329c62fbae160d36164a3bee48eabdf98d45b87336c37a35cdda579fb252faa2"
+      "previousReviewedAfter": "411ef9d0fb090f2f203602ebf01200c5182251402461ab4050b18be9edc15aee"
     },
     {
       "path": "apps/marketplace/src/components/ui/alert-dialog.tsx",
@@ -434,8 +436,12 @@
     {
       "path": "apps/marketplace/src/hooks/useSellerData.ts",
       "before": "cee79e5474b5f9659b0ec943121c00dca18a7ddeaf1210841cdbe8ae51c9aa8b",
-      "after": "b1899035f3da5536e01b51a14327c977f52ca402359dd3c9d6f8e6e7186a5e2c",
-      "reason": "Preserve the selected legal company and shop, check the signed-in member and publish a public name only by a separate deliberate request."
+      "after": "816a8a334efc18d1549acf319ccbbd66adfc950e391a8c67b6cdf53d51736c1a",
+      "reason": "Preserve the selected legal company and shop, check the signed-in member and publish a public name only by a separate deliberate request.",
+      "previousReviewedAfterHashes": [
+        "b1899035f3da5536e01b51a14327c977f52ca402359dd3c9d6f8e6e7186a5e2c"
+      ],
+      "previousReviewedAfter": "b1899035f3da5536e01b51a14327c977f52ca402359dd3c9d6f8e6e7186a5e2c"
     },
     {
       "path": "apps/marketplace/src/integrations/lovable/index.ts",
@@ -870,12 +876,13 @@
     {
       "path": "apps/marketplace/src/lib/store-profile.functions.ts",
       "before": "39b5b3717fab457b43577fe10c1bb520a278f42809bc18bfcddf5b9928b0d883",
-      "after": "f8f1c1c4f4e65a041a4890f51579c3dcf0e9aef9eb50ffb3beb3baa41e043aac",
-      "reason": "Use the server validator supported by the pinned router for the public store reader.",
+      "after": "de5649caade62a6aba28ef9a1c062c587f0919e265d24d3fd1ba076c9b3a3b1b",
+      "reason": "Use the pinned router validator and a separate public client. Bind a complete slug and limit the server response to public store facts before rendering.",
       "previousReviewedAfterHashes": [
-        "e758ba443000123b1fa3de54a274b9a03c28ab3e379ae319a636d67ef744de52"
+        "e758ba443000123b1fa3de54a274b9a03c28ab3e379ae319a636d67ef744de52",
+        "f8f1c1c4f4e65a041a4890f51579c3dcf0e9aef9eb50ffb3beb3baa41e043aac"
       ],
-      "previousReviewedAfter": "e758ba443000123b1fa3de54a274b9a03c28ab3e379ae319a636d67ef744de52"
+      "previousReviewedAfter": "f8f1c1c4f4e65a041a4890f51579c3dcf0e9aef9eb50ffb3beb3baa41e043aac"
     },
     {
       "path": "apps/marketplace/src/routeTree.gen.ts",
@@ -1397,12 +1404,13 @@
     {
       "path": "apps/marketplace/src/routes/_authenticated/wishlist.tsx",
       "before": "8cae40fe2182a3974a5b5c9eee90f8d9f8e7f93bddb396fab8082ba6fb1a522f",
-      "after": "c129c2d1ad994f39ce7c215a1b737f1f24ae033eb85a7d66b008c979566d8efd",
-      "reason": "Page the current buyer’s saved items and handle unavailable listings without leaking another account’s list.",
+      "after": "2d9dcf3a03047073c5f7dd791bac08135afa208bd7b7fdff9a5035541d05e3e4",
+      "reason": "Page the signed-in buyer’s saved products and distinguish unavailable rows. Use the consented public seller name without consulting a private profile.",
       "previousReviewedAfterHashes": [
-        "2777a393cacf644d054e743f4e79302cb9e713e33a3baeafbaa94e9709c006b4"
+        "2777a393cacf644d054e743f4e79302cb9e713e33a3baeafbaa94e9709c006b4",
+        "c129c2d1ad994f39ce7c215a1b737f1f24ae033eb85a7d66b008c979566d8efd"
       ],
-      "previousReviewedAfter": "2777a393cacf644d054e743f4e79302cb9e713e33a3baeafbaa94e9709c006b4"
+      "previousReviewedAfter": "c129c2d1ad994f39ce7c215a1b737f1f24ae033eb85a7d66b008c979566d8efd"
     },
     {
       "path": "apps/marketplace/src/routes/account.tsx",
@@ -1483,15 +1491,16 @@
     {
       "path": "apps/marketplace/src/routes/product.$id.tsx",
       "before": "0df360e8b49be6133742186afa2fc38f096bde1638a700947e21fa41697e4cb7",
-      "after": "b0bb328b45b4c32623c88d799d910d6bc3413f82a7a9ced7eea5338a5b11034e",
-      "reason": "Keep exact video selections separate from base products. Check images, stock, price, seller and the statutory notice before the quantity and basket controls.",
+      "after": "c96796719abe2fa9fd4f8931c8e723a4014f6c6b12f50c7d45e7d2c16b35d893",
+      "reason": "Separate exact video selections, validated product fields and live alternatives. Show the applicable notice, isolate stock, recheck comparisons and share only the product address.",
       "previousReviewedAfterHashes": [
         "85aab7f7e22ca79a86c6c40068f53d79dd7b1bf091b0dbcf60fd586d7f30e48b",
         "3371129e5fab407517b56e3e5803ebf494c0de58dc81b9050737520fc017e6e8",
         "dc857d54a945898e9107b4e90303521a056b3bca14ed7b9ab9bea9593b23defd",
-        "efa909ce609072e25d83f4fb34137c4eba2a641c4588bf52e8cdf9e25ea01c13"
+        "efa909ce609072e25d83f4fb34137c4eba2a641c4588bf52e8cdf9e25ea01c13",
+        "b0bb328b45b4c32623c88d799d910d6bc3413f82a7a9ced7eea5338a5b11034e"
       ],
-      "previousReviewedAfter": "efa909ce609072e25d83f4fb34137c4eba2a641c4588bf52e8cdf9e25ea01c13",
+      "previousReviewedAfter": "b0bb328b45b4c32623c88d799d910d6bc3413f82a7a9ced7eea5338a5b11034e",
       "integrationBaseAfter": "3371129e5fab407517b56e3e5803ebf494c0de58dc81b9050737520fc017e6e8"
     },
     {
@@ -1507,29 +1516,35 @@
     {
       "path": "apps/marketplace/src/routes/seller.$id.tsx",
       "before": "3c3e85982e7646c29d2f690ec9fe367c5b89a859f24b6b9ad43a6accdf1c1996",
-      "after": "e439ce954085459fdbb48c4ecf5d22144363ad8fa46412f6ad461bc16089f873",
-      "reason": "Display one public seller’s paged published products, eligible clips and supported trust information."
+      "after": "3a0de3aa9de40d8698f67a8dac17b178c63d47250f205762e82438fe9ce27f25",
+      "reason": "Display one seller’s published products and clips with checked identifiers and no private profile fallback. Reject ambiguous pages and unsafe titles.",
+      "previousReviewedAfterHashes": [
+        "e439ce954085459fdbb48c4ecf5d22144363ad8fa46412f6ad461bc16089f873"
+      ],
+      "previousReviewedAfter": "e439ce954085459fdbb48c4ecf5d22144363ad8fa46412f6ad461bc16089f873"
     },
     {
       "path": "apps/marketplace/src/routes/seller.tsx",
       "before": "0c8a41f37f620ad5bbaf628d9a75353492020fa17aa724aac6b748c03d269f8d",
-      "after": "f989cd228fe87ff7bce1ca058fcbe33eae996e74c76332934470d8046f912e2b",
-      "reason": "Separate the public seller introduction from shop links. Explain market-specific onboarding without unsupported reach claims.",
+      "after": "f211eba4a367923aaa7173593c43909057b928a9321cf9ed54d4114c6f4d7a9e",
+      "reason": "Keep the public seller child reachable, restore localised entry points and separate voluntary public account naming from private company registration.",
       "previousReviewedAfterHashes": [
         "c674250ca9c5a53aa338144a3b81679556bb349fec701558163520e3030c9e33",
-        "c7ad0ee6f5f983c8608bae81344c75adca806d0cc84af767430cb27e6e9d8c22"
+        "c7ad0ee6f5f983c8608bae81344c75adca806d0cc84af767430cb27e6e9d8c22",
+        "f989cd228fe87ff7bce1ca058fcbe33eae996e74c76332934470d8046f912e2b"
       ],
-      "previousReviewedAfter": "c7ad0ee6f5f983c8608bae81344c75adca806d0cc84af767430cb27e6e9d8c22"
+      "previousReviewedAfter": "f989cd228fe87ff7bce1ca058fcbe33eae996e74c76332934470d8046f912e2b"
     },
     {
       "path": "apps/marketplace/src/routes/store.$slug.tsx",
       "before": "00478f10641b4ea21b22f566591dcbd9664cb866fe40fd5dc36aef3fdbbf5fdb",
-      "after": "10c6af1a92cd54937a653fa24ab84da86e388e4dedc5321a907d177ea8c3759a",
-      "reason": "Separate store information from unverified performance metrics.",
+      "after": "51ad7ad5fcb6099840ba2ed5353cbbccdf3f226e351081b443802a5eb6635fea",
+      "reason": "Use one main landmark, separate unavailable and absent profiles and distinguish company checks, seller text and statutory information. Omit unrestricted external media.",
       "previousReviewedAfterHashes": [
-        "0a60f6b6d3b81ef5a0bd58dfaa00739da65e3944e29764faaf898950740dbf43"
+        "0a60f6b6d3b81ef5a0bd58dfaa00739da65e3944e29764faaf898950740dbf43",
+        "10c6af1a92cd54937a653fa24ab84da86e388e4dedc5321a907d177ea8c3759a"
       ],
-      "previousReviewedAfter": "0a60f6b6d3b81ef5a0bd58dfaa00739da65e3944e29764faaf898950740dbf43"
+      "previousReviewedAfter": "10c6af1a92cd54937a653fa24ab84da86e388e4dedc5321a907d177ea8c3759a"
     },
     {
       "path": "apps/marketplace/src/server.ts",
