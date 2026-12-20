@@ -470,3 +470,13 @@ export const sections = Object.freeze({
   account: ["register", "finance", "team", "settings"],
 });
 export const pages = Object.freeze(Object.values(sections).flat());
+
+// The offline guide may select a starting view only. It never supplies
+// workflow input, an account identity, financial parameters, or a redirect.
+export function guideEntry(hash) {
+  const match =
+    /^#demo\/(nl|de|fr|en|ar)\/(home|orders|products|returns|finance)$/.exec(
+      hash,
+    );
+  return match ? { lang: match[1], page: match[2] } : null;
+}

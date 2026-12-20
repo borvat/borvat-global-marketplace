@@ -11,7 +11,7 @@ import {
   Search,
   ShieldCheck,
 } from "lucide-react";
-import { languages, pages, sections } from "./app.js";
+import { languages, pages, sections, guideEntry } from "./app.js";
 import {
   createDesk,
   dispatch,
@@ -59,7 +59,8 @@ function preferences() {
     /* ephemeral session */
   }
   const params = new URLSearchParams(location.search);
-  const desired = params.get("lang") || pref.lang;
+  const entry = guideEntry(location.hash);
+  const desired = entry?.lang || params.get("lang") || pref.lang;
   return {
     lang:
       typeof desired === "string" && Object.hasOwn(languages, desired)
@@ -69,7 +70,7 @@ function preferences() {
       typeof pref.shop === "string" && Object.hasOwn(shops, pref.shop)
         ? pref.shop
         : "noord",
-    page: pages.includes(pref.page) ? pref.page : "home",
+    page: entry?.page ?? (pages.includes(pref.page) ? pref.page : "home"),
   };
 }
 function load(shop) {
@@ -185,6 +186,13 @@ function App() {
   }, [lang, page, l, t]);
   useEffect(() => {
     if (route.index > 1) {
+      if (guideEntry(location.hash)) {
+        try {
+          history.replaceState(null, "", location.href.split("#")[0]);
+        } catch {
+          /* Local-file policies may keep the original bookmark. */
+        }
+      }
       window.scrollTo(0, 0);
       heading.current?.focus({ preventScroll: true });
     }

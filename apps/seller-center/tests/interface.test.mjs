@@ -54,3 +54,25 @@ test("all 15 sections have names and every static translation exists in the five
     }
   }
 });
+
+test("guide links can select only a language and a demo page, never act for a shop", async () => {
+  const { guideEntry } = await import("../src/app.js");
+  for (const lang of Object.keys(languages))
+    for (const page of ["home", "orders", "products", "returns", "finance"])
+      assert.deepEqual(guideEntry("#demo/" + lang + "/" + page), {
+        lang,
+        page,
+      });
+  for (const s of [
+    "",
+    "#demo/nl/constructor",
+    "#demo/ar/finance?send=1",
+    "#demo/en/../sales",
+    "#demo/nl/reset",
+    "#demo/toString/home",
+    "#demo/fr/shop=other",
+    "#demo/fr/finance/",
+    "#demo/fr/orders%00",
+  ])
+    assert.equal(guideEntry(s), null);
+});

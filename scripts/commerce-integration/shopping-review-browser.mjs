@@ -9,12 +9,17 @@ import { createHash } from "node:crypto";
 const engine = process.env.BORVAT_TEST_BROWSER || "chromium";
 const driver = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE));
 assert.ok(["chromium", "firefox", "webkit"].includes(engine));
-assert.ok(process.argv[2], "Pass the extracted BORVAT-Review-V3.1 directory");
+assert.ok(process.argv[2], "Pass the extracted BORVAT review directory");
+assert.ok(
+  process.argv.length === 3 ||
+    (process.argv.length === 4 && process.argv[3] === "--journeys"),
+);
+const journeys = process.argv[3] === "--journeys";
 const root = resolve(process.argv[2]);
 const sums = (await readFile(join(root, "SHA256SUMS"), "utf8"))
   .trim()
   .split("\n");
-assert.equal(sums.length, 20);
+assert.equal(sums.length, journeys ? 22 : 20);
 const files = new Map();
 for (const line of sums) {
   const match = /^([a-f0-9]{64})  ([\w.-]+)$/.exec(line);
@@ -24,7 +29,7 @@ for (const line of sums) {
   assert.equal(createHash("sha256").update(data).digest("hex"), digest);
   if (name.endsWith(".html")) files.set(name, data);
 }
-assert.equal(files.size, 13);
+assert.equal(files.size, journeys ? 15 : 13);
 const direct = engine !== "chromium";
 const origin = direct
   ? pathToFileURL(root).href + "/"
@@ -128,7 +133,7 @@ try {
         .evaluateAll((anchors) =>
           anchors.map((a) => [a.dataset.nav || "language", a.href]),
         );
-      assert.equal(links.length, 13);
+      assert.equal(links.length, journeys ? 18 : 13);
       for (const [, url] of links) {
         assert.ok(url.startsWith(origin));
         assert.ok(files.has(url.slice(origin.length).split("#")[0]));
@@ -138,10 +143,25 @@ try {
         for (const [id, url] of links) {
           const link =
             id === "language"
-              ? p.locator("header a")
+              ? p.locator("header a[hreflang]")
               : p.locator(`[data-nav="${id}"]`);
           await Promise.all([p.waitForURL(url), link.click()]);
           await settled(p);
+          if (id.startsWith("seller-")) {
+            assert.equal(await p.locator("html").getAttribute("lang"), lang);
+            assert.equal(
+              await p.locator("html").getAttribute("dir"),
+              lang === "ar" ? "rtl" : "ltr",
+            );
+            await p
+              .locator(
+                `.side-nav [data-nav="${id.slice(7)}"][aria-current="page"]`,
+              )
+              .first()
+              .waitFor({ state: "attached" });
+            if (id === "seller-home")
+              await p.getByTestId("today-open").waitFor();
+          }
           if (id === "store") await p.getByTestId("compass-result").waitFor();
           if (id === "chat") await p.locator("iframe").first().waitFor();
           const item = new URLSearchParams(url.split("?")[1]).get("offer");

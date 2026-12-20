@@ -1,0 +1,32 @@
+{
+  "nl": {
+    "title": "Winkelen en verkopen bij BORVAT",
+    "opening": "Begin met de vraag van een koper of open het verkoopcentrum. Kies een winkel, vergelijk de bezorgkosten en volg het aanbod dat je hebt gekozen.",
+    "label": "Verkopen",
+    "desk": "Een werkdag als verkoper",
+    "intro": "Open een van de drie testwinkels. Wijzigingen blijven in dit tabblad. De klantvoorbeelden en het verkoopcentrum hebben elk eigen testgegevens.",
+    "orders": "Samen verzamelen",
+    "orders_copy": "Bekijk de drie bestellingen die vandaag weg moeten. Scan de verpakkingen en controleer elk pakket.",
+    "products": "Een prijs berekenen",
+    "products_copy": "Open een artikel, vul het rekenvoorbeeld in en bekijk de marge. Je ziet de nieuwe prijs vóór je opslaat.",
+    "returns": "Een retour beoordelen",
+    "returns_copy": "Volg een melding van het gereserveerde bedrag tot de controle van de ontvangen verpakking.",
+    "finance": "Mijn woensdag begrijpen",
+    "finance_copy": "Controleer de ontvangstweek, bekijk een inhouding en vergelijk de verwachte bedragen per winkel."
+  },
+  "ar": {
+    "title": "جرّب بورفات كمشترٍ أو كبائع",
+    "opening": "ابدأ بسؤال المشتري أو افتح مركز البائع. اختر المتجر وقارن تكاليف التوصيل وافتح العرض الذي اخترته.",
+    "label": "مركز البائع",
+    "desk": "يوم عمل في متجرِك",
+    "intro": "تنقّل بين ثلاثة متاجر تجريبية. تبقى التغييرات في علامة التبويب هذه. لأمثلة المشتري ومركز البائع بيانات تجريبية منفصلة.",
+    "orders": "تجهيز الطلبات معاً",
+    "orders_copy": "راجع الطلبات الثلاثة المطلوب إرسالها اليوم. امسح رموز العبوات وتحقق من كل طرد.",
+    "products": "تسعير المنتج",
+    "products_copy": "افتح منتجاً وجرّب الأرقام التوضيحية وشاهد الهامش. راجع السعر الجديد قبل حفظه.",
+    "returns": "فحص المرتجع",
+    "returns_copy": "تتبّع بطاقة المرتجع من لحظة حجز المبلغ حتى استلام العبوة وفحصها.",
+    "finance": "فهم دفعة الأربعاء",
+    "finance_copy": "تحقّق من أسبوع استلام العميل وشاهد أثر الحجز على المبلغ المتوقّع لكل متجر."
+  }
+}
