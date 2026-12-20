@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { catalogueHeader } from "@/lib/navigation-surfaces";
+import { CategoryDirectory } from "./category-directory";
 import { useCategories } from "@/hooks/use-public-catalogue";
 import { Link, useNavigate, useRouterState, useHydrated } from "@tanstack/react-router";
 import { Search, ShoppingCart, User, Menu, Store, Heart, PlayCircle } from "lucide-react";
@@ -231,33 +232,41 @@ function HeaderSearch({ term }: { term: string }) {
 function CategoryStrip() {
   const market = useStoreMarket(),
     ui = navigation[market.language];
-  const { data: cats = [] } = useCategories();
+  const catalog = useCategories();
+  const cats = catalog.isSuccess ? catalog.data : [];
   return (
     <div className="bg-brand/90 border-t border-white/10">
-      <div className="mx-auto flex max-w-7xl items-center gap-1 pe-1">
+      <div className="mx-auto flex max-w-7xl items-center gap-1 px-1 sm:px-2">
         <nav
           aria-label={ui.catalog}
-          className="flex min-w-0 flex-1 items-center gap-4 overflow-x-auto px-3 text-sm [&_a]:inline-flex [&_a]:min-h-10 [&_a]:items-center"
+          className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 text-[13px] min-[375px]:gap-x-4 min-[375px]:text-sm [&_a]:min-h-11 [&_a]:items-center"
         >
+          <CategoryDirectory catalog={catalog} />
           <Link
             to="/reels"
             className="inline-flex items-center gap-1.5 whitespace-nowrap font-semibold hover:underline"
           >
             <PlayCircle aria-hidden className="size-4 shrink-0" /> Reels
           </Link>
-          <Link to="/search" className="whitespace-nowrap font-semibold hover:underline">
+          <Link
+            to="/search"
+            className="inline-flex whitespace-nowrap font-semibold hover:underline"
+          >
             {ui.all}
           </Link>
-          {cats.slice(0, 10).map((c) => (
-            <Link
-              key={c.slug}
-              to="/c/$slug"
-              params={{ slug: c.slug }}
-              className="whitespace-nowrap hover:underline"
-            >
-              {department(market, c)}
-            </Link>
-          ))}
+          {cats
+            .filter((c) => department(market, c).length <= 14)
+            .slice(0, 5)
+            .map((c, i) => (
+              <Link
+                key={c.slug}
+                to="/c/$slug"
+                params={{ slug: c.slug }}
+                className={`hidden whitespace-nowrap hover:underline ${i < 3 ? "lg:inline-flex" : "xl:inline-flex"}`}
+              >
+                {department(market, c)}
+              </Link>
+            ))}
         </nav>
         <StoreMarketPicker />
       </div>

@@ -39,11 +39,4 @@ export const landing = labels({
     "Shop by category",
     "تسوّق حسب القسم",
   ],
-  categories: [
-    "Alle categorieën",
-    "Alle Kategorien",
-    "Toutes les catégories",
-    "All categories",
-    "كل الأقسام",
-  ],
 });

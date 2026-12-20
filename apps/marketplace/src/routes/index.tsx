@@ -25,6 +25,7 @@ import { department } from "@/lib/catalog/store-departments";
 import { useStoreMarket } from "@/hooks/use-store-market";
 import { readMarket } from "@/lib/catalog/store-market";
 import { marketMetadata } from "@/lib/catalog/store-navigation";
+import { CategoryDirectory } from "@/components/category-directory";
 import { categoryImage } from "@/lib/category-images";
 
 // Approved BORVAT signature scene; historical hero.jpg was not recovered.
@@ -155,12 +156,7 @@ function LegacyHome() {
               >
                 {ui.choose}
               </h2>
-              <Link
-                className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-brand underline underline-offset-4"
-                to="/search"
-              >
-                {ui.categories} <ArrowRight className="rtl:rotate-180" size={16} aria-hidden />
-              </Link>
+              <CategoryDirectory catalog={cats} onLanding />
             </div>
             <div className="grid grid-cols-3 gap-x-2 gap-y-4 sm:grid-cols-6 sm:gap-4">
               {highlights.map((c) => {

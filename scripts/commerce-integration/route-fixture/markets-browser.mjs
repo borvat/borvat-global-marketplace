@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-export async function visitMarkets({ page, origin, view, check }) {
+export async function visitMarkets({ page, origin, view, check, s }) {
   const tid = (name) => page.getByTestId(name);
   const html = page.locator("html");
   const home = page.locator("#marketplace-home");
@@ -35,6 +35,27 @@ export async function visitMarkets({ page, origin, view, check }) {
     await page.getByRole("searchbox", { name: search }).waitFor();
     assert.ok(await trigger.isVisible());
     await view("language-" + region + "-" + lang);
+    const checks = await page.locator("header nav").evaluateAll((bars) =>
+      bars.flatMap((b) => {
+        const r = b.getBoundingClientRect();
+        return [...b.querySelectorAll("a,button")].flatMap((a) => {
+          const x = a.getBoundingClientRect();
+          return x.width > 0 &&
+            x.height > 0 &&
+            (x.left < r.left - 0.5 ||
+              x.right > r.right + 0.5 ||
+              x.left < -0.5 ||
+              x.right > innerWidth + 0.5)
+            ? [a.textContent.trim()]
+            : [];
+        });
+      }),
+    );
+    assert.deepEqual(
+      checks,
+      [],
+      region + " " + lang + " has partially hidden navigation",
+    );
     check(
       region +
         " " +
@@ -95,5 +116,74 @@ export async function visitMarkets({ page, origin, view, check }) {
   assert.deepEqual(params(), { q: "100%_test", country: "BE", lang: "fr" });
   check(
     "a literal query survives a region change and browser history, while item links carry just the selected pair",
+  );
+  const directory = tid("category-directory");
+  const filter = tid("find-category");
+  const content = page.getByRole("dialog", { name: "Catégories", exact: true });
+  s.tables.categories.push(
+    ...Array.from({ length: 25 }, (_, i) => ({
+      id: "category-j-" + i,
+      slug: "jardin-" + i,
+      name: "Jardinière " + (i + 1),
+      sort_order: 10 + i,
+    })),
+  );
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto(origin + "/?country=BE&lang=fr", {
+    waitUntil: "domcontentloaded",
+  });
+  await page.locator("main article").nth(11).waitFor();
+  const all = page
+    .locator("main")
+    .getByRole("button", { name: "Toutes les catégories", exact: true });
+  assert.equal(
+    await all.count(),
+    1,
+    "the link above the scenes must open all categories in place",
+  );
+  await all.press("Enter");
+  await content.waitFor();
+  assert.equal(await content.locator("a[href*='/c/']").count(), 18);
+  await page.keyboard.press("Escape");
+  assert.ok(await all.evaluate((el) => document.activeElement === el));
+  await directory.press("Enter");
+  await filter.waitFor();
+  assert.ok(await filter.evaluate((el) => document.activeElement === el));
+  const links = content.locator("a[href*='/c/']");
+  assert.equal(await links.count(), 18);
+  await content.getByRole("button", { name: "Suivante", exact: true }).click();
+  await content
+    .getByRole("link", { name: "Jardinière 25", exact: true })
+    .waitFor();
+  assert.equal(await links.count(), 13);
+  await view("directory-last");
+  await filter.fill("JARDINIERE 25");
+  await links.first().waitFor();
+  assert.equal(await links.count(), 1);
+  assert.equal(await links.first().innerText(), "Jardinière 25");
+  await filter.fill("NooNée 314");
+  await content.getByRole("button", { name: "Effacer", exact: true }).click();
+  assert.ok(await filter.evaluate((el) => document.activeElement === el));
+  assert.equal(await filter.inputValue(), "");
+  await filter.fill("eclai");
+  await view("directory-match");
+  assert.equal(await links.count(), 1);
+  assert.equal(await links.first().innerText(), "Éclairage");
+  assert.doesNotMatch(page.url(), /JARDINI|314|eclai/);
+  await filter.press("Escape");
+  assert.ok(await directory.evaluate((el) => document.activeElement === el));
+  await directory.click();
+  await filter.waitFor();
+  assert.equal(await filter.inputValue(), "");
+  await content.getByRole("link", { name: "Maison", exact: true }).click();
+  await page
+    .locator("main")
+    .getByRole("heading", { level: 1, name: "Maison", exact: true })
+    .waitFor();
+  assert.equal(new URL(page.url()).pathname, "/c/wonen");
+  assert.deepEqual(params(), { country: "BE", lang: "fr" });
+  assert.equal(await content.count(), 0);
+  check(
+    "the whole category list is reachable by keyboard, tolerates accents, resets on close and carries only validated storefront choices",
   );
 }
