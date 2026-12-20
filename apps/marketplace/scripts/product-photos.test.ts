@@ -48,3 +48,33 @@ test("third-party, non-image, mixed and ambiguous references are not fetched", (
     assert.equal(cataloguePhoto(raw, base), null);
   assert.equal(cataloguePhoto(signed, ""), null);
 });
+
+test("each of the 38 missing seed photographs is skipped before making a request", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { records } = JSON.parse(
+    readFileSync(new URL("../../../docs/source-recovery/manifest.json", import.meta.url), "utf8"),
+  );
+  const names: string[] = records
+    .filter(
+      (row: { status: string; source: string }) =>
+        row.status === "BINARY_NOT_RECOVERED" && row.source.startsWith("public/images/products/"),
+    )
+    .map((row: { source: string }) => row.source.slice("public".length));
+  assert.equal(names.length, 38);
+  for (const name of names) {
+    assert.equal(cataloguePhoto(name), null);
+    assert.deepEqual(cataloguePhotos(name, [name, "/demo/replacement.jpg"]), [
+      "/demo/replacement.jpg",
+    ]);
+    assert.equal(
+      cataloguePhoto("/demo/" + name.split("/").pop()),
+      "/demo/" + name.split("/").pop(),
+    );
+  }
+});
+
+test("the historical photo check has no administrative client or network access", async () => {
+  const { readFileSync } = await import("node:fs");
+  const text = readFileSync(new URL("./assign-product-images.ts", import.meta.url), "utf8");
+  assert.equal(/@supabase|process\.env|createClient|fetch\s*\(|\.update\s*\(/.test(text), false);
+});

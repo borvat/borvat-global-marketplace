@@ -1,3 +1,5 @@
+import { missingSeedPhoto } from "./seed-media";
+
 /** The product form uses the project's own product-images storage.
  * Display only local catalogue resources or that project's approved paths.
  * Do not turn every additional gallery entry into a third-party request. */
@@ -22,6 +24,7 @@ export function cataloguePhoto(
     if (local) {
       if (
         url.search ||
+        missingSeedPhoto(url.pathname) ||
         !/^\/(?:demo|assets|images\/products)\/(?:[\w.-]+\/)*[\w.-]+\.(?:avif|jpe?g|png|webp)$/iu.test(
           url.pathname,
         )
