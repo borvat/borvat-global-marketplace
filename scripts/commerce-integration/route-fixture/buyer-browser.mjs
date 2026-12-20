@@ -157,6 +157,22 @@ export function buyerFixture(catalogue) {
       );
       const offset = Number(params.get("offset") ?? 0);
       assert.equal(params.get("order"), "created_at.asc,id.asc");
+      if (state.large) {
+        assert.ok([0, 9, 18].includes(offset));
+        const page = Array.from({ length: 9 }, (_, i) => {
+          const n = i + offset,
+            product = copy(n);
+          const row = {
+            id: "line-" + n,
+            product_id: product.id,
+            user_id: person,
+            quantity: n === 0 ? 2 : 1,
+          };
+          if (fields.includes("products(")) row.products = product;
+          return row;
+        });
+        return reply(page, 27, offset);
+      }
       assert.ok([0, 1, 2].includes(offset));
       const first = [0, 1, 57][offset];
       const row = {
@@ -344,6 +360,80 @@ export async function internationalAccount({ page, api, origin, view, check }) {
   check(
     "order links stay scoped, show Amsterdam time at the day boundary and separate delivery status from personal receipt",
   );
+  if (translated) {
+    api.state.large = true;
+    await route("/cart?country=BE&lang=fr");
+    await tid("cart-subtotal").waitFor();
+    assert.match(await tid("cart-subtotal").innerText(), /608,90/);
+    const cards = main.getByRole("listitem");
+    assert.equal(
+      await cards.count(),
+      24,
+      "a large cart only renders the current portion",
+    );
+    const first = cards.first();
+    await first.getByText("Vendu par Linde Test", { exact: true }).waitFor();
+    await first.getByText(/25,90/).waitFor();
+    await cards
+      .nth(1)
+      .getByText("Vendu par Noord Test", { exact: true })
+      .waitFor();
+    const click = (name) =>
+      main.getByRole("button", { name, exact: true }).click();
+    await view("cart-large-first");
+    await main.getByText("28 unités · 27 articles", { exact: true }).waitFor();
+    const goSummary = main.getByRole("button", {
+      name: "Voir le récapitulatif",
+    });
+    assert.ok(
+      await goSummary.evaluate(
+        (el) => el.getBoundingClientRect().bottom <= innerHeight,
+      ),
+    );
+    await goSummary.press("Enter");
+    const inSummary = main.locator("aside h2:focus");
+    await inSummary.waitFor();
+    assert.ok(
+      await inSummary.evaluate(
+        (el) =>
+          el.getBoundingClientRect().top >= 0 &&
+          el.getBoundingClientRect().bottom <= innerHeight,
+      ),
+    );
+    await click("Revenir aux articles");
+    await main.locator("h2:focus").waitFor();
+    assert.equal(await inSummary.count(), 0);
+    await click("Suivante");
+    await link("Eettafel van eikenhout 25").waitFor();
+    assert.equal(await cards.count(), 3);
+    assert.equal(await link("Eettafel van eikenhout").count(), 0);
+    assert.match(await tid("cart-subtotal").innerText(), /608,90/);
+    assert.equal(await main.locator("h2:focus").count(), 1);
+    await view("cart-large-last");
+    await click("À vérifier (1)");
+    assert.equal(await cards.count(), 1);
+    assert.equal(await cards.getByRole("link").count(), 1);
+    assert.equal(
+      await main
+        .getByRole("button", { name: "À vérifier (1)", pressed: true })
+        .count(),
+      1,
+    );
+    assert.match(await tid("cart-subtotal").innerText(), /608,90/);
+    await view("cart-review");
+    await click("Tous (27)");
+    assert.equal(await cards.count(), 24);
+    assert.equal(
+      await first
+        .getByRole("link", { name: "Eettafel van eikenhout", exact: true })
+        .count(),
+      1,
+    );
+    api.state.large = false;
+    check(
+      "the basket shows 27 lines across two views, checks seller names per view, preserves the €608.90 total and isolates the sold-out item",
+    );
+  }
   api.state.badOwner = true;
   await page.reload();
   await main.getByRole("alert").waitFor();
