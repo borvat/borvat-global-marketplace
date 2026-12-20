@@ -9,6 +9,7 @@ import {
   type BuyerNavigation,
 } from "../src/lib/commercial/buyer-navigation";
 import "../src/styles.css";
+import "../src/practice.css";
 
 if (!offlineValidatorConfig.jitless) throw new Error("Offline schema configuration missing.");
 declare const __BORVAT_CART_SAMPLE__: string | null;

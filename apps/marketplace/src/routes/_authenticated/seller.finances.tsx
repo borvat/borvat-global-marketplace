@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import practiceCss from "../../practice.css?url";
 import {
   ManagerShell,
   DataTable,
@@ -21,6 +22,7 @@ import { ProfitabilityDashboard } from "@/components/profitability/profitability
 export const Route = createFileRoute("/_authenticated/seller/finances")({
   ssr: false,
   head: () => ({
+    links: [{ rel: "stylesheet", href: practiceCss }],
     meta: [
       { title: "Finances — Borvat Seller Manager" },
       {

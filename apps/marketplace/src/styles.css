@@ -1,9 +1,7 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
-@import "./components/commercial/shop/storefront.css";
-@import "./components/commercial/shop/commerce.css";
-@import "./components/commercial/operations/workspace.css";
+@import "./brand-fonts.css";
 
 @custom-variant dark (&:is(.dark *));
 

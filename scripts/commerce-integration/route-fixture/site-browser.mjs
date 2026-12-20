@@ -2,6 +2,7 @@
  * Every remote path is intercepted. No real account, database or provider.
  * Run build.mjs default --synthetic-site in a disposable tree first. */
 import assert from "node:assert/strict";
+import { captureInitial } from "./home-weight.mjs";
 import { productPage } from "./product-browser.mjs";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -323,6 +324,9 @@ try {
     await page.screenshot({ path: join(output, name + ".jpg"), quality: 90 });
   };
   const main = page.locator("main");
+  const weighing = process.argv.includes("--weigh-home");
+  if (weighing) await page.setViewportSize({ width: 390, height: 900 });
+  const total = weighing ? captureInitial(page, origin) : null;
   const home = await page.goto(origin + "/", { waitUntil: "domcontentloaded" });
   assert.equal(home.status(), 200);
   const csp = home.headers()["content-security-policy"] ?? "";
@@ -337,6 +341,12 @@ try {
   await main.locator("article").nth(11).waitFor();
   assert.equal(await main.locator("article").count(), 12);
   await view("site-home");
+  if (total) {
+    await total(report);
+    check(
+      "cold buyer page stays within its script allowance and omits the rehearsal",
+    );
+  }
   check(
     "default server response and hydrated anonymous catalogue use the local SDK double",
   );
@@ -372,6 +382,8 @@ try {
   await page.goBack();
   await main.getByText("1 – 10 van 10 artikelen").waitFor();
   await main.getByText("2 van 3").waitFor();
+  if (weighing)
+    await main.getByRole("button", { name: "Filteren en sorteren" }).click();
   await main.getByRole("combobox", { name: "Sorteren op" }).selectOption("low");
   await page.waitForURL(
     (u) => u.pathname === "/c/wonen" && u.searchParams.get("order") === "low",
@@ -391,6 +403,8 @@ try {
       assert.equal(events.at(-1).name, "Wonen");
     }
   }
+  if (weighing)
+    await main.getByRole("button", { name: "Filteren en sorteren" }).click();
   assert.equal(
     await main.getByRole("combobox", { name: "Sorteren op" }).inputValue(),
     "low",
@@ -403,7 +417,20 @@ try {
   check(
     "links, history, literal query, reloadable filters and transient comparison use the actual router",
   );
-  if (helpApi && help) {
+  if (weighing) {
+    for (const hidden of [
+      "/workbench",
+      "/requests",
+      "/discover",
+      "/afrekenen",
+      "/bestelling/TEST-SAMPLE",
+    ]) {
+      const response = await fetch(origin + hidden, { redirect: "manual" });
+      assert.equal(response.status, 404, hidden);
+      assert.match(await response.text(), /Pagina niet gevonden\./);
+    }
+    check("the public build still rejects every rehearsal-only page");
+  } else if (helpApi && help) {
     await help.helpJourney({ page, api: helpApi, origin, view, check });
     assert.ok(!helpApi.state.error);
   } else if (stores && profileApi) {
