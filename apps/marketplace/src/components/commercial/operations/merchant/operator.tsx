@@ -1,4 +1,5 @@
 import { CalendarCheck2, ChevronDown, ChevronRight, Truck } from "lucide-react";
+import { HandInRecord } from "./hand-in-evidence";
 import { useMerchant } from "./format";
 import type { SettlementSummary } from "../../../../lib/commercial/merchant-desk";
 import { commerceApi, type ServerOrder } from "../../../../lib/commercial/server-adapter";
@@ -106,43 +107,12 @@ export function ReturnHandIn({
   run: (work: () => Promise<unknown>) => Promise<void>;
   reload: () => Promise<void>;
 }) {
-  const { t, time } = useMerchant();
+  const { t } = useMerchant();
   const scan = part.testReturnScan;
-  if (!scan || !part.returnNotice || part.returnReview || part.references.return) return null;
+  if (!scan || !part.returnNotice || part.returnReview) return null;
   if (scan.at !== null)
-    return (
-      <div className="md-layout">
-        <div
-          className="md-handin"
-          data-testid="return-scan-proof"
-          data-source={scan.source ?? "manual"}
-        >
-          <div className="md-heading">
-            <Truck size={19} aria-hidden />
-            {t(scan.source === "carrier" ? "testHandIn" : "testManualHandIn")}
-          </div>
-          <dl>
-            <div>
-              <dt>{t("carrierScan")}</dt>
-              <dd>
-                <time dateTime={new Date(scan.at).toISOString()}>{time(scan.at)}</time>
-              </dd>
-            </div>
-            {scan.reportedAt !== undefined && (
-              <div>
-                <dt>{t("carrierReported")}</dt>
-                <dd>
-                  <time dateTime={new Date(scan.reportedAt).toISOString()}>
-                    {time(scan.reportedAt)}
-                  </time>
-                </dd>
-              </div>
-            )}
-          </dl>
-          {scan.review && <p data-testid="return-scan-review">{t("handInCheck")}</p>}
-        </div>
-      </div>
-    );
+    return <HandInRecord scan={{ ...scan, at: scan.at }} received={!!part.references.return} />;
+  if (part.references.return) return null;
   if (scan.blocked === "carrier")
     return (
       <div className="md-layout">

@@ -153,28 +153,112 @@ function readBoundProof(ticket, part, lines, now) {
   };
 }
 
+// Read the evidence log once for all rounds. Do not copy observations into
+// the financial command chain or move an old timestamp to a new request.
 export function readReturnScan(s, order, part, lines) {
+  const round = roundOf(part);
+  const now = s.now();
+  const byRound = new Map();
+  for (const [source, rows] of [
+    [
+      "manual",
+      s.db
+        .prepare(
+          "SELECT * FROM test_return_scans WHERE order_id=? AND seller=?",
+        )
+        .all(order, part.sellerId),
+    ],
+    [
+      "carrier",
+      s.db
+        .prepare(
+          `SELECT b.*,e.occurred,e.reported,e.disposition FROM test_return_bindings b
+       LEFT JOIN test_return_carrier_events e USING(ticket,seller)
+       WHERE b.order_id=? AND b.seller=?`,
+        )
+        .all(order, part.sellerId),
+    ],
+  ]) {
+    for (const record of rows) {
+      if (
+        !positive(record.round) ||
+        record.round > round ||
+        byRound.has(record.round)
+      )
+        changed();
+      byRound.set(record.round, { source, record });
+    }
+  }
+  const priorHandIns = [];
+  for (const [index, entry] of (part.priorReturns ?? []).entries()) {
+    const earlier = byRound.get(index + 1);
+    if (!earlier) continue;
+    const { source, record: r } = earlier;
+    const n = entry.notice;
+    const line = lines.find(
+      (l) => l.sellerId === part.sellerId && l.offerId === n?.offerId,
+    );
+    if (
+      !n ||
+      !line ||
+      line.company !== part.company ||
+      n.sellerId !== part.sellerId ||
+      r.company !== part.company ||
+      r.offer !== n.offerId ||
+      r.opened !== Date.parse(n.requestedAt) ||
+      r.units !== n.units ||
+      r.units !== entry.return?.quantity ||
+      entry.return.lineId !== line.skuId
+    )
+      changed();
+    const carrier = source === "carrier";
+    if (
+      carrier &&
+      (r.bound < r.opened ||
+        r.sku !== line.skuId ||
+        r.pack !== line.packQuantity ||
+        r.quantity !== line.quantity)
+    )
+      changed();
+    const at = carrier ? r.occurred : r.scanned;
+    if (carrier && at === null) continue; // a reference alone proves no hand-in
+    if (
+      !positive(at) ||
+      at < r.opened ||
+      at > now ||
+      (carrier &&
+        (r.bound > at ||
+          !positive(r.reported) ||
+          r.reported < at ||
+          r.reported > now))
+    )
+      changed();
+    priorHandIns.push({
+      round: r.round,
+      at,
+      ...(carrier && { reportedAt: r.reported, source }),
+    });
+  }
+  const current = byRound.get(round);
+  const event = current?.source === "manual" ? current.record : null;
+  const ticket = current?.source === "carrier" ? current.record : null;
+  const enabled = s.testReturnScans?.scope === "isolated-return-scan-v1";
+  return {
+    ...(priorHandIns.length > 0 && { priorHandIns }),
+    ...currentScan(event, ticket, part, lines, now, enabled),
+  };
+}
+
+function currentScan(event, ticket, part, lines, now, enabled) {
   const n = part.returnNotice;
   const round = roundOf(part);
-  const event = s.db
-    .prepare(
-      "SELECT * FROM test_return_scans WHERE order_id=? AND seller=? AND round=?",
-    )
-    .get(order, part.sellerId, round);
-  const ticket = s.db
-    .prepare(
-      `SELECT b.*,e.occurred,e.reported,e.disposition FROM test_return_bindings b
-       LEFT JOIN test_return_carrier_events e USING(ticket,seller)
-       WHERE b.order_id=? AND b.seller=? AND b.round=?`,
-    )
-    .get(order, part.sellerId, round);
   if (ticket) {
     if (event || !n) changed();
-    return { testReturnScan: readBoundProof(ticket, part, lines, s.now()) };
+    return { testReturnScan: readBoundProof(ticket, part, lines, now) };
   }
-  const enabled = s.testReturnScans?.scope === "isolated-return-scan-v1";
+
   if (!event && (!n || !enabled)) return {};
-  const now = s.now();
+
   if (
     event &&
     (!n ||

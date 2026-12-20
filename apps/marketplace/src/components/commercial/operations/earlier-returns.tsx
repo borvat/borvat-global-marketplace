@@ -1,5 +1,6 @@
 import type { ServerOrder, EarlierReturn } from "../../../lib/commercial/server-adapter";
 import { useShopCopy, useShopDate, useShopMoney } from "../shop/i18n";
+import { HandInRecord } from "./merchant/hand-in-evidence";
 import { Inspection, OrderEvidence } from "./order-evidence";
 
 type Portion = ServerOrder["portions"][number];
@@ -48,6 +49,7 @@ export function EarlierReturns({
           const line = order.lines.find(
             (l) => l.sellerId === portion.sellerId && l.skuId === row.skuId,
           );
+          const handIn = portion.priorHandIns?.find((scan) => scan.round === round);
           const inspection = priorStatus(portion, entry);
           const { notice, ...references } = entry;
           const previous = { ...portion, references, inspection };
@@ -80,6 +82,7 @@ export function EarlierReturns({
                   </>
                 )}
               </p>
+              {handIn && <HandInRecord scan={handIn} earlier received />}
               <p className="py-2 text-xs font-semibold">
                 {copy(
                   row.source === "accounting"

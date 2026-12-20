@@ -401,7 +401,15 @@ function OrderCard({
             )}
             {operator && operator.role !== "guest" && (
               <ServerStep
-                key={(p.returnRound ?? 1) + "-" + (p.returnNotice?.offerId ?? "")}
+                key={JSON.stringify([
+                  order.id,
+                  p.sellerId,
+                  p.returnRound ?? 1,
+                  p.returnNotice?.offerId,
+                  p.returnNotice?.requestedAt,
+                  p.returnNotice?.units,
+                  p.testReturnScan?.at,
+                ])}
                 order={order}
                 portion={p}
                 run={run}

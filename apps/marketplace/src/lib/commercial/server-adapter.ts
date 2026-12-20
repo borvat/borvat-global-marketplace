@@ -88,6 +88,13 @@ export type SettledReturn = {
   amountCents: number;
 };
 type Reference = Record<string, string | number>;
+export type HandInEvidence = {
+  round: number;
+  at: number;
+  reportedAt?: number;
+  source?: "carrier";
+  review?: true;
+};
 export type EarlierReturn = {
   return: Reference;
   credit: Reference;
@@ -175,14 +182,11 @@ export type ServerOrder = {
   }[];
   portions: {
     testDocuments?: DocumentView;
-    testReturnScan?: {
-      round: number;
+    testReturnScan?: Omit<HandInEvidence, "at"> & {
       at: number | null;
-      reportedAt?: number;
-      source?: "carrier";
       blocked?: "review" | "possession" | "carrier";
-      review?: true;
     };
+    priorHandIns?: HandInEvidence[];
     sellerId: string;
     company: string;
     state: string;

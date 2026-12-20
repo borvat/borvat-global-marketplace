@@ -311,6 +311,12 @@ test("Timely physical hand-in and delayed report are distinct. Restore and a sec
   assert.deepEqual(receive(msg), { state: "transit", replay: true });
   f.register(1, 2);
   assert.equal(row().at, null);
+  const history = () => s.order(f.a, id).portions[0].priorHandIns;
+  assert.deepEqual(history(), [
+    { round: 1, at: msg.occurredAt, reportedAt, source: "carrier" },
+  ]);
+  assert.deepEqual(history(), s.order(f.buyer, id).portions[0].priorHandIns);
+  assert.ok(!JSON.stringify(history()).includes(ticket));
   const next = f.enroll(2);
   assert.notEqual(next, ticket);
   assert.deepEqual(receive(msg), { state: "transit", replay: true });

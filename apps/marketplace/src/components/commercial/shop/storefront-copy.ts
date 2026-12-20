@@ -3095,6 +3095,12 @@ export const storefrontCopy: Translations = {
     "Dispatch recorded",
     "سُجّل الشحن",
   ],
+  "Ontvangst retour boeken": [
+    "Retoureneingang buchen",
+    "Enregistrer la réception du retour",
+    "Record return arrival",
+    "تسجيل استلام المرتجع",
+  ],
   "Retour ontvangen": [
     "Rücksendung eingegangen",
     "Retour reçu",

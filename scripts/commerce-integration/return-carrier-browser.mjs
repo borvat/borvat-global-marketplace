@@ -50,6 +50,28 @@ export async function returnCarrierJourney({
     await proof.evaluate((node) => node.scrollIntoView({ block: "center" }));
     await shot(page, lang + "-" + state + "-handin");
   };
+  async function count(page, snapshot = false) {
+    const id = (key) => page.getByTestId(key);
+    const field = id("return-count-demo-a");
+    const save = id("step-demo-a-return");
+    assert.equal(await field.inputValue(), "");
+    assert.equal(await id("return-line-demo-a").count(), 0);
+    assert.ok(await save.isDisabled());
+    for (const n of ["9", "11", "10.0", "0", "1e1"]) {
+      await field.fill(n);
+      assert.ok(await save.isDisabled());
+      assert.equal(await field.getAttribute("aria-invalid"), "true");
+      assert.ok(await id("return-difference").isVisible());
+    }
+    if (snapshot) {
+      await field.fill("9");
+      await field.evaluate((node) => node.scrollIntoView({ block: "center" }));
+      await shot(page, "fr-" + state + "-difference");
+    }
+    await field.fill("10");
+    assert.equal(await id("return-difference").count(), 0);
+    assert.ok(await save.isEnabled());
+  }
   for (const [country, lang, width] of [
     ["NL", "nl", 1240],
     ["DE", "de", 390],
@@ -78,6 +100,7 @@ export async function returnCarrierJourney({
     assert.equal(await id("desk-task-check").count(), delayed ? 1 : 0);
     await claim.getByRole("button").click();
     await report(page, lang + "-" + country);
+    await count(page, country === "BE" && lang === "fr");
     await page.context().close();
     pass(
       country +
@@ -96,6 +119,27 @@ export async function returnCarrierJourney({
   await report(admin, "operator");
   pass(
     "The operator sees the same return and report instants. Only the original shop is affected.",
+  );
+  const writes = [];
+  admin.on("request", (r) => {
+    if (r.method() === "POST" && r.url().endsWith("/action"))
+      writes.push(r.postDataJSON().action);
+  });
+  await count(admin);
+  assert.deepEqual(writes, []);
+  await admin.getByTestId("step-demo-a-return").click();
+  await admin.getByTestId("step-demo-a-credit").waitFor();
+  assert.deepEqual(writes, ["return"]);
+  assert.ok(await admin.getByTestId("return-scan-proof").isVisible());
+  assert.equal(await admin.getByTestId("return-scan").count(), 0);
+  assert.equal(await admin.getByTestId("return-scan-review").count(), 0);
+  const updated = await signIn("demo-a", 1024);
+  const after = await statement(updated);
+  assert.equal(after.heldCents, 5000);
+  assert.equal(after.creditedCents, 0);
+  assert.equal(after.claims[0].status, "received");
+  pass(
+    "The physical check starts blank. A discrepancy sends nothing. Confirming ten units logs one warehouse arrival and leaves the carrier receipt visible. Credit remains separate.",
   );
   return {
     state,
