@@ -176,7 +176,22 @@ export const supabase = {
       };
     },
   },
-  async rpc(method, args) {
+  rpc(method, args) {
+    if (method === "seller_list_workspaces" && sample.intake) {
+      const result = intakeRpc(sample, user, method, args);
+      const query = {
+        order: () => query,
+        range: (a, b) => ({
+          ...result,
+          count: result.data?.length ?? null,
+          data: result.data?.slice(a, b + 1) ?? null,
+        }),
+      };
+      return query;
+    }
+    return this.invoke(method, args);
+  },
+  async invoke(method, args) {
     if (sample.intake) return intakeRpc(sample, user, method, args);
     if (method === "seller_is_approved_for_publication" && sample.catalogue) {
       if (sample.noGate || args.p_seller_id !== user)

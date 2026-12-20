@@ -349,7 +349,12 @@ export function matchRegister(items: RegisterItem[], raw: string) {
   );
   return matches.length === 1 ? matches[0] : null;
 }
-export function registerRows(items: RegisterItem[], filter: { q: string; stock: StockFilter }) {
+export type RegisterFilter = { q: string; stock: StockFilter; exact?: string };
+export function registerRows(items: RegisterItem[], filter: RegisterFilter) {
+  if (filter.exact !== undefined) {
+    const row = matchRegister(items, filter.q);
+    return row && filter.stock === "all" && row.sku === filter.exact ? [row] : [];
+  }
   const key = filter.q.trim().toLowerCase(),
     serial = gtinKey(key);
   return items.filter((item) => {

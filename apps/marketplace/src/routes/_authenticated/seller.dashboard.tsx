@@ -212,9 +212,15 @@ function Overview({ owner }: { owner: string }) {
         </div>
       </section>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted px-4 py-3">
-        <p>Oefenen zonder gegevens van dit account? De demonstratie bevat alleen voorbeelden.</p>
+        <p>
+          Bekijk de catalogus en voorraad van je bedrijf, los van de producten op dit
+          verkoopaccount.
+        </p>
         <Link to="/seller/manager" className="font-bold text-brand underline underline-offset-4">
-          Demonstratie openen
+          Bedrijfsbeheer openen
+        </Link>
+        <Link to="/seller/order-desk" className="font-bold text-brand underline underline-offset-4">
+          Oefenen met voorbeeldorders
         </Link>
       </div>
     </div>

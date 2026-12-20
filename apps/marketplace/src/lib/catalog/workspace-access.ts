@@ -154,3 +154,14 @@ export async function checkStore(db: CatalogueClient, scope: Scope, initial: Sto
   if (JSON.stringify(latest) !== JSON.stringify(initial)) invalidReport();
   await assertSellerAccount(db, scope.actor);
 }
+
+export function sameStore(member: DirectoryItem, row: StoreRecord | null) {
+  return (
+    !!row &&
+    row.id === member.store_id &&
+    row.company_id === member.company_id &&
+    row.slug === member.store_slug &&
+    row.display_name === member.store_name &&
+    row.status === member.store_status
+  );
+}

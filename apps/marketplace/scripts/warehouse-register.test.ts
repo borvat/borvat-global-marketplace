@@ -396,3 +396,18 @@ test("stock report refuses changed permission, selection, user, scope, label or 
   s.tables.seller_list_workspaces[0].store_name = "Onduidelijk";
   await assert.rejects(read());
 });
+
+test("an exact scan can be exported independently even when the code is a shared prefix", async () => {
+  const { s, db } = fixture();
+  s.tables.catalog_skus[0].code = "LAMP-1";
+  s.tables.catalog_skus[1].code = "LAMP-10";
+  const member = (await workspaces(db, person))[0];
+  const report = await warehouse(db, scope);
+  const sku = matchRegister(report.items, "lamp-1")!;
+  const filter = { stock: "all", q: "lamp-1", exact: sku.sku } as const;
+  const csv = await verifiedStockCsv(db, scope, member, filter, [sku]);
+  assert.match(csv, /LAMP-1"/);
+  assert.doesNotMatch(csv, /LAMP-10/);
+  const wrong = { ...filter, exact: keyFor(99) };
+  await assert.rejects(verifiedStockCsv(db, scope, member, wrong, [sku]));
+});

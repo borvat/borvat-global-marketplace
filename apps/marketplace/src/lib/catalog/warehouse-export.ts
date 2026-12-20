@@ -6,7 +6,12 @@ import {
   type DirectoryItem,
   type Scope,
 } from "./workspace-access";
-import { warehouse, registerRows, type RegisterItem, type StockFilter } from "./warehouse-register";
+import {
+  warehouse,
+  registerRows,
+  type RegisterItem,
+  type RegisterFilter,
+} from "./warehouse-register";
 
 // Report only. Quote even numeric fields, keep identifiers as text and neutralise
 // spreadsheet formulas after removing hidden formatting and line breaks.
@@ -35,7 +40,7 @@ export async function verifiedStockCsv(
   db: CatalogueClient,
   scope: Scope,
   member: DirectoryItem,
-  filter: { stock: StockFilter; q: string },
+  filter: RegisterFilter,
   displayed: RegisterItem[],
 ) {
   if (!displayed.length || member.company_id !== scope.company || member.store_id !== scope.store)
