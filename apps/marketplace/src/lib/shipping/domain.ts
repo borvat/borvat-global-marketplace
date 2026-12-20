@@ -7,6 +7,15 @@
  * adapter is an interface plus deterministic fake so the real integration can
  * be wired later behind the same boundary after separate approval.
  */
+import { SETTLEMENT_ZONE, shopDay } from "../../../../../packages/markets/settlement.mjs";
+import { renderLabelDocument, renderPackingList } from "./documents";
+export {
+  barcodeSvg,
+  BORVAT_WORDMARK_HTML,
+  renderLabelDocument,
+  renderPackingList,
+} from "./documents";
+
 export const SHIPPING_SIMULATION_ONLY = true;
 export const REAL_CARRIER_ENABLED = false;
 export const SHIPPING_RULE_VERSION = "borvat-shipping-2026-12-18-v1";
@@ -61,7 +70,7 @@ export interface TierQuote {
 }
 
 export function tierForPreviousQuarterParcels(parcels: number): 1 | 2 | 3 {
-  if (!Number.isInteger(parcels) || parcels < 0) throw new Error("invalid_parcel_count");
+  if (!Number.isSafeInteger(parcels) || parcels < 0) throw new Error("invalid_parcel_count");
   if (parcels <= 3000) return 1;
   if (parcels <= 5999) return 2;
   return 3;
@@ -71,7 +80,11 @@ export function quoteTierPrice(
   contractPriceCentsExVat: number,
   previousQuarterParcels: number,
 ): TierQuote {
-  if (!Number.isInteger(contractPriceCentsExVat) || contractPriceCentsExVat < 0)
+  if (
+    !Number.isSafeInteger(contractPriceCentsExVat) ||
+    contractPriceCentsExVat > Number.MAX_SAFE_INTEGER - 150 ||
+    contractPriceCentsExVat < 0
+  )
     throw new Error("invalid_contract_price");
   const tier = tierForPreviousQuarterParcels(previousQuarterParcels);
   const marginCentsExVat = tier === 1 ? 150 : tier === 2 ? 90 : 30;
@@ -90,17 +103,26 @@ export function quoteTierPrice(
   };
 }
 
-/** Previous calendar quarter window for a date, price fixed for current quarter. */
+/** Prices use the previous completed calendar quarter in the settlement
+ * zone. Both boundaries are local midnight, with an exclusive upper end. */
+const hourAt = new Intl.DateTimeFormat("en-GB", {
+  timeZone: SETTLEMENT_ZONE,
+  hour: "2-digit",
+  hourCycle: "h23",
+});
+function quarterStart(year: number, month: number) {
+  // At UTC midnight on these four dates Amsterdam is UTC+1 or UTC+2.
+  const utc = Date.UTC(year, month, 1);
+  return new Date(utc - Number(hourAt.format(utc)) * 3600000).toISOString();
+}
 export function previousCalendarQuarter(date: Date): { start: string; end: string; label: string } {
-  const year = date.getUTCFullYear();
-  const quarter = Math.floor(date.getUTCMonth() / 3);
+  const [year, month] = shopDay(date.getTime()).split("-").map(Number);
+  const quarter = Math.floor((month - 1) / 3);
   const prevYear = quarter === 0 ? year - 1 : year;
   const prevQuarter = quarter === 0 ? 3 : quarter - 1;
-  const start = new Date(Date.UTC(prevYear, prevQuarter * 3, 1));
-  const end = new Date(Date.UTC(prevYear, prevQuarter * 3 + 3, 1));
   return {
-    start: start.toISOString(),
-    end: end.toISOString(),
+    start: quarterStart(prevYear, prevQuarter * 3),
+    end: quarterStart(year, quarter * 3),
     label: `${prevYear}-Q${prevQuarter + 1}`,
   };
 }
@@ -115,33 +137,122 @@ export interface ParcelRecord {
   isReturn: boolean;
 }
 
-/** Tier counting: actual BORVAT-handed parcels once; never printed labels. */
+const viaBorvat = (option: ShippingOption) =>
+  option === "borvat_warehouse_pack_ship" || option === "borvat_arranged_from_seller";
+const isProof = (proof: unknown) =>
+  proof === "carrier_acceptance_scan" || proof === "dropoff_receipt";
+const hasText = (value: unknown): value is string =>
+  typeof value === "string" && value.trim().length > 0 && value.length <= 256;
+
 export function countTierParcels(parcels: ParcelRecord[]): number {
-  const seen = new Set<string>();
-  for (const parcel of parcels) {
-    if (parcel.option === "seller_self_ship") continue;
-    if (parcel.cancelled || parcel.unusedLabel || parcel.isReturn) continue;
-    if (!parcel.handedOver || !parcel.evidence) continue;
-    seen.add(parcel.parcelId);
+  const seen = new Set<string>(),
+    excluded = new Set<string>();
+  for (const p of parcels) {
+    if (!hasText(p.parcelId)) continue;
+    const id = p.parcelId.trim();
+    if (
+      !viaBorvat(p.option) ||
+      p.cancelled !== false ||
+      p.isReturn !== false ||
+      p.unusedLabel !== false
+    )
+      excluded.add(id);
+    else if (p.handedOver === true && isProof(p.evidence)) seen.add(id);
   }
+  for (const id of excluded) seen.delete(id);
   return seen.size;
+}
+
+/** One store, one legal company. The first accepted physical handover
+ * controls the quarter, even if a later scan crosses the boundary. */
+export type ParcelEvidence = ParcelRecord & {
+  storeId: string;
+  companyId: string;
+  handedOverAt: string | null;
+};
+export function priorQuarterVolume(
+  records: ParcelEvidence[],
+  scope: { storeId: string; companyId: string },
+  now: Date,
+) {
+  if (!hasText(scope.storeId) || !hasText(scope.companyId)) throw new Error("invalid_scope");
+  const period = previousCalendarQuarter(now);
+  const first = new Map<string, number>(),
+    blocked = new Set<string>();
+  for (const p of records) {
+    if (p.storeId !== scope.storeId || p.companyId !== scope.companyId || !hasText(p.parcelId))
+      continue;
+    const id = p.parcelId.trim();
+    if (
+      !viaBorvat(p.option) ||
+      p.cancelled !== false ||
+      p.isReturn !== false ||
+      p.unusedLabel !== false
+    ) {
+      blocked.add(id);
+      continue;
+    }
+    if (p.handedOver !== true || !isProof(p.evidence) || !p.handedOverAt) continue;
+    first.set(id, Math.min(first.get(id) ?? Infinity, instant(p.handedOverAt)));
+  }
+  const eligible = [...first].filter(
+    ([id, time]) =>
+      !blocked.has(id) && time >= Date.parse(period.start) && time < Date.parse(period.end),
+  );
+  return { period, parcels: eligible.length, tier: tierForPreviousQuarterParcels(eligible.length) };
 }
 
 export function validateShippingOption(order: ShippingOrder): string[] {
   const errors: string[] = [];
+  if (!viaBorvat(order.option) && order.option !== "seller_self_ship")
+    errors.push("unsupported_shipping_option");
+  if (!["NL", "BE", "DE", "FR"].includes(order.buyerCountry))
+    errors.push("unsupported_destination");
+  if (
+    ![
+      order.orderId,
+      order.orderNumber,
+      order.seller?.storeId,
+      order.seller?.storeName,
+      order.seller?.senderAddress,
+    ].every(hasText)
+  )
+    errors.push("order_identity_required");
   if (order.option === "borvat_warehouse_pack_ship" && order.stockLocation !== "borvat_warehouse")
     errors.push("warehouse_option_requires_stock_in_borvat_warehouse");
   if (order.option === "borvat_arranged_from_seller" && order.stockLocation !== "seller")
     errors.push("arranged_option_requires_stock_at_seller");
   if (order.option === "seller_self_ship") {
+    if (order.stockLocation !== "seller") errors.push("self_ship_requires_stock_at_seller");
     const days = order.selfShipDaysByCountry?.[order.buyerCountry];
-    if (!Number.isInteger(days) || (days ?? 0) < 1)
+    if (!Number.isSafeInteger(days) || (days ?? 0) < 1)
       errors.push("self_ship_delivery_days_required_for_buyer_country");
   }
-  if (!order.items.length) errors.push("order_items_required");
-  if (order.items.some((item) => item.quantity < 1 || item.weightGrams <= 0))
+  if (!Array.isArray(order.items) || !order.items.length) errors.push("order_items_required");
+  else if (
+    order.items.some(
+      (i) =>
+        !hasText(i?.sku) ||
+        !hasText(i?.title) ||
+        !Number.isSafeInteger(i.quantity) ||
+        i.quantity < 1 ||
+        !Number.isSafeInteger(i.weightGrams) ||
+        i.weightGrams < 1,
+    ) ||
+    !Number.isSafeInteger(totalWeight(order))
+  )
     errors.push("invalid_item_quantity_or_weight");
+  if (!Number.isSafeInteger(order.purchaseValueCents) || order.purchaseValueCents < 0)
+    errors.push("invalid_purchase_value");
   return errors;
+}
+
+function totalWeight(order: ShippingOrder) {
+  return order.items.reduce((sum, i) => sum + i.quantity * i.weightGrams, 0);
+}
+function assertOrder(order: ShippingOrder) {
+  const errors = validateShippingOption(order);
+  if (errors.length) throw new Error(errors.join(","));
 }
 
 export function deliveryPromise(order: ShippingOrder): {
@@ -202,7 +313,7 @@ export class FakeSendcloudAdapter implements CarrierAdapter {
   readonly name = "sendcloud-fake";
   readonly realCarrier = false;
   createLabel(request: CarrierLabelRequest): CarrierLabel {
-    const trackingNumber = `SIM-${hash(request.orderId)}`;
+    const trackingNumber = `SIM-${hash(JSON.stringify([request.sender.storeId, request.orderId, request.service]))}`;
     return {
       trackingNumber,
       carrier: "SIM-NL-ONE-CARRIER",
@@ -216,63 +327,6 @@ export class FakeSendcloudAdapter implements CarrierAdapter {
   track(): { status: string; simulated: true } {
     return { status: "label_created", simulated: true };
   }
-}
-
-export function barcodeSvg(value: string): string {
-  const bars = [...hash(value).repeat(4)]
-    .map((char, index) => {
-      const width = (parseInt(char, 16) % 3) + 1;
-      return `<rect x="${index * 4}" y="0" width="${width}" height="48" fill="#111"/>`;
-    })
-    .join("");
-  return `<svg role="img" aria-label="barcode ${value}" viewBox="0 0 128 48" xmlns="http://www.w3.org/2000/svg">${bars}</svg>`;
-}
-
-const escapeHtml = (value: string) =>
-  value.replace(
-    /[&<>"']/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!,
-  );
-
-export const BORVAT_WORDMARK_HTML =
-  '<span style="font-weight:800;letter-spacing:.08em">BOR<span style="color:#d71920">V</span>AT</span>';
-
-export function renderLabelDocument(request: CarrierLabelRequest, trackingNumber: string): string {
-  return [
-    `<section class="shipping-label" data-simulated="true">`,
-    BORVAT_WORDMARK_HTML,
-    request.sender.logoUrl
-      ? `<img alt="${escapeHtml(request.sender.storeName)} logo" src="${escapeHtml(request.sender.logoUrl)}">`
-      : "",
-    `<p>Sender: ${escapeHtml(request.sender.storeName)} — ${escapeHtml(request.sender.senderAddress)}</p>`,
-    `<p>Destination: ${escapeHtml(request.destinationCountry)} · ${request.weightGrams}g · ${escapeHtml(request.service)}</p>`,
-    `<p>Tracking: ${trackingNumber}</p>`,
-    barcodeSvg(trackingNumber),
-    `<p>SIMULATED LABEL — not a real carrier label</p>`,
-    `</section>`,
-  ].join("\n");
-}
-
-export function renderPackingList(order: ShippingOrder, trackingNumber: string): string {
-  const rows = order.items
-    .map(
-      (item) =>
-        `<li>${item.imageUrl ? `<img alt="${escapeHtml(item.title)}" src="${escapeHtml(item.imageUrl)}">` : ""}` +
-        `${escapeHtml(item.title)} (${escapeHtml(item.sku)}) × ${item.quantity}</li>`,
-    )
-    .join("");
-  return [
-    `<section class="packing-list" data-simulated="true">`,
-    BORVAT_WORDMARK_HTML,
-    order.seller.logoUrl
-      ? `<img alt="${escapeHtml(order.seller.storeName)} logo" src="${escapeHtml(order.seller.logoUrl)}">`
-      : "",
-    `<h1>Packing list ${escapeHtml(order.orderNumber)}</h1>`,
-    `<p>Sold by ${escapeHtml(order.seller.storeName)} · Tracking ${trackingNumber}</p>`,
-    `<ul>${rows}</ul>`,
-    barcodeSvg(order.orderNumber),
-    `</section>`,
-  ].join("\n");
 }
 
 /* ---------------- Confirmation, idempotent labels, charges ---------------- */
@@ -298,73 +352,147 @@ export interface ShipmentConfirmation {
   realCarrier: false;
 }
 
-export class ShippingDesk {
-  private confirmations = new Map<string, ShipmentConfirmation>();
-  private charges: Array<{ orderId: string; centsExVat: number; kind: "label" | "return_label" }> =
-    [];
+export type LabelCharge = Readonly<{
+  orderId: string;
+  centsExVat: number;
+  kind: "label" | "return_label";
+  returnId?: string;
+}>;
+type ReturnPreview = Readonly<{
+  orderId: string;
+  responsible: "seller" | "borvat";
+  trackingNumber?: string;
+  labelDocument: string | null;
+  chargeCentsExVat: number;
+  simulated: true;
+}>;
+type Frozen<T> = { payload: string; result: Readonly<T> };
+function identity(value: unknown): string {
+  if (Array.isArray(value)) return "[" + value.map(identity).join(",") + "]";
+  if (value && typeof value === "object")
+    return (
+      "{" +
+      Object.entries(value)
+        .filter(([, v]) => v !== undefined)
+        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+        .map(([k, v]) => JSON.stringify(k) + ":" + identity(v))
+        .join(",") +
+      "}"
+    );
+  return JSON.stringify(value);
+}
 
-  constructor(private adapter: CarrierAdapter = new FakeSendcloudAdapter()) {}
+export class ShippingDesk {
+  private readonly confirmations = new Map<string, Frozen<ShipmentConfirmation>>();
+  private readonly returns = new Map<string, Frozen<ReturnPreview>>();
+  private readonly charges: LabelCharge[] = [];
+  private readonly tracking = new Set<string>();
+  private storeId?: string;
+
+  constructor(private readonly adapter: CarrierAdapter = new FakeSendcloudAdapter()) {
+    if (adapter.realCarrier !== false) throw new Error("simulation_only");
+  }
+
+  private check(order: ShippingOrder) {
+    if (this.storeId !== undefined && order.seller?.storeId !== this.storeId)
+      throw new Error("store_scope_conflict");
+    assertOrder(order);
+  }
+
+  private label(order: ShippingOrder, returnId?: string) {
+    if (this.adapter.realCarrier !== false) throw new Error("simulation_only");
+    const request: CarrierLabelRequest = {
+      orderId: returnId ? JSON.stringify([order.orderId, returnId]) : order.orderId,
+      sender: { ...order.seller },
+      destinationCountry: order.buyerCountry,
+      weightGrams: totalWeight(order),
+      service: returnId ? "RETURN" : order.buyerCountry === "NL" ? "NL-ONE-CARRIER" : "EU",
+    };
+    const label = this.adapter.createLabel(structuredClone(request));
+    if (
+      label.simulated !== true ||
+      !/^SIM-[A-Z0-9.-]{1,42}$/.test(label.trackingNumber) ||
+      !hasText(label.carrier)
+    )
+      throw new Error("invalid_simulated_label");
+    if (this.tracking.has(label.trackingNumber)) throw new Error("tracking_conflict");
+    // Only the locally produced document reaches the UI.
+    return {
+      trackingNumber: label.trackingNumber,
+      carrier: label.carrier,
+      labelDocument: renderLabelDocument(request, label.trackingNumber),
+    };
+  }
 
   confirm(input: ConfirmInput): ShipmentConfirmation {
-    const existing = this.confirmations.get(input.order.orderId);
-    if (existing) return existing; // double click / retry: same label, one charge
-    const errors = validateShippingOption(input.order);
-    if (errors.length) throw new Error(errors.join(","));
-    const order = input.order;
-
+    const { order } = input;
+    this.check(order);
+    const payload = identity(input);
+    const existing = this.confirmations.get(order.orderId);
+    if (existing) {
+      if (existing.payload !== payload) throw new Error("confirmation_conflict");
+      return existing.result;
+    }
+    const common = {
+      orderId: order.orderId,
+      option: order.option,
+      simulated: true as const,
+      realCarrier: false as const,
+    };
+    let confirmation: ShipmentConfirmation;
     if (order.option === "seller_self_ship") {
-      if (!input.selfShipCarrier || !input.selfShipTrackingNumber)
+      const carrier = input.selfShipCarrier?.trim(),
+        code = input.selfShipTrackingNumber?.trim();
+      if (
+        !carrier ||
+        !code ||
+        !/^[a-zA-Z0-9 -]{1,60}$/.test(carrier) ||
+        !/^[a-zA-Z0-9.-]{3,48}$/.test(code)
+      )
         throw new Error("self_ship_carrier_and_tracking_required");
-      const confirmation: ShipmentConfirmation = {
-        orderId: order.orderId,
-        option: order.option,
-        trackingNumber: input.selfShipTrackingNumber,
-        carrier: input.selfShipCarrier,
+      if (this.tracking.has(code)) throw new Error("tracking_conflict");
+      confirmation = {
+        ...common,
+        trackingNumber: code,
+        carrier,
         labelDocument: null,
         packingList: null,
         chargeCentsExVat: 0,
         tier: null,
-        simulated: true,
-        realCarrier: false,
       };
-      this.confirmations.set(order.orderId, confirmation);
-      return confirmation;
+    } else {
+      if (
+        input.documentChoice !== "label_only" &&
+        input.documentChoice !== "label_and_packing_list"
+      )
+        throw new Error("document_choice_required");
+      const quote = quoteTierPrice(order.contractPriceCentsExVat, input.previousQuarterParcels);
+      const label = this.label(order);
+      confirmation = {
+        ...common,
+        ...label,
+        packingList:
+          input.documentChoice === "label_and_packing_list"
+            ? renderPackingList(order, label.trackingNumber)
+            : null,
+        chargeCentsExVat: quote.sellerPriceCentsExVat,
+        tier: quote.tier,
+      };
+      this.charges.push(
+        Object.freeze({
+          orderId: order.orderId,
+          centsExVat: confirmation.chargeCentsExVat,
+          kind: "label",
+        }),
+      );
     }
-
-    if (!input.documentChoice) throw new Error("document_choice_required");
-    const quote = quoteTierPrice(order.contractPriceCentsExVat, input.previousQuarterParcels);
-    const label = this.adapter.createLabel({
-      orderId: order.orderId,
-      sender: order.seller,
-      destinationCountry: order.buyerCountry,
-      weightGrams: order.items.reduce((sum, item) => sum + item.weightGrams * item.quantity, 0),
-      service: order.buyerCountry === "NL" ? "NL-ONE-CARRIER" : "EU",
-    });
-    const confirmation: ShipmentConfirmation = {
-      orderId: order.orderId,
-      option: order.option,
-      trackingNumber: label.trackingNumber,
-      carrier: label.carrier,
-      labelDocument: label.labelDocument,
-      packingList:
-        input.documentChoice === "label_and_packing_list"
-          ? renderPackingList(order, label.trackingNumber)
-          : null,
-      chargeCentsExVat: quote.sellerPriceCentsExVat,
-      tier: quote.tier,
-      simulated: true,
-      realCarrier: false,
-    };
-    this.confirmations.set(order.orderId, confirmation);
-    this.charges.push({
-      orderId: order.orderId,
-      centsExVat: confirmation.chargeCentsExVat,
-      kind: "label",
-    });
+    this.storeId = order.seller.storeId;
+    this.tracking.add(confirmation.trackingNumber);
+    this.confirmations.set(order.orderId, { payload, result: Object.freeze(confirmation) });
     return confirmation;
   }
 
-  /** Bulk confirmation: same per-order rules, partial failures reported. */
+  /** Process independently so a blocked row remains visible and retryable. */
   confirmBulk(
     inputs: ConfirmInput[],
   ): Array<
@@ -383,65 +511,106 @@ export class ShippingDesk {
     });
   }
 
-  /** Reprint is idempotent: same label, same tracking, no new charge. */
   reprint(orderId: string): ShipmentConfirmation {
     const existing = this.confirmations.get(orderId);
     if (!existing) throw new Error("shipment_not_confirmed");
-    return existing;
+    return existing.result;
+  }
+  /** Review estimates only. They are never posted to the balance, nor
+   * counted as evidence that the carrier accepted a parcel. */
+  chargeLines(): ReadonlyArray<LabelCharge> {
+    return Object.freeze([...this.charges]);
   }
 
-  chargeLines(): ReadonlyArray<{ orderId: string; centsExVat: number; kind: string }> {
-    return this.charges;
-  }
-
-  createReturn(order: ShippingOrder, previousQuarterParcels: number) {
+  createReturn(
+    order: ShippingOrder,
+    previousQuarterParcels: number,
+    returnId = "original",
+  ): ReturnPreview {
+    this.check(order);
+    if (!hasText(returnId) || returnId !== returnId.trim()) throw new Error("invalid_return_id");
+    const key = JSON.stringify([order.orderId, returnId]);
+    const payload = identity({ order, previousQuarterParcels, returnId });
     if (order.option === "seller_self_ship") {
-      return {
+      // A self-ship request produces no label or debit, even on a retry.
+      return Object.freeze({
         orderId: order.orderId,
-        responsible: "seller" as const,
+        responsible: "seller",
         labelDocument: null,
         chargeCentsExVat: 0,
-        simulated: true as const,
-      };
+        simulated: true,
+      });
+    }
+    const existing = this.returns.get(key);
+    if (existing) {
+      if (existing.payload !== payload) throw new Error("return_confirmation_conflict");
+      return existing.result;
     }
     const quote = quoteTierPrice(order.contractPriceCentsExVat, previousQuarterParcels);
-    const label = this.adapter.createLabel({
-      orderId: `${order.orderId}-return`,
-      sender: order.seller,
-      destinationCountry: order.buyerCountry,
-      weightGrams: order.items.reduce((sum, item) => sum + item.weightGrams * item.quantity, 0),
-      service: "RETURN",
-    });
-    this.charges.push({
+    const label = this.label(order, returnId);
+    const result: ReturnPreview = Object.freeze({
       orderId: order.orderId,
-      centsExVat: quote.sellerPriceCentsExVat,
-      kind: "return_label",
-    });
-    return {
-      orderId: order.orderId,
-      responsible: "borvat" as const,
+      responsible: "borvat",
       trackingNumber: label.trackingNumber,
       labelDocument: label.labelDocument,
       chargeCentsExVat: quote.sellerPriceCentsExVat,
-      simulated: true as const,
-    };
+      simulated: true,
+    });
+    this.storeId = order.seller.storeId;
+    this.tracking.add(label.trackingNumber);
+    this.charges.push(
+      Object.freeze({
+        orderId: order.orderId,
+        returnId,
+        centsExVat: quote.sellerPriceCentsExVat,
+        kind: "return_label",
+      }),
+    );
+    this.returns.set(key, { payload, result });
+    return result;
   }
 }
 
-/* ---------------- Weekly invoice ex VAT ---------------- */
-
+/** Non-posting weekly estimate. Tax is rounded once, in integer cents. */
 export function weeklyInvoice(
-  lines: Array<{ orderId: string; centsExVat: number; kind: string }>,
+  lines: ReadonlyArray<{ orderId: string; centsExVat: number; kind: string; returnId?: string }>,
   vatRatePercent: number,
 ) {
-  const subtotalCentsExVat = lines.reduce((sum, line) => sum + line.centsExVat, 0);
-  const vatCents = Math.round((subtotalCentsExVat * vatRatePercent) / 100);
+  const bps = Math.round(vatRatePercent * 100);
+  if (
+    !Number.isFinite(vatRatePercent) ||
+    vatRatePercent < 0 ||
+    vatRatePercent > 100 ||
+    Math.abs(bps - vatRatePercent * 100) > 1e-8
+  )
+    throw new Error("invalid_vat");
+  const keys = new Set<string>();
+  let subtotalCentsExVat = 0;
+  const details = lines.map(({ orderId, centsExVat, kind, returnId }) => {
+    if (
+      !hasText(orderId) ||
+      !["label", "return_label"].includes(kind) ||
+      !Number.isSafeInteger(centsExVat) ||
+      centsExVat < 0 ||
+      (returnId !== undefined && (kind !== "return_label" || !hasText(returnId)))
+    )
+      throw new Error("invalid_invoice_line");
+    const key = JSON.stringify([orderId, kind, returnId ?? "original"]);
+    if (keys.has(key)) throw new Error("duplicate_invoice_line");
+    keys.add(key);
+    subtotalCentsExVat += centsExVat;
+    if (!Number.isSafeInteger(subtotalCentsExVat)) throw new Error("invalid_total");
+    return { orderId, centsExVat, kind, ...(returnId ? { returnId } : {}), exVat: true as const };
+  });
+  const vatCents = Number((BigInt(subtotalCentsExVat) * BigInt(bps) + 5000n) / 10000n);
+  const totalCentsIncVat = subtotalCentsExVat + vatCents;
+  if (!Number.isSafeInteger(totalCentsIncVat)) throw new Error("invalid_total");
   return {
-    lines: lines.map((line) => ({ ...line, exVat: true as const })),
+    lines: details,
     subtotalCentsExVat,
     vatRatePercent,
     vatCents,
-    totalCentsIncVat: subtotalCentsExVat + vatCents,
+    totalCentsIncVat,
     cadence: "weekly_with_payout" as const,
   };
 }
@@ -457,31 +626,58 @@ export interface HandoverEvidence {
   promisedDeliveryAt: string;
 }
 
+function instant(value: string): number {
+  const match =
+    typeof value === "string" &&
+    /^(\d{4}-\d\d-\d\d)T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,6})?(?:Z|[+-](?:0\d|1[0-4]):[0-5]\d)$/.exec(
+      value,
+    );
+  if (
+    !match ||
+    !Number.isFinite(Date.parse(value)) ||
+    new Date(match[1] + "T00:00:00Z").toISOString().slice(0, 10) !== match[1]
+  )
+    throw new Error("invalid_shipping_instant");
+  return Date.parse(value);
+}
+
 export function attributeDelay(option: ShippingOption, evidence: HandoverEvidence) {
-  const proofs = [evidence.firstCarrierAcceptanceScanAt, evidence.dropoffReceiptAt].filter(
-    (value): value is string => Boolean(value),
-  );
-  const handoverProof = proofs.length ? proofs.sort()[0] : null;
-  const sellerHandedOnTime = handoverProof !== null && handoverProof <= evidence.deadlineAt;
-  const deliveredLate = evidence.deliveredAt
-    ? evidence.deliveredAt > evidence.promisedDeliveryAt
-    : false;
+  const deadline = instant(evidence.deadlineAt),
+    promised = instant(evidence.promisedDeliveryAt);
+  const handed = instant(evidence.handedOverAt);
+  const delivered = evidence.deliveredAt != null ? instant(evidence.deliveredAt) : null;
+  const scan =
+    evidence.firstCarrierAcceptanceScanAt != null
+      ? instant(evidence.firstCarrierAcceptanceScanAt)
+      : null;
+  const receipt = evidence.dropoffReceiptAt != null ? instant(evidence.dropoffReceiptAt) : null;
+  const deliveredLate = delivered !== null && delivered > promised;
+  const proof = receipt !== null && (scan === null || receipt < scan) ? receipt : scan;
+  if (!viaBorvat(option) && option !== "seller_self_ship")
+    throw new Error("unsupported_shipping_option");
+  if (
+    (delivered !== null && (delivered < handed || (proof !== null && proof > delivered))) ||
+    (proof !== null && proof < handed) ||
+    promised < deadline
+  )
+    return { responsible: "review" as const, deductFromSeller: false, deliveredLate };
   if (option === "borvat_warehouse_pack_ship")
     return { responsible: "borvat_warehouse" as const, deductFromSeller: false, deliveredLate };
   if (option === "seller_self_ship")
     return { responsible: "seller" as const, deductFromSeller: deliveredLate, deliveredLate };
-  if (!sellerHandedOnTime)
-    return { responsible: "seller" as const, deductFromSeller: true, deliveredLate };
+  if (proof === null)
+    return { responsible: "review" as const, deductFromSeller: false, deliveredLate };
   return {
-    responsible: "carrier" as const,
-    deductFromSeller: false,
+    responsible: proof <= deadline ? ("carrier" as const) : ("seller" as const),
+    deductFromSeller: proof > deadline && deliveredLate,
     deliveredLate,
-    evidence: evidence.firstCarrierAcceptanceScanAt ? "acceptance_scan" : "dropoff_receipt",
+    evidence: proof === scan ? ("acceptance_scan" as const) : ("dropoff_receipt" as const),
   };
 }
 
 /** Loss/damage: label issuer owns the claim; compensation at purchase value. */
 export function lossDamageClaim(order: ShippingOrder) {
+  assertOrder(order);
   return {
     responsible: order.option === "seller_self_ship" ? ("seller" as const) : ("borvat" as const),
     compensationBasis: "purchase_value" as const,

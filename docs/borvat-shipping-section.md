@@ -33,3 +33,11 @@ Implemented in `apps/marketplace/src/lib/shipping/domain.ts`:
 Still unproven / separate approval required: real Sendcloud contract and
 prices, sender/VAT legal wording, carrier claim deadlines in seller guide,
 real label purchase, webhook tracking, and any activation.
+
+## 20 December integration review
+
+One simulated desk is scoped to a single store. The same confirmation can be reprinted without a new estimate. A different store, destination, quantity, selection or tier input cannot reuse it. A distinct return requires its own case ID. The default case covers the original single-return example. Weekly previews reject duplicates and unsafe amounts. The VAT rate remains an input to a simulation.
+
+The shipping module now has two separate records. A generated label yields a non-posting estimate. Only a documented handover counts towards volume. `priorQuarterVolume` filters by legal company and shop, considers the earliest proof per parcel and uses a half-open Amsterdam calendar quarter. Cancelled, unused, self-shipped and returned parcels do not qualify. A missing or inconsistent handover proof goes to review. A late scan cannot overrule an earlier timely receipt. No event here establishes possession by the customer or starts the seller's payout week.
+
+The Code 39 subset is for local order and simulation IDs. Printed pages load no third-party images. Sample artwork may be embedded as a small raster. No carrier service or routing information is encoded. Only the local, simulated adapter is allowed. All numbers remain study inputs, with no change to contractual prices or account balances.
