@@ -1,7 +1,7 @@
 /** The isolated storefront and the loopback order lab already carry
  * server/fixture inventory on their own catalogue. Never mix that scope
  * with a hosted Supabase session. Keep the public representation narrow. */
-import type { InventoryOfferLike, InventoryResolution } from "../inventory/domain";
+import type { InventoryOfferLike, InventoryResolution } from "./inventory-projection";
 import { ISOLATED_COMMERCE } from "./runtime-mode";
 
 export function rehearsalInventory(

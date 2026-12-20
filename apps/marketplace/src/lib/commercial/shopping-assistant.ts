@@ -19,7 +19,7 @@ import { packEstimates, type PackEstimate } from "./one-pack";
 import { shoppingCopy } from "./shopping-copy";
 import { exactProductPath, pairedItems } from "./shopping-pairs";
 import { offerReference, publicOfferKey } from "./offer-reference";
-import { applyInventorySnapshots, type InventoryResolution } from "../inventory/domain";
+import { applyInventorySnapshots, type InventoryResolution } from "./inventory-projection";
 
 const market = {
   country: z
