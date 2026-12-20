@@ -1,3 +1,4 @@
+import { recordProposal } from "../record-proposal";
 import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { supabaseForUser, ok, err } from "../supabase";
@@ -55,7 +56,8 @@ export default defineTool({
     try {
       const role = await requireRole(ctx, "seller", "admin");
       const owner = ctx.getUserId();
-      if (!role || !owner?.trim()) return err("Alleen verkopers");
+      if (!role || !owner || !z.uuid().safeParse(owner).success || !ctx.getToken()?.trim())
+        return err("Alleen verkopers");
       const parsed = z.object(fields).strict().safeParse(input);
       if (!parsed.success)
         return err(
@@ -125,24 +127,15 @@ export default defineTool({
       const choice = current.meets ? current : minimum;
       let id: string | undefined;
       if (form.save_suggestion && !current.meets) {
-        const { data: row, error: saveError } = await db
-          .from("product_suggestions")
-          .insert({
-            seller_id: owner,
-            product_id: product.id,
-            suggestion_type: "price",
-            current_value: { price_cents: current.priceCents, scenario, model: "pack-eur-v1" },
-            suggested_value: {
-              price_cents: choice.priceCents,
-              price_floor_cents: minimum.priceCents,
-            },
-            reasoning:
-              "Schatting per verkoopeenheid op basis van de opgegeven kosten en het margedoel. Controleer alle bedragen.",
-            product_updated_at_at_suggestion: product.updated_at,
-          })
-          .select("id")
-          .single();
-        if (saveError || !z.string().uuid().safeParse(row?.id).success) return err(responseError);
+        const row = await recordProposal(db, {
+          p_product_id: product.id,
+          p_kind: "price",
+          p_before: { price_cents: current.priceCents, scenario, model: "pack-eur-v1" },
+          p_after: { price_cents: choice.priceCents, price_floor_cents: minimum.priceCents },
+          p_note:
+            "Schatting per verkoopeenheid op basis van de opgegeven kosten en het margedoel. Controleer alle bedragen.",
+          p_expected_version: product.updated_at,
+        });
         id = row.id;
       }
       await logAudit(ctx, "recommend_price", "success", { role, output: { saved: !!id } });

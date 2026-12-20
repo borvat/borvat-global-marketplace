@@ -2,9 +2,8 @@
 // bindings substituted. Each tool builds queries with the real Supabase SDK.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { build } from "esbuild";
+import { toolHandlers } from "./mcp-test-loader.mjs";
 import { createClient } from "@supabase/supabase-js";
-import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
 
 const names = [
@@ -14,54 +13,7 @@ const names = [
   "get_shop_information",
   "get_recommendations",
 ];
-const dir = fileURLToPath(new URL("../src/lib/mcp/tools/", import.meta.url));
-const files = await build({
-  write: false,
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  metafile: true,
-  stdin: {
-    contents: [...names, "analyze_sales", "recommend_price"]
-      .map((n) => `export {default as ${n}} from "./${n}.ts"`)
-      .join(";\n"),
-    resolveDir: dir,
-    loader: "ts",
-  },
-  plugins: [
-    {
-      name: "in-memory",
-      setup(host) {
-        host.onResolve({ filter: /^(?:zod|@lovable.dev\/mcp-js)$/ }, ({ path }) => ({
-          path: import.meta.resolve(path),
-          external: true,
-        }));
-        host.onResolve({ filter: /^\.\.?\/(?:context|supabase)$/ }, () => ({
-          path: "scope",
-          namespace: "local",
-        }));
-        host.onLoad({ filter: /.*/, namespace: "local" }, () => ({
-          contents: `
-      export const supabaseForUser=ctx=>ctx.db;
-      export const readMemory=async()=>{throw Error("unnecessary access to account preferences");};
-      export const logAudit=async(ctx,...args)=>ctx.audit.push(args);
-      export const requireRole=async(ctx,...roles)=>ctx.isAuthenticated()&&roles.includes(ctx.role)?ctx.role:null;
-      export const ok=(text,structuredContent)=>({content:[{type:"text",text}],structuredContent});
-      export const err=text=>({content:[{type:"text",text}],isError:true});
-    `,
-        }));
-      },
-    },
-  ],
-});
-for (const f of Object.keys(files.metafile.inputs))
-  assert.doesNotMatch(
-    f,
-    /integrations\/supabase|\.server\.|@supabase\/|mcp\/(context|supabase)\.ts/,
-  );
-const tools = await import(
-  "data:text/javascript;base64," + Buffer.from(files.outputFiles[0].contents).toString("base64")
-);
+const tools = await toolHandlers([...names, "analyze_sales", "recommend_price"]);
 const id = (n) => `a0000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const owner = id(1),
   shop = id(2),
@@ -117,11 +69,12 @@ function fixture(opts = {}) {
           table,
           p,
           method,
-          ...(table === "product_suggestions" ? { insert: JSON.parse(init.body) } : {}),
+          ...(table === "record_product_suggestion_v1" ? { insert: JSON.parse(init.body) } : {}),
         });
         if (opts.failure === table)
           return Response.json({ message: "private database diagnostic" }, { status: 400 });
-        if (table === "product_suggestions") return Response.json({ id: id(91) });
+        if (table === "record_product_suggestion_v1")
+          return Response.json(opts.reply ?? { id: id(91), status: "pending", reused: false });
         if (table === "seller_commerce_identities")
           return Response.json([{ seller_id: owner, commerce_seller_id: "shop-A", active: true }], {
             headers: { "Content-Range": "0-0/1" },
@@ -424,16 +377,18 @@ test("pricing only records a deliberate version-bound draft with exact cents and
     env.requests.map((r) => [r.table, r.method]),
     [
       ["products", "GET"],
-      ["product_suggestions", "POST"],
+      ["record_product_suggestion_v1", "POST"],
     ],
   );
   const { insert, p } = env.requests[1];
-  assert.equal(p.get("select"), "id");
-  assert.equal(insert.suggested_value.price_cents, 2541);
-  assert.equal(insert.current_value.price_cents, 2495);
-  assert.equal(insert.current_value.scenario.feeBase, "net");
-  assert.equal(insert.product_updated_at_at_suggestion, ownedListing.updated_at);
-  assert.equal(insert.seller_id, owner);
+  assert.equal(p.has("select"), false);
+  assert.equal(insert.p_after.price_cents, 2541);
+  assert.equal(insert.p_before.price_cents, 2495);
+  assert.equal(insert.p_before.scenario.feeBase, "net");
+  assert.equal(insert.p_expected_version, ownedListing.updated_at);
+  assert.equal(insert.p_kind, "price");
+  assert.equal(insert.p_product_id, a);
+  assert.ok(!("seller_id" in insert));
   assert.doesNotMatch(
     JSON.stringify(env.audit),
     /purchase|storage|return_allowance|1000|2495|2541/,
@@ -466,7 +421,7 @@ test("no write for another owner, buyer, malformed snapshot or changed price", a
     assert.ok(!env.requests.some((r) => r.method === "POST"));
     clean(res);
   }
-  const dbFailure = pricing({ failure: "product_suggestions" });
+  const dbFailure = pricing({ failure: "record_product_suggestion_v1" });
   const res = await dbFailure.run("recommend_price", {
     ...proposal,
     expected_updated_at: ownedListing.updated_at,

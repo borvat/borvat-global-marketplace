@@ -1,40 +1,12 @@
 import { defineTool } from "@lovable.dev/mcp-js";
-import { supabaseForUser, ok, err } from "../supabase";
-import { requireRole, logAudit } from "../context";
-
+import { sellerAction } from "../seller-access";
+import { catalogueTotals } from "../seller-catalogue";
 export default defineTool({
   name: "analyze_catalog",
-  title: "Catalogus analyseren (verkoper)",
+  title: "Mijn catalogus in cijfers",
   description:
-    "Statistieken over jouw producten: aantal, actief, drafts, gemiddelde prijs, producten zonder afbeelding of beschrijving.",
+    "Alle basisproducten van dit account. Inclusief concepten en gepauzeerde producten. Een ontbrekend beeld of zwakke tekst vraagt aandacht.",
   inputSchema: {},
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
-  handler: async (_input, ctx) => {
-    const role = await requireRole(ctx, "seller", "admin");
-    if (!role) return err("Alleen verkopers kunnen dit gebruiken");
-    const { data, error } = await supabaseForUser(ctx)
-      .from("products")
-      .select("id,price_cents,stock,image_url,description,is_active,is_draft")
-      .eq("seller_id", ctx.getUserId());
-    if (error) return err(error.message);
-    const total = data.length;
-    const active = data.filter((p) => p.is_active && !p.is_draft).length;
-    const drafts = data.filter((p) => p.is_draft).length;
-    const noImage = data.filter((p) => !p.image_url).length;
-    const noDesc = data.filter((p) => !p.description || p.description.trim().length < 20).length;
-    const outOfStock = data.filter((p) => p.stock === 0).length;
-    const avgPrice =
-      total > 0 ? Math.round(data.reduce((s, p) => s + p.price_cents, 0) / total) : 0;
-    const summary = {
-      total,
-      active,
-      drafts,
-      no_image: noImage,
-      weak_description: noDesc,
-      out_of_stock: outOfStock,
-      avg_price_cents: avgPrice,
-    };
-    await logAudit(ctx, "analyze_catalog", "success", { role, output: summary });
-    return ok(`${total} producten, ${active} actief, ${drafts} concepten`, summary);
-  },
+  handler: (_input, ctx) => sellerAction(ctx, "analyze_catalog", catalogueTotals),
 });
