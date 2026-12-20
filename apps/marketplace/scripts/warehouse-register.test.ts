@@ -334,3 +334,65 @@ test("foreign, inaccessible, duplicated or changed evidence cannot become an emp
     await assert.rejects(channel(db, scope), bad);
   }
 });
+
+import { verifiedStockCsv } from "../src/lib/catalog/warehouse-export";
+
+test("stock report exports the entire current filter once per SKU with text identifiers and neutral formula starts", async () => {
+  const { s, db } = fixture(57);
+  s.cap = 11;
+  s.tables.catalog_products[0].title = ' \t=HYPERLINK("test");\r\nLamp';
+  s.tables.catalog_products[1].title = "\u202e@reminder";
+  s.tables.catalog_skus[0].code = "0007";
+  const member = (await workspaces(db, person))[0];
+  const all = await warehouse(db, scope);
+  const filter = { stock: "all", q: "" } as const;
+  const csv = await verifiedStockCsv(db, scope, member, filter, all.items);
+  const lines = csv.split("\r\n");
+  assert.equal(lines.length, 59);
+  assert.equal(lines.at(-1), "");
+  assert.ok(csv.startsWith('\uFEFF"Bedrijf";'));
+  assert.ok(csv.includes('"\'036000291452"'));
+  assert.ok(csv.includes('"\'0007"'));
+  assert.ok(csv.includes('"\'=HYPERLINK(""test""); Lamp"'));
+  assert.ok(csv.includes('"\'@reminder"'));
+  assert.doesNotMatch(csv, /[\t\u202e]|private@|hidden|Linde Oost|700|Noord France/);
+  const lamp = lines.find((l) => l.includes("HYPERLINK"));
+  assert.ok(lamp?.includes(';"18";"15";"3";"8";"7";"0"'));
+  const empty = { stock: "empty", q: "" } as const;
+  const one = await verifiedStockCsv(db, scope, member, empty, registerRows(all.items, empty));
+  assert.equal(one.split("\r\n").length, 3);
+  assert.match(one, /Pennenbakje|@reminder/);
+  assert.doesNotMatch(one, /Lamp/);
+  const unknown = { stock: "unknown", q: "" } as const;
+  const missing = await verifiedStockCsv(
+    db,
+    scope,
+    member,
+    unknown,
+    registerRows(all.items, unknown),
+  );
+  assert.equal(missing.split("\r\n").length, 57);
+  assert.match(missing, /;"";"";"";"";"";""\r\n/);
+});
+
+test("stock report refuses changed permission, selection, user, scope, label or balance", async () => {
+  const { s, db } = fixture();
+  const [member, wrong] = await workspaces(db, person);
+  const all = await warehouse(db, scope);
+  const filter = { stock: "all", q: "" } as const;
+  const read = () => verifiedStockCsv(db, scope, member, filter, all.items);
+  await assert.rejects(verifiedStockCsv(db, scope, wrong, filter, all.items));
+  await assert.rejects(verifiedStockCsv(db, scope, member, filter, all.items.slice(1)));
+  await assert.rejects(verifiedStockCsv(db, scope, member, { stock: "all", q: "zzzz" }, []));
+  s.permissions.delete("inventory.read");
+  await assert.rejects(read());
+  s.permissions.add("inventory.read");
+  s.user = alt;
+  await assert.rejects(read());
+  s.user = person;
+  s.tables.inventory_balances[0].quantity++;
+  await assert.rejects(read());
+  s.tables.inventory_balances[0].quantity--;
+  s.tables.seller_list_workspaces[0].store_name = "Onduidelijk";
+  await assert.rejects(read());
+});
