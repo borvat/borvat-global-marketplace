@@ -7,7 +7,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { useVerifiedBuyer, basketChange } from "@/hooks/use-verified-buyer";
 import { BorvatMark } from "./commercial/shop/brand";
 
+import { navigation } from "@/lib/catalog/store-navigation";
+import { useStoreMarket } from "@/hooks/use-store-market";
+import { department } from "@/lib/catalog/store-departments";
+import { StoreMarketPicker } from "./store-market-picker";
+
 export function SiteHeader() {
+  const ui = navigation[useStoreMarket().language];
   const { id: userId } = useVerifiedBuyer();
   const [counts, setCounts] = useState<{ owner: string; cart: number; wishlist: number } | null>(
     null,
@@ -72,21 +78,21 @@ export function SiteHeader() {
         <Link
           to="/"
           className="flex shrink-0 items-center rounded-lg bg-white px-2 py-1.5 text-brand [--bv-spark:#d83935] [&_svg]:h-auto [&_svg]:w-[4.25rem] sm:[&_svg]:w-28"
-          aria-label="Borvat home"
+          aria-label={ui.homeLink}
         >
           <BorvatMark />
         </Link>
 
         <HeaderSearch key={term} term={term} />
 
-        <nav aria-label="Mijn BORVAT" className="hidden lg:flex items-center gap-4 text-sm">
+        <nav aria-label={ui.my} className="hidden lg:flex items-center gap-4 text-sm">
           {userId ? (
             <>
               <Link to="/account" className="flex items-center gap-1 hover:underline">
-                <User className="w-4 h-4" /> Account
+                <User className="w-4 h-4" /> {ui.account}
               </Link>
               <Link to="/wishlist" className="flex items-center gap-1 hover:underline relative">
-                <Heart className="w-4 h-4" /> Verlanglijstje
+                <Heart className="w-4 h-4" /> {ui.wish}
                 {wishlistCount > 0 && (
                   <span className="absolute -top-2 -right-2 bg-accent-yellow text-accent-foreground text-xs rounded-full min-w-4 px-1 h-4 flex items-center justify-center font-bold">
                     {wishlistCount}
@@ -96,18 +102,18 @@ export function SiteHeader() {
             </>
           ) : (
             <Link to="/auth" className="flex items-center gap-1 hover:underline">
-              <User className="w-4 h-4" /> Inloggen
+              <User className="w-4 h-4" /> {ui.enter}
             </Link>
           )}
           <Link to="/seller" className="flex items-center gap-1 hover:underline">
-            <Store className="w-4 h-4" /> Verkopen
+            <Store className="w-4 h-4" /> {ui.sell}
           </Link>
         </nav>
         <Link
           to="/cart"
           className="relative flex size-10 shrink-0 items-center justify-center rounded-xl hover:bg-white/10"
           onClick={() => setMobileMenu(false)}
-          aria-label={`Winkelmandje (${cartCount})`}
+          aria-label={`${ui.basket} (${cartCount})`}
         >
           <ShoppingCart aria-hidden className="size-5" />
           {cartCount > 0 && (
@@ -123,7 +129,7 @@ export function SiteHeader() {
           ref={menuButton}
           className="flex size-10 shrink-0 items-center justify-center rounded-xl hover:bg-white/10 lg:hidden"
           onClick={() => setMobileMenu(!mobileMenu)}
-          aria-label="Menu"
+          aria-label={ui.menu}
           aria-expanded={mobileMenu}
           aria-controls={mobileMenu ? "borvat-mobile-menu" : undefined}
         >
@@ -133,7 +139,7 @@ export function SiteHeader() {
 
       {mobileMenu && (
         <nav
-          aria-label="Mijn BORVAT"
+          aria-label={ui.my}
           id="borvat-mobile-menu"
           className="lg:hidden border-t border-white/10 bg-brand/95 px-3 py-2 space-y-2 text-sm"
           onClick={(e) => {
@@ -141,24 +147,24 @@ export function SiteHeader() {
           }}
         >
           <Link to="/" className="block py-1 hover:underline">
-            Home
+            {ui.home}
           </Link>
           {userId ? (
             <>
               <Link to="/wishlist" className="block py-1 hover:underline">
-                Verlanglijstje ({wishlistCount})
+                {ui.wish} ({wishlistCount})
               </Link>
               <Link to="/account" className="block py-1 hover:underline">
-                Account
+                {ui.account}
               </Link>
             </>
           ) : (
             <Link to="/auth" className="block py-1 hover:underline">
-              Inloggen
+              {ui.enter}
             </Link>
           )}
           <Link to="/seller" className="block py-1 hover:underline">
-            Verkopen
+            {ui.sell}
           </Link>
         </nav>
       )}
@@ -169,12 +175,13 @@ export function SiteHeader() {
 }
 
 function HeaderSearch({ term }: { term: string }) {
+  const ui = navigation[useStoreMarket().language];
   const [q, setQ] = useState(term);
   const navigate = useNavigate();
   return (
     <form
       role="search"
-      aria-label="Zoek in het assortiment"
+      aria-label={ui.searchIn}
       onSubmit={(e) => {
         e.preventDefault();
         const clean = q.trim();
@@ -187,14 +194,14 @@ function HeaderSearch({ term }: { term: string }) {
         value={q}
         maxLength={100}
         onChange={(e) => setQ(e.target.value)}
-        aria-label="Product zoeken"
-        placeholder="Zoeken"
+        aria-label={ui.searchProduct}
+        placeholder={ui.search}
         className="min-w-0 flex-1 rounded-s-xl px-2 py-2 text-sm text-slate-950 outline-none sm:px-3"
       />
       <button
         type="submit"
         className="flex size-11 shrink-0 items-center justify-center rounded-e-xl bg-accent-yellow font-bold text-slate-950"
-        aria-label="Zoeken"
+        aria-label={ui.search}
       >
         <Search aria-hidden className="size-5" />
       </button>
@@ -203,92 +210,98 @@ function HeaderSearch({ term }: { term: string }) {
 }
 
 function CategoryStrip() {
+  const market = useStoreMarket(),
+    ui = navigation[market.language];
   const { data: cats = [] } = useCategories();
   return (
     <div className="bg-brand/90 border-t border-white/10">
-      <nav
-        aria-label="Assortiment"
-        className="mx-auto flex max-w-7xl items-center gap-4 overflow-x-auto px-3 text-sm [&_a]:inline-flex [&_a]:min-h-10 [&_a]:items-center"
-      >
-        <Link
-          to="/reels"
-          className="inline-flex items-center gap-1.5 whitespace-nowrap font-semibold hover:underline"
+      <div className="mx-auto flex max-w-7xl items-center gap-1 pe-1">
+        <nav
+          aria-label={ui.catalog}
+          className="flex min-w-0 flex-1 items-center gap-4 overflow-x-auto px-3 text-sm [&_a]:inline-flex [&_a]:min-h-10 [&_a]:items-center"
         >
-          <PlayCircle aria-hidden className="size-4 shrink-0" /> Reels
-        </Link>
-        <Link to="/search" className="whitespace-nowrap font-semibold hover:underline">
-          Alle artikelen
-        </Link>
-        {cats.slice(0, 10).map((c) => (
           <Link
-            key={c.slug}
-            to="/c/$slug"
-            params={{ slug: c.slug }}
-            className="whitespace-nowrap hover:underline"
+            to="/reels"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap font-semibold hover:underline"
           >
-            {c.name}
+            <PlayCircle aria-hidden className="size-4 shrink-0" /> Reels
           </Link>
-        ))}
-      </nav>
+          <Link to="/search" className="whitespace-nowrap font-semibold hover:underline">
+            {ui.all}
+          </Link>
+          {cats.slice(0, 10).map((c) => (
+            <Link
+              key={c.slug}
+              to="/c/$slug"
+              params={{ slug: c.slug }}
+              className="whitespace-nowrap hover:underline"
+            >
+              {department(market, c)}
+            </Link>
+          ))}
+        </nav>
+        <StoreMarketPicker />
+      </div>
     </div>
   );
 }
 
 export function SiteFooter() {
+  const ui = navigation[useStoreMarket().language];
   return (
     <footer className="bg-brand text-brand-foreground mt-12">
       <nav
-        aria-label="Snel naar"
-        className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-4 py-8 text-sm sm:grid-cols-3"
+        aria-label={ui.quick}
+        className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-4 [overflow-wrap:anywhere] py-8 text-sm sm:grid-cols-3"
       >
         <div>
-          <h2 className="mb-2 font-bold">Ontdekken</h2>
+          <h2 className="mb-2 font-bold">{ui.explore}</h2>
           <ul className="space-y-3">
             <li>
               <Link to="/" className="hover:underline">
-                Home
+                {ui.home}
               </Link>
             </li>
             <li>
               <Link to="/reels" className="hover:underline">
-                Productvideo’s
+                {ui.videos}
               </Link>
             </li>
           </ul>
         </div>
         <div>
-          <h2 className="mb-2 font-bold">Mijn BORVAT</h2>
+          <h2 className="mb-2 font-bold">{ui.my}</h2>
           <ul className="space-y-3">
             <li>
               <Link to="/account" className="hover:underline">
-                Account
+                {ui.account}
               </Link>
             </li>
             <li>
               <Link to="/orders" className="hover:underline">
-                Bestellingen
+                {ui.order}
               </Link>
             </li>
             <li>
               <Link to="/wishlist" className="hover:underline">
-                Verlanglijstje
+                {ui.wish}
               </Link>
             </li>
             <li>
               <Link to="/account/support" className="hover:underline">
-                Hulp bij je aankoop
+                {ui.help}
               </Link>
             </li>
           </ul>
         </div>
         <div>
-          <h2 className="mb-2 font-bold">Verkopen</h2>
+          <h2 className="mb-2 font-bold">{ui.sell}</h2>
           <Link to="/seller" className="hover:underline">
-            Verkopen op BORVAT
+            {ui.seller}
           </Link>
         </div>
       </nav>
-      <div className="border-t border-white/10 py-3 text-center text-xs opacity-80">© Borvat®</div>
+      <div className="border-t border-white/10 py-3 text-center text-xs opacity-80">© BORVAT</div>
     </footer>
   );
 }

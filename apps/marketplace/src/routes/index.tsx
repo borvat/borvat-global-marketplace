@@ -20,13 +20,18 @@ import { FreshProducts, RetryCatalogue } from "@/components/catalogue-browse";
 import { useCategories } from "@/hooks/use-public-catalogue";
 import { IsolatedBuyerApplication } from "../components/commercial/application-provider";
 import { CONNECTED_TEST_COMMERCE, ISOLATED_COMMERCE } from "../lib/commercial/runtime-mode";
+import { landing } from "@/lib/catalog/store-landing";
+import { department } from "@/lib/catalog/store-departments";
+import { useStoreMarket } from "@/hooks/use-store-market";
+import { readMarket } from "@/lib/catalog/store-market";
+import { marketMetadata } from "@/lib/catalog/store-navigation";
 import { categoryImage } from "@/lib/category-images";
 
 // Approved BORVAT signature scene; historical hero.jpg was not recovered.
 const heroImage = "/demo/signature/weekend.webp";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
+  head: ({ match }) => ({
     links:
       ISOLATED_COMMERCE && !CONNECTED_TEST_COMMERCE
         ? [
@@ -40,21 +45,7 @@ export const Route = createFileRoute("/")({
         : [],
     meta: ISOLATED_COMMERCE
       ? [{ title: "BORVAT · Marketplace" }]
-      : [
-          { title: "BORVAT · Ontdek en vergelijk artikelen" },
-          {
-            name: "description",
-            content:
-              "Bekijk het assortiment van BORVAT en vergelijk artikelen op prijs, verkoper en kenmerken.",
-          },
-          { property: "og:title", content: "BORVAT · Ontdek en vergelijk artikelen" },
-          {
-            property: "og:description",
-            content: "Vind artikelen op naam, prijs en voorraad. Vergelijk je keuzes op BORVAT.",
-          },
-          { property: "og:type", content: "website" },
-          { name: "twitter:card", content: "summary_large_image" },
-        ],
+      : marketMetadata(readMarket(match.search).language),
   }),
   component: Home,
 });
@@ -96,6 +87,8 @@ function CategorySymbol({ slug }: { slug: string }) {
   );
 }
 function LegacyHome() {
+  const market = useStoreMarket(),
+    ui = landing[market.language];
   const cats = useCategories();
   // Use a consistent illustrated set when the department has no dedicated
   // local scene. A suitcase photo says little about books or clothing.
@@ -112,30 +105,30 @@ function LegacyHome() {
             <svg viewBox="0 0 32 32" width={24} height={24} fill="currentColor" aria-hidden>
               <path d="M16 0q1 14 16 16Q17 18 16 32 14 18 0 16 14 14 16 0" />
             </svg>
-            Ontdek BORVAT
+            {ui.tag}
           </div>
           <h1
             id="marketplace-home"
-            className="max-w-[13em] text-balance text-4xl font-extrabold leading-[1.04] tracking-tight lg:text-[3.55rem]"
+            className="max-w-[13em] text-balance text-4xl font-extrabold leading-[1.04] [overflow-wrap:anywhere] rtl:leading-snug tracking-tight lg:text-[3.55rem]"
           >
-            Vergelijk vóór je kiest.
+            {ui.lead}
           </h1>
           <p className="max-w-[26rem] text-pretty leading-relaxed text-blue-50 sm:text-lg">
-            Kies tot drie artikelen en bekijk de prijzen, verkopers en kenmerken naast elkaar.
+            {ui.benefit}
           </p>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
             <Link
               to="/search"
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#ffe79d] px-5 py-2 text-sm font-extrabold text-[#102858] transition hover:bg-[#fff1c4]"
             >
-              Bekijk het assortiment <ArrowRight aria-hidden size={18} />
+              {ui.seeAll} <ArrowRight className="rtl:rotate-180" aria-hidden size={18} />
             </Link>
             <Link
               to="/reels"
               className="inline-flex min-h-11 items-center gap-2 text-sm font-bold underline underline-offset-4"
             >
               <PlayCircle aria-hidden size={20} />
-              Bekijk Reels
+              {ui.seeReels}
             </Link>
           </div>
         </div>
@@ -149,9 +142,9 @@ function LegacyHome() {
         </div>
       </section>
       {cats.isPending ? (
-        <p role="status">Categorieën laden…</p>
+        <p role="status">{ui.loading}</p>
       ) : cats.isError ? (
-        <RetryCatalogue what="Categorieën" retry={() => void cats.refetch()} />
+        <RetryCatalogue what={ui.department} retry={() => void cats.refetch()} />
       ) : (
         !!cats.data.length && (
           <section aria-labelledby="home-categories">
@@ -160,13 +153,13 @@ function LegacyHome() {
                 className="text-xl font-extrabold tracking-tight sm:text-2xl"
                 id="home-categories"
               >
-                Winkel per categorie
+                {ui.choose}
               </h2>
               <Link
                 className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-brand underline underline-offset-4"
                 to="/search"
               >
-                Alle categorieën <ArrowRight size={16} aria-hidden />
+                {ui.categories} <ArrowRight className="rtl:rotate-180" size={16} aria-hidden />
               </Link>
             </div>
             <div className="grid grid-cols-3 gap-x-2 gap-y-4 sm:grid-cols-6 sm:gap-4">
@@ -190,7 +183,7 @@ function LegacyHome() {
                         <CategorySymbol slug={c.slug} />
                       )}
                     </div>
-                    <span className="block [overflow-wrap:anywhere]">{c.name}</span>
+                    <span className="block [overflow-wrap:anywhere]">{department(market, c)}</span>
                   </Link>
                 );
               })}

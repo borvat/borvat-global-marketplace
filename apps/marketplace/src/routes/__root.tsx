@@ -22,14 +22,19 @@ import { Toaster } from "sonner";
 import { IsolatedCommerceProvider } from "../components/commercial/application-provider";
 import { ISOLATED_COMMERCE, isIsolatedCommercePath } from "../lib/commercial/runtime-mode";
 
+import { marketSearch, marketQuery, readMarket, isShoppingPath } from "@/lib/catalog/store-market";
+import { marketMetadata, navigation } from "@/lib/catalog/store-navigation";
+import { useStoreMarket } from "@/hooks/use-store-market";
+
 function NotFoundComponent() {
+  const ui = navigation[useStoreMarket().language];
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold">404</h1>
-        <p className="mt-2 text-muted-foreground">Pagina niet gevonden.</p>
+        <p className="mt-2 text-muted-foreground">{ui.notFound}</p>
         <a href="/" className="mt-6 inline-block bg-brand text-brand-foreground px-4 py-2 rounded">
-          Naar de homepage
+          {ui.goHome}
         </a>
       </div>
     </div>
@@ -37,6 +42,7 @@ function NotFoundComponent() {
 }
 
 function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+  const ui = navigation[useStoreMarket().language];
   console.error(error);
   const router = useRouter();
   useEffect(() => {
@@ -45,7 +51,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold">Er ging iets mis</h1>
+        <h1 className="text-xl font-semibold">{ui.error}</h1>
         <button
           onClick={() => {
             router.invalidate();
@@ -53,7 +59,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
           }}
           className="mt-4 bg-brand text-brand-foreground px-4 py-2 rounded"
         >
-          Opnieuw proberen
+          {ui.retry}
         </button>
       </div>
     </div>
@@ -61,11 +67,13 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  validateSearch: (raw: Record<string, unknown>) => (ISOLATED_COMMERCE ? {} : marketQuery(raw)),
+  search: { middlewares: ISOLATED_COMMERCE ? [] : [marketSearch] },
   beforeLoad: ({ location }) => {
     if (ISOLATED_COMMERCE && !isIsolatedCommercePath(location.pathname)) throw notFound();
     return {};
   },
-  head: () => ({
+  head: ({ match }) => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
@@ -75,25 +83,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
             { name: "robots", content: "noindex,nofollow" },
             { name: "theme-color", content: "#101bb1" },
           ]
-        : [
-            { title: "BORVAT · Ontdek en vergelijk artikelen" },
-            {
-              name: "description",
-              content: "Vergelijk artikelen op prijs, verkoper en kenmerken op BORVAT.",
-            },
-            { property: "og:title", content: "BORVAT · Ontdek en vergelijk artikelen" },
-            {
-              property: "og:description",
-              content: "Vergelijk artikelen op prijs, verkoper en kenmerken op BORVAT.",
-            },
-            { property: "og:type", content: "website" },
-            { name: "twitter:card", content: "summary_large_image" },
-            { name: "twitter:title", content: "BORVAT · Ontdek en vergelijk artikelen" },
-            {
-              name: "twitter:description",
-              content: "Vergelijk artikelen op prijs, verkoper en kenmerken op BORVAT.",
-            },
-          ]),
+        : marketMetadata(readMarket(match.search).language)),
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -109,11 +99,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   const search = useRouterState({ select: (s) => s.location.searchStr });
-  const market = marketFromParams(new URLSearchParams(search));
+  const buyer = useStoreMarket();
+  const shopping = useRouterState({
+    select: (s) =>
+      isShoppingPath(s.location.pathname) || s.matches.some((m) => m.routeId === "/seller/$id"),
+  });
+  const market = ISOLATED_COMMERCE ? marketFromParams(new URLSearchParams(search)) : buyer;
   return (
     <html
-      lang={ISOLATED_COMMERCE ? market.locale : "nl"}
-      dir={ISOLATED_COMMERCE ? (market.language === "ar" ? "rtl" : "ltr") : undefined}
+      lang={ISOLATED_COMMERCE || shopping ? market.locale : "nl"}
+      dir={ISOLATED_COMMERCE || shopping ? (market.language === "ar" ? "rtl" : "ltr") : undefined}
     >
       <head>
         {/* Static preconfiguration documented by Zod 4. Set before any

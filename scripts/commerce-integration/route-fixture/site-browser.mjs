@@ -436,6 +436,9 @@ try {
   } else if (stores && profileApi) {
     await stores.storeJourney({ page, api: profileApi, origin, view, check });
     report.reads.public_get_store_profile = profileApi.seen.length;
+  } else if (process.argv.includes("--languages")) {
+    const { visitMarkets } = await import("./markets-browser.mjs");
+    await visitMarkets({ page, origin, view, check, s });
   } else if (!repeat) {
     await productPage({ page, s, origin, view, check });
     if (!process.argv.includes("--product-only")) {
