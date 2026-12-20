@@ -243,6 +243,42 @@ export async function helpJourney({ page, api, origin, view, check }) {
     1,
     "a purchased article must link to the correct support reference",
   );
+  await goto("/orders?country=BE&lang=fr");
+  await link.waitFor();
+  await link.click();
+  await tid("source").waitFor();
+  assert.equal(await tid("language").inputValue(), "fr");
+  assert.match(await tid("source").innerText(), /Eiken eettafel/);
+  const target = () => Object.fromEntries(new URL(page.url()).searchParams);
+  assert.deepEqual(target(), { item: C.line, country: "BE", lang: "fr" });
+  const note = "Le pied de la table est abîmé.";
+  await tid("message").fill(note);
+  await page.getByTestId("shop-market").click();
+  await page.getByTestId("shop-country").selectOption("DE");
+  await page.getByTestId("shop-language").selectOption("de");
+  await page.getByTestId("shop-apply").click();
+  await page.locator("html[lang=de-DE]").waitFor();
+  assert.equal(await tid("language").inputValue(), "de");
+  assert.equal(await tid("message").inputValue(), note);
+  assert.deepEqual(target(), { item: C.line, country: "DE", lang: "de" });
+  await tid("language").selectOption("fr");
+  await page.locator("html[lang=fr-DE]").waitFor();
+  assert.deepEqual(target(), { item: C.line, country: "DE", lang: "fr" });
+  assert.equal(await tid("message").inputValue(), note);
+  await view("help-language-item");
+  assert.equal(writes().length, 0);
+  await goto(
+    "/account/support?item=" + C.line + "&country=DE&lang=fr&seller=" + C.shop,
+  );
+  await main.getByRole("alert").waitFor();
+  assert.equal(await tid("message").count(), 0);
+  assert.equal(await tid("source").count(), 0);
+  assert.equal(writes().length, 0);
+  check(
+    "a language change keeps the selected order line and the unsent draft, and an extra seller parameter still blocks composition",
+  );
+  await goto("/orders");
+  await link.waitFor();
   await link.click();
   await tid("source").waitFor();
   assert.match(await tid("source").innerText(), /Eiken eettafel/);

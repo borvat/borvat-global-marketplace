@@ -1,4 +1,5 @@
 import test from "node:test";
+import { buyerHelpSearch } from "../src/lib/support/buyer-route";
 import assert from "node:assert/strict";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../src/integrations/supabase/types";
@@ -243,4 +244,27 @@ test("lists and receipt checks never accept a wrong case, a wrong retry key or e
   const lost = fixture({ message: "private diagnostic" }, [who, who], 503);
   await assert.rejects(lost.desk.send(seller, draft, key), /uncertain/);
   assert.equal(lost.calls.length, 1);
+});
+
+test("shopping preferences cannot invalidate or broaden a support reference", () => {
+  assert.deepEqual(buyerHelpSearch({ country: "BE", lang: "fr", item: id(1) }), { item: id(1) });
+  assert.deepEqual(buyerHelpSearch({ country: "DE", product: id(2) }), { product: id(2) });
+  assert.deepEqual(buyerHelpSearch({ lang: "ar" }), {});
+  assert.deepEqual(buyerHelpSearch({}), {});
+  assert.deepEqual(supportRoute({ country: "BE", lang: "fr", item: id(1) }), { invalid: true });
+  for (const extra of [
+    { item: id(1), product: id(2) },
+    { country: "be" },
+    { lang: "FR" },
+    { ticket: id(1) },
+    { seller: id(1) },
+    { quantity: "1" },
+    { lang: ["de", "fr"] },
+    { country: null },
+    { lang: undefined },
+  ]) {
+    assert.deepEqual(buyerHelpSearch({ country: "BE", lang: "fr", item: id(1), ...extra }), {
+      invalid: true,
+    });
+  }
 });

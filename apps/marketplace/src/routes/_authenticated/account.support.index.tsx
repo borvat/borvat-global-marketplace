@@ -1,13 +1,16 @@
+import { readMarket } from "@/lib/catalog/store-market";
+import { navigation } from "@/lib/catalog/store-navigation";
 import { createFileRoute } from "@tanstack/react-router";
 import { SupportPortal } from "@/components/support/portal";
-import { supportRoute } from "@/lib/support/contract";
+import { buyerHelpSearch } from "@/lib/support/buyer-route";
 export const Route = createFileRoute("/_authenticated/account/support/")({
   ssr: false,
-  validateSearch: supportRoute,
-  head: () => ({
+  validateSearch: buyerHelpSearch,
+  head: ({ match }) => ({
     meta: [
-      { title: "Hulp bij je aankoop · BORVAT" },
+      { title: navigation[readMarket(match.search).language].help + " · BORVAT" },
       { name: "robots", content: "noindex,nofollow" },
+      { name: "referrer", content: "no-referrer" },
     ],
   }),
   component: Page,

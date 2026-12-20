@@ -18,6 +18,7 @@ export const navigation = labels({
   menu: ["Menu", "Menü", "Menu", "Menu", "القائمة"],
   explore: ["Ontdekken", "Entdecken", "Découvrir", "Discover", "اكتشف"],
   order: ["Bestellingen", "Bestellungen", "Commandes", "Orders", "الطلبات"],
+  conversation: ["Mijn gesprek", "Mein Gespräch", "Ma conversation", "My conversation", "محادثتي"],
   help: [
     "Hulp bij je aankoop",
     "Hilfe zum Einkauf",

@@ -1,3 +1,4 @@
+import { buyerHelpSearch } from "@/lib/support/buyer-route";
 import { useId, useRef, useState } from "react";
 import { useNavigate, useRouterState, useHydrated } from "@tanstack/react-router";
 import { Globe2, X } from "lucide-react";
@@ -20,6 +21,7 @@ const selector =
 function preserve(page: string, search: Record<string, unknown>) {
   if (page === "/auth")
     return typeof search.next === "string" ? { next: internalDestination(search.next) } : {};
+  if (page === "/account/support" || page === "/account/support/") return buyerHelpSearch(search);
   const fields =
     page === "/search" || page.startsWith("/c/")
       ? ["q", "order", "max", "stock", "cat", "page", "invalid"]
@@ -27,9 +29,7 @@ function preserve(page: string, search: Record<string, unknown>) {
         ? ["offer", "reel", "blocked"]
         : page === "/orders"
           ? ["order"]
-          : /^\/account\/support\/?$/.test(page)
-            ? ["item", "product", "invalid"]
-            : [];
+          : [];
   return Object.fromEntries(
     fields.filter((key) => Object.hasOwn(search, key)).map((key) => [key, search[key]]),
   );

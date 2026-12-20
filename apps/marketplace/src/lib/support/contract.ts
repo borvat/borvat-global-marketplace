@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { guid } from "./buyer-route";
+export { guid, supportRoute, type HelpSearch } from "./buyer-route";
 import { gtinKey } from "../../../../../packages/markets/gtin.mjs";
 import { hasContact } from "../../../../../packages/markets/private-contact.mjs";
 
@@ -52,7 +54,7 @@ export function stop(reason: Failure = "unavailable"): never {
 export function defect(error: unknown): Failure {
   return error instanceof SupportFailure ? error.reason : "unavailable";
 }
-export const guid = z.uuid();
+
 export const isShop = (a: Audience): a is ShopRole => a === "merchant" || a === "seller";
 export const isStaff = (a: Audience) => a === "customers" || a === "merchants";
 export function group(
@@ -68,17 +70,6 @@ export function group(
   )
     stop("identity");
   return { actor, as, ...(shop ? { company: shop.company, store: shop.store } : {}) };
-}
-
-export type HelpSearch = { item?: string; product?: string; invalid?: true };
-export function supportRoute(raw: Record<string, unknown>): HelpSearch {
-  const keys = Object.keys(raw);
-  if (!keys.length) return {};
-  const field = keys[0];
-  const id = guid.safeParse(raw[field]);
-  return keys.length === 1 && (field === "item" || field === "product") && id.success
-    ? { [field]: id.data }
-    : { invalid: true };
 }
 
 export function validText(raw: unknown): raw is string {

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useStoreMarket } from "@/hooks/use-store-market";
 import { ArrowLeft, Headphones, Languages, LockKeyhole } from "lucide-react";
 import { useVerifiedBuyer } from "@/hooks/use-verified-buyer";
 import {
@@ -28,10 +29,13 @@ const note = {
 export function SupportPortal({ role, ticket, start }: Props) {
   const actor = useVerifiedBuyer();
   const client = useQueryClient();
-  const languageKey = ["help-language", actor.id] as const;
-  const [language, set] = useState<Language>(
+  const navigate = useNavigate();
+  const market = useStoreMarket();
+  const languageKey = ["help-language", actor.id, role] as const;
+  const [deskLanguage, set] = useState<Language>(
     () => client.getQueryData<Language>(languageKey) ?? "nl",
   );
+  const language: Language = role === "buyer" ? market.language : deskLanguage;
   const f = useMemo(() => formatHelp(language), [language]);
   const t = f.text;
   const staff = isStaff(role);
@@ -66,6 +70,26 @@ export function SupportPortal({ role, ticket, start }: Props) {
               onChange={(e) => {
                 const chosen = e.currentTarget.value as Language;
                 if (!languages.includes(chosen)) return;
+                if (role === "buyer") {
+                  void navigate({
+                    to: ".",
+                    resetScroll: false,
+                    search: () => ({
+                      ...(ticket
+                        ? {}
+                        : start?.invalid
+                          ? { invalid: true as const }
+                          : start?.item
+                            ? { item: start.item }
+                            : start?.product
+                              ? { product: start.product }
+                              : {}),
+                      country: market.country,
+                      lang: chosen,
+                    }),
+                  });
+                  return;
+                }
                 client.setQueryData<Language>(languageKey, chosen);
                 set(chosen);
               }}
