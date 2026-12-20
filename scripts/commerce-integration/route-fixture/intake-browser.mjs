@@ -279,6 +279,10 @@ export async function enrollment(
       " independent reviewer, manual confirmation, one recorded decision",
   );
 
+  if (market !== "NL")
+    await change(() => {
+      fixture.sample.intake.listed = true;
+    });
   await btn("Toegang activeren").click();
   await text("Toegang bevestigd.").waitFor();
   const name = p.getByLabel("Nieuwe winkelnaam", { exact: true });
@@ -297,22 +301,94 @@ export async function enrollment(
   );
   await btn("Status vernieuwen").click();
   await text("Eerdere naam").waitFor();
+  await text("Nog niet openbaar").waitFor();
   await name.fill("Test winkel");
   await btn("Voorbeeld bekijken").click();
   await shot("choose-trading-name-" + market);
   await change(() => {
-    fixture.sample.intake.lost = "profiles";
+    fixture.sample.intake.lost = "seller_set_public_name_v1";
   });
   await btn("Naam publiceren").click();
-  await text("Naam gepubliceerd.").waitFor();
+  await text(
+    market === "NL" ? "Naam vastgelegd." : "Naam gepubliceerd.",
+  ).waitFor();
   assert.equal(
     await change(() => fixture.sample.tables.profiles[0].seller_shop_name),
     "Test winkel",
   );
+  assert.deepEqual(
+    await change(() => [
+      fixture.sample.intake.revision,
+      fixture.sample.intake.choice,
+      fixture.sample.log.filter(
+        (x) => x.name === "profiles" && x.method !== "read",
+      ).length,
+    ]),
+    [1, "Test winkel", 0],
+  );
   verify(
     market +
-      " role and public profile are separate with stale acknowledgement protection",
+      " role, saved choice and public visibility are separate, with stale acknowledgement protection",
   );
+  if (market === "NL") {
+    await change(() => {
+      fixture.sample.intake.listed = true;
+    });
+    await route("intake");
+    await route("sell");
+    await text("Zichtbaar bij je gepubliceerde artikelen").waitFor();
+    await shot("name-visible");
+    await btn("Naam intrekken").click();
+    await btn("Terug").click();
+    assert.equal(await change(() => fixture.sample.intake.revision), 1);
+    await btn("Naam intrekken").click();
+    await btn("Intrekken bevestigen").click();
+    await text("Naam ingetrokken.").waitFor();
+    assert.deepEqual(
+      await change(() => [
+        fixture.sample.intake.revision,
+        fixture.sample.intake.choice,
+      ]),
+      [2, null],
+    );
+    await shot("name-hidden");
+    verify(
+      "a name can be withdrawn after explicit review, even on a lost acknowledgement",
+    );
+  }
+  if (market === "BE") {
+    await change(() => {
+      fixture.sample.tables.user_roles = [];
+    });
+    await route("intake");
+    await route("sell");
+    await btn("Naam intrekken").click();
+    assert.equal(await name.count(), 0);
+    await btn("Intrekken bevestigen").click();
+    await text("Naam ingetrokken.").waitFor();
+    assert.deepEqual(
+      await change(() => [
+        fixture.sample.intake.revision,
+        fixture.sample.intake.choice,
+      ]),
+      [2, null],
+    );
+    verify("withdrawal remains available to the owner after a role is lost");
+  }
+  if (market === "FR") {
+    await change(() => {
+      fixture.sample.intake.fail = "seller_name_state_v1";
+    });
+    await route("intake");
+    await route("sell");
+    await text("De openbare naam kan nu niet worden gecontroleerd.").waitFor();
+    assert.equal(await name.count(), 0);
+    assert.equal(await btn("Naam publiceren").count(), 0);
+    await shot("name-off");
+    verify(
+      "an absent name service keeps the account reachable and offers no publication or success message",
+    );
+  }
   await change(() => {
     const s = fixture.sample;
     s.tables.companies.push({

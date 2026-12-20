@@ -212,31 +212,42 @@ function AccessActions({
 }) {
   const [current, setCurrent] = useState(initial);
   const [name, setName] = useState("");
-  const [preview, setPreview] = useState<string | null>(null);
-  const [notice, setNotice] = useState<"saved" | "active" | "failed" | null>(null);
+  const [preview, setPreview] = useState<string | null | undefined>();
+  const [notice, setNotice] = useState<"saved" | "active" | "removed" | "failed" | null>(null);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const profile = current.profile;
   const clean = publicSellerName(name);
+  const choice = current.choice;
+  const canChoose = !!(current.approved && current.seller && choice?.eligible);
   const valid =
-    clean && clean.length <= 80 && validCopy(clean, "title") && clean !== profile?.seller_shop_name;
+    canChoose &&
+    clean &&
+    validCopy(clean, "title") &&
+    (clean !== profile?.seller_shop_name || clean !== choice?.chosen);
   async function apply() {
-    if (lock.current || !current.approved || (current.seller && (!preview || !profile))) return;
+    if (
+      lock.current ||
+      (profile
+        ? preview === undefined || (preview === null ? !choice?.chosen : !canChoose)
+        : !current.approved || current.seller)
+    )
+      return;
     lock.current = true;
     setBusy(true);
     setNotice(null);
     try {
       const result =
-        profile && preview
+        profile && preview !== undefined
           ? await savePublicName(supabase, profile, preview)
           : await enableSeller(supabase, actor);
       setCurrent(result);
-      setNotice(profile ? "saved" : "active");
+      setNotice(profile ? (preview === null ? "removed" : "saved") : "active");
       setName("");
-      setPreview(null);
+      setPreview(undefined);
     } catch {
       setNotice("failed");
-      setPreview(null);
+      setPreview(undefined);
     } finally {
       lock.current = false;
       setBusy(false);
@@ -255,82 +266,192 @@ function AccessActions({
               "My seller account",
             )}
           </h2>
-          <Button asChild className={controlStyle}>
-            <Link to="/seller/dashboard">
-              {t("Verkoopcentrum", "Verkaufsübersicht", "Espace vendeur", "Seller centre")}
-              <ArrowRight aria-hidden />
-            </Link>
-          </Button>
-          <div className="space-y-3 border-t pt-4">
-            <p className="font-bold">
+          {current.seller && current.approved && (
+            <Button asChild className={controlStyle}>
+              <Link to="/seller/dashboard">
+                {t("Verkoopcentrum", "Verkaufsübersicht", "Espace vendeur", "Seller centre")}
+                <ArrowRight aria-hidden />
+              </Link>
+            </Button>
+          )}
+          <div className="space-y-3 border-t pt-4 [overflow-wrap:anywhere]">
+            <h3 className="font-bold">
               {t(
                 "Openbare winkelnaam",
                 "Öffentlicher Shopname",
                 "Nom public de la boutique",
                 "Public shop name",
               )}
-            </p>
-            <p className="break-words [overflow-wrap:anywhere]">
-              {publicSellerName(profile.seller_shop_name) ??
-                t("Nog niet gekozen", "Noch nicht ausgewählt", "À définir", "Not set yet")}
-            </p>
-            <p className="leading-relaxed text-muted-foreground">
-              {t(
-                "Deze naam is zichtbaar bij alle artikelen van dit account. Gebruik 3 tot 80 tekens, zonder contactgegevens.",
-                "Dieser Name erscheint bei allen Artikeln des Kontos. 3 bis 80 Zeichen, ohne Kontaktdaten.",
-                "Ce nom apparaît sur tous les articles du compte. Utilisez 3 à 80 caractères, sans coordonnées.",
-                "This name appears on all items for this account. Use 3 to 80 characters without contact details.",
-              )}
-            </p>
-            {preview ? (
-              <div className="space-y-3 rounded-xl bg-accent p-4">
-                <p className="font-semibold [overflow-wrap:anywhere]">
-                  {t("Verkocht door", "Verkauft von", "Vendu par", "Sold by")} {preview}
+            </h3>
+            {!choice ? (
+              <>
+                <p role="status">
+                  {t(
+                    "De openbare naam kan nu niet worden gecontroleerd.",
+                    "Der öffentliche Name kann gerade nicht geprüft werden.",
+                    "Impossible de vérifier le nom public pour le moment.",
+                    "The public name cannot be checked right now.",
+                  )}
                 </p>
-                <div className="flex flex-wrap gap-2">
-                  <Button className={controlStyle} disabled={busy} onClick={apply}>
-                    {t(
-                      "Naam publiceren",
-                      "Namen veröffentlichen",
-                      "Publier le nom",
-                      "Publish name",
-                    )}
-                  </Button>
-                  <Button
-                    className={controlStyle}
-                    variant="outline"
-                    disabled={busy}
-                    onClick={() => setPreview(null)}
-                  >
-                    {t("Terug", "Zurück", "Retour", "Back")}
-                  </Button>
-                </div>
-              </div>
+                <Button variant="outline" className={controlStyle} onClick={reload}>
+                  {t("Opnieuw proberen", "Erneut versuchen", "Réessayer", "Retry")}
+                </Button>
+              </>
             ) : (
               <>
-                <label className="block font-semibold">
-                  {t("Nieuwe winkelnaam", "Neuer Shopname", "Nouveau nom", "New shop name")}
-                  <input
-                    className={inputStyle}
-                    value={name}
-                    onChange={(e) => {
-                      setName(e.target.value);
-                      setNotice(null);
-                    }}
-                    maxLength={80}
-                  />
-                </label>
-                <Button
-                  className={controlStyle}
-                  variant="outline"
-                  disabled={!valid || busy}
-                  onClick={() => {
-                    setPreview(clean);
-                    setNotice(null);
-                  }}
-                >
-                  {t("Voorbeeld bekijken", "Vorschau", "Aperçu", "Preview")}
-                </Button>
+                <div className="space-y-1 rounded-xl bg-muted p-3">
+                  <p className="font-semibold">
+                    {choice.visible
+                      ? t(
+                          "Zichtbaar bij je gepubliceerde artikelen",
+                          "Bei deinen veröffentlichten Artikeln sichtbar",
+                          "Visible sur vos articles publiés",
+                          "Visible on your published listings",
+                        )
+                      : t(
+                          "Nog niet openbaar",
+                          "Noch nicht öffentlich",
+                          "Pas encore public",
+                          "Not public yet",
+                        )}
+                  </p>
+                  {choice.chosen && (
+                    <p>
+                      <bdi>{choice.chosen}</bdi>
+                    </p>
+                  )}
+                  {!choice.chosen && publicSellerName(profile.seller_shop_name) && (
+                    <p>
+                      {t(
+                        "Eerder bewaard",
+                        "Früher gespeichert",
+                        "Ancien nom enregistré",
+                        "Previously saved",
+                      )}{" "}
+                      · <bdi>{publicSellerName(profile.seller_shop_name)}</bdi>
+                    </p>
+                  )}
+                </div>
+                {canChoose ? (
+                  <p className="leading-relaxed text-muted-foreground">
+                    {t(
+                      "Na je bevestiging gebruiken we deze handelsnaam voor alle gepubliceerde artikelen van dit account. Gebruik 3 tot 80 tekens, zonder persoonsnaam of contactgegevens.",
+                      "Nach deiner Bestätigung steht dieser Handelsname bei allen veröffentlichten Artikeln des Kontos. 3 bis 80 Zeichen, ohne Personenname oder Kontaktdaten.",
+                      "Ce nom commercial apparaîtra sur tous les articles publiés du compte après confirmation. 3 à 80 caractères, sans nom personnel ni coordonnées.",
+                      "Once confirmed, this trading name appears on all published items for this account. Use 3 to 80 characters without personal names or contact details.",
+                    )}
+                  </p>
+                ) : (
+                  <p>
+                    {t(
+                      "Voor een nieuwe naam heb je goedkeuring en verkooptoegang nodig.",
+                      "Für einen neuen Namen sind Freigabe und Verkäuferzugang erforderlich.",
+                      "Un nouveau nom nécessite un agrément et un accès vendeur.",
+                      "A new name requires approval and seller access.",
+                    )}
+                  </p>
+                )}
+                {preview !== undefined ? (
+                  <div className="space-y-3 rounded-xl bg-accent p-4">
+                    <p className="font-semibold">
+                      {preview === null ? (
+                        t(
+                          "Je winkelnaam verdwijnt van alle artikelen van dit account. Artikelen blijven staan.",
+                          "Dein Shopname wird bei allen Artikeln des Kontos entfernt. Die Artikel bleiben bestehen.",
+                          "Le nom sera retiré de tous les articles de ce compte. Vos offres restent en place.",
+                          "Your shop name will be removed from all items on this account. Listings stay in place.",
+                        )
+                      ) : (
+                        <>
+                          {t("Verkocht door", "Verkauft von", "Vendu par", "Sold by")}{" "}
+                          <bdi>{preview}</bdi>
+                        </>
+                      )}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button className={controlStyle} disabled={busy} onClick={apply}>
+                        {preview === null
+                          ? t(
+                              "Intrekken bevestigen",
+                              "Entfernen bestätigen",
+                              "Confirmer le retrait",
+                              "Confirm removal",
+                            )
+                          : t(
+                              "Naam publiceren",
+                              "Namen veröffentlichen",
+                              "Publier le nom",
+                              "Publish name",
+                            )}
+                      </Button>
+                      <Button
+                        className={controlStyle}
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() => setPreview(undefined)}
+                      >
+                        {t("Terug", "Zurück", "Retour", "Back")}
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    {canChoose && (
+                      <>
+                        <label className="block font-semibold">
+                          {t("Nieuwe winkelnaam", "Neuer Shopname", "Nouveau nom", "New shop name")}
+                          <input
+                            className={inputStyle}
+                            value={name}
+                            onChange={(e) => {
+                              setName(e.target.value);
+                              setNotice(null);
+                            }}
+                            maxLength={80}
+                            aria-invalid={name !== "" && !valid}
+                            aria-describedby={name && !valid ? "name-check" : undefined}
+                          />
+                        </label>
+                        {name && !valid && (
+                          <p id="name-check" className="text-sm">
+                            {t(
+                              "Kies een andere naam met letters, eventueel cijfers en gewone leestekens. Geen URL of platformnaam.",
+                              "Wähle einen anderen Namen mit Buchstaben, optional Ziffern und einfacher Zeichensetzung. Keine URL oder Plattformnamen.",
+                              "Choisissez un autre nom en lettres avec, si besoin, des chiffres et une ponctuation simple. Sans URL ni nom de plateforme.",
+                              "Choose a different name using letters, optional numbers and simple punctuation. No URL or platform name.",
+                            )}
+                          </p>
+                        )}
+                        <Button
+                          className={controlStyle}
+                          variant="outline"
+                          disabled={!valid || busy}
+                          onClick={() => {
+                            if (clean) setPreview(clean);
+                            setNotice(null);
+                          }}
+                        >
+                          {t("Voorbeeld bekijken", "Vorschau", "Aperçu", "Preview")}
+                        </Button>
+                      </>
+                    )}
+                    {choice.chosen && (
+                      <div>
+                        <Button
+                          className={controlStyle}
+                          variant="outline"
+                          disabled={busy}
+                          onClick={() => {
+                            setPreview(null);
+                            setNotice(null);
+                          }}
+                        >
+                          {t("Naam intrekken", "Namen entfernen", "Retirer le nom", "Remove name")}
+                        </Button>
+                      </div>
+                    )}
+                  </>
+                )}
               </>
             )}
           </div>
@@ -390,7 +511,11 @@ function AccessActions({
         <p role="status">
           {notice === "active"
             ? t("Toegang bevestigd.", "Zugang bestätigt.", "Accès confirmé.", "Access confirmed.")
-            : t("Naam gepubliceerd.", "Name veröffentlicht.", "Nom publié.", "Name published.")}
+            : notice === "removed"
+              ? t("Naam ingetrokken.", "Name entfernt.", "Nom retiré.", "Name removed.")
+              : choice?.visible
+                ? t("Naam gepubliceerd.", "Name veröffentlicht.", "Nom publié.", "Name published.")
+                : t("Naam vastgelegd.", "Name gespeichert.", "Nom enregistré.", "Name saved.")}
         </p>
       ) : null}
       <ApplicationLink t={t} />

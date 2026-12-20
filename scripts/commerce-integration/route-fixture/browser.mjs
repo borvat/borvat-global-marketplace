@@ -1501,18 +1501,20 @@ async function clips(width) {
 import { enrollment } from "./intake-browser.mjs";
 import { catalogue } from "./browse-browser.mjs";
 const catalogueOnly = process.argv.slice(2).join(" ") === "--catalogue-only";
+const intakeOnly = process.argv.slice(2).join(" ") === "--intake-only";
 try {
-  for (const width of [1440, 390, 320])
-    await catalogue(width, {
-      begin,
-      route,
-      shot,
-      btn,
-      verify,
-      change,
-      wait,
-      page: () => page,
-    });
+  if (!intakeOnly)
+    for (const width of [1440, 390, 320])
+      await catalogue(width, {
+        begin,
+        route,
+        shot,
+        btn,
+        verify,
+        change,
+        wait,
+        page: () => page,
+      });
   if (!catalogueOnly) {
     for (const [width, market] of [
       [390, "NL"],
@@ -1530,6 +1532,8 @@ try {
         wait,
         page: () => page,
       });
+  }
+  if (!catalogueOnly && !intakeOnly) {
     for (const width of [390, 1440]) await operations(width);
     for (const width of [390, 1440]) await listings(width);
     for (const width of [390, 1440]) await storefront(width);
@@ -1568,7 +1572,7 @@ try {
       {
         engine,
         version: browser.version(),
-        scope: catalogueOnly ? "catalogue" : "complete",
+        scope: catalogueOnly ? "catalogue" : intakeOnly ? "intake" : "complete",
         hashes,
         checks,
         axe,

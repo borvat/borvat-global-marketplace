@@ -3,9 +3,9 @@ import type { CatalogueClient } from "./seller-fields";
 import { hasContact } from "../../../../../packages/markets/private-contact.mjs";
 import { published } from "./buyer-cart";
 import { filled, whole } from "./evidence";
-import { publicSellerName } from "./public-product-claims";
+import { withPublicSellerNames } from "./public-seller-names";
 
-type Reader = Pick<CatalogueClient, "from">;
+type Reader = Pick<CatalogueClient, "from" | "rpc">;
 type Listing = Pick<
   Tables<"products">,
   | "id"
@@ -130,28 +130,7 @@ function publicFields(r: Listing) {
 }
 
 async function project(db: Reader, rows: Listing[]) {
-  const items = rows.map(publicFields);
-  const sellers = [...new Set(items.map((item) => item.seller_id))];
-  const names = new Map<string, string | null>();
-  // Public display names are optional. A failed or ambiguous lookup is not
-  // permission to display a full name or pick a different seller.
-  if (sellers.length)
-    try {
-      const { data, error } = await db
-        .from("profiles")
-        .select("id,seller_shop_name")
-        .in("id", sellers);
-      if (!error && data)
-        for (const p of data) {
-          names.set(
-            p.id,
-            names.has(p.id) ? null : publicSellerName(visible(p.seller_shop_name, 120)),
-          );
-        }
-    } catch {
-      names.clear();
-    }
-  return items.map((item) => ({ ...item, seller_name: names.get(item.seller_id) ?? null }));
+  return withPublicSellerNames(db, rows.map(publicFields));
 }
 export type BrowseItem = Awaited<ReturnType<typeof project>>[number];
 

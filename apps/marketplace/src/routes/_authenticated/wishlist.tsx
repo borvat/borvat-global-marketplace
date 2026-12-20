@@ -80,7 +80,7 @@ function SavedItems({ userId }: { userId: string }) {
         unavailable.push(item.product_id);
         return [];
       });
-      const named = await withPublicSellerNames(mapped);
+      const named = await withPublicSellerNames(supabase, mapped);
       if (!cancelled) {
         setItems(named);
         hide(unavailable);

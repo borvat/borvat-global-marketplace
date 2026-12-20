@@ -47,8 +47,8 @@ function fixture(list = rows, mode = "") {
         assert.equal(address.origin, "http://127.0.0.1:4148");
         assert.equal(init?.method, "GET");
         log.push(address);
-        if (address.pathname.endsWith("/profiles")) {
-          assert.equal(p.get("select"), "id,seller_shop_name");
+        if (address.pathname.endsWith("/rpc/public_seller_names_v1")) {
+          assert.match(p.get("p_ids") ?? "", /^\{s-[ab](,s-[ab])?\}$/);
           return mode === "name-error"
             ? Response.json({ message: "private" }, { status: 400 })
             : Response.json([
@@ -101,6 +101,10 @@ test("a real SDK request reads only the visible page, uses a total and determini
   assert.equal(result.pages, 3);
   assert.equal(result.items[0].id, "p-48");
   assert.equal(result.items[1].seller_name, "Winkel A");
+  assert.equal(
+    log.some((u) => u.pathname.endsWith("/profiles")),
+    false,
+  );
   assert.equal(log.length, 2);
   const p = log[0].searchParams;
   for (const [k, v] of Object.entries({

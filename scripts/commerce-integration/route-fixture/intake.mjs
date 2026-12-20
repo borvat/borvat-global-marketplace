@@ -11,6 +11,9 @@ export function startIntake(sample) {
     replies: [],
     fail: "",
     lost: "",
+    revision: 0,
+    choice: null,
+    listed: false,
   };
   sample.intake = session;
   sample.tables.companies = [];
@@ -55,6 +58,46 @@ export function intakeRpc(sample, user, method, args) {
     );
   if (method === "seller_is_approved_for_publication")
     return ok(args.p_seller_id === user && s.approved === true);
+  if (
+    method === "seller_name_state_v1" ||
+    method === "seller_set_public_name_v1"
+  ) {
+    const current = table.profiles.find((r) => r.id === user);
+    if (!current) return refuse();
+    const eligible =
+      s.approved === true &&
+      table.user_roles.some((r) => r.user_id === user && r.role === "seller");
+    if (method === "seller_name_state_v1")
+      return ok({
+        id: user,
+        chosen: s.choice,
+        revision: s.revision,
+        eligible,
+        visible: Boolean(
+          eligible &&
+          s.choice &&
+          s.listed &&
+          s.choice === current.seller_shop_name,
+        ),
+      });
+    const name = args.p_display?.seller_shop_name;
+    if (
+      args.p_actor !== user ||
+      args.p_seen !== current.updated_at ||
+      args.p_previous !== current.seller_shop_name ||
+      args.p_revision !== s.revision ||
+      (name !== null ? !eligible || typeof name !== "string" : !s.choice)
+    )
+      return refuse();
+    if (name !== null || current.seller_shop_name === s.choice) {
+      current.seller_shop_name = name;
+      current.updated_at = new Date().toISOString();
+    }
+    s.choice = name;
+    s.revision++;
+    s.replies.push(method);
+    return s.lost === method ? refuse() : ok(s.revision);
+  }
   if (method === "grant_seller_role_from_approved_application") {
     if (!s.approved) return refuse();
     if (!table.user_roles.length)
@@ -179,29 +222,6 @@ export function changeMember(sample, user, name, method, payload, filters) {
       return refuse();
     rows.push({ ...payload });
     if (s.lost === "companies") throw Error("private fixture dropped reply");
-    return success;
-  }
-  if (name === "profiles" && method === "update") {
-    if (
-      !s.approved ||
-      !sample.tables.user_roles.some(
-        (r) => r.user_id === user && r.role === "seller",
-      )
-    )
-      return refuse();
-    const match = rows.find(
-      (p) =>
-        p.id === user &&
-        ["id", "seller_shop_name", "updated_at"].every((k) =>
-          filters.some(
-            ([op, key, v]) => op === "eq" && key === k && v === p[k],
-          ),
-        ),
-    );
-    if (!match || Object.keys(payload).join() !== "seller_shop_name")
-      return refuse();
-    Object.assign(match, payload, { updated_at: new Date().toISOString() });
-    if (s.lost === "profiles") throw Error("private fixture dropped reply");
     return success;
   }
   throw Error("Unexpected member write");

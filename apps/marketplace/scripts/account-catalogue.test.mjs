@@ -111,7 +111,11 @@ function fixture(opts = {}) {
               },
             ],
           );
-        if (table === "profiles") return Response.json([opts.profile ?? profile]);
+        if (table === "public_seller_names_v1") {
+          assert.equal(method, "GET");
+          assert.equal(p.get("p_ids"), "{" + shop + "}");
+          return Response.json([opts.profile ?? profile]);
+        }
         if (table !== "products") return Response.json({ message: "wrong table" }, { status: 400 });
         if (method === "HEAD")
           return new Response(null, { headers: { "Content-Range": "*/" + (opts.count ?? 1400) } });
@@ -253,7 +257,14 @@ test("all buyer catalogue reads use active non-draft filters and disclose no raw
     const result = await f.run(name);
     assert.ok(!result.isError, name);
     clean(result);
+    assert.ok(f.requests.some((r) => r.table === "public_seller_names_v1"));
     for (const { table, p } of f.requests) {
+      assert.notEqual(table, "profiles");
+      if (table === "public_seller_names_v1") {
+        assert.deepEqual([...p.keys()], ["p_ids"]);
+        assert.equal(p.get("p_ids"), "{" + shop + "}");
+        continue;
+      }
       if (table === "products") {
         assert.equal(p.get("is_active"), "eq.true");
         assert.equal(p.get("is_draft"), "eq.false");

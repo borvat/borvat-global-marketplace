@@ -78,7 +78,7 @@ const s = {
   tables: {
     product_reels: [],
     seller_trust_badge_public: [],
-    profiles: [
+    public_seller_names_v1: [
       { id: "seller-a", seller_shop_name: "Noord Test" },
       { id: "seller-b", seller_shop_name: "Linde Test" },
     ],
@@ -228,6 +228,23 @@ try {
       const answer = intercept(merchant, req, url, route, headers, report);
       if (answer) return answer;
       assert.ok(url.pathname.startsWith("/rest/v1/") && req.method() === "GET");
+      assert.notEqual(
+        resource,
+        "profiles",
+        "the public client cannot use owner rows",
+      );
+      if (resource === "public_seller_names_v1") {
+        assert.equal(url.pathname, "/rest/v1/rpc/public_seller_names_v1");
+        assert.deepEqual([...url.searchParams.keys()], ["p_ids"]);
+        const sel = url.searchParams.get("p_ids");
+        assert.match(sel, /^\{seller-[ab](,seller-[ab])?\}$/);
+        const ids = sel.slice(1, -1).split(",");
+        report.reads[resource] = (report.reads[resource] || 0) + 1;
+        return route.fulfill({
+          headers,
+          json: s.tables[resource].filter((row) => ids.includes(row.id)),
+        });
+      }
       const { data, count, start } = rowsFor(resource, url.searchParams);
       report.reads[resource] = (report.reads[resource] || 0) + 1;
       const range = data.length
@@ -363,6 +380,8 @@ try {
       0,
     );
     await view("site-public-shop");
+    assert.ok(report.reads.public_seller_names_v1 > 0);
+    assert.ok(!report.reads.profiles);
     check(
       "public seller deep link renders the selected storefront with the buyer navigation",
     );

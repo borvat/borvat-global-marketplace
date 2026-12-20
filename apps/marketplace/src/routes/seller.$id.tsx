@@ -14,7 +14,7 @@ import type { ProductReel } from "@/lib/reels/domain";
 import { buildSellerTrustSummary } from "@/lib/trust/storefront";
 import { filled, whole } from "@/lib/catalog/evidence";
 import { Button } from "@/components/ui/button";
-import { publicSellerName } from "@/lib/catalog/public-product-claims";
+import { publicNames } from "@/lib/catalog/public-seller-names";
 
 export const Route = createFileRoute("/seller/$id")({
   head: () => ({
@@ -49,7 +49,7 @@ function Storefront({ id }: { id: string }) {
     let cancelled = false;
     setState("loading");
     void Promise.allSettled([
-      supabase.from("profiles").select("seller_shop_name").eq("id", id).maybeSingle(),
+      publicNames(supabase, [id]),
       supabase
         .from("products")
         .select("id,title,price_cents,image_url,seller_id,stock,is_active,is_draft", {
@@ -64,11 +64,9 @@ function Storefront({ id }: { id: string }) {
       listPublishedReelsForSeller(id),
     ]).then(([profile, productResult, reelResult]) => {
       if (cancelled) return;
-      if (profile.status === "fulfilled" && !profile.value.error) {
-        setShopName(publicSellerName(profile.value.data?.seller_shop_name) || "Verkoper");
-      } else {
-        setShopName("Verkoper");
-      }
+      const display =
+        profile.status === "fulfilled" ? profile.value.find((row) => row.id === id) : null;
+      setShopName(display?.seller_shop_name || "Verkoper");
       const response = productResult.status === "fulfilled" ? productResult.value : null;
       const rows = response?.data,
         count = response?.count;

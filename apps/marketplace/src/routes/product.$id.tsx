@@ -17,7 +17,7 @@ import { announceBasketChange, useVerifiedBuyer } from "@/hooks/use-verified-buy
 import { ProductVideoSelection } from "@/components/reels/product-video-selection";
 import { ProductReels } from "@/components/reels/product-reels";
 import { publicSellerName } from "@/lib/catalog/public-product-claims";
-import { withPublicSellerNames } from "@/lib/catalog/public-seller-names";
+import { publicNames, withPublicSellerNames } from "@/lib/catalog/public-seller-names";
 import { LegalGuaranteeNotice } from "@/components/legal-guarantee-notice";
 
 type Product = {
@@ -140,19 +140,17 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
       if (error) throw error;
       if (!prod || prod.id !== id) return;
       const [profile, category] = await Promise.all([
-        prod.seller_id
-          ? supabase
-              .from("profiles")
-              .select("seller_shop_name")
-              .eq("id", prod.seller_id)
-              .maybeSingle()
-          : Promise.resolve({ data: null }),
+        publicNames(supabase, [prod.seller_id]),
         prod.category_id
           ? supabase.from("categories").select("slug,name").eq("id", prod.category_id).maybeSingle()
           : Promise.resolve({ data: null }),
       ]);
       if (!current) return;
-      setP({ ...prod, profiles: profile.data, categories: category.data } as Product);
+      setP({
+        ...prod,
+        profiles: profile.find((n) => n.id === prod.seller_id),
+        categories: category.data,
+      } as Product);
       if (prod.category_id) {
         void supabase
           .from("products")
@@ -163,7 +161,7 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
           .eq("is_draft", false)
           .limit(6)
           .then(async ({ data: rel }) => {
-            const similar = await withPublicSellerNames(rel ?? []);
+            const similar = await withPublicSellerNames(supabase, rel ?? []);
             if (current) setRelated(similar);
           })
           .then(undefined, () => {

@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { z } from "zod";
 import { useVerifiedBuyer } from "./use-verified-buyer";
 import { assertSellerAccount, validCopy, type CatalogueClient } from "../lib/catalog/seller-fields";
+import { nameState, recordChoice } from "../lib/catalog/seller-name";
 import { publicSellerName } from "../lib/catalog/public-product-claims";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -175,9 +176,10 @@ export function useActiveSellerWorkspace() {
 
 export async function sellerAccess(db: CatalogueClient, actor: string) {
   await assertSellerAccount(db, actor);
-  const [roles, gate] = await Promise.all([
+  const [roles, gate, choice] = await Promise.all([
     db.from("user_roles").select("user_id,role").eq("user_id", actor).eq("role", "seller"),
     db.rpc("seller_is_approved_for_publication", { p_seller_id: actor }),
+    nameState(db, actor),
   ]);
   if (
     roles.error ||
@@ -191,7 +193,7 @@ export async function sellerAccess(db: CatalogueClient, actor: string) {
   const seller = roles.data.length === 1;
   const approved = gate.data === true;
   await assertSellerAccount(db, actor);
-  if (!seller || !approved) return { seller, approved, profile: null };
+  if ((!seller || !approved) && !choice?.chosen) return { seller, approved, choice, profile: null };
   const { data, error } = await db
     .from("profiles")
     .select("id,seller_shop_name,updated_at")
@@ -205,7 +207,9 @@ export async function sellerAccess(db: CatalogueClient, actor: string) {
     !(data.seller_shop_name === null || typeof data.seller_shop_name === "string")
   )
     throw new Error("profile");
-  return { seller, approved, profile: data };
+  if (choice?.visible && (!seller || !approved || choice.chosen !== data.seller_shop_name))
+    throw Error("profile_changed");
+  return { seller, approved, choice, profile: { ...data, choice } };
 }
 export type SellerAccess = Awaited<ReturnType<typeof sellerAccess>>;
 
@@ -228,34 +232,36 @@ export async function enableSeller(db: CatalogueClient, actor: string) {
 export async function savePublicName(
   db: CatalogueClient,
   expected: NonNullable<SellerAccess["profile"]>,
-  chosen: string,
+  chosen: string | null,
 ) {
   const actor = expected.id,
-    companyName = publicSellerName(chosen);
-  if (!companyName || companyName.length > 80 || !validCopy(companyName, "title"))
-    throw new Error("name");
-  const { profile } = await sellerAccess(db, actor);
+    companyName = chosen === null ? null : publicSellerName(chosen);
+  if (!expected.choice || (chosen !== null && (!companyName || !validCopy(companyName, "title"))))
+    throw Error("name");
+  const { profile, approved, seller } = await sellerAccess(db, actor);
   if (
-    !profile ||
+    !profile?.choice ||
     profile.updated_at !== expected.updated_at ||
-    profile.seller_shop_name !== expected.seller_shop_name
+    profile.seller_shop_name !== expected.seller_shop_name ||
+    profile.choice.revision !== expected.choice.revision ||
+    profile.choice.chosen !== expected.choice.chosen ||
+    (companyName !== null && (!seller || !approved || !profile.choice.eligible))
   )
-    throw new Error("stale");
-  if (profile.seller_shop_name === companyName) throw new Error("unchanged");
-  await assertSellerAccount(db, actor);
-  try {
-    const update = db
-      .from("profiles")
-      .update({ seller_shop_name: companyName })
-      .eq("id", actor)
-      .eq("updated_at", profile.updated_at);
-    if (profile.seller_shop_name == null) await update.is("seller_shop_name", null);
-    else await update.eq("seller_shop_name", profile.seller_shop_name);
-  } catch {
-    /* Never replace a name just because the read failed. */
-  }
+    throw Error("stale");
+  if (
+    companyName === profile.choice.chosen &&
+    (companyName === null || profile.seller_shop_name === companyName)
+  )
+    throw Error("unchanged");
+  await recordChoice(db, profile, { seller_shop_name: companyName });
   const saved = await sellerAccess(db, actor);
-  if (!saved.profile || saved.profile.seller_shop_name !== companyName)
-    throw new Error("unconfirmed");
+  if (
+    !saved.choice ||
+    saved.choice.revision !== profile.choice.revision + 1 ||
+    saved.choice.chosen !== companyName ||
+    (companyName !== null &&
+      (saved.profile?.seller_shop_name !== companyName || !saved.choice.eligible))
+  )
+    throw Error("unconfirmed");
   return saved;
 }

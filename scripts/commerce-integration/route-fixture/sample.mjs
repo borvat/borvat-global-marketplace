@@ -52,7 +52,8 @@ const inventory = {
 };
 const tables = {
   products,
-  profiles,
+  profiles: [],
+  public_seller_names_v1: profiles,
   categories: [{ id: "c1", slug: "thuis", name: "Thuis" }],
   cart_items: [
     { id: "line-b", user_id: "buyer-b", product_id: "p1", quantity: 1 },
@@ -176,7 +177,22 @@ export const supabase = {
       };
     },
   },
-  rpc(method, args) {
+  rpc(method, args, opts) {
+    if (method === "public_seller_names_v1") {
+      if (
+        !opts?.get ||
+        !Array.isArray(args.p_ids) ||
+        !args.p_ids.length ||
+        args.p_ids.length > 50
+      )
+        throw Error("name request");
+      return Promise.resolve({
+        error: null,
+        data: tables.public_seller_names_v1.filter((row) =>
+          args.p_ids.includes(row.id),
+        ),
+      });
+    }
     if (method === "seller_list_workspaces" && sample.intake) {
       const result = intakeRpc(sample, user, method, args);
       const query = {

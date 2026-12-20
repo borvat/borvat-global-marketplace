@@ -5,11 +5,11 @@ import { guid } from "zod";
 import { hasContact } from "../../../../../packages/markets/private-contact.mjs";
 import { published } from "../catalog/buyer-cart";
 import { filled, whole } from "../catalog/evidence";
-import { publicSellerName } from "../catalog/public-product-claims";
+import { publicNames, withPublicSellerNames } from "../catalog/public-seller-names";
 import { err, ok, supabaseForUser } from "./supabase";
 import { logAudit, requireRole } from "./context";
 
-type Reader = Pick<SupabaseClient<Database>, "from">;
+type Reader = Pick<SupabaseClient<Database>, "from" | "rpc">;
 type Name =
   | "get_product"
   | "compare_products"
@@ -59,16 +59,7 @@ async function project(db: Reader, rows: Listing[]) {
     const value = card(row);
     return value ? [value] : [];
   });
-  const sellers = [...new Set(valid.map((p) => p.seller_id))];
-  if (!sellers.length) return [];
-  const { data, error } = await db.from("profiles").select("id,seller_shop_name").in("id", sellers);
-  const profiles = error ? [] : (data ?? []);
-  return valid.map((p) => {
-    const matching = profiles.filter((x) => x.id === p.seller_id);
-    const seller_name =
-      matching.length === 1 ? publicSellerName(text(matching[0].seller_shop_name)) : null;
-    return { ...p, seller_name };
-  });
+  return withPublicSellerNames(db, valid);
 }
 export async function selection(db: Reader, ids: string[]) {
   if (!Array.isArray(ids) || ids.length === 0 || ids.length > 5 || !ids.every(validId)) return [];
@@ -112,16 +103,10 @@ export async function publicShop(db: Reader, raw: string) {
     .eq("is_draft", false);
   if (totals.error || totals.count === null) throw Error("unavailable");
   if (!whole(totals.count, 1)) return null;
-  const { data, error } = await db
-    .from("profiles")
-    .select("id,seller_shop_name")
-    .eq("id", id)
-    .maybeSingle();
-  if (error) throw Error("unavailable");
-  if (data?.id !== id) return null;
+  const names = await publicNames(db, [id]);
   return {
     id,
-    name: publicSellerName(text(data.seller_shop_name)),
+    name: names.find((n) => n.id === id)?.seller_shop_name ?? null,
     active_products: totals.count,
     avg_rating: null,
   };
