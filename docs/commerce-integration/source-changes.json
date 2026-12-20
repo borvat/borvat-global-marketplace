@@ -289,13 +289,14 @@
     {
       "path": "apps/marketplace/src/components/product-card.tsx",
       "before": "fd393960e8fbbfadea9585c3934568cbe93738ed045c0739489181ac8a45e8f4",
-      "after": "a04ec858f2b329041a4eeb94ffcb47d254c934682ce5968db58e6e43492fde5c",
-      "reason": "Use an explicit seller name choice, permitted media, availability and verified-only ratings. Keep the saved action outside the product link.",
+      "after": "1663a67fc2f2f83de443801561e31ebd9081f53549ffe67e4d71ec10f0d55393",
+      "reason": "Use local storefront prices, actions and image text while keeping the published title, seller and available quantity unchanged.",
       "previousReviewedAfterHashes": [
         "01e1d1e4a3733c5c247ae1829e6f5a886113e65e2f4b920bf704da5e3e8d66a0",
-        "7ef4463ab47c7db1ac8f1550c14962c0d3acc55d7cf9031d48089189404a24f6"
+        "7ef4463ab47c7db1ac8f1550c14962c0d3acc55d7cf9031d48089189404a24f6",
+        "a04ec858f2b329041a4eeb94ffcb47d254c934682ce5968db58e6e43492fde5c"
       ],
-      "previousReviewedAfter": "7ef4463ab47c7db1ac8f1550c14962c0d3acc55d7cf9031d48089189404a24f6"
+      "previousReviewedAfter": "a04ec858f2b329041a4eeb94ffcb47d254c934682ce5968db58e6e43492fde5c"
     },
     {
       "path": "apps/marketplace/src/components/product-form.tsx",
@@ -321,14 +322,15 @@
     {
       "path": "apps/marketplace/src/components/site-header.tsx",
       "before": "008e516633cb073d521555bc1013cdb889b3c5c4c8117d635d0cf10350c60384",
-      "after": "bd4f657c98a930c51c0b884e389ae2b7a88aa4546f794a473768448645938ef9",
-      "reason": "Restore basket access, search and a stable local brand mark. Keep comparison and filter targets reachable, link customer help and check ownership before showing counts.",
+      "after": "be665f85f6eac28d7510348cc00a2064bb2700743f76038d7150cdcc723e672f",
+      "reason": "Localize search, navigation and the country picker, share the checked basket result with its count, and make the full category list reachable on narrow screens.",
       "previousReviewedAfterHashes": [
         "329c62fbae160d36164a3bee48eabdf98d45b87336c37a35cdda579fb252faa2",
         "411ef9d0fb090f2f203602ebf01200c5182251402461ab4050b18be9edc15aee",
-        "9ceabb666dcd4ed166313f7f4063b975415b00046a32516bb6f95e36734724c3"
+        "9ceabb666dcd4ed166313f7f4063b975415b00046a32516bb6f95e36734724c3",
+        "bd4f657c98a930c51c0b884e389ae2b7a88aa4546f794a473768448645938ef9"
       ],
-      "previousReviewedAfter": "9ceabb666dcd4ed166313f7f4063b975415b00046a32516bb6f95e36734724c3"
+      "previousReviewedAfter": "bd4f657c98a930c51c0b884e389ae2b7a88aa4546f794a473768448645938ef9"
     },
     {
       "path": "apps/marketplace/src/components/ui/alert-dialog.tsx",
@@ -504,13 +506,14 @@
     {
       "path": "apps/marketplace/src/lib/buyer-account.ts",
       "before": "3a02d8715388b5303fa327ce0496bb71c611e31b9e1b4ce96767934f3f64e360",
-      "after": "55cc4b8e70eeaa374a99801cf0b53802b728a386e7d92a52b1f8eeff70c4e6a7",
-      "reason": "Use bounded, account-scoped reads for order detail and history. Validate ownership, states and the selected line before display.",
+      "after": "76a6c2d6da036008bb7ed8ea62c7e97092c3e97364e22ea4ccbce9e40c1c887a",
+      "reason": "Bind profile, recent purchases, order detail, item keys and counts to the verified owner before returning any account values.",
       "previousReviewedAfterHashes": [
         "0f6971c884806d2120c95321458c466266d2caaafc29579b7d82d9f7222d915e",
-        "7eea73151def5328606f425d2a32b20e0d7831a1c98c92e786e4e886d22a218f"
+        "7eea73151def5328606f425d2a32b20e0d7831a1c98c92e786e4e886d22a218f",
+        "55cc4b8e70eeaa374a99801cf0b53802b728a386e7d92a52b1f8eeff70c4e6a7"
       ],
-      "previousReviewedAfter": "7eea73151def5328606f425d2a32b20e0d7831a1c98c92e786e4e886d22a218f",
+      "previousReviewedAfter": "55cc4b8e70eeaa374a99801cf0b53802b728a386e7d92a52b1f8eeff70c4e6a7",
       "integrationBaseAfter": "0f6971c884806d2120c95321458c466266d2caaafc29579b7d82d9f7222d915e"
     },
     {
@@ -911,36 +914,39 @@
     {
       "path": "apps/marketplace/src/routes/__root.tsx",
       "before": "0c765c21fb55c5bf5aead9e492e1544d5577cfb82ee9054eda27a514f264e7ff",
-      "after": "53c4d398b5146825ea97ee41ee66f0198fdcaba073488884f7f60d6cd6b5570b",
-      "reason": "Keep the public storefront and merchant layout distinct, avoid cross-account cache reuse and initialise Zod without dynamic compilation. Serve the local brand and load exercise styles only for the rehearsal.",
-      "previousReviewedAfter": "58e89aa27c66be6986ae5bd9d0a905e05128d0f74753b375ac1589eefe0ad92d",
+      "after": "e13732dab5bf326d515a860c32c9d5c65a9a79ec3b9341bf653b7a5a3cdf3b50",
+      "reason": "Set document language and direction at initial render, isolate practice mode and carry only valid shopping preferences across links.",
+      "previousReviewedAfter": "53c4d398b5146825ea97ee41ee66f0198fdcaba073488884f7f60d6cd6b5570b",
       "previousReviewedAfterHashes": [
         "3dc3f4afa1c6402cfa815b2086e04700396f6b7ef78f8816bff1f4c096463334",
         "70c05a450e326411105be4dc7288c4ab5e1380a349614594c41b615b49f0838c",
         "0d64c1dde7d7a585865aadc28565f6ac1c39c4b5b86a1966912ed2dc94843f47",
-        "58e89aa27c66be6986ae5bd9d0a905e05128d0f74753b375ac1589eefe0ad92d"
+        "58e89aa27c66be6986ae5bd9d0a905e05128d0f74753b375ac1589eefe0ad92d",
+        "53c4d398b5146825ea97ee41ee66f0198fdcaba073488884f7f60d6cd6b5570b"
       ],
       "integrationBaseAfter": "70c05a450e326411105be4dc7288c4ab5e1380a349614594c41b615b49f0838c"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/account.support.$conversationId.tsx",
       "before": "6d2fec21032f173e2af86c6ff7dd1ccf1745ed7fae4402dce144d651c80758a3",
-      "after": "1512cb18bbe6a9b9c95b9e23c6738d6192531ab72ad45c58ff2c84f072adb85d",
-      "reason": "Use a validated private conversation identifier with no demo fallback. Recheck the audience before rendering any messages.",
+      "after": "50e385401289244aefaad28d391c9e6c73381d4038da7223b7ff565bc8941e2d",
+      "reason": "Use the shopping language for the private conversation title, omit referrers and retain the independent actor and ticket checks.",
       "previousReviewedAfterHashes": [
-        "6a871467a7913a66d4efeb71756f65c700153bfb70347855eaf1ea54cdbe43f4"
+        "6a871467a7913a66d4efeb71756f65c700153bfb70347855eaf1ea54cdbe43f4",
+        "1512cb18bbe6a9b9c95b9e23c6738d6192531ab72ad45c58ff2c84f072adb85d"
       ],
-      "previousReviewedAfter": "6a871467a7913a66d4efeb71756f65c700153bfb70347855eaf1ea54cdbe43f4"
+      "previousReviewedAfter": "1512cb18bbe6a9b9c95b9e23c6738d6192531ab72ad45c58ff2c84f072adb85d"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/account.support.index.tsx",
       "before": "69b3bce82f16e7eef392947737413d95c66b9a24ddb9aace4b41f3af129f8efa",
-      "after": "36ef594cc9ac98bf25b52f77d7b05cfa1d13bd47561d34a9f7a63951b0633779",
-      "reason": "Open purchase help with an exact owned line or published article. The ordinary build offers self-service guidance with no active mailbox.",
+      "after": "a9ff0e518ab011e972204e56f172fe966f0db1225aa1b277c95b092fee23d0f7",
+      "reason": "Separate validated country and language from the single buyer support reference and keep unknown or conflicting controls invalid.",
       "previousReviewedAfterHashes": [
-        "3705d2778e7a9a72ce689228e5892debb4cb251b75206c9cf5682300af0cf354"
+        "3705d2778e7a9a72ce689228e5892debb4cb251b75206c9cf5682300af0cf354",
+        "36ef594cc9ac98bf25b52f77d7b05cfa1d13bd47561d34a9f7a63951b0633779"
       ],
-      "previousReviewedAfter": "3705d2778e7a9a72ce689228e5892debb4cb251b75206c9cf5682300af0cf354"
+      "previousReviewedAfter": "36ef594cc9ac98bf25b52f77d7b05cfa1d13bd47561d34a9f7a63951b0633779"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/admin/audit.tsx",
@@ -1071,21 +1077,26 @@
     {
       "path": "apps/marketplace/src/routes/_authenticated/checkout.tsx",
       "before": "2febcac09f7c9375f34b3189043e2011a9cc667aff10a406790dccaabfdbd664",
-      "after": "b3a38d1cf1007bce834cd091312bc0e5f2b5a8790965990c769f1f497dfd684f",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "562772eb5ea9eec31e4fcd58f794e15be0133cfcacaa7f6330791e19334a5ce9",
+      "reason": "Explain the unavailable checkout in the selected store language, retain the maintenance guard and keep the path back to the basket.",
+      "previousReviewedAfterHashes": [
+        "b3a38d1cf1007bce834cd091312bc0e5f2b5a8790965990c769f1f497dfd684f"
+      ],
+      "previousReviewedAfter": "b3a38d1cf1007bce834cd091312bc0e5f2b5a8790965990c769f1f497dfd684f"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/orders.tsx",
       "before": "918c7e63d685e55d899a3a664563811585c7d6d2c621151d18c56ee162634268",
-      "after": "57576be011edfe1fe538ee8890d8799b06df178d271cdb14a01c708e68de49c9",
-      "reason": "Open an exact owned order or page recent results. Distinguish missing, unavailable and empty data. Link a single order line to rehearsal help.",
+      "after": "40adc3dc3de253ccbf69799883703b120d289f0f5c98876eeb23bdc2b5f60242",
+      "reason": "Localize the private order list, tracking and Amsterdam timestamps without conflating reported delivery with verified receipt.",
       "integrationBaseAfter": "918c7e63d685e55d899a3a664563811585c7d6d2c621151d18c56ee162634268",
       "previousReviewedAfterHashes": [
         "7624255d29fbeeda9926bac85ba14edbd0a67b4d5ba848174811290531c71a6a",
         "5d030ebe7c8266b85e6f3abaaa00e34dc5a3e713ab131b2d41776bd2a2307468",
-        "dbe25514c370376058221b9735f9c5f54245bd9a2213eb872c056c29f3ef4bc5"
+        "dbe25514c370376058221b9735f9c5f54245bd9a2213eb872c056c29f3ef4bc5",
+        "57576be011edfe1fe538ee8890d8799b06df178d271cdb14a01c708e68de49c9"
       ],
-      "previousReviewedAfter": "dbe25514c370376058221b9735f9c5f54245bd9a2213eb872c056c29f3ef4bc5"
+      "previousReviewedAfter": "57576be011edfe1fe538ee8890d8799b06df178d271cdb14a01c708e68de49c9"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/owner-review.tsx",
@@ -1116,8 +1127,12 @@
     {
       "path": "apps/marketplace/src/routes/_authenticated/route.tsx",
       "before": "4a1027b782afc72194b77fce25bd84bdbfa464271e9b14e878f647d44c3beb20",
-      "after": "61d0b315f0d31ad5a2a2aab879f7f7a094355090fb858a7eb85a712a98da41b7",
-      "reason": "Mount private content for a verified current account only. Reset it on identity changes."
+      "after": "dd9e1f7e884bd33e6f394d818b50364807f549ebc26b3533928660f7514eda2d",
+      "reason": "Carry validated preferences through buyer sign-in, retain safe return navigation and translate the actor verification states.",
+      "previousReviewedAfterHashes": [
+        "61d0b315f0d31ad5a2a2aab879f7f7a094355090fb858a7eb85a712a98da41b7"
+      ],
+      "previousReviewedAfter": "61d0b315f0d31ad5a2a2aab879f7f7a094355090fb858a7eb85a712a98da41b7"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.advertising.tsx",
@@ -1436,63 +1451,72 @@
     {
       "path": "apps/marketplace/src/routes/_authenticated/wishlist.tsx",
       "before": "8cae40fe2182a3974a5b5c9eee90f8d9f8e7f93bddb396fab8082ba6fb1a522f",
-      "after": "2d9dcf3a03047073c5f7dd791bac08135afa208bd7b7fdff9a5035541d05e3e4",
-      "reason": "Page the signed-in buyer’s saved products and distinguish unavailable rows. Use the consented public seller name without consulting a private profile.",
+      "after": "a77210fe51a500fbe70e4a8b7307dbbd6e4430acfce92d3b7998413e9d4b9994",
+      "reason": "Translate saved products, unavailable-item actions and retry states, with exact count and owner checks before displaying any private row.",
       "previousReviewedAfterHashes": [
         "2777a393cacf644d054e743f4e79302cb9e713e33a3baeafbaa94e9709c006b4",
-        "c129c2d1ad994f39ce7c215a1b737f1f24ae033eb85a7d66b008c979566d8efd"
+        "c129c2d1ad994f39ce7c215a1b737f1f24ae033eb85a7d66b008c979566d8efd",
+        "2d9dcf3a03047073c5f7dd791bac08135afa208bd7b7fdff9a5035541d05e3e4"
       ],
-      "previousReviewedAfter": "c129c2d1ad994f39ce7c215a1b737f1f24ae033eb85a7d66b008c979566d8efd"
+      "previousReviewedAfter": "2d9dcf3a03047073c5f7dd791bac08135afa208bd7b7fdff9a5035541d05e3e4"
     },
     {
       "path": "apps/marketplace/src/routes/account.tsx",
       "before": "a7934bc72968e790c8cc242c6d6cfea822b90dc6e324233ac2a9e4c8c323dc87",
-      "after": "5414720a9321162a731c1c9ebce0cc5abe54916f8f8be5b9ef67e07864046d41",
-      "reason": "Use verified account navigation and honest availability for orders, saved items, sign-in and customer help.",
+      "after": "44aa33fde556ff4ae2f039d2dbb79b811b0c272fdd442458fa3dcd210feb8ad3",
+      "reason": "Localize the buyer overview, distinguish active help and order links from unavailable controls, and keep account shortcuts readable at 320 pixels.",
       "previousReviewedAfterHashes": [
         "5859548285689c68486d8aef7fdd90bc28a70d7e930cb468de0b4232d3b4a7d0",
         "e0a722d56c6c457e8856b545b2d411b55c6ed8d9dcc7e331b166395a79b0814b",
-        "59785a3f891a7b6d097656ae1088516fcac00fc50b58b966e216d4f9920695f0"
+        "59785a3f891a7b6d097656ae1088516fcac00fc50b58b966e216d4f9920695f0",
+        "5414720a9321162a731c1c9ebce0cc5abe54916f8f8be5b9ef67e07864046d41"
       ],
-      "previousReviewedAfter": "59785a3f891a7b6d097656ae1088516fcac00fc50b58b966e216d4f9920695f0"
+      "previousReviewedAfter": "5414720a9321162a731c1c9ebce0cc5abe54916f8f8be5b9ef67e07864046d41"
     },
     {
       "path": "apps/marketplace/src/routes/auth.tsx",
       "before": "bfd8ba0e4e327d4dd45c8c023a7e3eeca350a65504b3500971e0dbcb7d3fb90d",
-      "after": "48eaa7fe1dd250b3fecb6f64932b247ac2f63a2f15a8499c64b074ca0158f8a8",
-      "reason": "Keep form inputs inactive until hydration, distinguish confirmation from a session and return to a validated local path.",
+      "after": "aa0d8fa7901e67fa3ebe86d912524eba90dc561887bcd061dc8a3a31fe377382",
+      "reason": "Present sign-in and confirmation in the selected language and safely apply changed shopping preferences to the validated local destination.",
       "previousReviewedAfterHashes": [
-        "802ad09093edd458a94d089506d17e8522bc2d493b8c7fdb776d34e69d9c821b"
+        "802ad09093edd458a94d089506d17e8522bc2d493b8c7fdb776d34e69d9c821b",
+        "48eaa7fe1dd250b3fecb6f64932b247ac2f63a2f15a8499c64b074ca0158f8a8"
       ],
-      "previousReviewedAfter": "802ad09093edd458a94d089506d17e8522bc2d493b8c7fdb776d34e69d9c821b"
+      "previousReviewedAfter": "48eaa7fe1dd250b3fecb6f64932b247ac2f63a2f15a8499c64b074ca0158f8a8"
     },
     {
       "path": "apps/marketplace/src/routes/c.$slug.tsx",
       "before": "0a26f5d8359f99b040d5a910bd74469c2bd677ccc7f5deb33e987e1e6f6eef77",
-      "after": "a6be39dd8f54c2a00992425f23a456baeb7ffb5ca0de375a8ad0e1ba6f1c3b61",
-      "reason": "Resolve one category from the public register and preserve its filters, comparison and page in the browse flow."
+      "after": "fade840fcb0bd1d36d549ff5e35f22cf99cb84422b0e68e96b7d343f352c3345",
+      "reason": "Localize department headings and metadata while preserving independent category identity, filters and original nonstandard category names.",
+      "previousReviewedAfterHashes": [
+        "a6be39dd8f54c2a00992425f23a456baeb7ffb5ca0de375a8ad0e1ba6f1c3b61"
+      ],
+      "previousReviewedAfter": "a6be39dd8f54c2a00992425f23a456baeb7ffb5ca0de375a8ad0e1ba6f1c3b61"
     },
     {
       "path": "apps/marketplace/src/routes/cart.tsx",
       "before": "2f2a646143ae566177c6e926265bfeb1a0e7c44b833cbf19307e045f5cd294c8",
-      "after": "716ce70fd5c1f89b11f29744d321fd0caa7fb466c837c0d9a2df4db224318009",
-      "reason": "Verify the owner, seller, price, available quantity and prior basket state before confirming changes. Keep live checkout closed.",
+      "after": "533e58c5f1f0b62ff4e575079470adfd478cdd98f4ec365e7102140ac8539377",
+      "reason": "Use one checked full-list result, show per-line totals and public seller names by page and let shoppers review unavailable lines without deleting them.",
       "previousReviewedAfterHashes": [
         "526ed0e8da09174fafb1f3e7e6bbe3a9c270c62740b0f4304c40a8a9f0ce58d7",
-        "bea1497d10532c6ee9ac7b149339c50359a9c58ebf9a4307a708d22b4dc38138"
+        "bea1497d10532c6ee9ac7b149339c50359a9c58ebf9a4307a708d22b4dc38138",
+        "716ce70fd5c1f89b11f29744d321fd0caa7fb466c837c0d9a2df4db224318009"
       ],
-      "previousReviewedAfter": "bea1497d10532c6ee9ac7b149339c50359a9c58ebf9a4307a708d22b4dc38138"
+      "previousReviewedAfter": "716ce70fd5c1f89b11f29744d321fd0caa7fb466c837c0d9a2df4db224318009"
     },
     {
       "path": "apps/marketplace/src/routes/index.tsx",
       "before": "20d7987ea72b27716b041159a944031ac5a37c211955e998fab467942a561622",
-      "after": "76b4ebe8d70f4af65e247d4a0bc581064d10f57da577dff0085d6a772876e397",
-      "reason": "Present unique current cards, reachable categories and comparison without invented promotions or rankings.",
+      "after": "be46d2a02daf7e8397e360cab9ddcec366cb115d5ab8d75f196c2fb8204847d8",
+      "reason": "Translate the shopper landing page and navigation without substituting merchant product copy, country-specific inventory or unverifiable delivery terms.",
       "previousReviewedAfterHashes": [
         "9ede5d4876aa41b4e8da87a607098b2c2aa3d3ed9ad6363b57c5c173a877762a",
-        "cedc0a993bea964ccf91c6d50f798f57150acdc2ab32d97e633a92b38cbba0fa"
+        "cedc0a993bea964ccf91c6d50f798f57150acdc2ab32d97e633a92b38cbba0fa",
+        "76b4ebe8d70f4af65e247d4a0bc581064d10f57da577dff0085d6a772876e397"
       ],
-      "previousReviewedAfter": "cedc0a993bea964ccf91c6d50f798f57150acdc2ab32d97e633a92b38cbba0fa",
+      "previousReviewedAfter": "76b4ebe8d70f4af65e247d4a0bc581064d10f57da577dff0085d6a772876e397",
       "integrationBaseAfter": "12a44b4b70cf878c791f38b84329d6296a5694b58d23d229eeda51213b579ae2"
     },
     {
@@ -1524,38 +1548,41 @@
     {
       "path": "apps/marketplace/src/routes/product.$id.tsx",
       "before": "0df360e8b49be6133742186afa2fc38f096bde1638a700947e21fa41697e4cb7",
-      "after": "121fc1c1e70fd2ed485f74764ece45c47efcb2fb98336e9105b582897d98d732",
-      "reason": "Separate exact video selections, validated product fields and live alternatives. Show the applicable notice, isolate stock, recheck comparisons, share only the product address and bind a question to the base item only.",
+      "after": "da404b01bcd8a735663c326ecc64ef233e92b7ddd935455437ec8528aef82d41",
+      "reason": "Translate offer, notice, stock and alternative controls and limit shared links to selected markets, product identity and verified video selections.",
       "previousReviewedAfterHashes": [
         "85aab7f7e22ca79a86c6c40068f53d79dd7b1bf091b0dbcf60fd586d7f30e48b",
         "3371129e5fab407517b56e3e5803ebf494c0de58dc81b9050737520fc017e6e8",
         "dc857d54a945898e9107b4e90303521a056b3bca14ed7b9ab9bea9593b23defd",
         "efa909ce609072e25d83f4fb34137c4eba2a641c4588bf52e8cdf9e25ea01c13",
         "b0bb328b45b4c32623c88d799d910d6bc3413f82a7a9ced7eea5338a5b11034e",
-        "c96796719abe2fa9fd4f8931c8e723a4014f6c6b12f50c7d45e7d2c16b35d893"
+        "c96796719abe2fa9fd4f8931c8e723a4014f6c6b12f50c7d45e7d2c16b35d893",
+        "121fc1c1e70fd2ed485f74764ece45c47efcb2fb98336e9105b582897d98d732"
       ],
-      "previousReviewedAfter": "c96796719abe2fa9fd4f8931c8e723a4014f6c6b12f50c7d45e7d2c16b35d893",
+      "previousReviewedAfter": "121fc1c1e70fd2ed485f74764ece45c47efcb2fb98336e9105b582897d98d732",
       "integrationBaseAfter": "3371129e5fab407517b56e3e5803ebf494c0de58dc81b9050737520fc017e6e8"
     },
     {
       "path": "apps/marketplace/src/routes/search.tsx",
       "before": "193a0be97201c76c03008b5c112f040549247e0f3ec65a4265ef6b2ed50ba5a3",
-      "after": "7866278099de034618ef733fd50a18b3bc822c4dfffc825e193d634d48de9841",
-      "reason": "Use literal, reloadable search criteria, filters, bounded paging and deliberate product comparison.",
+      "after": "cd3ba8122747fc6c51880fb37aeb4f5aee4be606a2d50f18a12469b0c3d20908",
+      "reason": "Localize the catalogue search page and metadata and preserve existing literal-query validation, budget and pagination rules.",
       "previousReviewedAfterHashes": [
-        "9de3bdd0fa406683959fb4836656cba88a23800d5df4b7e5822daa02038cb6c6"
+        "9de3bdd0fa406683959fb4836656cba88a23800d5df4b7e5822daa02038cb6c6",
+        "7866278099de034618ef733fd50a18b3bc822c4dfffc825e193d634d48de9841"
       ],
-      "previousReviewedAfter": "9de3bdd0fa406683959fb4836656cba88a23800d5df4b7e5822daa02038cb6c6"
+      "previousReviewedAfter": "7866278099de034618ef733fd50a18b3bc822c4dfffc825e193d634d48de9841"
     },
     {
       "path": "apps/marketplace/src/routes/seller.$id.tsx",
       "before": "3c3e85982e7646c29d2f690ec9fe367c5b89a859f24b6b9ad43a6accdf1c1996",
-      "after": "3a0de3aa9de40d8698f67a8dac17b178c63d47250f205762e82438fe9ce27f25",
-      "reason": "Display one seller’s published products and clips with checked identifiers and no private profile fallback. Reject ambiguous pages and unsafe titles.",
+      "after": "6cd98d05eae72c646c7955a3d53ff91c49fe88ed0e7723f2ec0e27ac8debb3c9",
+      "reason": "Use selected language and local amount formatting for the public seller catalogue while keeping the checked seller name and published rows separate.",
       "previousReviewedAfterHashes": [
-        "e439ce954085459fdbb48c4ecf5d22144363ad8fa46412f6ad461bc16089f873"
+        "e439ce954085459fdbb48c4ecf5d22144363ad8fa46412f6ad461bc16089f873",
+        "3a0de3aa9de40d8698f67a8dac17b178c63d47250f205762e82438fe9ce27f25"
       ],
-      "previousReviewedAfter": "e439ce954085459fdbb48c4ecf5d22144363ad8fa46412f6ad461bc16089f873"
+      "previousReviewedAfter": "3a0de3aa9de40d8698f67a8dac17b178c63d47250f205762e82438fe9ce27f25"
     },
     {
       "path": "apps/marketplace/src/routes/seller.tsx",
@@ -1572,13 +1599,14 @@
     {
       "path": "apps/marketplace/src/routes/store.$slug.tsx",
       "before": "00478f10641b4ea21b22f566591dcbd9664cb866fe40fd5dc36aef3fdbbf5fdb",
-      "after": "51ad7ad5fcb6099840ba2ed5353cbbccdf3f226e351081b443802a5eb6635fea",
-      "reason": "Use one main landmark, separate unavailable and absent profiles and distinguish company checks, seller text and statutory information. Omit unrestricted external media.",
+      "after": "3f69b9d600f4f4c144839dc5986029b82eb108792fd8ded74d2e852059e006ce",
+      "reason": "Translate public storefront navigation, records and legal headings without translating names, altering the seller identity or exposing private contact fields.",
       "previousReviewedAfterHashes": [
         "0a60f6b6d3b81ef5a0bd58dfaa00739da65e3944e29764faaf898950740dbf43",
-        "10c6af1a92cd54937a653fa24ab84da86e388e4dedc5321a907d177ea8c3759a"
+        "10c6af1a92cd54937a653fa24ab84da86e388e4dedc5321a907d177ea8c3759a",
+        "51ad7ad5fcb6099840ba2ed5353cbbccdf3f226e351081b443802a5eb6635fea"
       ],
-      "previousReviewedAfter": "10c6af1a92cd54937a653fa24ab84da86e388e4dedc5321a907d177ea8c3759a"
+      "previousReviewedAfter": "51ad7ad5fcb6099840ba2ed5353cbbccdf3f226e351081b443802a5eb6635fea"
     },
     {
       "path": "apps/marketplace/src/server.ts",
