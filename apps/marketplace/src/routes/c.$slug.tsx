@@ -1,18 +1,24 @@
+import { readMarket } from "@/lib/catalog/store-market";
+import { browseLabels } from "@/lib/catalog/store-browse";
 import { createFileRoute } from "@tanstack/react-router";
 import { Browse } from "@/components/catalogue-browse";
-import { criteria } from "@/lib/catalog/browse";
+import { visible, criteria } from "@/lib/catalog/browse";
 
 export const Route = createFileRoute("/c/$slug")({
   validateSearch: criteria,
-  head: ({ params }) => ({
-    meta: [
-      { title: `${params.slug} · BORVAT` },
-      {
-        name: "description",
-        content: `Bekijk en vergelijk artikelen in ${params.slug} op BORVAT.`,
-      },
-    ],
-  }),
+  head: ({ match, params }) => {
+    const ui = browseLabels[readMarket(match.search).language];
+    const category = visible(params.slug, 100) ?? ui.category;
+    return {
+      meta: [
+        { title: `${category} · BORVAT` },
+        {
+          name: "description",
+          content: ui.categoryMeta.replace("{slug}", () => category),
+        },
+      ],
+    };
+  },
   component: CategoryPage,
 });
 function CategoryPage() {

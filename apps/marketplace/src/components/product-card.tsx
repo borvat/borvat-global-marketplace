@@ -1,7 +1,9 @@
+import { useStoreMarket } from "@/hooks/use-store-market";
+import { browseLabels } from "@/lib/catalog/store-browse";
 import { Link } from "@tanstack/react-router";
 import { Star, Heart, Store } from "lucide-react";
 import { ProductThumbnail } from "./catalogue-photo";
-import { formatEur } from "@/lib/format";
+import { storeMoney } from "@/lib/catalog/store-market";
 import { useWishlistItem } from "@/hooks/use-wishlist-item";
 import { publicSellerName, verifiedProductRating } from "@/lib/catalog/public-product-claims";
 
@@ -19,6 +21,9 @@ export type ProductCardData = {
 };
 
 export function ProductCard({ p }: { p: ProductCardData }) {
+  const market = useStoreMarket(),
+    ui = browseLabels[market.language];
+
   const sellerName = publicSellerName(p.seller_name);
   const rating = verifiedProductRating({
     average: p.verified_rating,
@@ -49,19 +54,19 @@ export function ProductCard({ p }: { p: ProductCardData }) {
         <div className="mb-3">
           <ProductThumbnail seller={p.seller_id} src={p.image_url} />
         </div>
-        <h3 className="text-sm line-clamp-2 break-words min-h-[2.5rem] mb-1 font-medium">
-          {p.title}
+        <h3 className="text-sm line-clamp-2 [overflow-wrap:anywhere] min-h-[2.5rem] mb-1 font-medium">
+          <bdi>{p.title}</bdi>
         </h3>
         <div className="mb-2 flex items-center gap-1 text-xs text-muted-foreground">
           <Store className="h-3 w-3 shrink-0" aria-hidden />
           <span className="line-clamp-2 [overflow-wrap:anywhere]">
             {sellerName ? (
               <>
-                <span className="sr-only sm:not-sr-only">Verkocht door </span>
+                <span className="sr-only sm:not-sr-only">{ui.soldBy} </span>
                 <bdi>{sellerName}</bdi>
               </>
             ) : (
-              "Verkoper op BORVAT"
+              ui.anonymous
             )}
           </span>
         </div>
@@ -69,15 +74,17 @@ export function ProductCard({ p }: { p: ProductCardData }) {
           <div className="mb-2 flex items-center gap-1 text-xs text-muted-foreground">
             <Star className="h-3 w-3 fill-accent-yellow text-accent-yellow" aria-hidden />
             <span>{rating.average.toFixed(1)}</span>
-            <span>({rating.reviewCount} geverifieerde reviews)</span>
+            <span>
+              ({rating.reviewCount} {ui.reviews})
+            </span>
           </div>
         )}
         <div className="mt-auto flex flex-wrap items-end gap-x-2">
           <strong className="text-lg font-bold tabular-nums text-price">
-            {formatEur(p.price_cents)}
+            {storeMoney(p.price_cents, market)}
           </strong>
           {p.stock === 0 && (
-            <span className="text-xs font-semibold text-muted-foreground">Uitverkocht</span>
+            <span className="text-xs font-semibold text-muted-foreground">{ui.soldOut}</span>
           )}
         </div>
       </Link>

@@ -1,3 +1,5 @@
+import { useStoreMarket } from "@/hooks/use-store-market";
+import { photoLabels } from "@/lib/catalog/store-photo";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -47,6 +49,9 @@ function savedItem(user: string, product: string) {
   });
 }
 export function useWishlistItem(id: string, enabled = true) {
+  const market = useStoreMarket(),
+    ui = photoLabels[market.language];
+
   const buyer = useVerifiedBuyer();
   const client = useQueryClient();
   const active = enabled && !!buyer.id;
@@ -73,15 +78,11 @@ export function useWishlistItem(id: string, enabled = true) {
   async function toggle() {
     if (!enabled || waiting || writing.current) return;
     if (!buyer.id) {
-      toast.info(
-        buyer.phase === "signedOut"
-          ? "Log in om je verlanglijstje te gebruiken."
-          : "Je account kon niet worden gecontroleerd.",
-      );
+      toast.info(buyer.phase === "signedOut" ? ui.signIn : ui.unverified);
       return;
     }
     if (query.isError || query.data === undefined) {
-      toast.info("Je verlanglijstje wordt opnieuw gecontroleerd.");
+      toast.info(ui.checking);
       void query.refetch();
       return;
     }
@@ -95,14 +96,10 @@ export function useWishlistItem(id: string, enabled = true) {
       await client.cancelQueries({ queryKey: key, exact: true });
       if (action !== revision.current) return;
       client.setQueryData(key, !saved);
-      toast.success(
-        saved ? "Verwijderd uit je verlanglijstje." : "Toegevoegd aan je verlanglijstje.",
-      );
+      toast.success(saved ? ui.removed : ui.added);
     } catch {
       if (action === revision.current) {
-        toast.error(
-          "De wijziging kon niet worden bevestigd. Je verlanglijstje wordt opnieuw gecontroleerd.",
-        );
+        toast.error(ui.unconfirmed);
         void query.refetch();
       }
     } finally {
@@ -110,11 +107,6 @@ export function useWishlistItem(id: string, enabled = true) {
       setWorking(false);
     }
   }
-  const label =
-    active && query.isError
-      ? "Verlanglijstje opnieuw controleren"
-      : saved
-        ? "Verwijder uit verlanglijstje"
-        : "Voeg toe aan verlanglijstje";
+  const label = active && query.isError ? ui.retry : saved ? ui.remove : ui.add;
   return { saved, waiting, toggle, label };
 }

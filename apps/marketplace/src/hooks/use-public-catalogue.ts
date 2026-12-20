@@ -1,3 +1,4 @@
+import { useStoreMarket } from "./use-store-market";
 import { useEffect } from "react";
 import { useHydrated } from "@tanstack/react-router";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -48,7 +49,8 @@ export function usePage(filters: BrowseSearch, limit: 12 | 24 = 24, enabled = tr
 export function useChoices() {
   const user = useVerifiedBuyer(),
     client = useQueryClient();
-  const scope = user.phase === "ready" ? user.id : user.phase;
+  const { country } = useStoreMarket();
+  const scope = country + ":" + (user.phase === "ready" ? user.id : user.phase);
   const key = ["catalogue-compare", scope];
   useEffect(() => {
     client.removeQueries({

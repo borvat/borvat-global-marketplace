@@ -55,7 +55,7 @@ export const navigation = labels({
     "Search for a product",
     "ابحث عن منتج",
   ],
-  search: ["Zoeken", "Suchen", "Rechercher", "Search", "بحث"],
+  search: ["Zoeken", "Suchen", "Chercher", "Search", "بحث"],
   all: ["Alle artikelen", "Alle Artikel", "Tous les articles", "All products", "كل المنتجات"],
   preferences: [
     "Land en taal",

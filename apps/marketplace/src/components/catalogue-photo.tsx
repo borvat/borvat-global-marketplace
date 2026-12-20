@@ -1,3 +1,5 @@
+import { useStoreMarket } from "@/hooks/use-store-market";
+import { photoLabels } from "@/lib/catalog/store-photo";
 import { useId, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Expand, ImageOff, X, ZoomIn, ZoomOut } from "lucide-react";
 import { useListingPhoto } from "@/hooks/use-listing-photo";
@@ -12,6 +14,9 @@ export function ProductThumbnail({
   seller?: string | null;
   small?: boolean;
 }) {
+  const market = useStoreMarket(),
+    ui = photoLabels[market.language];
+
   const { url, waiting, target } = useListingPhoto(src, seller, true);
   const [failed, fail] = useState<string | null>(null);
   return (
@@ -36,7 +41,7 @@ export function ProductThumbnail({
       ) : (
         <span className="flex flex-col items-center gap-1 px-2 text-center text-xs text-muted-foreground">
           <ImageOff className="size-5" />
-          {!small && (waiting ? "Laden…" : "Geen foto")}
+          {!small && (waiting ? ui.loading : ui.noPhoto)}
         </span>
       )}
     </span>
@@ -56,6 +61,9 @@ export function ProductGallery({
   gallery?: string[];
   title: string;
 }) {
+  const market = useStoreMarket(),
+    ui = photoLabels[market.language];
+
   const [broken, reject] = useState<string[]>([]);
   const [choice, choose] = useState<string | null>(null);
   const [zoom, enlarge] = useState(false);
@@ -72,7 +80,7 @@ export function ProductGallery({
   const count = list.length;
   const index = choice === null ? 0 : Math.max(0, list.indexOf(choice));
   const src = list[index];
-  const position = `${index + 1} van ${count}`;
+  const position = `${index + 1} ${ui.of} ${count}`;
   function select(url: string) {
     choose(url);
     enlarge(false);
@@ -89,7 +97,7 @@ export function ProductGallery({
   if (!src && photo.waiting)
     return (
       <p role="status" className="p-5">
-        Foto laden…
+        {ui.loadingPhoto}
       </p>
     );
   if (!src)
@@ -99,16 +107,16 @@ export function ProductGallery({
         className="flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-dashed border-border bg-muted px-4 py-5 text-sm text-muted-foreground md:aspect-square md:flex-col"
       >
         <ImageOff className="size-5 md:size-10" aria-hidden />
-        Nog geen productfoto beschikbaar
+        {ui.missing}
       </div>
     );
   return (
-    <section aria-label="Productfoto’s" className="min-w-0 space-y-3">
+    <section aria-label={ui.photos} className="min-w-0 space-y-3">
       <button
         type="button"
         ref={trigger}
         aria-haspopup="dialog"
-        aria-label={`Vergroot foto ${position}`}
+        aria-label={`${ui.enlarge} ${position}`}
         className="relative flex aspect-[5/4] max-h-[34dvh] w-full cursor-zoom-in items-center justify-center overflow-hidden rounded-2xl border border-border bg-white p-2 md:aspect-square md:max-h-[64dvh]"
         onClick={() => {
           show(true);
@@ -138,7 +146,7 @@ export function ProductGallery({
             <button
               type="button"
               key={url}
-              aria-label={`Toon foto ${i + 1} van ${count}`}
+              aria-label={`${ui.show} ${i + 1} ${ui.of} ${count}`}
               aria-pressed={i === index}
               className="size-14 shrink-0 rounded-xl border-2 border-border bg-white p-1 aria-pressed:border-brand sm:size-16"
               onClick={() => select(url)}
@@ -161,8 +169,8 @@ export function ProductGallery({
         ref={modal}
         onKeyDown={(e) => {
           if (zoom && e.target === stage.current) return;
-          if (e.key === "ArrowLeft") move(-1);
-          else if (e.key === "ArrowRight") move(1);
+          if (e.key === "ArrowLeft") move(market.language === "ar" ? 1 : -1);
+          else if (e.key === "ArrowRight") move(market.language === "ar" ? -1 : 1);
         }}
         onClose={() => {
           enlarge(false);
@@ -174,14 +182,14 @@ export function ProductGallery({
           <h2 id={label} className="truncate font-bold">
             {title}
           </h2>
-          <button className={action} aria-label="Sluit foto" onClick={() => modal.current?.close()}>
+          <button className={action} aria-label={ui.close} onClick={() => modal.current?.close()}>
             <X aria-hidden className="size-5" />
           </button>
         </div>
         <div
           ref={stage}
           role="region"
-          aria-label="Foto"
+          aria-label={ui.photo}
           tabIndex={zoom ? 0 : -1}
           className="h-[min(60dvh,44rem)] overflow-auto bg-muted"
         >
@@ -199,21 +207,21 @@ export function ProductGallery({
         </div>
         <div className="flex items-center justify-center gap-3 p-3">
           {count > 1 && (
-            <button className={action} aria-label="Vorige foto" onClick={() => move(-1)}>
-              <ChevronLeft aria-hidden className="size-5" />
+            <button className={action} aria-label={ui.previous} onClick={() => move(-1)}>
+              <ChevronLeft aria-hidden className="size-5 rtl:rotate-180" />
             </button>
           )}
           <span role="status" className="min-w-14 text-center text-sm tabular-nums">
             {position}
           </span>
           {count > 1 && (
-            <button className={action} aria-label="Volgende foto" onClick={() => move(1)}>
-              <ChevronRight aria-hidden className="size-5" />
+            <button className={action} aria-label={ui.next} onClick={() => move(1)}>
+              <ChevronRight aria-hidden className="size-5 rtl:rotate-180" />
             </button>
           )}
           <button
             className={action}
-            aria-label={zoom ? "Uitzoomen" : "Inzoomen"}
+            aria-label={zoom ? ui.zoomOut : ui.zoomIn}
             onClick={() => enlarge(!zoom)}
           >
             {zoom ? (

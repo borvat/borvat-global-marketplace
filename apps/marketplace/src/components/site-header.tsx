@@ -77,7 +77,7 @@ export function SiteHeader() {
       <div className="max-w-7xl mx-auto px-2 py-2 flex items-center gap-1.5 sm:px-3 sm:gap-3">
         <Link
           to="/"
-          className="flex shrink-0 items-center rounded-lg bg-white px-2 py-1.5 text-brand [--bv-spark:#d83935] [&_svg]:h-auto [&_svg]:w-[4.25rem] sm:[&_svg]:w-28"
+          className="flex shrink-0 items-center rounded-lg bg-white px-1.5 py-2 text-brand [--bv-spark:#d83935] min-[350px]:px-2 min-[350px]:py-1.5 [&_svg]:h-auto [&_svg]:w-[3.375rem] min-[350px]:[&_svg]:w-[4.25rem] sm:[&_svg]:w-28"
           aria-label={ui.homeLink}
         >
           <BorvatMark />
@@ -196,7 +196,7 @@ function HeaderSearch({ term }: { term: string }) {
         onChange={(e) => setQ(e.target.value)}
         aria-label={ui.searchProduct}
         placeholder={ui.search}
-        className="min-w-0 flex-1 rounded-s-xl px-2 py-2 text-sm text-slate-950 outline-none sm:px-3"
+        className="min-w-0 flex-1 text-ellipsis rounded-s-xl px-1.5 py-2 text-sm text-slate-950 outline-none placeholder:text-ellipsis focus:text-clip sm:px-3"
       />
       <button
         type="submit"
