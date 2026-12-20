@@ -145,6 +145,8 @@ test("out of scope, incomplete or ambiguous public reads fail closed, optional s
   for (const bad of [
     { stock: -1 },
     { is_active: false },
+    { title: "owner@example.invalid" },
+    { title: "Dubbele\u202etekst" },
     { is_draft: true },
     { category_id: "c-2" },
     { stock: 0 },

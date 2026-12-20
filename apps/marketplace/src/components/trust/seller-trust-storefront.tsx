@@ -55,6 +55,19 @@ function MetricCard({
 }
 
 export function SellerTrustMetrics({ summary }: { summary: SellerTrustSummary }) {
+  if (Object.values(summary).every((metric) => metric.status === "unproven"))
+    return (
+      <section aria-label="Verkopersvertrouwen" className="rounded-2xl border bg-card p-4">
+        <h2 className="flex items-center gap-2 text-base font-bold">
+          <Star size={17} aria-hidden />
+          Verkopersgegevens
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          We hebben nog onvoldoende gegevens om beoordelingen, verzendsnelheid, retouren of volgers
+          te bevestigen.
+        </p>
+      </section>
+    );
   return (
     <section aria-label="Verkopersvertrouwen" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <MetricCard

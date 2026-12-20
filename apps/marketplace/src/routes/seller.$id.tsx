@@ -12,7 +12,8 @@ import {
 import { listPublishedReelsForSeller } from "@/lib/reels/repository";
 import type { ProductReel } from "@/lib/reels/domain";
 import { buildSellerTrustSummary } from "@/lib/trust/storefront";
-import { filled, whole } from "@/lib/catalog/evidence";
+import { whole } from "@/lib/catalog/evidence";
+import { catalogueKey, visible } from "@/lib/catalog/browse";
 import { Button } from "@/components/ui/button";
 import { publicNames } from "@/lib/catalog/public-seller-names";
 
@@ -32,6 +33,15 @@ type LoadState = "loading" | "loaded" | "unavailable";
 
 function SellerPublic() {
   const { id } = Route.useParams();
+  if (!catalogueKey(id))
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-10">
+        <h1 className="text-xl font-bold">Geen verkoperspagina gevonden</h1>
+        <Link to="/" className="mt-4 inline-block min-h-11 text-brand underline">
+          Naar de homepage
+        </Link>
+      </div>
+    );
   return <Storefront key={id} id={id} />;
 }
 
@@ -75,13 +85,14 @@ function Storefront({ id }: { id: string }) {
         whole(count) &&
         !response?.error &&
         rows.length === Math.min(perPage, Math.max(0, count - page * perPage)) &&
+        new Set(rows.map((p) => p.id)).size === rows.length &&
         rows.every(
           (p) =>
             p.seller_id === id &&
             p.is_active === true &&
             p.is_draft === false &&
-            filled(p.id) &&
-            filled(p.title) &&
+            catalogueKey(p.id) &&
+            !!visible(p.title, 500) &&
             whole(p.stock) &&
             whole(p.price_cents, 1),
         );

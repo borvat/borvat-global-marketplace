@@ -98,7 +98,7 @@ export async function loadCategories(db: Reader) {
       stop();
     expected = count;
     for (const c of data) {
-      if (!key(c.id) || !key(c.slug) || !filled(c.name) || ids.has(c.id) || slugs.has(c.slug))
+      if (!key(c.id) || !key(c.slug) || !visible(c.name, 150) || ids.has(c.id) || slugs.has(c.slug))
         stop();
       ids.add(c.id);
       slugs.add(c.slug);
@@ -113,8 +113,7 @@ export function publicFields(r: Listing) {
     !published(r) ||
     !key(r.id) ||
     !key(r.seller_id) ||
-    !filled(r.title) ||
-    r.title.length > 500 ||
+    !visible(r.title, 500) ||
     (r.category_id !== null && !key(r.category_id))
   )
     stop();
@@ -177,7 +176,11 @@ export async function browsePage(db: Reader, raw: BrowseSearch, limit: 12 | 24 =
 
 export type Choice = Pick<Listing, "id" | "seller_id" | "title" | "stock" | "price_cents">;
 const soundChoice = (c: Choice) =>
-  key(c.id) && key(c.seller_id) && filled(c.title) && whole(c.stock) && whole(c.price_cents);
+  key(c.id) &&
+  key(c.seller_id) &&
+  !!visible(c.title, 500) &&
+  whole(c.stock) &&
+  whole(c.price_cents);
 function valid(list: Choice[]) {
   return (
     list.length <= 3 &&

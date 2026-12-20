@@ -39,6 +39,10 @@ const output = resolve(BROWSER_EVIDENCE_DIR);
 await mkdir(output, { recursive: true });
 const sdkOrigin = "https://catalogue.borvat.invalid";
 const pw = await import(pathToFileURL(resolve(PLAYWRIGHT_MODULE)));
+const stores = process.argv.includes("--store-only")
+  ? await import("./store-browser.mjs")
+  : null;
+const profileApi = stores ? await stores.profileServer() : null;
 const server = spawn(
   process.execPath,
   ["--import", guard, ".output/server/index.mjs"],
@@ -48,6 +52,7 @@ const server = spawn(
       PATH: process.env.PATH,
       NITRO_HOST: "127.0.0.1",
       NITRO_PORT: "0",
+      ...profileApi?.env,
     },
     stdio: ["ignore", "pipe", "pipe"],
   },
@@ -380,7 +385,10 @@ try {
   check(
     "links, history, literal query, reloadable filters and transient comparison use the actual router",
   );
-  if (!repeat) {
+  if (stores && profileApi) {
+    await stores.storeJourney({ page, api: profileApi, origin, view, check });
+    report.reads.public_get_store_profile = profileApi.seen.length;
+  } else if (!repeat) {
     await productPage({ page, s, origin, view, check });
     if (!process.argv.includes("--product-only")) {
       await page.goto(origin + "/seller/seller-b", {
@@ -472,5 +480,6 @@ try {
   }, 5000);
   await exited;
   clearTimeout(timer);
+  await profileApi?.close();
   await writeFile(join(output, "site.json"), JSON.stringify(report, null, 2));
 }
