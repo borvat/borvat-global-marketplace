@@ -145,6 +145,31 @@ export const sample = {
 };
 const own = () => user;
 export const supabase = {
+  async rpc(method, args) {
+    if (method === "decide_product_suggestion") {
+      const row = tables.product_suggestions.find(
+        (s) =>
+          s.id === args._suggestion_id &&
+          s.seller_id === user &&
+          s.status === "pending",
+      );
+      sample.actions.push(["decision", args._suggestion_id, args._accept]);
+      if (!row || sample.rejectWrite)
+        return { error: { message: "private mutation error" }, data: null };
+      if (sample.noConfirmation) return { error: null, data: {} };
+      row.status = args._accept ? "accepted" : "rejected";
+      const applied = args._accept
+        ? { [row.suggestion_type]: row.suggested_value.value }
+        : {};
+      if (args._accept && row.suggestion_type === "price")
+        applied.price_cents = row.suggested_value.price_cents;
+      return {
+        data: { ok: true, accepted: args._accept, applied },
+        error: null,
+      };
+    }
+    throw Error("Unexpected RPC");
+  },
   auth: {
     async signInWithPassword() {
       sample.actions.push("login");

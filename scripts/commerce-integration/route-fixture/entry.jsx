@@ -4,6 +4,7 @@ import { Toaster } from "sonner";
 import { sample } from "./sample.mjs";
 import { state } from "./router.jsx";
 import { Route as videos } from "@/routes/reels";
+import { Route as suggestions } from "@/routes/_authenticated/seller.suggestions";
 import { Route as editor } from "@/routes/_authenticated/seller.reels";
 import { Route as seller } from "@/routes/seller.$id";
 import { Route as product } from "@/routes/product.$id";
@@ -28,6 +29,7 @@ function Finance() {
 const routes = {
   finance: { component: Finance },
   videos,
+  suggestions,
   editor,
   seller,
   product,

@@ -144,6 +144,119 @@ async function begin(width, simulatedTime = false) {
   await page.goto(url + "/", { timeout: 15000 });
   await title("Beker").waitFor();
 }
+async function proposals(width) {
+  await begin(width);
+  await change(() => {
+    fixture.sample.account("seller-a");
+    const { tables } = fixture.sample;
+    const product = tables.products[0];
+    const stamp = "2026-10-11T08:30:00.123456Z";
+    Object.assign(product, {
+      price_cents: 2495,
+      updated_at: stamp,
+      description: null,
+    });
+    const row = {
+      id: "draft-1",
+      product_id: product.id,
+      seller_id: "seller-a",
+      created_at: stamp,
+      product_updated_at_at_suggestion: stamp,
+      suggestion_type: "price",
+      current_value: {
+        price_cents: 2495,
+        model: "pack-eur-v1",
+        scenario: {
+          purchaseCents: 1000,
+          shippingCents: 300,
+          storageCents: 50,
+          returnsCents: 90,
+          otherCents: 30,
+          feeBase: "gross",
+          feeBps: 1000,
+          vatBps: 2100,
+          targetBps: 2000,
+        },
+      },
+      suggested_value: { price_cents: 2620, price_floor_cents: 2620 },
+      reasoning: "Voorbeeld voor verkoper A",
+      status: "pending",
+    };
+    tables.product_suggestions = [
+      row,
+      { ...row, id: "draft-2", suggested_value: { price_cents: 2400 } },
+      {
+        ...row,
+        id: "draft-3",
+        seller_id: "seller-b",
+        reasoning: "Hidden reasoning for seller B",
+      },
+      {
+        ...row,
+        id: "draft-4",
+        suggestion_type: "title",
+        current_value: { value: "Beker" },
+        suggested_value: { value: "Glazen beker" },
+      },
+    ];
+  });
+  await route("suggestions");
+  await page
+    .getByText("Voorbeeld voor verkoper A", { exact: false })
+    .first()
+    .waitFor();
+  assert.equal(await page.getByText(/Hidden reasoning/).count(), 0);
+  assert.equal(await tid("accept-draft-2").count(), 0);
+  await tid("assumptions-draft-1").click();
+  assert.match(await tid("proposal-draft-1").innerText(), /26,20/);
+  assert.match(await tid("proposal-draft-1").innerText(), /16,54/);
+  await shot("seller-costs-" + width);
+  await tid("accept-draft-1").click();
+  await tid("decision").waitFor();
+  assert.deepEqual(await change(() => fixture.sample.actions), []);
+  await change(() => {
+    fixture.sample.noConfirmation = true;
+  });
+  await tid("decision-confirm").click();
+  await tid("decision-error").waitFor();
+  assert.ok(await tid("decision-confirm").isDisabled());
+  assert.equal(
+    (await change(() => fixture.sample.tables.product_suggestions[0])).status,
+    "pending",
+  );
+  await tid("decision-back").click();
+  await change(() => {
+    fixture.sample.noConfirmation = false;
+  });
+  await tid("accept-draft-1").click();
+  await tid("decision-confirm").click();
+  await tid("proposal-draft-1").waitFor({ state: "detached" });
+  await tid("reject-draft-2").click();
+  await tid("decision-confirm").click();
+  await tid("proposal-draft-2").waitFor({ state: "detached" });
+  assert.deepEqual(await change(() => fixture.sample.actions), [
+    ["decision", "draft-1", true],
+    ["decision", "draft-1", true],
+    ["decision", "draft-2", false],
+  ]);
+  assert.equal(await tid("accept-draft-4").count(), 1);
+  await change(() => fixture.sample.account("buyer-b"));
+  await tid("proposal-draft-4").waitFor({ state: "detached" });
+  assert.equal(
+    await page.getByText(/Hidden reasoning|Glazen beker/).count(),
+    0,
+  );
+  await change(() => {
+    fixture.sample.failReads = "product_suggestions";
+    fixture.sample.account("seller-a");
+  });
+  await tid("proposal-error").waitFor();
+  await shot("seller-proposal-offline-" + width);
+  verify(
+    "private and stale proposals, reproducible costs, explicit review and exact acknowledgements at " +
+      width,
+  );
+}
 async function profit(width) {
   await begin(width);
   await change(() => {
@@ -877,6 +990,7 @@ async function clips(width) {
   );
 }
 try {
+  for (const width of [390, 1440]) await proposals(width);
   for (const width of [390, 1440]) await profit(width);
   for (const width of [390, 1440]) await authAndConsent(width);
   for (const width of [390, 1440]) await ordersAndProfile(width);
