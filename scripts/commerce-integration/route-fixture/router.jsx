@@ -5,7 +5,9 @@ export function createFileRoute() {
     component: setup.component,
     useParams: () => ({ id: state.id }),
     useSearch: () => setup.validateSearch?.(state.search) ?? state.search,
-    useRouteContext: () => ({ user: { id: account() } }),
+    useRouteContext: () => ({
+      user: { id: state.guard ? state.id : account() },
+    }),
   });
 }
 export function Link({ to, params, search, ...rest }) {
@@ -21,8 +23,13 @@ export function Link({ to, params, search, ...rest }) {
     />
   );
 }
-export function useNavigate() {
-  return () => {
-    throw Error("Not routed in a component fixture");
-  };
+export function Outlet() {
+  return <h1>Protected test</h1>;
 }
+export function redirect() {
+  throw Error("Not routed in a component fixture");
+}
+const navigate = () => {
+  throw Error("Not routed in a component fixture");
+};
+export const useNavigate = () => navigate;

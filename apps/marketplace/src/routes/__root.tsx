@@ -175,12 +175,36 @@ function RootComponent() {
 
   useEffect(() => {
     if (ISOLATED_COMMERCE) return;
-    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
-      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
-      router.invalidate();
-      if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
+    let active: string | undefined;
+    let timer: number | undefined;
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      const owner = session?.user.id;
+      if (event === "INITIAL_SESSION") {
+        active = owner;
+        return;
+      }
+      if (
+        event !== "SIGNED_IN" &&
+        event !== "SIGNED_OUT" &&
+        event !== "USER_UPDATED" &&
+        active === owner
+      )
+        return;
+      const changed = active !== owner || event === "SIGNED_OUT";
+      if (changed) queryClient.clear();
+      active = owner;
+      // Re-enter the router outside the Supabase session callback. Old
+      // cache entries must never be refetched using a different identity.
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        void router.invalidate();
+        if (owner && !changed) void queryClient.invalidateQueries();
+      }, 0);
     });
-    return () => sub.subscription.unsubscribe();
+    return () => {
+      window.clearTimeout(timer);
+      sub.subscription.unsubscribe();
+    };
   }, [queryClient, router]);
   if (ISOLATED_COMMERCE)
     return (

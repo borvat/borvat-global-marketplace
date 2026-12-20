@@ -83,7 +83,7 @@ function Storefront({ id }: { id: string }) {
   const trustSummary = buildSellerTrustSummary({});
 
   return (
-    <main className="mx-auto max-w-6xl px-3 py-4 sm:px-6 sm:py-8">
+    <div className="mx-auto max-w-6xl px-3 py-4 sm:px-6 sm:py-8">
       <header className="rounded-3xl border border-border bg-card p-4 sm:p-6">
         <div className="flex items-start gap-4">
           <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-muted sm:h-20 sm:w-20">
@@ -129,6 +129,6 @@ function Storefront({ id }: { id: string }) {
       <Link to="/" className="mt-8 inline-block text-sm text-brand hover:underline">
         ← Naar de homepage
       </Link>
-    </main>
+    </div>
   );
 }

@@ -95,7 +95,7 @@ function SellerClips({ sellerId }: { sellerId: string }) {
     }
   }
   return (
-    <main className="mx-auto max-w-3xl space-y-5 px-4 py-7">
+    <div className="mx-auto max-w-3xl space-y-5 px-4 py-7">
       <header className="space-y-2">
         <h1 className="text-2xl font-bold">Productvideo’s</h1>
         <p>
@@ -172,7 +172,7 @@ function SellerClips({ sellerId }: { sellerId: string }) {
           send={send}
         />
       )}
-    </main>
+    </div>
   );
 }
 

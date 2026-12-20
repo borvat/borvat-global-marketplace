@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useVerifiedBuyer } from "@/hooks/use-verified-buyer";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -64,6 +65,30 @@ const focus =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 function Account() {
+  const identity = useVerifiedBuyer();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (identity.phase === "signedOut")
+      void navigate({ to: "/auth", search: { next: "/account" }, replace: true });
+  }, [identity.phase, navigate]);
+  if (identity.phase === "unavailable")
+    return (
+      <div role="alert" className="p-6">
+        Je account kon niet worden gecontroleerd.{" "}
+        <button className="text-brand underline" onClick={() => window.location.reload()}>
+          Opnieuw proberen
+        </button>
+      </div>
+    );
+  if (!identity.id)
+    return (
+      <div role="status" className="p-6">
+        Account controleren…
+      </div>
+    );
+  return <MyAccount key={identity.id} owner={identity.id} />;
+}
+function MyAccount({ owner }: { owner: string }) {
   const navigate = useNavigate();
   const [account, setAccount] = useState<AccountData | null>(null);
   const [accountError, setAccountError] = useState(false);
@@ -79,24 +104,18 @@ function Account() {
     setAccountError(false);
     setOrders({ kind: "loading" });
     setWishlistLoaded(false);
-    const { data: subscription } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_OUT") {
-        setAccount(null);
-        setOrders({ kind: "loading" });
-        setWishlistCount(null);
-        void navigate({ to: "/auth", replace: true });
+    const { data: subscription } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session?.user.id !== owner) {
+        cancelled = true;
+        return;
       }
-      if (event === "SIGNED_IN" || event === "USER_UPDATED") setAttempt((value) => value + 1);
+      if (event === "USER_UPDATED") setAttempt((value) => value + 1);
     });
     void (async () => {
       try {
         const { data, error } = await supabase.auth.getUser();
         if (cancelled) return;
-        if (!data.user) {
-          void navigate({ to: "/auth", replace: true });
-          return;
-        }
-        if (error) {
+        if (error || data.user?.id !== owner) {
           setAccountError(true);
           return;
         }
@@ -158,7 +177,7 @@ function Account() {
       cancelled = true;
       subscription.subscription.unsubscribe();
     };
-  }, [navigate, attempt]);
+  }, [owner, attempt]);
 
   async function signOut() {
     setSigningOut(true);
@@ -200,7 +219,7 @@ function Account() {
       <div className="grid min-w-0 gap-6 lg:grid-cols-[224px_minmax(0,1fr)] lg:gap-10">
         <aside className="min-w-0" aria-label="Accountmenu">
           <div className="mb-5 hidden lg:block">
-            <p className="text-xs font-semibold text-accent">BORVAT®</p>
+            <p className="text-xs font-semibold text-brand">BORVAT®</p>
             <h2 className="mt-1 text-xl font-bold">Mijn account</h2>
           </div>
           <Button
@@ -268,7 +287,9 @@ function Account() {
                   ? `Hallo, ${account.name}`
                   : "Welkom bij je account"
                 : "Je account laden…"}
-              <span className="text-accent">.</span>
+              <span className="text-brand" aria-hidden="true">
+                .
+              </span>
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
               Alles rondom jouw aankopen, op één plek.
@@ -352,6 +373,7 @@ function Account() {
                     <li key={order.id} className="py-5">
                       <Link
                         to="/orders"
+                        search={{ order: order.id }}
                         aria-label={`Bekijk bestelling ${order.id}`}
                         className={`grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3 rounded-md sm:gap-5 ${focus}`}
                       >
@@ -362,13 +384,14 @@ function Account() {
                           <p className="font-semibold">Bestelling #{order.id.slice(0, 8)}</p>
                           <p className="mt-1 text-xs text-muted-foreground">
                             {new Date(order.created_at).toLocaleDateString("nl-NL", {
+                              timeZone: "Europe/Amsterdam",
                               day: "numeric",
                               month: "long",
                               year: "numeric",
                             })}
                           </p>
                           <span
-                            className={`mt-2 inline-flex items-center gap-1.5 rounded px-2 py-1 text-xs font-medium ${status.tone === "success" ? "bg-success/10 text-success" : status.tone === "danger" ? "bg-destructive/10 text-destructive" : "bg-muted text-foreground"}`}
+                            className={`mt-2 inline-flex items-center gap-1.5 rounded px-2 py-1 text-xs font-medium ${status.tone === "success" ? "bg-emerald-50 text-emerald-900" : status.tone === "danger" ? "bg-red-50 text-red-900" : "bg-muted text-foreground"}`}
                           >
                             <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
                             {status.label}
@@ -397,7 +420,7 @@ function Account() {
               className="min-w-0 rounded-lg border border-border bg-card p-6"
             >
               <div className="flex items-center gap-3">
-                <UserRound className="size-5 text-accent" aria-hidden="true" />
+                <UserRound className="size-5 text-brand" aria-hidden="true" />
                 <h2 id="your-details" className="text-lg font-bold">
                   Jouw gegevens
                 </h2>
@@ -429,7 +452,7 @@ function Account() {
               className="min-w-0 rounded-lg border border-border bg-card p-6"
             >
               <div className="flex items-center gap-3">
-                <Heart className="size-5 text-accent" aria-hidden="true" />
+                <Heart className="size-5 text-brand" aria-hidden="true" />
                 <h2 id="your-wishlist" className="text-lg font-bold">
                   Verlanglijst
                 </h2>
@@ -487,7 +510,7 @@ function Account() {
 
 function DemoBadge() {
   return (
-    <span className="rounded border border-accent/25 bg-accent/5 px-1.5 py-0.5 text-[10px] font-bold text-accent">
+    <span className="rounded border border-brand/25 bg-brand/5 px-1.5 py-0.5 text-[10px] font-bold text-brand">
       DEMO
     </span>
   );

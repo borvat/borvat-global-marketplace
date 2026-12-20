@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useVerifiedBuyer } from "@/hooks/use-verified-buyer";
+import { guid } from "zod";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatEur } from "@/lib/format";
@@ -11,6 +13,10 @@ import {
 } from "@/lib/order-status";
 
 export const Route = createFileRoute("/_authenticated/orders")({
+  validateSearch: (q: Record<string, unknown>): { order?: string } =>
+    !Object.hasOwn(q, "order")
+      ? {}
+      : { order: guid().safeParse(q.order).data?.toLowerCase() ?? "" },
   head: () => ({
     meta: [
       { title: "Mijn bestellingen — Borvat" },
@@ -68,9 +74,11 @@ function ParcelReference({ item }: { item: Item }) {
 }
 
 function fmtDate(d: string | null) {
-  if (!d) return null;
+  if (!d || !Number.isFinite(Date.parse(d))) return null;
   return new Date(d).toLocaleString("nl-NL", {
+    timeZone: "Europe/Amsterdam",
     day: "numeric",
+    year: "numeric",
     month: "short",
     hour: "2-digit",
     minute: "2-digit",
@@ -92,19 +100,24 @@ function Timeline({ item, createdAt }: { item: Item; createdAt: string }) {
     delivered: item.delivered_at,
   };
   const currentIdx = ORDER_STATUS_FLOW.indexOf(item.status as (typeof ORDER_STATUS_FLOW)[number]);
+  if (currentIdx < 0) return null;
   return (
-    <ol className="flex gap-2 mt-2">
+    <ol className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-2">
       {ORDER_STATUS_FLOW.map((s, i) => {
         const active = i <= currentIdx;
         return (
-          <li key={s} className="flex-1 text-center">
+          <li
+            key={s}
+            aria-current={i === currentIdx ? "step" : undefined}
+            className="min-w-0 text-center"
+          >
             <div className={`h-1.5 rounded ${active ? "bg-brand" : "bg-border"}`} aria-hidden />
             <div
-              className={`text-[11px] mt-1 ${active ? "text-foreground font-medium" : "text-muted-foreground"}`}
+              className={`text-xs mt-1 ${active ? "text-foreground font-medium" : "text-muted-foreground"}`}
             >
               {STATUS_LABEL[s]}
             </div>
-            <div className="text-[10px] text-muted-foreground">{fmtDate(stamps[s]) ?? "—"}</div>
+            <div className="text-xs text-muted-foreground">{fmtDate(stamps[s]) ?? "—"}</div>
           </li>
         );
       })}
@@ -113,49 +126,101 @@ function Timeline({ item, createdAt }: { item: Item; createdAt: string }) {
 }
 
 function Orders() {
+  const buyer = useVerifiedBuyer();
+  const { order } = Route.useSearch();
+  if (buyer.phase !== "ready")
+    return (
+      <div className="p-6" role="status">
+        {buyer.phase === "loading"
+          ? "Account controleren…"
+          : "Je moet ingelogd zijn om je bestellingen te bekijken."}
+      </div>
+    );
+  return <History key={JSON.stringify([buyer.id, order])} userId={buyer.id} selected={order} />;
+}
+const pageSize = 20;
+function History({ userId, selected }: { userId: string; selected?: string }) {
   const [orders, setOrders] = useState<Order[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, fail] = useState(false);
+  const [retry, again] = useState(0);
+  const [page, go] = useState(0);
+  const [total, count] = useState(0);
   useEffect(() => {
-    (async () => {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) return;
-      // Scope to the signed-in buyer explicitly: admins have a broader RLS read policy.
-      const { data, error } = await supabase
+    let active = true;
+    fail(false);
+    setOrders(null);
+    if (selected === "") {
+      setOrders([]);
+      return;
+    }
+    void (async () => {
+      const base = supabase
         .from("orders")
         .select(
           "id,total_cents,status,created_at,order_items(title,quantity,price_cents,status,tracking_carrier,tracking_code,processing_at,shipped_at,delivered_at,cancelled_at)",
+          { count: "exact" },
         )
-        .eq("user_id", u.user.id)
-        .order("created_at", { ascending: false });
-      if (error) setError(error.message);
-      setOrders((data as unknown as Order[]) ?? []);
-    })();
-  }, []);
+        .eq("user_id", userId);
+      const query = selected ? base.eq("id", selected) : base;
+      const {
+        data,
+        error,
+        count: amount,
+      } = await query
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(page * pageSize, (page + 1) * pageSize - 1);
+      if (!active) return;
+      if (error || !data || amount === null) throw Error("unavailable");
+      if (!selected && page > 0 && !data.length) {
+        go(Math.max(0, page - 1));
+        return;
+      }
+      if (selected && data.some((r) => r.id !== selected)) throw Error("unavailable");
+      count(amount);
+      setOrders(data as Order[]);
+    })().catch(() => {
+      if (active) fail(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [userId, selected, page, retry]);
 
-  if (orders === null) {
+  if (failed)
     return (
-      <div className="max-w-4xl mx-auto px-3 py-8 text-muted-foreground" aria-busy="true">
+      <div role="alert" className="mx-auto max-w-4xl px-3 py-8">
+        Bestellingen konden niet worden geladen.{" "}
+        <button className="text-brand underline" onClick={() => again((n) => n + 1)}>
+          Opnieuw proberen
+        </button>
+      </div>
+    );
+  if (orders === null)
+    return (
+      <div className="max-w-4xl mx-auto px-3 py-8 text-muted-foreground" role="status">
         Bestellingen laden…
       </div>
     );
-  }
-  if (error) {
-    return (
-      <div className="max-w-4xl mx-auto px-3 py-8 text-destructive">
-        Bestellingen konden niet worden geladen.
-      </div>
-    );
-  }
-
   return (
     <div className="max-w-4xl mx-auto px-3 py-4">
-      <Link to="/account" className="text-sm text-brand hover:underline">
-        ← Mijn account
-      </Link>
+      {selected !== undefined ? (
+        <Link to="/orders" search={{}} className="text-sm text-brand underline">
+          ← Alle bestellingen
+        </Link>
+      ) : (
+        <Link to="/account" className="text-sm text-brand underline">
+          ← Mijn account
+        </Link>
+      )}
       <h1 className="text-2xl font-bold mb-4 mt-2">Mijn bestellingen</h1>
       {orders.length === 0 ? (
         <div className="bg-card border border-border rounded p-8 text-center">
-          <p className="text-muted-foreground mb-4">Nog geen bestellingen.</p>
+          <p className="text-muted-foreground mb-4">
+            {selected !== undefined
+              ? "Deze bestelling is niet beschikbaar."
+              : "Nog geen bestellingen."}
+          </p>
           <Link to="/" className="text-brand hover:underline">
             Begin met winkelen
           </Link>
@@ -177,17 +242,27 @@ function Orders() {
                 {o.order_items.map((i, k) => (
                   <div key={k} className="py-3">
                     <div className="flex justify-between gap-3 flex-wrap">
-                      <div className="text-sm">
+                      <div className="min-w-0 text-sm [overflow-wrap:anywhere]">
                         <div className="font-medium">{i.title}</div>
                         <div className="text-muted-foreground text-xs">
                           {i.quantity} × {formatEur(i.price_cents)}
                         </div>
                       </div>
-                      <span className={`text-xs px-2 py-1 rounded h-fit ${STATUS_BADGE[i.status]}`}>
-                        {STATUS_LABEL[i.status]}
+                      <span
+                        className={`text-xs px-2 py-1 rounded h-fit ${i.status === "delivered" ? "bg-emerald-50 text-emerald-900" : i.status === "cancelled" ? "bg-red-50 text-red-900" : Object.hasOwn(STATUS_BADGE, i.status) ? STATUS_BADGE[i.status] : "bg-muted text-foreground"}`}
+                      >
+                        {Object.hasOwn(STATUS_LABEL, i.status)
+                          ? STATUS_LABEL[i.status]
+                          : "Status onbekend"}
                       </span>
                     </div>
                     <Timeline item={i} createdAt={o.created_at} />
+                    {i.status === "delivered" && (
+                      <p className="mt-2 text-sm text-muted-foreground">
+                        De bezorging is gemeld. Deze status bevestigt niet dat je het pakket zelf
+                        hebt ontvangen.
+                      </p>
+                    )}
                     <ParcelReference item={i} />
                   </div>
                 ))}
@@ -195,6 +270,30 @@ function Orders() {
             </div>
           ))}
         </div>
+      )}
+      {!selected && total > pageSize && (
+        <nav
+          aria-label="Pagina’s met bestellingen"
+          className="mt-5 flex flex-wrap items-center justify-between gap-3"
+        >
+          <button
+            className="rounded-xl border px-4 py-2 text-brand disabled:opacity-60"
+            disabled={!page}
+            onClick={() => go(page - 1)}
+          >
+            Vorige
+          </button>
+          <span className="text-sm" role="status">
+            {page + 1} van {Math.ceil(total / pageSize)}
+          </span>
+          <button
+            className="rounded-xl border px-4 py-2 text-brand disabled:opacity-60"
+            disabled={(page + 1) * pageSize >= total}
+            onClick={() => go(page + 1)}
+          >
+            Volgende
+          </button>
+        </nav>
       )}
     </div>
   );

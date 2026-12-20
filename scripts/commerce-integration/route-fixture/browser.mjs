@@ -144,6 +144,170 @@ async function begin(width, simulatedTime = false) {
   await page.goto(url + "/", { timeout: 15000 });
   await title("Beker").waitFor();
 }
+async function ordersAndProfile(width) {
+  await begin(width);
+  await change(() => {
+    const row = (owner, id, orderStatus = "shipped") => ({
+      id: id + "-3124-475a-b89e-12c31222eebd",
+      user_id: owner,
+      status: orderStatus,
+      created_at: "2026-12-06T23:30:00Z",
+      total_cents: 1295,
+      order_items: [
+        {
+          title: "Order " + id,
+          quantity: 1,
+          price_cents: 1295,
+          status: orderStatus,
+          tracking_carrier: "PostNL",
+          tracking_code: "3STEST0412123",
+          tracking_url: "https://tracking.invalid/unused",
+          shipped_at: "2026-12-07T07:15:00Z",
+          delivered_at: null,
+          cancelled_at: null,
+          processing_at: null,
+        },
+      ],
+    });
+    const { tables } = fixture.sample;
+    tables.orders = [
+      row("buyer-a", "a1111111"),
+      row("buyer-b", "b2222222", "delivered"),
+      ...Array.from({ length: 22 }, (_, i) =>
+        row(
+          "buyer-a",
+          "C" + String(i).padStart(7, "0"),
+          i === 0 ? "cancelled" : i === 1 ? "unknown" : "processing",
+        ),
+      ),
+    ];
+    tables.profiles.push(
+      { id: "buyer-a", full_name: "Test account A" },
+      { id: "buyer-b", full_name: "Test account B" },
+    );
+  });
+  const mine = page.getByText("Bestelling #a1111111", { exact: true });
+  const other = page.getByText("Bestelling #b2222222", { exact: true });
+  await route("orders");
+  await mine.waitFor();
+  await change(() => fixture.sample.account("buyer-b"));
+  await other.waitFor();
+  assert.equal(await mine.count(), 0);
+  await change(() => {
+    fixture.sample.hold = { name: "orders", user: "buyer-a", fields: "id" };
+    fixture.sample.account("buyer-a");
+  });
+  await wait(() => !!fixture.sample.release);
+  await change(() => fixture.sample.account("buyer-b"));
+  await other.waitFor();
+  await change(() => fixture.sample.release());
+  await shot("orders-" + width);
+  assert.equal(await mine.count(), 0);
+  assert.equal(
+    await page.locator("main a[href*='tracking.invalid']").count(),
+    0,
+  );
+  assert.equal(await page.locator("main a[href*='3STEST']").count(), 0);
+  await change(() => fixture.sample.account("buyer-a"));
+  await mine.waitFor();
+  await page.getByText("Status onbekend", { exact: true }).first().waitFor();
+  assert.ok(
+    await change(() =>
+      document.querySelector("main").textContent.includes("7 dec"),
+    ),
+  );
+  await btn("Volgende").click();
+  await wait(() =>
+    document.querySelector("main").textContent.includes("C0000021"),
+  );
+  assert.equal(await mine.count(), 0);
+  await btn("Vorige").click();
+  await mine.waitFor();
+  verify(
+    "orders follow the current buyer across paging, late reads, unknown statuses and local time at " +
+      width,
+  );
+  await route("account");
+  await title("Hallo, Test account A").waitFor();
+  await mine.waitFor();
+  await change(() => {
+    fixture.sample.hold = {
+      name: "profiles",
+      user: "buyer-b",
+      fields: "full_name",
+    };
+    fixture.sample.account("buyer-b");
+  });
+  await wait(() => !!fixture.sample.release);
+  await other.waitFor();
+  assert.ok(
+    !(await page
+      .locator("main")
+      .getByText(/Test account A/)
+      .count()),
+  );
+  assert.equal(await mine.count(), 0);
+  await change(() => fixture.sample.release());
+  await title("Hallo, Test account B").waitFor();
+  await shot("profile-" + width);
+  await change(() => fixture.sample.account("buyer-a"));
+  await mine.waitFor();
+  assert.equal(await other.count(), 0);
+  const destination = await page
+    .getByRole("link", {
+      name: "Bekijk bestelling a1111111-3124-475a-b89e-12c31222eebd",
+    })
+    .getAttribute("href");
+  assert.equal(
+    destination,
+    "/orders?order=a1111111-3124-475a-b89e-12c31222eebd",
+  );
+  await route("orders", "p0", {
+    order: "a1111111-3124-475a-b89e-12c31222eebd",
+  });
+  await mine.waitFor();
+  assert.equal(
+    await page.getByText("Bestelling #C0000000", { exact: true }).count(),
+    0,
+  );
+  await change(() => fixture.sample.account("buyer-b"));
+  await page
+    .getByText("Deze bestelling is niet beschikbaar.", { exact: true })
+    .waitFor();
+  assert.equal(await mine.count(), 0);
+  assert.equal(await other.count(), 0);
+  assert.ok(
+    await change(() =>
+      fixture.sample.log
+        .filter((e) => e.name === "orders")
+        .every(
+          (e) =>
+            e.hasScope && !/shipping_address|tracking_url|\*/u.test(e.fields),
+        ),
+    ),
+  );
+  verify(
+    "profile and direct order links are scoped to one verified account at " +
+      width,
+  );
+  await route("guard", "buyer-b");
+  await title("Protected test").waitFor();
+  await change(() => fixture.sample.account("buyer-a"));
+  await title("Protected test").waitFor({ state: "detached" });
+  await wait(() =>
+    document.body.textContent.includes("Je account is gewijzigd"),
+  );
+  await change(() => fixture.sample.account(null));
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Inloggen" })
+    .waitFor();
+  verify(
+    "authenticated layout hides former protected children before reuse at " +
+      width,
+  );
+}
+
 async function photos(width) {
   await begin(width);
   const cartLink = page.locator('header a[href="/cart"]:visible');
@@ -539,6 +703,7 @@ async function clips(width) {
   );
 }
 try {
+  for (const width of [390, 1440]) await ordersAndProfile(width);
   for (const width of [320, 390, 1440]) await photos(width);
   await refreshStock();
   await switchAccount();

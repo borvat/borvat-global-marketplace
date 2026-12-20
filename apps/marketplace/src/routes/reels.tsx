@@ -42,7 +42,7 @@ function ReelsPage() {
   }, []);
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6 px-3 py-6">
+    <div className="mx-auto max-w-6xl space-y-6 px-3 py-6">
       <header>
         <h1 className="text-3xl font-bold">BORVAT Reels</h1>
         <p className="text-muted-foreground">
@@ -65,6 +65,6 @@ function ReelsPage() {
           ))}
         </div>
       )}
-    </main>
+    </div>
   );
 }
