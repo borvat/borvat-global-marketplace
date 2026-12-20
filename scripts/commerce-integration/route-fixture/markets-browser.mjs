@@ -27,6 +27,7 @@ export async function visitMarkets({ page, origin, view, check }) {
     const start = body.match(/<html\b[^>]*>/i)?.[0] ?? "";
     assert.ok(start.includes('lang="' + lang + "-" + region + '"'), start);
     assert.ok(body.includes(title), title);
+    assert.match(body, /<input[^>]*type="search"[^>]*disabled[^>]*>/);
     await page.locator("main article").nth(11).waitFor();
     assert.equal((await home.innerText()).replace(/\s+/g, " "), title);
     assert.equal(await html.getAttribute("lang"), lang + "-" + region);

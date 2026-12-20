@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react";
-import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { useNavigate, useRouterState, useHydrated } from "@tanstack/react-router";
 import { Globe2, X } from "lucide-react";
 import { useStoreMarket } from "@/hooks/use-store-market";
 import {
@@ -24,7 +24,7 @@ function preserve(page: string, search: Record<string, unknown>) {
     page === "/search" || page.startsWith("/c/")
       ? ["q", "order", "max", "stock", "cat", "page", "invalid"]
       : page.startsWith("/product/")
-        ? ["offer", "reel"]
+        ? ["offer", "reel", "blocked"]
         : page === "/orders"
           ? ["order"]
           : /^\/account\/support\/?$/.test(page)
@@ -37,6 +37,7 @@ function preserve(page: string, search: Record<string, unknown>) {
 
 export function StoreMarketPicker() {
   const market = useStoreMarket();
+  const interactive = useHydrated();
   const page = useRouterState({ select: (s) => s.location.pathname });
   const publicSeller = useRouterState({
     select: (s) => s.matches.some((m) => m.routeId === "/seller/$id"),
@@ -58,6 +59,7 @@ export function StoreMarketPicker() {
         type="button"
         ref={trigger}
         data-testid="shop-market"
+        disabled={!interactive}
         aria-haspopup="dialog"
         aria-label={
           current.preferences +

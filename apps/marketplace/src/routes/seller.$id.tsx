@@ -1,3 +1,6 @@
+import { readMarket } from "@/lib/catalog/store-market";
+import { useStoreMarket } from "@/hooks/use-store-market";
+import { shopLabels } from "@/lib/catalog/store-profile";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Store } from "lucide-react";
@@ -18,27 +21,33 @@ import { Button } from "@/components/ui/button";
 import { publicNames } from "@/lib/catalog/public-seller-names";
 
 export const Route = createFileRoute("/seller/$id")({
-  head: () => ({
-    meta: [
-      { title: "Verkoperspagina — BORVAT" },
-      { name: "description", content: "Bekijk producten en reels van deze verkoper op BORVAT." },
-      { property: "og:title", content: "Verkoperspagina — BORVAT" },
-      { property: "og:description", content: "Producten en reels van deze verkoper." },
-    ],
-  }),
+  head: ({ match }) => {
+    const ui = shopLabels[readMarket(match.search).language];
+    return {
+      meta: [
+        { title: ui.title },
+        { name: "description", content: ui.description },
+        { property: "og:title", content: ui.title },
+        { property: "og:description", content: ui.summary },
+      ],
+    };
+  },
   component: SellerPublic,
 });
 
 type LoadState = "loading" | "loaded" | "unavailable";
 
 function SellerPublic() {
+  const market = useStoreMarket(),
+    ui = shopLabels[market.language];
+
   const { id } = Route.useParams();
   if (!catalogueKey(id))
     return (
       <div className="mx-auto max-w-3xl px-4 py-10">
-        <h1 className="text-xl font-bold">Geen verkoperspagina gevonden</h1>
+        <h1 className="text-xl font-bold">{ui.noSeller}</h1>
         <Link to="/" className="mt-4 inline-block min-h-11 text-brand underline">
-          Naar de homepage
+          {ui.home}
         </Link>
       </div>
     );
@@ -46,6 +55,9 @@ function SellerPublic() {
 }
 
 function Storefront({ id }: { id: string }) {
+  const market = useStoreMarket(),
+    ui = shopLabels[market.language];
+
   const [shopName, setShopName] = useState<string | null>(null);
   const [page, show] = useState(0),
     [revision, retry] = useState(0);
@@ -76,7 +88,7 @@ function Storefront({ id }: { id: string }) {
       if (cancelled) return;
       const display =
         profile.status === "fulfilled" ? profile.value.find((row) => row.id === id) : null;
-      setShopName(display?.seller_shop_name || "Verkoper");
+      setShopName(display?.seller_shop_name ?? null);
       const response = productResult.status === "fulfilled" ? productResult.value : null;
       const rows = response?.data,
         count = response?.count;
@@ -119,15 +131,12 @@ function Storefront({ id }: { id: string }) {
           </div>
           <div className="min-w-0">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Verkoper op BORVAT
+              {ui.sellerIntro}
             </p>
             <h1 className="mt-1 break-words text-2xl font-bold sm:text-3xl">
-              {shopName ?? "Verkoper laden…"}
+              <bdi>{shopName ?? (state === "loading" ? ui.loadingSeller : ui.seller)}</bdi>
             </h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Alleen gepubliceerde producten en reels worden hier getoond. Contact verloopt via
-              BORVAT.
-            </p>
+            <p className="mt-2 text-sm text-muted-foreground">{ui.info}</p>
           </div>
         </div>
         <div className="mt-4">
@@ -141,30 +150,32 @@ function Storefront({ id }: { id: string }) {
 
       {state === "loading" ? (
         <p className="mt-8 text-muted-foreground" role="status">
-          Winkel laden…
+          {ui.loading}
         </p>
       ) : state === "unavailable" ? (
         <p className="mt-8 rounded-2xl border border-dashed border-border p-4 text-muted-foreground">
-          Producten zijn tijdelijk niet beschikbaar.{" "}
+          {ui.unavailable}{" "}
           <Button variant="link" onClick={() => retry((n) => n + 1)}>
-            Opnieuw proberen
+            {ui.retry}
           </Button>
         </p>
       ) : (
         <>
           {page && !products.length ? (
-            <p role="status">Geen artikelen meer op deze pagina.</p>
+            <p role="status">{ui.noMore}</p>
           ) : (
             <SellerProducts products={products} />
           )}
           {(page > 0 || more) && (
-            <nav aria-label="Winkelpagina’s" className="my-4 flex flex-wrap items-center gap-3">
+            <nav aria-label={ui.pages} className="my-4 flex flex-wrap items-center gap-3">
               <Button disabled={!page} variant="outline" onClick={() => show((n) => n - 1)}>
-                Vorige
+                {ui.prev}
               </Button>
-              <span>Pagina {page + 1}</span>
+              <span>
+                {ui.page} {page + 1}
+              </span>
               <Button disabled={!more} variant="outline" onClick={() => show((n) => n + 1)}>
-                Volgende
+                {ui.next}
               </Button>
             </nav>
           )}
@@ -173,7 +184,7 @@ function Storefront({ id }: { id: string }) {
       )}
 
       <Link to="/" className="mt-8 inline-block text-sm text-brand hover:underline">
-        ← Naar de homepage
+        <span aria-hidden>{market.language === "ar" ? "→" : "←"}</span> {ui.home}
       </Link>
     </div>
   );

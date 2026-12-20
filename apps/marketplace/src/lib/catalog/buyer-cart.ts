@@ -15,6 +15,8 @@ type ClipLink = {
 export type ProductSearch = { offer?: string; reel?: string; blocked?: boolean };
 
 export function productSearch(raw: Record<string, unknown>): ProductSearch {
+  // A rejected offer stays rejected when preferences or history are restored.
+  if (Object.hasOwn(raw, "blocked")) return { blocked: true };
   if (!Object.hasOwn(raw, "offer") && !Object.hasOwn(raw, "reel")) return {};
   if (!filled(raw.offer) || raw.offer.length > 256 || raw.offer.trim() !== raw.offer)
     return { blocked: true };

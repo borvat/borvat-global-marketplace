@@ -1,0 +1,82 @@
+import { labels } from "./store-market";
+// Dutch, German, French, English and optional Arabic.
+export const videoLabels = labels({
+  selection: [
+    "Gekozen in de video",
+    "Im Video ausgewählt",
+    "Sélection dans la vidéo",
+    "Selected in the video",
+    "الاختيار من الفيديو",
+  ],
+  checkingOffer: [
+    "Dit aanbod wordt gecontroleerd…",
+    "Dieses Angebot wird geprüft…",
+    "Vérification de cette offre…",
+    "Checking this offer…",
+    "جارٍ التحقق من العرض…",
+  ],
+  locked: [
+    "Deze uitvoering kun je hier bekijken. Dit winkelmandje ondersteunt het gekozen aanbod nog niet.",
+    "Hier kannst du dir die Variante ansehen. Der Warenkorb unterstützt das gewählte Angebot noch nicht.",
+    "Vous pouvez consulter cette version ici. Le panier ne prend pas encore en charge l’offre sélectionnée.",
+    "You can view this version here. The basket doesn’t yet support this offer.",
+    "يمكنك معاينة الإصدار هنا. السلة لا تدعم هذا العرض حاليًا.",
+  ],
+  changed: [
+    "Dit aanbod is gewijzigd of niet meer te bevestigen. Er is niets aan je winkelmandje toegevoegd.",
+    "Dieses Angebot hat sich geändert oder ist nicht mehr bestätigbar. Deinem Warenkorb wurde nichts hinzugefügt.",
+    "Cette offre a changé ou n’est plus confirmée. Aucun article n’a été ajouté au panier.",
+    "The offer changed or could no longer be confirmed. Nothing was added to your basket.",
+    "تغيّر العرض أو تعذّر تأكيده. لم تتم إضافة شيء للسلة.",
+  ],
+  base: [
+    "Bekijk het artikel zonder de videoselectie",
+    "Artikel ohne Videoauswahl ansehen",
+    "Voir l’article sans la sélection vidéo",
+    "View item without video selection",
+    "عرض المنتج من دون اختيار الفيديو",
+  ],
+  aria: [
+    "Product reels",
+    "Produktvideos",
+    "Vidéos de l’article",
+    "Product reels",
+    "فيديوهات المنتج",
+  ],
+  offer: ["Aanbod bekijken", "Angebot ansehen", "Voir l’offre", "View offer", "عرض الخيار"],
+  description: [
+    "Ontdek producten op video en bekijk het bijbehorende aanbod op BORVAT.",
+    "Entdecke Produkte im Video und sieh dir das passende Angebot auf BORVAT an.",
+    "Découvrez les produits en vidéo et consultez l’offre associée sur BORVAT.",
+    "Discover products on video and see the matching offer on BORVAT.",
+    "استكشف المنتجات بالفيديو وشاهد عروضها على BORVAT.",
+  ],
+  check: [
+    "Bekijk het product in beeld. Controleer de uitvoering, verpakking en verkoper voor je bestelt.",
+    "Sieh dir das Produkt im Video an. Prüfe Variante, Packungsgröße und Verkäufer vor der Bestellung.",
+    "Découvrez l’article en vidéo. Vérifiez la version, le conditionnement et le vendeur avant de commander.",
+    "See the item in the video. Check the version, pack size and seller before you order.",
+    "شاهد المنتج بالفيديو. تأكد من الإصدار وحجم العبوة والبائع قبل الطلب.",
+  ],
+  loading: [
+    "Aanbiedingen controleren…",
+    "Angebote werden geprüft…",
+    "Vérification des offres…",
+    "Checking offers…",
+    "جارٍ التحقق من العروض…",
+  ],
+  unavailable: [
+    "De video's zijn tijdelijk niet beschikbaar.",
+    "Die Videos sind vorübergehend nicht verfügbar.",
+    "Les vidéos sont temporairement indisponibles.",
+    "Videos are temporarily unavailable.",
+    "الفيديوهات غير متاحة مؤقتًا.",
+  ],
+  empty: [
+    "Er zijn momenteel geen video's met een bevestigd aanbod.",
+    "Zurzeit gibt es keine Videos mit bestätigtem Angebot.",
+    "Aucune vidéo avec une offre confirmée pour le moment.",
+    "There are currently no videos with a confirmed offer.",
+    "لا توجد فيديوهات مرتبطة بعرض مؤكّد حاليًا.",
+  ],
+});

@@ -1,3 +1,5 @@
+import { useStoreMarket } from "@/hooks/use-store-market";
+import { listingLabels } from "@/lib/catalog/store-listing";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -10,15 +12,11 @@ import {
   type PublicProduct,
 } from "@/lib/catalog/public-product";
 import { type Choices } from "@/hooks/use-public-catalogue";
-import { formatEur } from "@/lib/format";
+import { storeMoney } from "@/lib/catalog/store-market";
+import { department } from "@/lib/catalog/store-departments";
 import { ChoiceBar } from "./compare-catalogue";
 import { Grid, RetryCatalogue } from "./catalogue-browse";
 
-const tabs = [
-  ["near", "Dicht bij deze prijs"],
-  ["budget", "Tot deze prijs"],
-  ["another", "Andere verkopers"],
-] as const;
 export function ProductAlternatives({
   product: p,
   choices,
@@ -26,6 +24,14 @@ export function ProductAlternatives({
   product: PublicProduct;
   choices: Choices;
 }) {
+  const market = useStoreMarket(),
+    ui = listingLabels[market.language];
+
+  const tabs = [
+    ["near", ui.near],
+    ["budget", ui.budget],
+    ["another", ui.another],
+  ] as const;
   const [mode, choose] = useState<AlternativeMode>("near");
   const [word, pick] = useState("");
   const terms = titleWords(p.title);
@@ -47,7 +53,7 @@ export function ProductAlternatives({
     >
       <header className="flex flex-wrap items-center justify-between gap-x-5 gap-y-1">
         <h2 id="alternatieven-label" className="text-xl font-extrabold tracking-tight sm:text-2xl">
-          {cat ? `Andere keuzes in ${cat.name}` : "Andere keuzes in deze categorie"}
+          {cat ? ui.choices.replace("{name}", () => department(market, cat)) : ui.choicesGeneric}
         </h2>
         {cat && (
           <Link
@@ -56,12 +62,12 @@ export function ProductAlternatives({
             search={{ stock: 1 }}
             className="inline-flex min-h-11 items-center gap-1 font-bold text-brand underline underline-offset-4"
           >
-            Bekijk alle artikelen op voorraad
-            <ArrowRight aria-hidden size={16} />
+            {ui.allStock}
+            <ArrowRight className="rtl:rotate-180" aria-hidden size={16} />
           </Link>
         )}
       </header>
-      <div role="group" aria-label="Welke artikelen wil je zien?" className="flex flex-wrap gap-2">
+      <div role="group" aria-label={ui.showWhich} className="flex flex-wrap gap-2">
         {tabs.map(([key, title]) => (
           <button
             type="button"
@@ -77,13 +83,13 @@ export function ProductAlternatives({
       </div>
       {terms.length > 0 && (
         <label className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-bold">
-          Woord uit de titel
+          {ui.word}
           <select
             value={word}
             onChange={(e) => pick(e.currentTarget.value)}
             className="min-h-11 w-full scroll-mt-3 md:scroll-mt-28 max-w-full rounded-xl border border-input bg-card px-3 text-base font-normal sm:w-auto"
           >
-            <option value="">Alle titels</option>
+            <option value="">{ui.titles}</option>
             {terms.map((term) => (
               <option key={term} value={term}>
                 {term}
@@ -93,29 +99,24 @@ export function ProductAlternatives({
         </label>
       )}
       <p className="max-w-3xl text-sm text-muted-foreground">
-        {mode === "budget" ? (
-          <>
-            Op voorraad tot en met {formatEur(p.price_cents)}. De hoogste artikelprijs staat
-            vooraan.
-          </>
-        ) : (
-          <>
-            Op voorraad{mode === "another" ? " bij andere verkopers" : ""}, gesorteerd op kleinste
-            prijsverschil met {formatEur(p.price_cents)}.
-          </>
-        )}{" "}
-        Exclusief bezorgkosten. Controleer ook de uitvoering en de verpakking.
+        {(mode === "budget"
+          ? ui.priceCap
+          : mode === "another"
+            ? ui.priceOther
+            : ui.priceNear
+        ).replace("{price}", storeMoney(p.price_cents, market))}{" "}
+        {ui.checkPack}
       </p>
       <ChoiceBar choices={choices} />
       {read.isFetching || read.isPending ? (
-        <p role="status">Artikelen controleren…</p>
+        <p role="status">{ui.itemCheck}</p>
       ) : read.isError ? (
-        <RetryCatalogue what="De andere artikelen" retry={() => void read.refetch()} />
+        <RetryCatalogue what={ui.other} retry={() => void read.refetch()} />
       ) : read.data.length ? (
         <Grid choices={choices} items={read.data} />
       ) : (
         <p className="rounded-xl bg-card p-4 text-sm" role="status">
-          Er zijn nu geen andere artikelen voor deze keuze.
+          {ui.noAlternatives}
         </p>
       )}
     </section>

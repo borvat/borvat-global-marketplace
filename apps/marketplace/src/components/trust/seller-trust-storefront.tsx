@@ -1,8 +1,10 @@
+import { useStoreMarket } from "@/hooks/use-store-market";
+import { trustLabels } from "@/lib/catalog/store-trust";
 import { Link } from "@tanstack/react-router";
 import { Package, Play, RotateCcw, Star, Truck, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { ProductThumbnail } from "@/components/catalogue-photo";
-import { formatEur } from "@/lib/format";
+import { storeMoney } from "@/lib/catalog/store-market";
 import type { ProductReel } from "@/lib/reels/domain";
 import { useReelOffers } from "@/components/reels/use-reel-offers";
 import type { ProvenMetric, SellerTrustSummary } from "@/lib/trust/storefront";
@@ -29,6 +31,9 @@ function MetricCard({
   metric: ProvenMetric<unknown>;
   provenText: string;
 }) {
+  const market = useStoreMarket(),
+    ui = trustLabels[market.language];
+
   return (
     <article className="min-w-0 rounded-2xl border border-border bg-card p-3 sm:p-4">
       <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
@@ -39,15 +44,13 @@ function MetricCard({
         <>
           <p className="mt-2 text-lg font-bold leading-tight">{provenText}</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Gebaseerd op {metric.sampleSize} geverifieerde waarnemingen
+            {ui.based.replace("{count}", String(metric.sampleSize))}
           </p>
         </>
       ) : (
         <>
-          <p className="mt-2 text-lg font-bold leading-tight">Nog niet bevestigd</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Nog onvoldoende gecontroleerde gegevens.
-          </p>
+          <p className="mt-2 text-lg font-bold leading-tight">{ui.unconfirmed}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{ui.insufficient}</p>
         </>
       )}
     </article>
@@ -55,44 +58,44 @@ function MetricCard({
 }
 
 export function SellerTrustMetrics({ summary }: { summary: SellerTrustSummary }) {
+  const market = useStoreMarket(),
+    ui = trustLabels[market.language];
+
   if (Object.values(summary).every((metric) => metric.status === "unproven"))
     return (
-      <section aria-label="Verkopersvertrouwen" className="rounded-2xl border bg-card p-4">
+      <section aria-label={ui.trust} className="rounded-2xl border bg-card p-4">
         <h2 className="flex items-center gap-2 text-base font-bold">
           <Star size={17} aria-hidden />
-          Verkopersgegevens
+          {ui.info}
         </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          We hebben nog onvoldoende gegevens om beoordelingen, verzendsnelheid, retouren of volgers
-          te bevestigen.
-        </p>
+        <p className="mt-1 text-sm text-muted-foreground">{ui.metrics}</p>
       </section>
     );
   return (
-    <section aria-label="Verkopersvertrouwen" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <section aria-label={ui.trust} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <MetricCard
         icon={<Star aria-hidden className="h-4 w-4" />}
-        title="Beoordeling"
+        title={ui.rating}
         metric={summary.rating}
         provenText={
           summary.rating.status === "proven"
-            ? `${summary.rating.value.average.toFixed(1)} / 5 · ${summary.rating.value.reviewCount} reviews`
+            ? `${summary.rating.value.average.toFixed(1)} / 5 · ${summary.rating.value.reviewCount} ${ui.reviews}`
             : ""
         }
       />
       <MetricCard
         icon={<Truck aria-hidden className="h-4 w-4" />}
-        title="Verzendsnelheid"
+        title={ui.speed}
         metric={summary.shipping}
         provenText={
           summary.shipping.status === "proven"
-            ? `Mediaan ${summary.shipping.value.medianDays} dagen`
+            ? ui.median.replace("{days}", String(summary.shipping.value.medianDays))
             : ""
         }
       />
       <MetricCard
         icon={<RotateCcw aria-hidden className="h-4 w-4" />}
-        title="Retourpercentage"
+        title={ui.rate}
         metric={summary.returns}
         provenText={
           summary.returns.status === "proven"
@@ -102,7 +105,7 @@ export function SellerTrustMetrics({ summary }: { summary: SellerTrustSummary })
       />
       <MetricCard
         icon={<Users aria-hidden className="h-4 w-4" />}
-        title="Volgers"
+        title={ui.followers}
         metric={summary.followers}
         provenText={
           summary.followers.status === "proven" ? String(summary.followers.value.count) : ""
@@ -113,14 +116,17 @@ export function SellerTrustMetrics({ summary }: { summary: SellerTrustSummary })
 }
 
 export function SellerProducts({ products }: { products: StorefrontProduct[] }) {
+  const market = useStoreMarket(),
+    ui = trustLabels[market.language];
+
   return (
     <section aria-labelledby="seller-products" className="mt-8">
       <h2 id="seller-products" className="flex items-center gap-2 text-xl font-bold">
-        <Package aria-hidden className="h-5 w-5" /> Producten
+        <Package aria-hidden className="h-5 w-5" /> {ui.products}
       </h2>
       {products.length === 0 ? (
         <p className="mt-3 rounded-2xl border border-dashed border-border p-4 text-muted-foreground">
-          Deze verkoper heeft nog geen actieve producten.
+          {ui.empty}
         </p>
       ) : (
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
@@ -133,11 +139,11 @@ export function SellerProducts({ products }: { products: StorefrontProduct[] }) 
             >
               <ProductThumbnail src={product.image_url} seller={product.seller_id} />
               <h3 className="mt-3 line-clamp-2 min-h-10 text-sm font-medium [overflow-wrap:anywhere]">
-                {product.title}
+                <bdi>{product.title}</bdi>
               </h3>
-              <p className="mt-2 text-lg font-bold">{formatEur(product.price_cents)}</p>
+              <p className="mt-2 text-lg font-bold">{storeMoney(product.price_cents, market)}</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {product.stock > 0 ? "Op voorraad" : "Tijdelijk uitverkocht"}
+                {product.stock > 0 ? ui.available : ui.sold}
               </p>
             </Link>
           ))}
@@ -148,6 +154,9 @@ export function SellerProducts({ products }: { products: StorefrontProduct[] }) 
 }
 
 export function SellerReels({ reels: items }: { reels: ProductReel[] }) {
+  const market = useStoreMarket(),
+    ui = trustLabels[market.language];
+
   const { visible: reels } = useReelOffers(items);
   return (
     <section aria-labelledby="seller-reels" className="mt-8">
@@ -156,7 +165,7 @@ export function SellerReels({ reels: items }: { reels: ProductReel[] }) {
       </h2>
       {reels.length === 0 ? (
         <p className="mt-3 rounded-2xl border border-dashed border-border p-4 text-muted-foreground">
-          Nog geen gepubliceerde reels van deze verkoper.
+          {ui.noVideo}
         </p>
       ) : (
         <div className="mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
@@ -196,7 +205,9 @@ export function SellerReels({ reels: items }: { reels: ProductReel[] }) {
                 <p className="text-sm break-words">
                   <bdi>{reel.variantName}</bdi> · {reel.packQuantity}×
                 </p>
-                <p className="mt-1 text-sm font-bold">{formatEur(reel.priceCentsSnapshot)}</p>
+                <p className="mt-1 text-sm font-bold">
+                  {storeMoney(reel.priceCentsSnapshot, market)}
+                </p>
               </div>
             </Link>
           ))}

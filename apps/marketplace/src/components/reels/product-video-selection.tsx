@@ -1,3 +1,5 @@
+import { useStoreMarket } from "@/hooks/use-store-market";
+import { videoLabels } from "@/lib/catalog/store-videos";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { linkedOffer, type ProductSearch, type ProductQuote } from "@/lib/catalog/buyer-cart";
@@ -14,6 +16,9 @@ export function ProductVideoSelection({
   product: ProductQuote;
   selection: ProductSearch;
 }) {
+  const market = useStoreMarket(),
+    ui = videoLabels[market.language];
+
   const { offer, reel, blocked } = selection;
   const [clips, setClips] = useState<ProductReel[] | null>(null);
   useEffect(() => {
@@ -36,25 +41,19 @@ export function ProductVideoSelection({
     !blocked && offer && (!clips || (clips.length > 0 && resolution.status === "loading"));
   return (
     <section className="my-4 space-y-3 rounded-xl border p-4" data-testid="linked-product">
-      <h2 className="font-bold">Gekozen in de video</h2>
+      <h2 className="font-bold">{ui.selection}</h2>
       <div role="status">
         {loading ? (
-          "Dit aanbod wordt gecontroleerd…"
+          ui.checkingOffer
         ) : selected ? (
           <>
             <p className="font-bold">
               <bdi>{selected.variantName}</bdi> · {selected.packQuantity}×
             </p>
-            <p>
-              Deze uitvoering kun je hier bekijken. Dit winkelmandje ondersteunt het gekozen aanbod
-              nog niet.
-            </p>
+            <p>{ui.locked}</p>
           </>
         ) : (
-          <p>
-            Dit aanbod is gewijzigd of niet meer te bevestigen. Er is niets aan je winkelmandje
-            toegevoegd.
-          </p>
+          <p>{ui.changed}</p>
         )}
       </div>
       <Link
@@ -63,7 +62,7 @@ export function ProductVideoSelection({
         search={{}}
         className="inline-block font-bold text-brand underline"
       >
-        Bekijk het artikel zonder de videoselectie
+        {ui.base}
       </Link>
     </section>
   );

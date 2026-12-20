@@ -68,6 +68,9 @@ test("unavailable rows still allow removal and never enter an unqualified total"
 });
 test("linked video details require the exact owner and cited product at the shown price", () => {
   for (const bad of [
+    { blocked: true },
+    { blocked: false, offer: "o" },
+    { ...productSearch({ reel: "r" }), country: "FR", lang: "fr" },
     { offer: null },
     { offer: ["o", "q"] },
     { offer: "" },

@@ -78,6 +78,13 @@ export async function storeJourney({ page, api, origin, view, check }) {
       waitUntil: "domcontentloaded",
     });
     assert.equal(response.status(), 200);
+    // Inspect the initial document too, then require an interactive page
+    // before leaving a deep link for the next shop.
+    assert.match(
+      await response.text(),
+      /<button[^>]*data-testid="shop-market"[^>]*disabled[^>]*>/,
+    );
+    await page.locator('[data-testid="shop-market"]:enabled').waitFor();
     return response;
   };
   const heading = (name) =>
@@ -115,6 +122,35 @@ export async function storeJourney({ page, api, origin, view, check }) {
   );
   await page.setViewportSize({ width: 320, height: 900 });
   await view("store-published-mobile");
+  for (const [region, language, destination, policy] of [
+    ["BE", "fr", "Pays-Bas", "Retours et garantie"],
+    ["DE", "de", "Niederlande", "Rückgabe und Gewährleistung"],
+    ["FR", "ar", "هولندا", "المرتجعات والضمان"],
+  ]) {
+    const response = await navigate(
+      "linde?country=" + region + "&lang=" + language,
+    );
+    const markup = await response.text();
+    assert.ok(markup.includes('lang="' + language + "-" + region + '"'));
+    assert.ok(markup.includes(destination), destination);
+    assert.ok(markup.includes("Linde West"));
+    assert.doesNotMatch(
+      markup,
+      /owner@|confidential|hulp@|media\.example\.invalid/,
+    );
+    await heading("Linde West").waitFor();
+    await main.getByRole("heading", { name: policy, exact: true }).waitFor();
+    assert.equal(
+      await main.getByTestId("legal-guarantee").getAttribute("lang"),
+      language,
+    );
+    assert.match(await main.innerText(), /Meld een retour aan via BORVAT/);
+    assert.equal(await main.getByTestId("borvat-trust-badge").count(), 0);
+    await view("store-" + region + "-" + language);
+  }
+  check(
+    "server-rendered shop names, approved identity and seller wording remain distinct from translated controls and the local legal notice",
+  );
   await navigate("noord-test");
   await heading("Noord Handel").waitFor();
   assert.doesNotMatch(await main.innerText(), /Linde|Utrecht|Meld een retour/);

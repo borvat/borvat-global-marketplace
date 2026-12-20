@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { listingLabels } from "../src/lib/catalog/store-listing";
 import {
   isGaranEligible,
   LEGAL_GUARANTEE_NOTICE_NL,
@@ -23,7 +24,15 @@ test("legal guarantee notice states at least two years and renders on the produc
   const product = read("../src/routes/product.$id.tsx");
   assert.match(product, /LegalGuaranteeNotice/);
   // Notice sits before the quantity/cart controls (before contracting).
-  assert.ok(product.indexOf("<LegalGuaranteeNotice") < product.indexOf("In winkelwagen"));
+  const before = product.indexOf("<LegalGuaranteeNotice");
+  assert.ok(
+    before > 0 && before < product.indexOf("ui.quantity") && before < product.indexOf("ui.basket"),
+  );
+  assert.equal(listingLabels.nl.basket, "In winkelwagen");
+  assert.match(
+    product,
+    /<LegalGuaranteeNotice\s+[^>]*country=\{market.country\}\s+language=\{market.language\}/,
+  );
 
   const component = read("../src/components/legal-guarantee-notice.tsx");
   assert.match(component, /LEGAL_GUARANTEE_NOTICE_NL\.title/);

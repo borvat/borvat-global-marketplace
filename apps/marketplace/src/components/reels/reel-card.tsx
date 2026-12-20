@@ -1,3 +1,5 @@
+import { useStoreMarket } from "@/hooks/use-store-market";
+import { videoLabels } from "@/lib/catalog/store-videos";
 import { Link } from "@tanstack/react-router";
 import { useContext, useState, useSyncExternalStore } from "react";
 import { ApplicationContext } from "@/components/commercial/application-context";
@@ -7,10 +9,14 @@ import { eligibleReel } from "@/lib/reels/availability";
 import type { InventoryResolution } from "@/lib/inventory/domain";
 import { shoppableReelState } from "@/lib/reels/shoppable";
 import { TrustBadge } from "@/components/trust/trust-badge";
+import { storeMoney } from "@/lib/catalog/store-market";
 import { formatEur } from "@/lib/format";
 
 type Props = { reel: ProductReel; inventory?: InventoryResolution };
 export function ReelCard({ reel, inventory }: Props) {
+  const market = useStoreMarket(),
+    ui = videoLabels[market.language];
+
   const demo = useContext(ApplicationContext);
   if (demo) return <IsolatedCard key={reel.id} reel={reel} adapter={demo} />;
   if (!inventory || !reel.mediaUrl || !eligibleReel(reel, inventory)) return null;
@@ -34,7 +40,7 @@ export function ReelCard({ reel, inventory }: Props) {
         </p>
         <p className="font-semibold">
           <bdi>{reel.variantName}</bdi> · {reel.packQuantity}× ·{" "}
-          {formatEur(reel.priceCentsSnapshot)}
+          {storeMoney(reel.priceCentsSnapshot, market)}
         </p>
         <TrustBadge commerceSellerId={reel.commerceSellerId} sellerId={reel.sellerId} compact />
         <Link
@@ -43,7 +49,7 @@ export function ReelCard({ reel, inventory }: Props) {
           search={{ offer: reel.offerId, reel: reel.id }}
           className="mt-auto block w-full rounded-xl bg-brand px-4 py-3 text-center font-bold text-brand-foreground"
         >
-          Aanbod bekijken
+          {ui.offer}
         </Link>
       </div>
     </article>

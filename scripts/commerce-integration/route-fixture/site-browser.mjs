@@ -180,8 +180,27 @@ try {
     report.errors.push(err.name || "script");
   });
   page.on("console", (message) => {
-    if (message.type() === "error")
+    if (message.type() === "error") {
+      const loc = message.location();
+      console.log(
+        "CONSOLE",
+        new URL(page.url()).pathname,
+        loc.url?.split("?")[0]?.split("/").pop()?.slice(0, 70),
+        loc.lineNumber,
+        message.text().slice(0, 115),
+      );
       report.errors.push(message.text().slice(0, 115));
+    }
+  });
+  page.on("requestfailed", (req) => {
+    if (process.argv.includes("--trace-browser"))
+      console.log(
+        "FAILED",
+        new URL(page.url()).pathname,
+        req.method(),
+        new URL(req.url()).pathname.slice(0, 89),
+        req.failure()?.errorText?.slice(0, 80),
+      );
   });
   await page.addInitScript({ path: resolve(AXE_MODULE) });
   await page.addInitScript(() => {
@@ -436,6 +455,9 @@ try {
   } else if (stores && profileApi) {
     await stores.storeJourney({ page, api: profileApi, origin, view, check });
     report.reads.public_get_store_profile = profileApi.seen.length;
+  } else if (process.argv.includes("--product-language")) {
+    const { internationalProduct } = await import("./product-language.mjs");
+    await internationalProduct({ page, origin, view, check, s });
   } else if (process.argv.includes("--shopping-language")) {
     const { internationalShopping } = await import("./shopping-language.mjs");
     await internationalShopping({ page, origin, view, check, s });

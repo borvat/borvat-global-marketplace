@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { catalogueHeader } from "@/lib/navigation-surfaces";
 import { useCategories } from "@/hooks/use-public-catalogue";
-import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState, useHydrated } from "@tanstack/react-router";
 import { Search, ShoppingCart, User, Menu, Store, Heart, PlayCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useVerifiedBuyer, basketChange } from "@/hooks/use-verified-buyer";
@@ -27,6 +27,7 @@ export function SiteHeader() {
         ? s.location.search.q
         : "",
   });
+  const interactive = useHydrated();
   const menuButton = useRef<HTMLButtonElement>(null);
   const [mobileMenu, setMobileMenu] = useState(false);
 
@@ -127,6 +128,7 @@ export function SiteHeader() {
         </Link>
         <button
           ref={menuButton}
+          disabled={!interactive}
           className="flex size-10 shrink-0 items-center justify-center rounded-xl hover:bg-white/10 lg:hidden"
           onClick={() => setMobileMenu(!mobileMenu)}
           aria-label={ui.menu}
@@ -176,6 +178,7 @@ export function SiteHeader() {
 
 function HeaderSearch({ term }: { term: string }) {
   const ui = navigation[useStoreMarket().language];
+  const interactive = useHydrated();
   const [q, setQ] = useState(term);
   const navigate = useNavigate();
   return (
@@ -191,6 +194,7 @@ function HeaderSearch({ term }: { term: string }) {
     >
       <input
         type="search"
+        disabled={!interactive}
         value={q}
         maxLength={100}
         onChange={(e) => setQ(e.target.value)}
@@ -200,6 +204,7 @@ function HeaderSearch({ term }: { term: string }) {
       />
       <button
         type="submit"
+        disabled={!interactive}
         className="flex size-11 shrink-0 items-center justify-center rounded-e-xl bg-accent-yellow font-bold text-slate-950"
         aria-label={ui.search}
       >

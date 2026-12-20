@@ -1,9 +1,12 @@
+import { useStoreMarket } from "@/hooks/use-store-market";
+import { listingLabels } from "@/lib/catalog/store-listing";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Truck, Store, Heart, Share2, Minus, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { ProductGallery } from "@/components/catalogue-photo";
-import { formatEur } from "@/lib/format";
+import { readMarket, storeMoney } from "@/lib/catalog/store-market";
+import { department } from "@/lib/catalog/store-departments";
 import { toast } from "sonner";
 import { ChoiceToggle } from "@/components/catalogue-browse";
 import { localSupport } from "@/lib/support/mode";
@@ -38,8 +41,9 @@ export const Route = createFileRoute("/product/$id")({
         "X-Robots-Tag": "noindex, nofollow",
       })
     : undefined,
-  head: ({ loaderData }) =>
-    CONNECTED_TEST_COMMERCE
+  head: ({ loaderData, match }) => {
+    const ui = listingLabels[readMarket(match.search).language];
+    return CONNECTED_TEST_COMMERCE
       ? {
           meta: [
             { title: loaderData ? `${loaderData.title} · BORVAT` : "BORVAT" },
@@ -49,12 +53,13 @@ export const Route = createFileRoute("/product/$id")({
         }
       : {
           meta: [
-            { title: `Product — Borvat` },
-            { name: "description", content: `Bekijk dit product op Borvat.` },
-            { property: "og:title", content: `Product op Borvat` },
-            { property: "og:description", content: "Bekijk dit artikel op BORVAT." },
+            { title: ui.page },
+            { name: "description", content: ui.meta },
+            { property: "og:title", content: ui.page },
+            { property: "og:description", content: ui.meta },
           ],
-        },
+        };
+  },
   component: ProductPage,
 });
 
@@ -83,9 +88,19 @@ function ConnectedProductPage() {
 function LegacyProductPage() {
   const { id } = Route.useParams();
   const selection = Route.useSearch();
-  return <LegacyListing key={JSON.stringify([id, selection])} id={id} selection={selection} />;
+  const market = useStoreMarket();
+  return (
+    <LegacyListing
+      key={JSON.stringify([id, market.country, selection.offer, selection.reel, selection.blocked])}
+      id={id}
+      selection={selection}
+    />
+  );
 }
 function LegacyListing({ id, selection }: { id: string; selection: ProductSearch }) {
+  const market = useStoreMarket(),
+    ui = listingLabels[market.language];
+
   const linked = !!(selection.offer || selection.reel || selection.blocked);
   const buyer = useVerifiedBuyer();
   const [failure, setFailure] = useState(false);
@@ -146,7 +161,7 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
   async function change() {
     if (!p || linked || lock.current || buyer.phase === "loading") return;
     if (buyer.phase === "unavailable") {
-      toast.error("Je account kon niet worden gecontroleerd.");
+      toast.error(ui.accountError);
       return;
     }
     if (!buyer.id) {
@@ -160,19 +175,14 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
       await addItem(supabase, buyer.id, p, qty);
       if (action !== accountVersion.current) return;
       announceBasketChange();
-      toast.success("Toegevoegd aan je winkelmandje.");
+      toast.success(ui.added);
     } catch (error) {
       if (action !== accountVersion.current) return;
       if (error instanceof Error && ["changed", "stock"].includes(error.message)) {
         setQty(1);
         retry((n) => n + 1);
-        toast.error(
-          "Prijs, aanbod of voorraad gewijzigd. Controleer de nieuwe gegevens en je mandje.",
-        );
-      } else
-        toast.error(
-          "De wijziging kon niet worden bevestigd. Controleer je lijst voordat je het opnieuw probeert.",
-        );
+        toast.error(ui.changed);
+      } else toast.error(ui.error);
     } finally {
       lock.current = false;
       working(false);
@@ -180,7 +190,7 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
   }
   async function share() {
     if (!p || linked) return;
-    const url = productUrl(window.location.href, p.id);
+    const url = productUrl(window.location.href, p.id, selection);
     if (!url) return;
     try {
       if (navigator.share) {
@@ -189,7 +199,7 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
       }
       if (navigator.clipboard) {
         await navigator.clipboard.writeText(url);
-        toast.success("Link gekopieerd.");
+        toast.success(ui.copied);
         return;
       }
     } catch (error) {
@@ -201,14 +211,14 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
   if (failure)
     return (
       <div role="alert" className="mx-auto max-w-7xl p-4">
-        Het product kon niet worden opgehaald.{" "}
+        {ui.unavailable}{" "}
         <button className="underline" onClick={() => retry((n) => n + 1)}>
-          Opnieuw proberen
+          {ui.retry}
         </button>
       </div>
     );
-  if (loading) return <div className="max-w-7xl mx-auto px-3 py-4">Laden…</div>;
-  if (!p) return <div className="max-w-7xl mx-auto px-3 py-4">Product niet gevonden.</div>;
+  if (loading) return <div className="max-w-7xl mx-auto px-3 py-4">{ui.loading}</div>;
+  if (!p) return <div className="max-w-7xl mx-auto px-3 py-4">{ui.missing}</div>;
 
   const shopName = p.seller_name;
 
@@ -231,7 +241,7 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
               params={{ slug: p.categories.slug }}
               className="text-sm text-brand underline underline-offset-2"
             >
-              {p.categories.name}
+              {department(market, p.categories)}
             </Link>
           )}
           {p.brand && (
@@ -239,7 +249,9 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
               {p.brand}
             </div>
           )}
-          <h1 className="text-2xl md:text-3xl font-bold mt-1 mb-2">{p.title}</h1>
+          <h1 className="text-2xl md:text-3xl font-bold mt-1 mb-2">
+            <bdi>{p.title}</bdi>
+          </h1>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
             <Link
               to="/seller/$id"
@@ -247,12 +259,14 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
               className="inline-flex min-h-9 items-center gap-1.5 font-medium text-brand underline underline-offset-2"
             >
               <Store className="size-4 shrink-0" aria-hidden />
-              {shopName ? `Verkocht door ${shopName}` : "Verkoper op BORVAT"}
+              {shopName ? ui.soldBy.replace("{seller}", () => shopName) : ui.genericSeller}
             </Link>
-            <span className="text-muted-foreground">Nog geen geverifieerde reviews</span>
+            <span className="text-muted-foreground">{ui.noReviews}</span>
           </div>
           <div className="my-3 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-3xl font-bold text-price md:text-4xl">{formatEur(p.price_cents)}</p>
+            <p className="text-3xl font-bold text-price md:text-4xl">
+              {storeMoney(p.price_cents, market)}
+            </p>
             <p
               className={
                 p.stock > 0
@@ -260,7 +274,7 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
                   : "text-sm font-bold text-destructive"
               }
             >
-              {p.stock > 0 ? `✓ Op voorraad (${p.stock} beschikbaar)` : "Uitverkocht"}
+              {p.stock > 0 ? ui.available.replace("{count}", String(p.stock)) : ui.soldOut}
             </p>
           </div>
           {!linked && p.stock === 0 && p.category_id && (
@@ -268,15 +282,19 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
               href="#alternatieven"
               className="mb-3 inline-flex min-h-11 items-center gap-1 rounded-xl bg-brand px-4 text-sm font-bold text-white"
             >
-              Bekijk alternatieven
+              {ui.alternatives}
             </a>
           )}
           <p className="mb-4 flex items-start gap-2 text-sm text-muted-foreground">
             <Truck aria-hidden className="mt-0.5 size-4 shrink-0 text-brand" />
-            Verzendkosten en bezorgdatum zijn nog niet bevestigd.
+            {ui.delivery}
           </p>
           {/* Keep the official notice before quantity and basket controls. */}
-          <LegalGuaranteeNotice />
+          <LegalGuaranteeNotice
+            key={market.locale}
+            country={market.country}
+            language={market.language}
+          />
           {linked ? (
             <ProductVideoSelection product={p} selection={selection} />
           ) : (
@@ -285,15 +303,15 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
                 <div
                   className="mb-3 flex flex-wrap items-center gap-3"
                   role="group"
-                  aria-label="Aantal"
+                  aria-label={ui.quantity}
                 >
-                  <span className="text-sm font-medium">Aantal</span>
+                  <span className="text-sm font-medium">{ui.quantity}</span>
                   <div className="flex items-center border border-border rounded-lg overflow-hidden">
                     <button
                       onClick={() => setQty(Math.max(1, qty - 1))}
                       className="p-3.5 hover:bg-muted"
                       disabled={busy || qty <= 1}
-                      aria-label="Verminder"
+                      aria-label={ui.less}
                     >
                       <Minus className="w-4 h-4" />
                     </button>
@@ -307,14 +325,14 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
                       onClick={() => setQty(Math.min(p.stock, qty + 1))}
                       className="p-3.5 hover:bg-muted"
                       disabled={busy || qty >= p.stock}
-                      aria-label="Vermeerder"
+                      aria-label={ui.more}
                     >
                       <Plus className="w-4 h-4" />
                     </button>
                   </div>
                   {qty > 1 && Number.isSafeInteger(qty * p.price_cents) && (
                     <span role="status" className="text-sm font-bold tabular-nums">
-                      {qty} stuks · {formatEur(qty * p.price_cents)}
+                      {qty} {ui.units} · {storeMoney(qty * p.price_cents, market)}
                     </span>
                   )}
                 </div>
@@ -325,7 +343,7 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
                   disabled={busy || p.stock < qty || buyer.phase === "loading"}
                   className="flex-1 bg-accent-yellow text-accent-foreground font-bold py-3 rounded-xl hover:opacity-90 disabled:opacity-50"
                 >
-                  {busy ? "Controleren…" : p.stock > 0 ? "In winkelwagen" : "Uitverkocht"}
+                  {busy ? ui.checking : p.stock > 0 ? ui.basket : ui.soldOut}
                 </button>
                 <button
                   disabled={busy || wishlist.waiting}
@@ -341,14 +359,14 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
                 <button
                   onClick={share}
                   className="px-4 py-3 border border-border rounded-xl hover:bg-muted"
-                  aria-label="Delen"
+                  aria-label={ui.share}
                 >
                   <Share2 className="w-5 h-5" />
                 </button>
               </div>
               {copy && (
                 <label className="mt-3 block text-sm font-semibold">
-                  Link om te delen
+                  {ui.link}
                   <input
                     className="mt-1 block w-full min-h-11 rounded-lg border px-3"
                     readOnly
@@ -364,7 +382,7 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
                     href="#alternatieven"
                     className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-brand underline underline-offset-4"
                   >
-                    Bekijk alternatieven
+                    {ui.alternatives}
                   </a>
                 )}
               </div>
@@ -372,7 +390,7 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
           )}
           {p.highlights && p.highlights.length > 0 && (
             <div className="mt-6 bg-card border border-border rounded-xl p-5">
-              <h2 className="font-bold mb-3">Productkenmerken</h2>
+              <h2 className="font-bold mb-3">{ui.features}</h2>
               <ul className="space-y-1.5 text-sm">
                 {p.highlights.map((h, i) => (
                   <li key={i} className="flex gap-2">
@@ -385,13 +403,15 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
           )}
           {p.description && (
             <div className="mt-4 bg-card border border-border rounded-xl p-5">
-              <h2 className="font-bold mb-2">Productomschrijving</h2>
-              <p className="text-sm text-muted-foreground whitespace-pre-wrap">{p.description}</p>
+              <h2 className="font-bold mb-2">{ui.details}</h2>
+              <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+                <bdi>{p.description}</bdi>
+              </p>
             </div>
           )}
           {p.specs && Object.keys(p.specs).length > 0 && (
             <div className="mt-4 bg-card border border-border rounded-xl p-5">
-              <h2 className="font-bold mb-3">Specificaties</h2>
+              <h2 className="font-bold mb-3">{ui.specs}</h2>
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
                 {Object.entries(p.specs).map(([k, v]) => (
                   <div
@@ -414,7 +434,7 @@ function LegacyListing({ id, selection }: { id: string; selection: ProductSearch
           search={{ product: p.id }}
           className="inline-flex min-h-11 items-center gap-1 font-bold text-brand underline underline-offset-4"
         >
-          Vraag over dit artikel aan BORVAT
+          {ui.help}
         </Link>
       )}
       {!linked && <ProductReels productId={p.id} />}

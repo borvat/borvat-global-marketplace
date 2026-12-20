@@ -306,6 +306,22 @@ test("sharing never inherits tracking, query, credentials, or an offer from an u
     productUrl("https://example.invalid/seller?q=x#private", base.id),
     "https://example.invalid/product/p-0",
   );
+  const source = "https://example.invalid/?aaa=test&country=DE&lang=ar#private";
+  assert.equal(
+    productUrl(source, base.id, {
+      country: "BE",
+      lang: "fr",
+      q: "ignore",
+      offer: "ignore",
+      token: "ignore",
+    }),
+    "https://example.invalid/product/p-0?country=BE&lang=fr",
+  );
+  assert.equal(
+    productUrl(source, base.id, { country: "it", lang: ["nl", "en"], other: "x" }),
+    "https://example.invalid/product/p-0",
+  );
+  assert.equal(productUrl(source, base.id), "https://example.invalid/product/p-0");
   for (const origin of ["file:///tmp/other", "https://buyer:secret@example.invalid", "data:,x"])
     assert.equal(productUrl(origin, base.id), null);
   assert.equal(productUrl("https://example.invalid", "../other"), null);

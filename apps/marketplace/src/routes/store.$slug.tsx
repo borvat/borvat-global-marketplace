@@ -1,3 +1,6 @@
+import { readMarket, countryNames } from "@/lib/catalog/store-market";
+import { useStoreMarket } from "@/hooks/use-store-market";
+import { shopLabels } from "@/lib/catalog/store-profile";
 import { createFileRoute, Link, useHydrated } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Headphones, PackageOpen, RefreshCw, ShieldCheck, Store, Truck } from "lucide-react";
@@ -22,32 +25,41 @@ export const Route = createFileRoute("/store/$slug")({
   gcTime: 0,
   staleTime: 10000,
   headers: () => ({ "Cache-Control": "private, no-store" }),
-  head: () => ({
-    meta: [
-      { title: "Winkel op BORVAT" },
-      {
-        name: "description",
-        content: "Lees de winkelinformatie en bekijk de verzendlanden op BORVAT.",
-      },
-      { property: "og:title", content: "Winkel op BORVAT" },
-      { property: "og:type", content: "website" },
-    ],
-  }),
+  head: ({ match }) => {
+    const ui = shopLabels[readMarket(match.search).language];
+    return {
+      meta: [
+        { title: ui.shop },
+        {
+          name: "description",
+          content: ui.shopMeta,
+        },
+        { property: "og:title", content: ui.shop },
+        { property: "og:type", content: "website" },
+      ],
+    };
+  },
   component: StorePage,
 });
 
 function Back() {
+  const market = useStoreMarket(),
+    ui = shopLabels[market.language];
+
   return (
     <Link
       to="/"
       className="mt-5 inline-flex min-h-11 items-center gap-1 font-bold text-brand underline underline-offset-4"
     >
-      Naar de homepage
+      {ui.home}
     </Link>
   );
 }
-const country = { NL: "Nederland", DE: "Duitsland", FR: "Frankrijk", BE: "België" };
+
 function StorePage() {
+  const market = useStoreMarket(),
+    ui = shopLabels[market.language];
+
   const { slug } = Route.useParams();
   const initial = Route.useLoaderData();
   const hydrated = useHydrated();
@@ -71,13 +83,9 @@ function StorePage() {
     return (
       <div className="mx-auto flex min-h-[50vh] max-w-lg flex-col items-center justify-center px-5 py-10 text-center">
         <Store aria-hidden className="mb-5 h-12 w-12 text-brand" />
-        <h1 className="text-2xl font-bold tracking-tight">
-          {absent ? "Geen openbare winkel gevonden" : "Winkel tijdelijk niet bereikbaar"}
-        </h1>
+        <h1 className="text-2xl font-bold tracking-tight">{absent ? ui.noShop : ui.failed}</h1>
         <p className="mt-3 text-muted-foreground" role="status">
-          {absent
-            ? "Controleer de link of ga terug naar BORVAT."
-            : "We kunnen de winkelgegevens nu niet controleren. Probeer het opnieuw."}
+          {absent ? ui.verify : ui.tryAgain}
         </p>
         {!absent && (
           <Button
@@ -87,7 +95,7 @@ function StorePage() {
             disabled={!hydrated || isFetching}
           >
             <RefreshCw size={17} aria-hidden />
-            {isFetching ? "Controleren…" : "Opnieuw proberen"}
+            {isFetching ? ui.checking : ui.retry}
           </Button>
         )}
         <Back />
@@ -101,14 +109,18 @@ function StorePage() {
           <Store aria-hidden className="h-7 w-7 sm:h-10 sm:w-10" />
         </div>
         <div className="min-w-0">
-          <p className="text-sm font-bold">Winkel op BORVAT</p>
+          <p className="text-sm font-bold">{ui.shop}</p>
           <h1 className="mt-1 text-2xl leading-tight font-extrabold tracking-tight sm:text-4xl">
             <bdi>{shop.name}</bdi>
           </h1>
-          {shop.intro && <p className="mt-2 max-w-prose">{shop.intro}</p>}
+          {shop.intro && (
+            <p className="mt-2 max-w-prose">
+              <bdi>{shop.intro}</bdi>
+            </p>
+          )}
           <p className="mt-4 flex items-start gap-2 text-sm">
             <ShieldCheck size={18} className="shrink-0" aria-hidden />
-            Identiteit van het bedrijf gecontroleerd
+            {ui.identityCheck}
           </p>
         </div>
       </header>
@@ -116,13 +128,14 @@ function StorePage() {
         <div className="space-y-5">
           {(shop.about || shop.categories.length > 0) && (
             <section className="rounded-2xl border bg-card p-4 sm:p-5">
-              <h2 className="mb-2 text-lg font-bold">Over deze winkel</h2>
-              {shop.about && <p className="max-w-prose whitespace-pre-line">{shop.about}</p>}
+              <h2 className="mb-2 text-lg font-bold">{ui.about}</h2>
+              {shop.about && (
+                <p className="max-w-prose whitespace-pre-line">
+                  <bdi>{shop.about}</bdi>
+                </p>
+              )}
               {shop.categories.length > 0 && (
-                <ul
-                  className="mt-3 flex flex-wrap gap-2"
-                  aria-label="Categorieën volgens de winkel"
-                >
+                <ul className="mt-3 flex flex-wrap gap-2" aria-label={ui.categories}>
                   {shop.categories.map((code) => (
                     <li
                       className="rounded-full bg-muted px-3 py-1 text-sm font-medium first-letter:uppercase"
@@ -138,56 +151,52 @@ function StorePage() {
           <section className="space-y-2 rounded-2xl border bg-card p-4 sm:p-5">
             <h2 className="flex items-center gap-2 text-lg font-bold">
               <Truck aria-hidden size={19} />
-              Verzendlanden
+              {ui.destinations}
             </h2>
             <p>
               {shop.countries.length
-                ? shop.countries.map((code) => country[code]).join(" · ")
-                : "Geen verzendlanden bevestigd voor deze markt."}
+                ? shop.countries.map((code) => countryNames[market.language][code]).join(" · ")
+                : ui.none}
             </p>
-            <p className="text-sm text-muted-foreground">
-              De winkel geeft deze informatie zelf door. Controleer per artikel of bezorging op jouw
-              adres mogelijk is.
-            </p>
+            <p className="text-sm text-muted-foreground">{ui.destInfo}</p>
           </section>
           <section className="space-y-2 rounded-2xl border bg-card p-4 sm:p-5">
             <h2 className="flex items-center gap-2 text-lg font-bold">
               <PackageOpen aria-hidden size={19} />
-              Retour en garantie
+              {ui.guarantee}
             </h2>
             {shop.returns && (
               <>
-                <p className="text-sm font-semibold">Retourinformatie van de winkel</p>
-                <p className="whitespace-pre-line">{shop.returns}</p>
+                <p className="text-sm font-semibold">{ui.policy}</p>
+                <p className="whitespace-pre-line">
+                  <bdi>{shop.returns}</bdi>
+                </p>
               </>
             )}
-            <p className="text-sm text-muted-foreground">
-              Je wettelijke rechten blijven gelden, ook als de winkel iets anders vermeldt.
-            </p>
-            <LegalGuaranteeNotice />
+            <p className="text-sm text-muted-foreground">{ui.rights}</p>
+            <LegalGuaranteeNotice
+              key={market.locale}
+              country={market.country}
+              language={market.language}
+            />
           </section>
         </div>
         <div className="space-y-4">
           <section className="rounded-2xl bg-accent p-4 sm:p-5">
             <h2 className="flex items-center gap-2 text-lg font-bold">
               <Headphones aria-hidden size={19} />
-              Hulp bij je aankoop
+              {ui.help}
             </h2>
-            <p className="mt-2">
-              Je vraag gaat eerst naar BORVAT. Als de winkel moet helpen, krijgt die een aparte
-              servicevraag.
-            </p>
+            <p className="mt-2">{ui.handover}</p>
             <Link
               to="/orders"
               className="mt-2 inline-flex min-h-11 items-center font-bold text-brand underline underline-offset-4"
             >
-              Mijn bestellingen
+              {ui.orders}
             </Link>
           </section>
           <SellerTrustMetrics summary={buildSellerTrustSummary({})} />
-          <p className="text-sm text-muted-foreground">
-            Hier verschijnen alleen artikelen en video's die aantoonbaar bij deze winkel horen.
-          </p>
+          <p className="text-sm text-muted-foreground">{ui.rule}</p>
         </div>
       </div>
       <Back />

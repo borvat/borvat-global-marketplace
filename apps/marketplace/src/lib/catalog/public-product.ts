@@ -1,3 +1,4 @@
+import { marketQuery } from "./store-market";
 import type { CatalogueClient } from "./seller-fields";
 import { validCopy } from "./seller-fields";
 import { cataloguePhotos } from "./product-photos";
@@ -26,12 +27,15 @@ function unavailable(): never {
   throw Error("product_unavailable");
 }
 
-export function productUrl(current: string, id: string) {
+export function productUrl(current: string, id: string, display: object = {}) {
   if (!catalogueKey(id)) return null;
   try {
     const url = new URL(current);
     if (url.username || url.password || !["https:", "http:"].includes(url.protocol)) return null;
-    return new URL("/product/" + id, url.origin).href;
+    const result = new URL("/product/" + id, url.origin);
+    for (const [name, value] of Object.entries(marketQuery(display)))
+      result.searchParams.set(name, value);
+    return result.href;
   } catch {
     return null;
   }

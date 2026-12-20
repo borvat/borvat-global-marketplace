@@ -1,11 +1,8 @@
+import { useStoreMarket } from "@/hooks/use-store-market";
+import { trustLabels } from "@/lib/catalog/store-trust";
 import { useEffect, useState } from "react";
 import { ShieldCheck } from "lucide-react";
-import {
-  TRUST_CRITERION_LABELS,
-  scopedBadge,
-  validBadgeScope,
-  type PublicTrustBadge,
-} from "@/lib/trust/domain";
+import { scopedBadge, validBadgeScope, type PublicTrustBadge } from "@/lib/trust/domain";
 import { fetchTrustBadge } from "@/lib/trust/repository";
 
 /**
@@ -21,6 +18,9 @@ export function TrustBadge({
   sellerId?: string;
   compact?: boolean;
 }) {
+  const market = useStoreMarket(),
+    ui = trustLabels[market.language];
+
   const [badge, setBadge] = useState<PublicTrustBadge | null>(null);
 
   useEffect(() => {
@@ -56,7 +56,7 @@ export function TrustBadge({
 
   if (!scopedBadge(badge, { commerceSellerId, sellerId })) return null;
 
-  const expiry = new Intl.DateTimeFormat("nl-NL", {
+  const expiry = new Intl.DateTimeFormat(market.locale, {
     timeZone: "Europe/Amsterdam",
     dateStyle: "medium",
     timeStyle: "short",
@@ -66,7 +66,7 @@ export function TrustBadge({
     return (
       <span
         className="inline-flex items-center gap-1 rounded-full bg-emerald-800 px-2 py-0.5 text-xs font-bold text-white"
-        title={`BORVAT Trust · geldig tot ${expiry} (Amsterdam)`}
+        title={`BORVAT Trust · ${ui.until} ${expiry} (Amsterdam)`}
         data-testid="borvat-trust-badge"
       >
         <ShieldCheck aria-hidden size={14} /> BORVAT Trust
@@ -82,17 +82,16 @@ export function TrustBadge({
     >
       <p className="flex items-center gap-2 font-bold">
         <ShieldCheck aria-hidden size={18} /> BORVAT Trust
-        <span className="font-normal">· geldig tot {expiry} (Amsterdam)</span>
+        <span className="font-normal">
+          · {ui.until} {expiry} (Amsterdam)
+        </span>
       </p>
       <ul className="mt-2 list-disc space-y-1 ps-5">
         {badge.criteria.map((criterion) => (
-          <li key={criterion}>{TRUST_CRITERION_LABELS[criterion]}</li>
+          <li key={criterion}>{ui[criterion]}</li>
         ))}
       </ul>
-      <p className="mt-2 opacity-80">
-        BORVAT heeft de bewijsstukken voor deze vijf punten gecontroleerd. De badge kan eerder
-        worden ingetrokken.
-      </p>
+      <p className="mt-2 opacity-80">{ui.checked}</p>
     </section>
   );
 }
