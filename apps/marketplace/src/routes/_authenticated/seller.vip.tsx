@@ -1,111 +1,193 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  VIP_PLANS,
-  batchesPerMonth,
-  formatPlanPrice,
-  vipUsage,
-  type VipUsage,
-} from "@/lib/vip/plans";
+import { VIP_PLANS, batchesPerMonth } from "@/lib/vip/plans";
+import { collect } from "@/lib/catalog/workspace-access";
+import { entitlement, planShape, readSellerReport } from "@/lib/catalog/merchant-reports";
+import { panel, action } from "@/components/merchant/frame";
+import { SellerReport, type Formats } from "@/components/merchant/report";
+import { useReportTime } from "@/hooks/use-report-time";
 
 export const Route = createFileRoute("/_authenticated/seller/vip")({
-  head: () => ({ meta: [{ title: "BORVAT VIP — Seller packages" }] }),
-  component: SellerVipPage,
+  ssr: false,
+  head: () => ({
+    meta: [{ title: "Videobundels — BORVAT" }, { name: "robots", content: "noindex,nofollow" }],
+  }),
+  component: Plans,
 });
-
-function SellerVipPage() {
-  const [usage, setUsage] = useState<VipUsage | null>(null);
-
-  useEffect(() => {
-    void (async () => {
-      const { data: auth } = await supabase.auth.getUser();
-      if (!auth.user) {
-        setUsage(vipUsage(null));
-        return;
-      }
-      // Own entitlement only (RLS select-own); no other seller's row is read.
-      const { data } = await supabase
-        .from("seller_reel_entitlements")
-        .select(
-          "plan_code,tier,monthly_generation_limit,generations_used_this_month,active,current_period_end",
-        )
-        .eq("seller_id", auth.user.id)
-        .maybeSingle();
-      setUsage(vipUsage(data));
-    })().catch(() => setUsage(vipUsage(null)));
-  }, []);
-
+function load(owner: string) {
+  return readSellerReport(supabase, owner, async (auth) => {
+    const rows = await collect(
+      (a, b) =>
+        supabase
+          .from("seller_reel_entitlements")
+          .select(
+            "seller_id,plan_code,tier,monthly_generation_limit,generations_used_this_month,active,current_period_start,current_period_end",
+            { count: "exact" },
+          )
+          .eq("seller_id", auth.user.id)
+          .order("seller_id")
+          .range(a, b),
+      planShape,
+      (r) => r.seller_id,
+    );
+    entitlement(owner, rows, Date.now());
+    return { owner, rows };
+  });
+}
+function Plans() {
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-6">
-      <h1 className="text-2xl font-bold">باقات BORVAT VIP</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        الأسعار المعروضة افتراضية للمراجعة (غير مثبت) والاشتراك غير مفعّل بعد؛ ما في دفع أو تجديد
-        تلقائي حالياً.
-      </p>
-
-      {usage ? (
-        <section aria-label="باقتك الحالية" className="mt-5 rounded-xl border p-4">
-          <h2 className="font-semibold">باقتك الحالية</h2>
-          <p className="mt-1 text-sm">
-            {usage.planCode} — استخدمت {usage.used} من {usage.limit} توليداً هالشهر، باقي{" "}
-            {usage.remaining} ({usage.remainingBatches} دفعة)
-            {usage.expired ? " — الفترة منتهية" : ""}
-            {usage.periodEnd ? ` — نهاية الفترة ${usage.periodEnd.slice(0, 10)}` : ""}
+    <SellerReport
+      scope="bundles"
+      title={["Videobundels", "Videopakete", "Forfaits vidéo", "Video plans", "باقات الفيديو"]}
+      load={load}
+    >
+      {(data, f) => <Breakdown data={data} f={f} />}
+    </SellerReport>
+  );
+}
+function Breakdown({ data, f }: { data: Awaited<ReturnType<typeof load>>; f: Formats }) {
+  const { num, t, time, amount } = f;
+  const now = useReportTime(
+    data.rows.flatMap((r) => [r.current_period_start, r.current_period_end]),
+  );
+  const usage = entitlement(data.owner, data.rows, now);
+  const plan = VIP_PLANS.find((p) => p.code === usage?.planCode);
+  return (
+    <>
+      <section className="space-y-3 rounded-2xl bg-brand p-5 text-white">
+        <h2 className="text-xl font-bold">
+          {usage?.active
+            ? plan?.displayName
+            : t(
+                "Geen actieve bundel",
+                "Kein aktives Paket",
+                "Aucun forfait actif",
+                "No active plan",
+                "لا توجد باقة فعالة",
+              )}
+        </h2>
+        {usage?.active ? (
+          <div className="space-y-2">
+            <p className="text-lg font-bold">
+              {num(usage.remainingBatches)}{" "}
+              {t(
+                "volledige reeksen",
+                "vollständige Serien",
+                "séries complètes",
+                "complete sets",
+                "مجموعات كاملة",
+              )}
+            </p>
+            <p>
+              {t(
+                "Gebruikte varianten",
+                "Verwendete Varianten",
+                "Variantes utilisées",
+                "Variants used",
+                "النسخ المستخدمة",
+              )}{" "}
+              ·{" "}
+              <bdi>
+                {num(usage.used)} / {num(usage.limit)}
+              </bdi>
+            </p>
+            <progress
+              value={usage.used}
+              max={usage.limit}
+              className="h-3 w-full accent-amber-300"
+              aria-label={t("Verbruik", "Verbrauch", "Utilisation", "Usage", "الاستهلاك")}
+            />
+          </div>
+        ) : usage && usage.planCode !== "standard" ? (
+          <p>
+            {usage.expired
+              ? t(
+                  "De periode is afgelopen.",
+                  "Der Zeitraum ist abgelaufen.",
+                  "La période est terminée.",
+                  "Period ended.",
+                  "انتهت الفترة.",
+                )
+              : t(
+                  "Momenteel geen beschikbare varianten.",
+                  "Derzeit keine verfügbaren Varianten.",
+                  "Aucune variante disponible actuellement.",
+                  "No variants currently available.",
+                  "لا توجد نسخ متاحة حالياً.",
+                )}
           </p>
-          {usage.limit > 0 ? (
-            <div
-              className="mt-3 h-2 overflow-hidden rounded-full bg-muted"
-              role="progressbar"
-              aria-valuenow={usage.used}
-              aria-valuemin={0}
-              aria-valuemax={usage.limit}
-            >
-              <div
-                className="h-full bg-primary"
-                style={{ width: `${Math.min(100, (usage.used / usage.limit) * 100)}%` }}
-              />
-            </div>
-          ) : null}
-        </section>
-      ) : null}
-
-      <div className="mt-6 grid gap-4 sm:grid-cols-3">
-        {VIP_PLANS.map((plan) => {
-          const current = usage?.planCode === plan.code;
-          return (
-            <section
-              key={plan.code}
-              aria-label={plan.displayName}
-              className={`rounded-xl border p-4 ${current ? "border-primary" : ""}`}
-            >
-              <h2 className="text-lg font-bold">{plan.displayName}</h2>
-              <p className="mt-1 text-2xl font-bold">
-                {formatPlanPrice(plan)}
-                <span className="text-sm font-normal text-muted-foreground"> / شهر</span>
-              </p>
-              <p className="text-xs text-muted-foreground">سعر افتراضي للعرض فقط — غير مثبت</p>
-              <p className="mt-3 text-sm font-medium">
-                {plan.monthlyGenerationLimit === 0
-                  ? "بدون توليد تلقائي"
-                  : `${plan.monthlyGenerationLimit} توليداً شهرياً (${batchesPerMonth(plan)} دفعة × 3 نسخ)`}
-              </p>
-              <ul className="mt-3 list-disc space-y-1 ps-5 text-sm">
-                {plan.benefits.map((benefit) => (
-                  <li key={benefit}>{benefit}</li>
-                ))}
-              </ul>
-              <button
-                type="button"
-                disabled
-                className="mt-4 w-full rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground"
-              >
-                {current ? "باقتك الحالية" : "الاشتراك غير مفعّل بعد"}
-              </button>
-            </section>
-          );
-        })}
+        ) : null}
+        {usage?.periodEnd && (
+          <p className="text-sm">
+            {t(
+              "Einde periode",
+              "Ende des Zeitraums",
+              "Fin de période",
+              "End of period",
+              "نهاية الفترة",
+            )}{" "}
+            · {time(usage.periodEnd)} (Amsterdam)
+          </p>
+        )}
+        <p className="text-sm leading-relaxed">
+          {t(
+            "Eén reeks bestaat uit drie varianten. Je kunt alleen goedgekeurde aanbiedingen gebruiken. Elke video wordt apart beoordeeld.",
+            "Eine Serie umfasst drei Varianten. Nur genehmigte Angebote können verwendet werden. Jedes Video wird einzeln geprüft.",
+            "Une série comprend trois variantes. Seules les offres approuvées sont admissibles. Chaque vidéo est vérifiée séparément.",
+            "Each set uses three variants. Only approved offers are eligible. Each video needs a separate review.",
+            "المجموعة ثلاث نسخ للعروض المعتمدة فقط، وكل فيديو يخضع لمراجعة مستقلة.",
+          )}
+        </p>
+        <Link to="/seller/reels" className={action}>
+          {t("Mijn video’s", "Meine Videos", "Mes vidéos", "My videos", "فيديوهاتي")}
+        </Link>
+      </section>
+      <h2 className="text-xl font-bold">
+        {t(
+          "Voorbeeldbundels",
+          "Beispielpakete",
+          "Exemples de forfaits",
+          "Example plans",
+          "أمثلة للباقات",
+        )}
+      </h2>
+      <p>
+        {t(
+          "De prijzen zijn voorstellen per maand. Je kunt hier geen abonnement afsluiten. Er wordt niets in rekening gebracht of automatisch verlengd.",
+          "Die Monatspreise sind Vorschläge. Hier kannst du kein Abo abschließen. Es gibt keine Abrechnung oder automatische Verlängerung.",
+          "Les prix mensuels sont proposés à titre indicatif. Aucune souscription, facturation ou reconduction automatique.",
+          "The monthly prices are proposals. Plans cannot be purchased here. There is no billing or automatic renewal.",
+          "السعر الشهري المقترح غير مثبت. لا يمكن الاشتراك هنا ولا يوجد خصم أو تجديد تلقائي.",
+        )}
+      </p>
+      <div className="grid gap-3 md:grid-cols-3">
+        {VIP_PLANS.map((p) => (
+          <article className={panel + " space-y-3"} key={p.code}>
+            <h3 className="text-lg font-bold">{p.displayName}</h3>
+            <p className="text-2xl font-extrabold text-brand">
+              <bdi>{amount(p.displayPriceCents)}</bdi>
+            </p>
+            <p>
+              {num(p.monthlyGenerationLimit)}{" "}
+              {t("varianten", "Varianten", "variantes", "variants", "نسخة")} ·{" "}
+              {num(batchesPerMonth(p))} {t("reeksen", "Serien", "séries", "sets", "مجموعة")}
+            </p>
+          </article>
+        ))}
       </div>
-    </main>
+      <button
+        type="button"
+        className="min-h-11 rounded-xl bg-slate-200 px-4 py-2 font-semibold text-slate-700"
+        disabled
+      >
+        {t(
+          "Abonnementen nog niet beschikbaar",
+          "Abos noch nicht verfügbar",
+          "Souscription indisponible",
+          "Plans currently unavailable",
+          "الاشتراك غير متاح حالياً",
+        )}
+      </button>
+    </>
   );
 }

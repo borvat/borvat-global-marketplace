@@ -211,6 +211,35 @@ function Overview({ owner }: { owner: string }) {
           ))}
         </div>
       </section>
+      <section aria-labelledby="account-insights">
+        <h2 className="mb-1 text-xl font-bold" id="account-insights">
+          Inzicht en planning
+        </h2>
+        <p className="mb-3 text-sm text-muted-foreground">
+          Controleer de gegevens van je eigen account. De voorbeelden voor campagnes, videobundels
+          en inkoop leggen geen kosten vast.
+        </p>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {(
+            [
+              ["/seller/reels", "Productvideo’s"],
+              ["/seller/suggestions", "Voorstellen controleren"],
+              ["/seller/vip", "Videobundels"],
+              ["/seller/advertising", "Advertenties"],
+              ["/seller/sourcing", "Inkooppartijen"],
+            ] as const
+          ).map(([to, text]) => (
+            <Link
+              key={to}
+              to={to}
+              className="flex min-h-12 items-center justify-between gap-3 rounded-xl border border-border p-3 font-semibold text-brand hover:border-brand"
+            >
+              {text}
+              <ChevronRight aria-hidden size={18} />
+            </Link>
+          ))}
+        </div>
+      </section>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted px-4 py-3">
         <p>
           Bekijk de catalogus en voorraad van je bedrijf, los van de producten op dit

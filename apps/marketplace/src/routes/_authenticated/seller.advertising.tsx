@@ -1,143 +1,242 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { SponsoredLabel } from "@/components/ads/sponsored-label";
+import { SellerReport, Segment, type Formats } from "@/components/merchant/report";
+import { field, panel } from "@/components/merchant/frame";
 import { supabase } from "@/integrations/supabase/client";
-import { AD_RANKING_WEIGHTS, scoreAdCandidate, type AdScore } from "@/lib/ads/ranking";
+import { AD_RANKING_WEIGHTS } from "@/lib/ads/ranking";
+import { campaignReport, adShape, readSellerReport } from "@/lib/catalog/merchant-reports";
+import { collect } from "@/lib/catalog/workspace-access";
 
 export const Route = createFileRoute("/_authenticated/seller/advertising")({
   ssr: false,
   head: () => ({
-    meta: [
-      { title: "Transparent internal ads — BORVAT Seller" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: "Advertenties — BORVAT" }, { name: "robots", content: "noindex,nofollow" }],
   }),
-  component: SellerAdvertising,
+  component: Advertising,
 });
 
-interface CampaignRow {
-  id: string;
-  product_id: string;
-  offer_id: string;
-  daily_budget_cents: number;
-  status: string;
-  created_at: string;
-}
-
-function SellerAdvertising() {
-  const [campaigns, setCampaigns] = useState<CampaignRow[] | null>(null);
-  const [score, setScore] = useState<AdScore | null>(null);
-
-  useEffect(() => {
-    void (async () => {
-      const { data: auth } = await supabase.auth.getUser();
-      if (!auth.user) {
-        setCampaigns([]);
-        return;
-      }
-      // Own campaigns and own server metrics only (RLS select-own).
-      const [{ data: rows }, { data: metrics }] = await Promise.all([
+function load(owner: string) {
+  return readSellerReport(supabase, owner, async (auth) => {
+    const rows = await collect(
+      (a, b) =>
         supabase
           .from("seller_ad_campaigns")
-          .select("id,product_id,offer_id,daily_budget_cents,status,created_at")
+          .select(
+            "id,seller_id,commerce_seller_id,product_id,offer_id,currency,daily_budget_cents,status,created_at",
+            { count: "exact" },
+          )
           .eq("seller_id", auth.user.id)
-          .order("created_at", { ascending: false }),
-        supabase
-          .from("seller_ad_quality_metrics")
-          .select("rating_average,review_count,delivered_orders,returned_orders,source")
-          .eq("seller_id", auth.user.id)
-          .maybeSingle(),
-      ]);
-      const own = (rows ?? []) as CampaignRow[];
-      setCampaigns(own);
-      const first = own[0];
-      setScore(
-        first
-          ? scoreAdCandidate({
-              campaignId: first.id,
-              offerId: first.offer_id,
-              status: first.status as never,
-              offerState: "published",
-              availableQuantity: 1,
-              dailyBudgetCents: first.daily_budget_cents,
-              metrics: metrics
-                ? {
-                    ratingAverage: metrics.rating_average,
-                    reviewCount: metrics.review_count,
-                    deliveredOrders: metrics.delivered_orders,
-                    returnedOrders: metrics.returned_orders,
-                    source: metrics.source,
-                  }
-                : null,
-            })
-          : null,
-      );
-    })().catch(() => setCampaigns([]));
-  }, []);
+          .order("created_at", { ascending: false })
+          .order("id")
+          .range(a, b),
+      adShape,
+      (c) => c.id,
+    );
+    return campaignReport(supabase, auth.user.id, rows, Date.now());
+  });
+}
+type Rows = Awaited<ReturnType<typeof load>>;
 
+function Advertising() {
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-6">
-      <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-2xl font-bold">إعلانات BORVAT الداخلية الشفافة</h1>
-        <SponsoredLabel />
+    <SellerReport
+      scope="ads"
+      title={["Advertenties", "Anzeigen", "Publicités", "Advertising", "الإعلانات"]}
+      load={load}
+    >
+      {(rows, f) => <Campaigns rows={rows} f={f} />}
+    </SellerReport>
+  );
+}
+function Campaigns({ rows, f }: { rows: Rows; f: Formats }) {
+  const [shop, choose] = useState("");
+  const shops = Array.from(new Set(rows.map((c) => c.shop)));
+  const { t } = f;
+  return (
+    <>
+      <div className="rounded-2xl bg-brand p-5 text-white">
+        <h2 className="text-xl font-bold">
+          {t(
+            "Voorbeeld van de score",
+            "Beispielbewertung",
+            "Aperçu du score",
+            "Score preview",
+            "معاينة النقاط",
+          )}
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed">
+          {t(
+            "Alle campagnes staan stil. Het dagbudget is een rekenvoorbeeld. Er worden geen advertenties geplaatst of kosten berekend.",
+            "Alle Kampagnen sind angehalten. Das Tagesbudget dient der Vorschau. Es gibt keine Auslieferung oder Abrechnung.",
+            "Les campagnes sont à l’arrêt. Le budget quotidien sert à la simulation. Aucune diffusion ni facturation.",
+            "All campaigns are on hold. The daily cap is for preview only. No ads are served or billed.",
+            "الحملات متوقّفة. الحد اليومي للمعاينة فقط، ولا تُعرض إعلانات أو تُحتسب رسوم.",
+          )}
+        </p>
+        <p className="mt-2 text-sm leading-relaxed">
+          {t(
+            "Kwaliteit telt vanaf 5 beoordelingen. Verkoop en retouren tellen vanaf 10 afgeleverde bestellingen. De score wordt één keer afgerond.",
+            "Qualität zählt ab 5 Bewertungen. Absatz und Retouren zählen ab 10 zugestellten Bestellungen. Die Gesamtpunktzahl wird einmal gerundet.",
+            "La qualité compte dès 5 avis, les ventes et retours dès 10 commandes livrées. Le total est arrondi une seule fois.",
+            "Quality counts from 5 reviews. Sales and returns count from 10 delivered orders. The total is rounded once.",
+            "تُحتسب الجودة بدءاً من ٥ تقييمات والمبيعات والمرتجعات بعد ١٠ طلبات مسلّمة. يُقرّب المجموع مرة واحدة.",
+          )}
+        </p>
       </div>
-      <p className="mt-2 text-sm text-muted-foreground">
-        كل موضع إعلاني موسوم «Sponsored · ممول». الترتيب مو بالصرف وحده: الجودة{" "}
-        {AD_RANKING_WEIGHTS.quality}، المبيعات المسلّمة {AD_RANKING_WEIGHTS.sales}، قلة الإرجاع{" "}
-        {AD_RANKING_WEIGHTS.returns}، والميزانية {AD_RANKING_WEIGHTS.budget} كحد أقصى من 100.
-        الميزانية المعروضة سقف للعرض فقط؛ الإطلاق والصرف غير مفعّلين، وما في دفع حالياً.
-      </p>
-
-      <section aria-label="معاينة الترتيب" className="mt-5 rounded-xl border p-4">
-        <h2 className="font-semibold">كيف بينحسب الترتيب؟</h2>
-        <ul className="mt-2 list-disc space-y-1 ps-5 text-sm">
-          <li>التقييم من مشتريات موثقة وبـ5 مراجعات على الأقل، وإلا «غير مثبت» ونقاطه صفر.</li>
-          <li>المبيعات والإرجاع من أحداث خادم وبـ10 طلبات مسلّمة على الأقل.</li>
-          <li>زيادة الميزانية ما بتقدر تتجاوز 10 نقاط، فما بتغطي ضعف الجودة أو كثرة الإرجاع.</li>
-          <li>العرض غير المنشور أو النافد ما بيظهر، حتى لو الحملة معتمدة وموقوفة.</li>
-        </ul>
-        {score ? (
-          <p className="mt-3 text-sm">
-            معاينة حملتك الأحدث: المجموع {score.total}/100 — جودة {score.components.quality}، مبيعات{" "}
-            {score.components.sales}، إرجاع {score.components.returns}، ميزانية{" "}
-            {score.components.budget}.
-            {score.unproven.length > 0 ? " بعض العوامل غير مثبت بعد." : ""}
-          </p>
-        ) : null}
-      </section>
-
-      <section aria-label="حملاتي" className="mt-5">
-        <h2 className="font-semibold">حملاتي</h2>
-        {campaigns === null ? (
-          <p className="mt-2 text-sm text-muted-foreground">عم نحمّل…</p>
-        ) : campaigns.length === 0 ? (
-          <p className="mt-2 text-sm text-muted-foreground">
-            ما في حملات بعد. إنشاء الحملة وإطلاقها غير مفعّلين بهالمرحلة.
-          </p>
-        ) : (
-          <ul className="mt-3 space-y-3">
-            {campaigns.map((campaign) => (
-              <li key={campaign.id} className="rounded-xl border p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-medium">{campaign.product_id}</span>
-                  <SponsoredLabel />
-                </div>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  العرض {campaign.offer_id} · الحالة {campaign.status} · سقف ميزانية يومي للعرض فقط
-                  €{(campaign.daily_budget_cents / 100).toFixed(2)}
-                </p>
-              </li>
+      {!!shops.length && (
+        <label className="block max-w-sm text-sm font-bold">
+          {t("Verkoper", "Verkäufer", "Vendeur", "Seller", "البائع")}
+          <select value={shop} onChange={(e) => choose(e.currentTarget.value)} className={field}>
+            <option value="">
+              {t(
+                "Alle verkopers",
+                "Alle Verkäufer",
+                "Tous les vendeurs",
+                "All sellers",
+                "كل البائعين",
+              )}
+            </option>
+            {shops.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
             ))}
-          </ul>
+          </select>
+        </label>
+      )}
+      <Segment key={shop} rows={rows.filter((c) => !shop || c.shop === shop)} f={f}>
+        {(items) => (
+          <div className="grid gap-4 lg:grid-cols-2">
+            {items.map((c) => (
+              <Campaign key={c.id} c={c} f={f} />
+            ))}
+          </div>
         )}
-        <button
-          type="button"
-          disabled
-          className="mt-4 w-full rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground sm:w-auto"
-        >
-          إطلاق الإعلانات غير مفعّل بعد
-        </button>
-      </section>
-    </main>
+      </Segment>
+      <button
+        disabled
+        type="button"
+        className="min-h-11 rounded-xl bg-slate-200 px-4 py-2 font-semibold text-slate-700"
+      >
+        {t(
+          "Campagnes starten",
+          "Kampagnen starten",
+          "Lancer les campagnes",
+          "Launch campaigns",
+          "تشغيل الحملات",
+        )}
+      </button>
+    </>
+  );
+}
+function Campaign({ c, f }: { c: Rows[number]; f: Formats }) {
+  const { t, num, amount, time, lang } = f;
+  const { score, stock } = c;
+  const states = {
+    draft: t("Concept", "Entwurf", "Brouillon", "Draft", "مسودة"),
+    pending_review: t("In beoordeling", "In Prüfung", "En examen", "Under review", "قيد المراجعة"),
+    approved_paused: t(
+      "Goedgekeurd, gepauzeerd",
+      "Genehmigt, pausiert",
+      "Approuvée, en pause",
+      "Approved, paused",
+      "معتمدة ومتوقّفة",
+    ),
+    paused: t("Gepauzeerd", "Pausiert", "En pause", "Paused", "متوقّفة"),
+    rejected: t("Afgewezen", "Abgelehnt", "Refusée", "Rejected", "مرفوضة"),
+  };
+  const labels = {
+    quality: t("Kwaliteit", "Qualität", "Qualité", "Quality", "الجودة"),
+    sales: t("Verkoop", "Verkauf", "Ventes", "Sales", "المبيعات"),
+    returns: t("Retouren", "Retouren", "Retours", "Returns", "المرتجعات"),
+    budget: t("Budget", "Budget", "Budget", "Budget", "الميزانية"),
+  };
+  const unknown = t("Niet bevestigd", "Unbestätigt", "Non confirmé", "Unconfirmed", "غير مثبت");
+  return (
+    <article className={panel + " space-y-3"}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm font-bold text-brand">{c.shop}</span>
+        <SponsoredLabel lang={lang} />
+      </div>
+      <h2 className="text-xl font-extrabold">
+        <bdi>{c.product}</bdi>
+      </h2>
+      <p className="text-sm text-slate-700">
+        <bdi>{c.offer}</bdi> · {states[c.status]}
+      </p>
+      {stock && (
+        <p className="text-sm">
+          <bdi>{stock.sku}</bdi> ·{" "}
+          <bdi>
+            {stock.variant} · {num(stock.pack)}{" "}
+            {t(stock.pack === 1 ? "stuk" : "stuks", "Stück", "unité(s)", "unit(s)", "وحدة")}
+          </bdi>
+        </p>
+      )}
+      <p className="font-bold">
+        {!stock
+          ? unknown
+          : stock.state !== "published"
+            ? t(
+                "Niet gepubliceerd",
+                "Nicht veröffentlicht",
+                "Non publié",
+                "Unpublished",
+                "غير منشور",
+              )
+            : !stock.free
+              ? t(
+                  "Geen vrije voorraad",
+                  "Kein freier Bestand",
+                  "Stock indisponible",
+                  "No free stock",
+                  "لا يوجد مخزون متاح",
+                )
+              : t(
+                  `Vrije voorraad · ${num(stock.free)}`,
+                  `Freier Bestand · ${num(stock.free)}`,
+                  `Stock disponible · ${num(stock.free)}`,
+                  `Free stock · ${num(stock.free)}`,
+                  `المتاح · ${num(stock.free)}`,
+                )}
+      </p>
+      <p className="text-sm">
+        {t("Daglimiet", "Tageslimit", "Plafond quotidien", "Daily limit", "الحد اليومي")} ·{" "}
+        <bdi>{amount(c.budget)}</bdi>
+      </p>
+      {score && (
+        <div className="rounded-xl bg-slate-100 p-4">
+          <p className="text-xl font-extrabold text-brand">
+            <bdi>
+              {num(score.total)} / {num(100)}
+            </bdi>
+          </p>
+          <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
+            {(["quality", "sales", "returns", "budget"] as const).map((key) => (
+              <div key={key}>
+                <dt>{labels[key]}</dt>
+                <dd className="font-bold">
+                  {key !== "budget" && score.unproven.includes(key) ? (
+                    unknown
+                  ) : (
+                    <bdi>
+                      {num(score.components[key])} / {num(AD_RANKING_WEIGHTS[key])}
+                    </bdi>
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
+      <p className="text-sm text-slate-600">
+        {t("Voorraad", "Bestand", "Stock", "Inventory", "المخزون")} ·{" "}
+        {stock ? time(stock.observed) : unknown}
+        <br />
+        {t("Statistieken", "Kennzahlen", "Indicateurs", "Metrics", "المؤشرات")} ·{" "}
+        {c.computed ? time(c.computed) : unknown} (Amsterdam)
+      </p>
+    </article>
   );
 }

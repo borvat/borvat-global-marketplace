@@ -7507,6 +7507,7 @@ export type Database = {
           certificate_status: string | null;
           cost_source: string | null;
           country_origin: string | null;
+          currency: string | null;
           duty_cents_per_unit: number | null;
           evidence_total_count: number | null;
           evidence_verified_count: number | null;
@@ -7534,6 +7535,7 @@ export type Database = {
           certificate_status?: string | null;
           cost_source?: string | null;
           country_origin?: string | null;
+          currency?: string | null;
           duty_cents_per_unit?: number | null;
           evidence_total_count?: number | null;
           evidence_verified_count?: number | null;
@@ -7561,6 +7563,7 @@ export type Database = {
           certificate_status?: string | null;
           cost_source?: string | null;
           country_origin?: string | null;
+          currency?: string | null;
           duty_cents_per_unit?: number | null;
           evidence_total_count?: number | null;
           evidence_verified_count?: number | null;

@@ -57,7 +57,7 @@ function scoped(value: unknown, owner: string) {
 }
 export type SellerLine = ReturnType<typeof scoped>;
 
-async function sellerRole(db: CatalogueClient, owner: string) {
+export async function sellerRole(db: CatalogueClient, owner: string) {
   if (!owner?.trim()) throw Error("unavailable");
   const { data, error } = await db
     .from("user_roles")

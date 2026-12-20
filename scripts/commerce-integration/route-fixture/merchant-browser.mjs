@@ -2,6 +2,8 @@
 // request back to the existing public GET stub for this exact .invalid origin.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { reportSample } from "./account-report.mjs";
+import { accountReports } from "./reports-browser.mjs";
 import {
   storeSample,
   person,
@@ -41,6 +43,7 @@ export function merchantSample() {
   s.tables.wishlist_items = [];
   s.tables.user_roles = [{ user_id: person, role: "seller" }];
   s.tables.catalog_products[2].title = "=2+2";
+  Object.assign(s.tables, reportSample());
   return s;
 }
 function factsFor(s, p) {
@@ -138,6 +141,13 @@ export function intercept(s, req, url, route, headers, report) {
     });
   }
   if (!read || !Object.hasOwn(s.tables, key)) throw Error("not a read");
+  if (s.interrupted === key)
+    return route.fulfill({
+      status: 200,
+      headers,
+      body: "null",
+      contentType: "application/json",
+    });
   const { data, count, start } = records(s, key, url.searchParams);
   const range = data.length
     ? `${start}-${start + data.length - 1}/${count}`
@@ -187,6 +197,8 @@ export async function merchantJourney({ page, s, origin, view, check }) {
   check(
     "direct store listing link renders its child and can read the first item",
   );
+  if (process.argv.includes("--account-reports"))
+    return accountReports({ page, origin, view, check, s });
   const exact = (text) => main.getByText(text, { exact: true });
   const role = (role, name) => main.getByRole(role, { name, exact: true });
   const button = (name) => role("button", name),
@@ -442,4 +454,5 @@ export async function merchantJourney({ page, s, origin, view, check }) {
   check(
     "revoked inventory or publication access and unknown direct links never become totals or public status",
   );
+  await accountReports({ page, origin, view, check, s });
 }
