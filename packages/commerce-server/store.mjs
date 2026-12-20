@@ -1437,7 +1437,8 @@ export class CommerceStore {
            AND p.status IN ('not_started','failed','cancelled')
            AND (EXISTS(SELECT 1 FROM portions s WHERE s.order_id=l.order_id AND s.state IN ('reserved','pending_reservation'))
            OR EXISTS(SELECT 1 FROM inventory_order_reservations i WHERE i.order_id=l.order_id AND i.status IN ('active','committed'))
-           OR EXISTS(SELECT 1 FROM inventory_operations o WHERE o.order_id=l.order_id))
+           OR EXISTS(SELECT 1 FROM inventory_operations o WHERE o.order_id=l.order_id)
+           OR EXISTS(SELECT 1 FROM inventory_close_receipts c WHERE c.order_id=l.order_id AND c.confirmed=0))
          ORDER BY l.expires LIMIT 100`,
       )
       .all(this.now());

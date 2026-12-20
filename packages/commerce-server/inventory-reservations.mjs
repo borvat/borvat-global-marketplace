@@ -73,6 +73,20 @@ export function createSupabaseInventoryReservations({
           : "inventory_rpc_unavailable",
       );
     }
+    if (name === "order_inventory_v2" && body.p_action === "close") {
+      // Even absence of a hold requires a durable, line-specific close.
+      // A plain null acknowledgement could be a lookup racing a late reserve.
+      if (
+        value?.closed !== true ||
+        !value.line ||
+        Object.keys(value.line).length !== Object.keys(body.p_line).length ||
+        Object.entries(body.p_line).some(([k, v]) => value.line[k] !== v) ||
+        !Object.hasOwn(value, "receipt")
+      )
+        throw new Error("inventory_reservation_mismatch");
+      value = value.receipt;
+      if (value === null) return null;
+    }
     if (lookup && value === null) return null;
     if (Array.isArray(value) && value.length !== 1)
       throw new Error("inventory_reservation_missing");
@@ -166,6 +180,7 @@ export function createSupabaseInventoryReservations({
   // protocol remains available for isolated compatibility checks only.
   return {
     lookup: (line) => scoped("lookup", line),
+    close: (line) => scoped("close", line),
     reserve: (line) => {
       if (
         requireBoundLine ||

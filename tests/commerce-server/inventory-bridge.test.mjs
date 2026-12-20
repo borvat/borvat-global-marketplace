@@ -128,3 +128,25 @@ test("reject ambiguous, malformed, wrongly bound or foreign receipts without rep
     /^Error: inventory_rpc_unavailable$/,
   );
 });
+
+test("closing the order key needs a matching permanent acknowledgement even when no hold was found", async () => {
+  const absent = { closed: true, line, receipt: null };
+  for (const result of [
+    null,
+    proof,
+    {},
+    { closed: true, line },
+    { ...absent, closed: 1 },
+    { ...absent, line: { ...line, packQuantity: 1 } },
+    { ...absent, line: { ...line, orderId: "another" } },
+    { ...absent, receipt: { ...proof, order_id: "another" } },
+    { ...absent, receipt: [] },
+    { ...absent, line: { ...line, details: "extra" } },
+  ])
+    await assert.rejects(fake(result).close(line), /inventory_reservation_/);
+  assert.equal(await fake(absent).close(line), null);
+  assert.equal(
+    (await fake({ ...absent, receipt: proof }).close(line)).id,
+    proof.id,
+  );
+});

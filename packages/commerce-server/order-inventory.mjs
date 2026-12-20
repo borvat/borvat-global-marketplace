@@ -15,6 +15,10 @@ export const inventoryTables = `
     order_id TEXT NOT NULL REFERENCES inventory_required(order_id),
     offer_id TEXT NOT NULL, operation TEXT NOT NULL CHECK(operation IN ('acquire','release')),
     PRIMARY KEY(order_id,offer_id));
+  CREATE TABLE IF NOT EXISTS inventory_close_receipts(
+    order_id TEXT NOT NULL REFERENCES inventory_required(order_id),
+    offer_id TEXT NOT NULL, confirmed INTEGER NOT NULL DEFAULT 0 CHECK(confirmed IN (0,1)),
+    PRIMARY KEY(order_id,offer_id));
 `;
 
 const unconfirmed = () => fail("RESERVATION_NOT_CONFIRMED", 503);
@@ -77,6 +81,23 @@ function finish(store, id, key) {
     .prepare("DELETE FROM inventory_operations WHERE order_id=? AND offer_id=?")
     .run(id, key);
 }
+function beginAcquisition(store, service, id, key) {
+  // Another order worker can request cancellation before an RPC reaches
+  // stock. Persist which keys must eventually be closed in the same local
+  // transaction that checks the order is still open.
+  return store.tx(() => {
+    if (!open(store, id)) return false;
+    if (typeof service.close === "function") {
+      store.db
+        .prepare(
+          "INSERT OR IGNORE INTO inventory_close_receipts(order_id,offer_id) VALUES (?,?)",
+        )
+        .run(id, key);
+    }
+    start(store, id, key, "acquire");
+    return true;
+  });
+}
 
 function expected(store, id) {
   const { body } = store.db
@@ -123,27 +144,41 @@ function check(receipt, id, line, boundId) {
     unconfirmed();
 }
 
-function save(store, id, row) {
-  store.tx(() => {
-    store.db
-      .prepare(
-        `INSERT INTO inventory_order_reservations VALUES (?,?,?,?,?,?,?,?)
+function writeReceipt(store, id, row) {
+  store.db
+    .prepare(
+      `INSERT INTO inventory_order_reservations VALUES (?,?,?,?,?,?,?,?)
        ON CONFLICT(order_id,offer_id) DO UPDATE SET
          reservation_id=excluded.reservation_id,status=excluded.status,
          quantity=excluded.quantity,price_cents=excluded.price_cents,
          expires_at=excluded.expires_at,updated=excluded.updated`,
-      )
-      .run(
-        id,
-        row.offerId,
-        row.id,
-        row.status,
-        row.quantity,
-        row.priceCents,
-        row.expiresAt,
-        store.now(),
-      );
-    finish(store, id, row.offerId);
+    )
+    .run(
+      id,
+      row.offerId,
+      row.id,
+      row.status,
+      row.quantity,
+      row.priceCents,
+      row.expiresAt,
+      store.now(),
+    );
+  finish(store, id, row.offerId);
+}
+function save(store, id, row) {
+  store.tx(() => {
+    // A reply from an older worker cannot reopen a closed key after the
+    // cancelling worker has persisted the authoritative receipt.
+    if (
+      isHeld(row) &&
+      store.db
+        .prepare(
+          "SELECT 1 FROM inventory_close_receipts WHERE order_id=? AND offer_id=? AND confirmed=1",
+        )
+        .get(id, row.offerId)
+    )
+      return;
+    writeReceipt(store, id, row);
   });
 }
 
@@ -220,10 +255,51 @@ function request(id, line) {
   };
 }
 
+async function closeCancelledKeys(store, service, id, lines) {
+  if (!stopReason(store, id)) return true;
+  const pending = store.db
+    .prepare(
+      "SELECT offer_id FROM inventory_close_receipts WHERE order_id=? AND confirmed=0 ORDER BY offer_id",
+    )
+    .all(id);
+  let ok = true;
+  for (const { offer_id: key } of pending) {
+    try {
+      const line = lines.get(key);
+      if (!line || typeof service.close !== "function") unconfirmed();
+      const receipt = await service.close(request(id, line));
+      if (receipt !== null) check(receipt, id, line);
+      store.tx(() => {
+        const changed = store.db
+          .prepare(
+            "UPDATE inventory_close_receipts SET confirmed=1 WHERE order_id=? AND offer_id=? AND confirmed=0",
+          )
+          .run(id, key);
+        if (!changed.changes) return;
+        const local = inventoryRows(store, id).find(
+          (row) => row.offer_id === key,
+        );
+        if (
+          isHeld(local) &&
+          (!matches(local, line) || receipt?.id !== local.reservation_id)
+        )
+          unconfirmed();
+        if (receipt !== null) writeReceipt(store, id, receipt);
+        else finish(store, id, key);
+      });
+    } catch {
+      // Another shop still needs its close. Known units can also be
+      // released now. The unconfirmed close remains visible on restart.
+      ok = false;
+    }
+  }
+  return ok;
+}
+
 async function release(store, id) {
   const service = port(store);
   const lines = expected(store, id);
-  let failed = false;
+  let failed = !(await closeCancelledKeys(store, service, id, lines));
   // A lost reserve acknowledgement has no trusted local ID. Read the
   // existing operation by its key. Never take a fresh hold to cancel one.
   for (const { offer_id: key, operation } of operations(store, id)) {
@@ -295,7 +371,7 @@ export function reserveInventory(store, id) {
           900,
           Math.max(60, Math.ceil(remaining / 1000)),
         );
-        start(store, id, key, "acquire");
+        if (!beginAcquisition(store, service, id, key)) return;
         let receipt;
         try {
           receipt = await service.reserve({ ...request(id, line), ttlSeconds });
