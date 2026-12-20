@@ -941,6 +941,33 @@
   font-size: 18px;
   color: var(--md-blue);
 }
+.md-handin {
+  background: var(--md-cool);
+  color: #17285a;
+  padding: 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.md-handin dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+  margin: 14px 0 0;
+}
+.md-handin dt {
+  font-size: 13px;
+}
+.md-handin dd {
+  margin: 3px 0 0;
+  color: var(--md-blue);
+  font-weight: 750;
+}
+.md-handin p {
+  margin: 12px 0 0;
+  padding-block-start: 10px;
+  border-block-start: 1px solid #beccea;
+}
 .md-scan {
   display: flex;
   align-items: center;

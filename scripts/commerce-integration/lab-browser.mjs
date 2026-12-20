@@ -31,12 +31,15 @@ import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { checkImagesOn } from "./shop-navigation.mjs";
+const returnDelay = process.argv.includes("--return-delay");
+const returnTest = returnDelay || process.argv.includes("--return-carrier");
 const lostReceipt = process.argv.includes("--receipt-loss");
 const receiptReview = lostReceipt || process.argv.includes("--receipt-review");
 const shopChange = process.argv.includes("--shop-change");
 const merchantHelp = process.argv.includes("--support");
 const questions = process.argv.includes("--questions");
 const merchantCheck =
+  returnTest ||
   receiptReview ||
   shopChange ||
   merchantHelp ||
@@ -162,7 +165,13 @@ try {
   child = fork(
     join(cwd, "start.mjs"),
     merchantCheck
-      ? ["--merchants", ...(receiptReview ? ["--receipt-review"] : [])]
+      ? [
+          "--merchants",
+          ...(receiptReview ? ["--receipt-review"] : []),
+          ...(returnTest
+            ? [returnDelay ? "--return-delay" : "--return-carrier"]
+            : []),
+        ]
       : recovery
         ? ["--recovery"]
         : dayCheck
@@ -209,6 +218,21 @@ try {
       signIn,
       shot,
       pass,
+      watch: (page) => (active = page),
+    });
+  } else if (returnTest) {
+    evidence.scope =
+      "Extracted team lab. A signed return hand-in with separate physical and reporting dates. Test carrier and test transfers only.";
+    const { returnCarrierJourney } =
+      await import("./return-carrier-browser.mjs");
+    evidence.returnExample = await returnCarrierJourney({
+      signIn,
+      tab,
+      enter,
+      origin,
+      shot,
+      pass,
+      delayed: returnDelay,
       watch: (page) => (active = page),
     });
   } else if (receiptReview) {

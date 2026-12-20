@@ -8,7 +8,7 @@ import {
   sellerOverview,
 } from "../../../packages/commerce-server/seller-settlement.mjs";
 import { simulateParcel } from "../../../packages/commerce-server/test-shipments.mjs";
-import { localCourier } from "./carrier.mjs";
+import { localCourier, localReturnCourier } from "./carrier.mjs";
 import { labSale, labReservation } from "./lab-sale.mjs";
 import { testCapture } from "../../../packages/commerce-server/refunds.mjs";
 
@@ -59,10 +59,11 @@ function recordArrival(store, courier, admin, id, seller, report) {
 }
 export async function prepareMerchants(
   { store: s, provider },
-  { receiptReview = false } = {},
+  { receiptReview = false, returnExample = null } = {},
 ) {
   const courier = localCourier(s);
-  let late;
+  const returns = returnExample && localReturnCourier(s);
+  let late, ticket;
   const now = s.now;
   const set = (ms) => {
     s.now = () => ms;
@@ -134,6 +135,7 @@ export async function prepareMerchants(
         });
         set(time("2026-12-10"));
         s.requestReturn(guest, id, options.offerId, 10);
+        if (returns) ticket = returns.enroll(admin, id, { sellerId, round: 1 });
       },
     );
     // One dispatch task. This paid, unshipped order must never count toward
@@ -166,6 +168,24 @@ export async function prepareMerchants(
     );
     assert.equal(statement.next, "2026-12-16");
     assert.equal(statement.awaitingCents, 1000);
+    if (returns) {
+      // The physical hand-in takes place on the 11th in both exercises.
+      // Only the date the callback reaches us changes.
+      const delayed = returnExample === "delayed";
+      if (delayed) {
+        s.now = () => time("2026-12-30") + (Date.now() - anchor);
+        assert.equal(read(employee).summary.expiredCents, 5000);
+      }
+      const result = returns.handIn(sellerId, ticket, time("2026-12-11"));
+      assert.deepEqual(result, {
+        state: delayed ? "review" : "transit",
+        replay: false,
+      });
+      const after = read(employee).summary;
+      assert.equal(after.heldCents, 5000);
+      assert.equal(after.creditedCents, 0);
+      assert.equal(after.upcomingCents, delayed ? null : 5000);
+    }
     if (receiptReview) {
       // Controlled branch for the operations rehearsal. Never take a timestamp
       // from the browser. The operator must compare the two signed observations.
@@ -182,6 +202,7 @@ export async function prepareMerchants(
     return {
       scope: "test-merchant-desk-v1",
       carrier: courier.carrier,
+      ...(returns && { returnCarrier: returns.port }),
       read,
       stock: (token) => merchantStock(s, token),
       summary: (token) => merchantReview(s, token, { transfers }),

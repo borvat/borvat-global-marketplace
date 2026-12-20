@@ -3,8 +3,10 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { testCarrier } from "../../../packages/commerce-server/test-carrier.mjs";
 
-export function localCourier(store) {
-  const keys = store.db
+import { testReturnCarrier } from "../../../packages/commerce-server/test-return-carrier.mjs";
+
+function localKeys(store) {
+  return store.db
     .prepare("SELECT id AS seller,company FROM sellers WHERE state='approved'")
     .all()
     .map((row) => ({
@@ -12,6 +14,10 @@ export function localCourier(store) {
       keyId: randomBytes(8).toString("hex"),
       key: randomBytes(32),
     }));
+}
+
+export function localCourier(store) {
+  const keys = localKeys(store);
   const carrier = testCarrier(store, keys);
   function send(seller, parcel, kind, occurredAt, corrects) {
     const { keyId, key } = keys.find((k) => k.seller === seller);
@@ -28,4 +34,24 @@ export function localCourier(store) {
     return { event, parcel, ...result };
   }
   return { carrier, send };
+}
+
+// Separate test keys, separate protocol. Only port leaves this process.
+export function localReturnCourier(store) {
+  const keys = localKeys(store);
+  const { port, enroll } = testReturnCarrier(store, keys);
+  function handIn(seller, ticket, occurredAt) {
+    const { keyId, key } = keys.find((k) => k.seller === seller);
+    const at = store.now();
+    const event = randomBytes(16).toString("hex");
+    const bytes = Buffer.from(
+      JSON.stringify({ event, ticket, kind: "handIn", occurredAt }),
+    );
+    const mac = createHmac("sha256", key)
+      .update([port.scope, keyId, at, ""].join("\n"))
+      .update(bytes)
+      .digest("hex");
+    return port.receive(bytes, ["v1", keyId, at, mac].join("."));
+  }
+  return { port, enroll, handIn };
 }

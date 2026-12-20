@@ -175,7 +175,14 @@ export type ServerOrder = {
   }[];
   portions: {
     testDocuments?: DocumentView;
-    testReturnScan?: { round: number; at: number | null };
+    testReturnScan?: {
+      round: number;
+      at: number | null;
+      reportedAt?: number;
+      source?: "carrier";
+      blocked?: "review" | "possession" | "carrier";
+      review?: true;
+    };
     sellerId: string;
     company: string;
     state: string;

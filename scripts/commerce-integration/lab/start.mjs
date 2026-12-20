@@ -30,6 +30,14 @@ if (receiptReview && !merchantCheck)
   throw Error(
     "Run start-merchants.mjs --receipt-review to review a test correction.",
   );
+const returnTest = process.argv.includes("--return-carrier");
+const returnDelay = process.argv.includes("--return-delay");
+if (
+  (returnTest || returnDelay) &&
+  (!merchantCheck || receiptReview || (returnTest && returnDelay))
+)
+  throw Error("Choose one merchant hand-in exercise.");
+const returnExample = returnDelay ? "delayed" : returnTest ? "timely" : null;
 const annualCheck = process.argv.includes("--year-check");
 const expiredCheck = process.argv.includes("--late-capture");
 const shortfallCheck = process.argv.includes("--shortfall");
@@ -61,7 +69,10 @@ const handler = createCommerceHandler({
   testOverdue: expiredCheck,
   ...(annualCheck && { testYear: yearReview(lab.store) }),
   ...(merchantCheck && {
-    testMerchants: await prepareMerchants(lab, { receiptReview }),
+    testMerchants: await prepareMerchants(lab, {
+      receiptReview,
+      returnExample,
+    }),
   }),
   ...((catalogCheck || merchantCheck) && { testCatalog: lab.catalogReview }),
   ...(shortfallCheck && { testShortfall: shortfallReview(lab) }),

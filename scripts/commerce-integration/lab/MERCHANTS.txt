@@ -123,3 +123,22 @@ EN · Check the amount per invoice. With fees only, the first is number
 11. Clear both filters for the week's CSV. Amounts are in euro cents.
 العربية · افتح مراجعة الرسم لكل فاتورة. اعرض الفواتير التي عليها رسم فقط.
 تبدأ القائمة بالرقم 11. ألغِ التصفية وامسح البحث لتنزيل الأسبوع بالسنت.
+
+Retourbewijs van de testvervoerder   /   Return hand-in rehearsal
+
+    node start-merchants.mjs --return-carrier
+    node start-merchants.mjs --return-delay
+
+NL  Kies één oefening. In beide gevallen wordt de retour op 11 december
+    afgegeven. Het bericht komt op 14 of 30 december aan. Volg de retour
+    op het startscherm van demo-a. Na de late melding pauzeert de raming.
+DE  Eine Übung wählen. Abgabe am 11. Dezember, Meldung am 14. oder 30.
+    Bei verspäteter Meldung ist die Prognose bis zur Prüfung ausgesetzt.
+FR  Lancez un seul exercice. Dépôt le 11 décembre, signalement le 14 ou
+    le 30. En cas de signalement tardif, l’estimation reste en attente.
+EN  Choose one command. Open the return from the demo-a overview. Hand-in
+    on 11 December is reported on the 14th or 30th. The late case pauses
+    the forecast pending reconciliation. Local simulation only.
+AR  شغّل مثالاً واحداً وافتح المرتجع من ملخص المتجر الأول. سُلّم المرتجع يوم
+    11 ديسمبر ووصل البلاغ يوم 14 أو 30. في الحالة المتأخرة يتوقف عرض صافي
+    الدفعة لحين المطابقة. جميع البيانات تجريبية ولا توجد حوالة فعلية.

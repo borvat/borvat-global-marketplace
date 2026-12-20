@@ -111,14 +111,51 @@ export function ReturnHandIn({
   if (!scan || !part.returnNotice || part.returnReview || part.references.return) return null;
   if (scan.at !== null)
     return (
-      <section className="md-layout">
-        <p className="md-scan" data-testid="return-scan-proof">
-          <Truck size={19} aria-hidden />
-          {t("carrierScan")} · {time(scan.at)}
-        </p>
-      </section>
+      <div className="md-layout">
+        <div
+          className="md-handin"
+          data-testid="return-scan-proof"
+          data-source={scan.source ?? "manual"}
+        >
+          <div className="md-heading">
+            <Truck size={19} aria-hidden />
+            {t(scan.source === "carrier" ? "testHandIn" : "testManualHandIn")}
+          </div>
+          <dl>
+            <div>
+              <dt>{t("carrierScan")}</dt>
+              <dd>
+                <time dateTime={new Date(scan.at).toISOString()}>{time(scan.at)}</time>
+              </dd>
+            </div>
+            {scan.reportedAt !== undefined && (
+              <div>
+                <dt>{t("carrierReported")}</dt>
+                <dd>
+                  <time dateTime={new Date(scan.reportedAt).toISOString()}>
+                    {time(scan.reportedAt)}
+                  </time>
+                </dd>
+              </div>
+            )}
+          </dl>
+          {scan.review && <p data-testid="return-scan-review">{t("handInCheck")}</p>}
+        </div>
+      </div>
+    );
+  if (scan.blocked === "carrier")
+    return (
+      <div className="md-layout">
+        <p className="md-scan">{t("handInPending")}</p>
+      </div>
     );
   if (!admin) return null;
+  if (scan.blocked)
+    return (
+      <div className="md-layout">
+        <p className="md-scan">{t(scan.blocked === "review" ? "handInClosed" : "handInUnits")}</p>
+      </div>
+    );
   async function confirm() {
     if (!scan) return;
     try {
