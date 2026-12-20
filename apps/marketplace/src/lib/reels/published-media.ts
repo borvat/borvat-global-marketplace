@@ -19,7 +19,13 @@ type PublicRequest = z.infer<typeof input>;
 type Db = SupabaseClient<Database>;
 type Output = Record<
   string,
-  { mediaUrl: string; posterUrl: string | null; validUntil: number; rank: number }
+  {
+    mediaUrl: string;
+    posterUrl: string | null;
+    validUntil: number;
+    lifetimeMs: number;
+    rank: number;
+  }
 >;
 export function mediaRequest(data: PublicRequest): PublicRequest {
   const parsed = input.parse(data);
@@ -168,6 +174,7 @@ export async function signPublicClips(
           posterUrl: poster?.data?.signedUrl ?? null,
           rank: start + i,
           validUntil,
+          lifetimeMs: seconds * 1000,
         };
       }),
     );

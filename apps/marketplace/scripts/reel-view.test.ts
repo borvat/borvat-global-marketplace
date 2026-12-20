@@ -74,12 +74,14 @@ test("private metrics only affect ordering of eligible clips for one product", a
   assert.equal(answer[second].rank, 0);
   assert.equal(answer[first].rank, 1);
   assert.deepEqual(Object.keys(answer[first]).sort(), [
+    "lifetimeMs",
     "mediaUrl",
     "posterUrl",
     "rank",
     "validUntil",
   ]);
   assert.equal(answer[first].validUntil, now + 42000);
+  assert.equal(answer[first].lifetimeMs, 42000);
   assert.equal(signs.length, 4);
   assert.ok(signs.every((s) => s.expires === 42));
   assert.doesNotMatch(

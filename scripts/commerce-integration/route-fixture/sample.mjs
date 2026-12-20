@@ -577,6 +577,7 @@ export const getPublishedReelMediaUrls = async ({ data }) =>
         posterUrl: null,
         rank,
         validUntil: Date.now() + (sample.clipTTL ?? 3600000),
+        lifetimeMs: sample.clipTTL ?? 3600000,
       },
     ]),
   );

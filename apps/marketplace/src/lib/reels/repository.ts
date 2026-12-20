@@ -1,3 +1,4 @@
+import { clipDeadline, playbackTime, playable } from "./playback-window";
 import { supabase } from "@/integrations/supabase/client";
 import { assertVisitorEventType, type ApprovedOfferSnapshot, type ProductReel } from "./domain";
 import {
@@ -69,21 +70,20 @@ async function withSignedMedia(
   rankForProduct?: string,
 ): Promise<ProductReel[]> {
   if (!reels.length) return [];
+  const start = playbackTime();
   const urls = await getPublishedReelMediaUrls({
     data: { clips: reels.map(({ id, updatedAt }) => ({ id, updatedAt })), rankForProduct },
   });
+  const now = playbackTime();
   return reels
-    .filter((reel) => urls[reel.id]?.mediaUrl && urls[reel.id].validUntil > Date.now())
-    .sort((a, b) => urls[a.id].rank - urls[b.id].rank)
-    .map((reel) => {
+    .flatMap((reel) => {
       const ref = urls[reel.id];
-      return {
-        ...reel,
-        mediaUrl: ref.mediaUrl,
-        posterUrl: ref.posterUrl,
-        mediaValidUntil: ref.validUntil,
-      };
-    });
+      if (!ref?.mediaUrl) return [];
+      const limit = clipDeadline(ref, start);
+      if (!limit || !playable(limit, now)) return [];
+      return [{ ...reel, mediaUrl: ref.mediaUrl, posterUrl: ref.posterUrl, ...limit }];
+    })
+    .sort((a, b) => urls[a.id].rank - urls[b.id].rank);
 }
 
 export async function listOwnClipPage(sellerId: string, page: number) {

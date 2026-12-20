@@ -110,8 +110,10 @@ async function begin(width, simulatedTime = false, browse = false) {
     serviceWorkers: "block",
     timezoneId: "America/Los_Angeles",
   });
-  if (simulatedTime)
-    await page.clock.install({ time: new Date("2026-12-20T13:00:00Z") });
+  if (simulatedTime) {
+    await page.clock.install({ time: new Date("2026-12-20T12:59:50Z") });
+    await page.clock.pauseAt(new Date("2026-12-20T13:00:00Z"));
+  }
   page.setDefaultTimeout(5800);
   page.on("pageerror", (err) => errors.push(err.message.slice(0, 185)));
   page.on("console", (msg) => {
@@ -1358,6 +1360,44 @@ async function switchAccount() {
   );
   verify("no delayed add or result message survives a buyer switch");
 }
+async function backwardsClock() {
+  await begin(390, true);
+  await change(() => {
+    fixture.sample.clipTTL = 65000;
+  });
+  await route("videos");
+  await title("BORVAT Reels").waitFor();
+  const link = page.getByRole("link", { name: "Aanbod bekijken" });
+  await link.waitFor();
+  await change(() => {
+    fixture.sample.hold = {
+      name: "offer_inventory_public",
+      fields: "commerce_seller_id",
+      user: "buyer-a",
+    };
+  });
+  await page.clock.fastForward(61000);
+  await wait(() => !!fixture.sample.release);
+  const started = await change(() => Date.now());
+  await page.clock.setSystemTime(new Date(started - 7000));
+  await page.clock.fastForward(5000);
+  assert.ok(
+    (await change(() => Date.now())) < started,
+    "the test time must still precede the previous reading",
+  );
+  await link.waitFor({ state: "detached" });
+  assert.equal(await page.locator("main video").count(), 0);
+  await change(() => fixture.sample.release());
+  await page.clock.fastForward(1000);
+  assert.equal(
+    await link.count(),
+    0,
+    "a delayed refresh must not restore expired media",
+  );
+  verify(
+    "a backwards wall-clock change cannot extend playing rights or restore the offer after a slow stock update",
+  );
+}
 async function refreshStock() {
   await begin(390, true);
   await change(() => {
@@ -1389,7 +1429,14 @@ async function refreshStock() {
       () => document.querySelector("main video") === fixture.lastVideo,
     ),
   );
+  const elapsed = await change(() => [Date.now(), performance.now()]);
   await page.clock.fastForward(31000);
+  const advanced = await change(() => [Date.now(), performance.now()]);
+  assert.deepEqual(
+    advanced.map((v, i) => v - elapsed[i]),
+    [31000, 31000],
+    "the two clocks must advance by the requested duration",
+  );
   await link.waitFor({ state: "detached" });
   assert.equal(await page.locator("main video").count(), 0);
   verify("stock refresh preserves the player and expiry removes the offer");
@@ -1508,10 +1555,15 @@ async function clips(width) {
 }
 import { enrollment } from "./intake-browser.mjs";
 import { catalogue } from "./browse-browser.mjs";
+const clockOnly = process.argv.slice(2).join(" ") === "--clip-clock";
 const catalogueOnly = process.argv.slice(2).join(" ") === "--catalogue-only";
 const intakeOnly = process.argv.slice(2).join(" ") === "--intake-only";
 try {
-  if (!intakeOnly)
+  if (clockOnly) {
+    for (let i = 0; i < 3; i++) await refreshStock();
+    await backwardsClock();
+  }
+  if (!clockOnly && !intakeOnly)
     for (const width of [1440, 390, 320])
       await catalogue(width, {
         begin,
@@ -1523,7 +1575,7 @@ try {
         wait,
         page: () => page,
       });
-  if (!catalogueOnly) {
+  if (!clockOnly && !catalogueOnly) {
     for (const [width, market] of [
       [390, "NL"],
       [1440, "DE"],
@@ -1541,7 +1593,7 @@ try {
         page: () => page,
       });
   }
-  if (!catalogueOnly && !intakeOnly) {
+  if (!clockOnly && !catalogueOnly && !intakeOnly) {
     for (const width of [390, 1440]) await operations(width);
     for (const width of [390, 1440]) await listings(width);
     for (const width of [390, 1440]) await storefront(width);
@@ -1551,6 +1603,7 @@ try {
     for (const width of [390, 1440]) await ordersAndProfile(width);
     for (const width of [320, 390, 1440]) await photos(width);
     await refreshStock();
+    await backwardsClock();
     await switchAccount();
     for (const width of [390, 1440]) {
       await shopping(width);
@@ -1580,7 +1633,13 @@ try {
       {
         engine,
         version: browser.version(),
-        scope: catalogueOnly ? "catalogue" : intakeOnly ? "intake" : "complete",
+        scope: clockOnly
+          ? "clip-clock"
+          : catalogueOnly
+            ? "catalogue"
+            : intakeOnly
+              ? "intake"
+              : "complete",
         hashes,
         checks,
         axe,

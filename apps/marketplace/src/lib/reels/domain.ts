@@ -56,6 +56,8 @@ export interface ProductReel {
   mediaUrl: string | null;
   /** Epoch milliseconds. Only signed, public clips have this field. */
   mediaValidUntil?: number;
+  /** Local monotonic deadline. Never persist or transfer to a different document. */
+  mediaElapsedUntil?: number;
   posterUrl: string | null;
   durationSeconds: number | null;
   width: number | null;

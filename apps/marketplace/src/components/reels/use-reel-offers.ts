@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ProductReel } from "@/lib/reels/domain";
+import { playbackTime, playable, delayUntil } from "@/lib/reels/playback-window";
 import { eligibleReel } from "@/lib/reels/availability";
 import { useInventorySnapshots } from "@/components/inventory/use-inventory";
 
@@ -10,19 +11,29 @@ export function useReelOffers(reels: ProductReel[]) {
   const [hidden, hide] = useState(false);
   const hasItems = reels.length > 0;
   const [, expire] = useState(0);
-  const now = Date.now();
-  const expiresAt = reels.reduce((next, reel) => {
-    const end = reel.mediaValidUntil ?? 0;
-    return end > now ? Math.min(next, end) : next;
-  }, Infinity);
+  const now = playbackTime();
+  const active = reels.filter((r) => r.mediaUrl && playable(r, now));
+  const wall = active.reduce((deadline, r) => Math.min(deadline, r.mediaValidUntil!), Infinity);
+  const elapsed = active.reduce(
+    (deadline, r) => Math.min(deadline, r.mediaElapsedUntil!),
+    Infinity,
+  );
   useEffect(() => {
-    if (!Number.isFinite(expiresAt)) return;
-    const timer = window.setTimeout(
-      () => expire((t) => t + 1),
-      Math.max(1, expiresAt - Date.now() + 1),
-    );
+    if (!Number.isFinite(wall) || !Number.isFinite(elapsed)) return;
+    let timer: number;
+    function check() {
+      const remaining = delayUntil(
+        { mediaValidUntil: wall, mediaElapsedUntil: elapsed },
+        playbackTime(),
+      );
+      // An early callback must rearm itself even if the React dependency
+      // values have not changed. A delayed response must not extend playback.
+      if (remaining > 0) timer = window.setTimeout(check, Math.ceil(remaining));
+      else expire((t) => t + 1);
+    }
+    check();
     return () => window.clearTimeout(timer);
-  }, [expiresAt]);
+  }, [wall, elapsed]);
   useEffect(() => {
     if (!hasItems) return;
     function refresh() {
@@ -40,11 +51,6 @@ export function useReelOffers(reels: ProductReel[]) {
     };
   }, [hasItems]);
   const resolution = useInventorySnapshots(hidden ? [] : reels.map((item) => item.offerId), tick);
-  const visible = hidden
-    ? []
-    : reels.filter(
-        (item) =>
-          item.mediaUrl && (item.mediaValidUntil ?? 0) > now && eligibleReel(item, resolution),
-      );
+  const visible = hidden ? [] : active.filter((item) => eligibleReel(item, resolution));
   return { resolution, visible };
 }
