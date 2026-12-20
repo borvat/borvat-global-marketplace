@@ -12,6 +12,8 @@ import { Route as saved } from "@/routes/_authenticated/wishlist";
 import { Route as orders } from "@/routes/_authenticated/orders";
 import { Route as account } from "@/routes/account";
 import { Route as guard } from "@/routes/_authenticated/route";
+import { Route as auth } from "@/routes/auth";
+import { Route as consent } from "@/routes/[.]lovable.oauth.consent";
 import { SiteHeader, SiteFooter } from "@/components/site-header";
 import { TrustBadge } from "@/components/trust/trust-badge";
 const routes = {
@@ -24,6 +26,8 @@ const routes = {
   orders,
   account,
   guard,
+  auth,
+  consent,
 };
 const client = new QueryClient({
   defaultOptions: { queries: { retry: false } },
@@ -52,5 +56,19 @@ function render(name, id = "p0", search = {}) {
     </QueryClientProvider>,
   );
 }
-window.fixture = { sample, render };
+async function requestConsent() {
+  const search = consent.validateSearch({ authorization_id: "test_req_123" });
+  const context = await consent.beforeLoad({
+    location: {
+      searchStr: "?authorization_id=test_req_123",
+      pathname: "/.lovable/oauth/consent",
+    },
+  });
+  state.panel = await consent.loader({
+    deps: consent.loaderDeps({ search }),
+    context,
+  });
+  render("consent", undefined, search);
+}
+window.fixture = { sample, render, requestConsent };
 render("product");

@@ -144,6 +144,92 @@ async function begin(width, simulatedTime = false) {
   await page.goto(url + "/", { timeout: 15000 });
   await title("Beker").waitFor();
 }
+async function authAndConsent(width) {
+  await begin(width);
+  await change(() => fixture.sample.account(null));
+  await route("auth", "p0", {
+    next: "/.lovable/oauth/consent?authorization_id=test_req_123",
+  });
+  await title("Inloggen").waitFor();
+  await shot("login-" + width);
+  await btn("Doorgaan met Google").click();
+  await page.getByText(/Inloggen met Google is niet gelukt/).waitFor();
+  const email = page.getByLabel("E-mailadres", { exact: true });
+  const secret = page.getByLabel("Wachtwoord", { exact: true });
+  await email.fill("registration@example.invalid");
+  await secret.fill("fixture-value");
+  await btn("Toon wachtwoord").click();
+  assert.equal(await secret.getAttribute("type"), "text");
+  await btn("Verberg wachtwoord").click();
+  await btn("Inloggen").click();
+  await page.getByText(/Controleer je e-mailadres en wachtwoord/).waitFor();
+  assert.equal(await page.getByText(/private fixture/).count(), 0);
+  await btn("Nog geen account? Registreer nu.").click();
+  await title("Account aanmaken").waitFor();
+  assert.equal(await secret.inputValue(), "");
+  assert.equal(await secret.getAttribute("autocomplete"), "new-password");
+  await page.getByLabel("Volledige naam", { exact: true }).fill("Demo");
+  await secret.fill("local-sample");
+  await btn("Account aanmaken").click();
+  await title("Controleer je e-mail").waitFor();
+  assert.equal(await secret.count(), 0);
+  assert.ok(
+    await change(() =>
+      document.querySelector("main").textContent.includes("nog niet ingelogd"),
+    ),
+  );
+  assert.deepEqual(await change(() => fixture.sample.actions), [
+    "google",
+    "login",
+    ["register", url + "/.lovable/oauth/consent?authorization_id=test_req_123"],
+  ]);
+  await shot("email-pending-" + width);
+  verify(
+    "labels, OAuth failure, private errors and verification without a session at " +
+      width,
+  );
+  await change(() => {
+    fixture.sample.account("buyer-a");
+    return fixture.requestConsent();
+  });
+  await btn("Toestaan").waitFor();
+  assert.equal(await page.locator("main code").count(), 3);
+  assert.equal(
+    await page.getByText("agent.example.invalid", { exact: true }).count(),
+    1,
+  );
+  assert.equal(await page.getByText(/unused@example/).count(), 0);
+  await shot("access-" + width);
+  await change(() => {
+    fixture.sample.scopes = "openid profile email phone";
+  });
+  await btn("Toestaan").click();
+  await page.getByText(/Je keuze kon niet worden bevestigd/).waitFor();
+  assert.equal(await change(() => fixture.sample.actions.length), 3);
+  await route("cart");
+  await title("Winkelmandje").waitFor();
+  await change(() => fixture.requestConsent());
+  await btn("Weigeren").click();
+  await page.getByText(/Je keuze kon niet worden bevestigd/).waitFor();
+  assert.deepEqual(await change(() => fixture.sample.actions.at(-1)), [
+    "refuse",
+    "test_req_123",
+    true,
+  ]);
+  assert.equal(page.url(), url + "/");
+  await route("cart");
+  await title("Winkelmandje").waitFor();
+  await change(() => fixture.requestConsent());
+  await btn("Toestaan").waitFor();
+  await change(() => fixture.sample.account("buyer-b"));
+  await title("Dit verzoek is niet beschikbaar").waitFor();
+  assert.equal(await btn("Toestaan").count(), 0);
+  verify(
+    "scope and account changes invalidate consent and callback mismatches never navigate at " +
+      width,
+  );
+}
+
 async function ordersAndProfile(width) {
   await begin(width);
   await change(() => {
@@ -703,6 +789,7 @@ async function clips(width) {
   );
 }
 try {
+  for (const width of [390, 1440]) await authAndConsent(width);
   for (const width of [390, 1440]) await ordersAndProfile(width);
   for (const width of [320, 390, 1440]) await photos(width);
   await refreshStock();

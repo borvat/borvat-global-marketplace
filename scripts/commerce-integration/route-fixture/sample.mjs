@@ -146,6 +146,47 @@ export const sample = {
 const own = () => user;
 export const supabase = {
   auth: {
+    async signInWithPassword() {
+      sample.actions.push("login");
+      return {
+        data: { user: null, session: null },
+        error: { message: "private fixture diagnostic" },
+      };
+    },
+    async signUp({ options }) {
+      sample.actions.push(["register", options.emailRedirectTo]);
+      return { data: { user: { id: "new-test" }, session: null }, error: null };
+    },
+    oauth: {
+      async getAuthorizationDetails(id) {
+        return {
+          data: {
+            authorization_id: id,
+            client: {
+              id: "example",
+              name: "Testassistent",
+              logo_uri: "https://logo.invalid",
+            },
+            user: { id: user, email: "unused@example.invalid" },
+            scope: sample.scopes ?? "openid profile email",
+            redirect_uri: "https://agent.example.invalid/connect",
+          },
+          error: null,
+        };
+      },
+      async approveAuthorization() {
+        throw Error("Approval not expected");
+      },
+      async denyAuthorization(id, options) {
+        sample.actions.push(["refuse", id, options.skipBrowserRedirect]);
+        return {
+          data: {
+            redirect_url: "https://different.invalid/?error=access_denied",
+          },
+          error: null,
+        };
+      },
+    },
     getUser: async () => ({
       data: { user: user ? { id: user } : null },
       error: null,
@@ -321,6 +362,15 @@ export const supabase = {
   },
 };
 export const account = own;
+sample.actions = [];
+export const lovable = {
+  auth: {
+    async signInWithOAuth() {
+      sample.actions.push("google");
+      throw Error("private fixture diagnostic");
+    },
+  },
+};
 export const getPublishedReelMediaUrls = async ({ data }) =>
   Object.fromEntries(
     data.clips.map(({ id }, rank) => [

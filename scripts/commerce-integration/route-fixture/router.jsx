@@ -2,6 +2,8 @@ import { account } from "./sample.mjs";
 export const state = { id: "p0", search: {} };
 export function createFileRoute() {
   return (setup) => ({
+    ...setup,
+    useLoaderData: () => state.panel,
     component: setup.component,
     useParams: () => ({ id: state.id }),
     useSearch: () => setup.validateSearch?.(state.search) ?? state.search,
