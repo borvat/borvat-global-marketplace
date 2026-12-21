@@ -99,6 +99,10 @@ export function createCommerceHandler({
   // The full merchant desk already accounts for its own transfers and proofs.
   // This narrower projection belongs only to the simpler loopback exercise.
   const weeklyPreview = !secure && !merchantDesk;
+  const statements =
+    merchantDesk && testMerchants.statements?.scope === "test-settlement-pages-v1"
+      ? testMerchants.statements
+      : null;
   const carrier =
     merchantDesk && testMerchants.carrier?.scope === "test-carrier-v1"
       ? testMerchants.carrier
@@ -312,6 +316,16 @@ export function createCommerceHandler({
         request.method === "POST"
       )
         return response(testYear.read(token, body));
+      if (path === "/api/commerce/merchant-settlement-pages") {
+        const target = new URL(request.url);
+        if (!statements || target.origin !== origin)
+          throw new CommerceError("NOT_FOUND", 404);
+        if (request.method !== "POST")
+          throw new CommerceError("METHOD_NOT_ALLOWED", 405);
+        if (target.search) throw new CommerceError("INVALID_SCOPE", 422);
+        if (!expected) throw new CommerceError("STALE_TEST_WORKSPACE", 409);
+        return response(statements.read(token, body));
+      }
       if (
         merchantDesk &&
         path === "/api/commerce/merchant-desk" &&

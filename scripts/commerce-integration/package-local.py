@@ -85,9 +85,9 @@ def add_lab(archive):
     lab += ["scripts/foundation/no-external-network.mjs",
             "packages/integration-contracts/command-journal.mjs"]
     lab += ["packages/markets/" + name + ".mjs" for name in
-            ("index", "settlement", "invoice-tiers", "invoice-usage", "delivery", "delivery-rates", "delivery-calendar", "demo-product", "reviews", "support", "private-contact", "gtin", "test-credit")]
+            ("index", "settlement", "statement-pages", "invoice-tiers", "invoice-usage", "delivery", "delivery-rates", "delivery-calendar", "demo-product", "reviews", "support", "private-contact", "gtin", "test-credit")]
     lab += ["packages/commerce-server/" + name + ".mjs" for name in
-            ("store", "order-inventory", "http", "catalog", "command-review", "lookup-only", "catalog-match", "price-sheets", "delivery-review", "seller-applications", "seller-statement", "seller-report", "seller-settlement", "test-invoicing", "invoice-pages", "test-return-scans", "annual-goods", "commerce-errors", "order-feed", "product-reviews", "support",
+            ("store", "order-inventory", "http", "catalog", "command-review", "lookup-only", "catalog-match", "price-sheets", "delivery-review", "seller-applications", "seller-statement", "seller-report", "seller-settlement", "statement-pages", "test-invoicing", "invoice-pages", "test-return-scans", "annual-goods", "commerce-errors", "order-feed", "product-reviews", "support",
              "buyer-contact", "merchant-support", "questions", "payment-provider", "expired-payment", "provider-events", "payment-review", "product-safety", "refunds", "return-series", "test-shipments", "test-carrier", "test-carrier-transport", "test-return-carrier", "carrier-evidence", "dispatch", "withdrawal", "withdrawal-mail", "reconciliation")]
     for item in lab:
         archive.write(ROOT / item, "BORVAT/" + item)

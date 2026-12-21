@@ -1,6 +1,8 @@
 /** Derive seller-scoped EUR estimates only from the test checkout's own
  * confirmed order, parcel, return and accounting observations. */
 import { createHash } from "node:crypto";
+import { statementPartsLimit } from "../markets/statement-pages.mjs";
+import { statementPages } from "./statement-pages.mjs";
 import { settlement } from "../markets/settlement.mjs";
 import { testCredit } from "../markets/test-credit.mjs";
 import { feeShares } from "./seller-statement.mjs";
@@ -313,13 +315,52 @@ export function sellerOverview(
   { transfers = [], proofs = new Map() } = {},
 ) {
   return store.tx(() => {
-    const actor = store.require(token, "seller");
-    const shop = store.db
-      .prepare("SELECT id AS seller,company,name,state FROM sellers WHERE id=?")
-      .get(actor.seller);
-    if (shop?.state !== "approved") fail("FORBIDDEN", 403);
+    const shop = activeShop(store, token);
     return shopStatement(store, token, shop, transfers, proofs, store.now());
   });
+}
+
+function activeShop(store, token) {
+  const actor = store.require(token, "seller");
+  const shop = store.db
+    .prepare("SELECT id AS seller,company,name,state FROM sellers WHERE id=?")
+    .get(actor.seller);
+  if (shop?.state !== "approved") fail("FORBIDDEN", 403);
+  return shop;
+}
+
+// Separate local protocol. The bound is higher only on the segmented path,
+// where a buyer or stale employee session cannot select another tenant.
+export function sellerStatementPages(
+  store,
+  { transfers = [], proofs = new Map() } = {},
+) {
+  if (
+    store.checkoutPolicy !== "separate" ||
+    !store.testMailbox ||
+    !store.testFees
+  )
+    fail("TEST_SCOPE_REQUIRED", 409);
+  return statementPages(
+    store,
+    (token) => activeShop(store, token),
+    (token, shop, at) =>
+      shopStatement(
+        store,
+        token,
+        shop,
+        transfers,
+        proofs,
+        at,
+        false,
+        statementPartsLimit,
+      ),
+    (shop) =>
+      JSON.stringify([
+        transfers.filter((t) => t.seller === shop.seller),
+        [...proofs],
+      ]),
+  );
 }
 
 // Read one consistent, simulated review snapshot for a platform operator.
@@ -394,6 +435,7 @@ function shopStatement(
   proofs,
   asOf,
   operator = false,
+  limit = 2000,
 ) {
   // An unshared dispute must protect its ticket too. Read only the current
   // state for the calculation. The seller's own inbox remains role-filtered.
@@ -405,10 +447,10 @@ function shopStatement(
   const rows = store.db
     .prepare(
       `SELECT o.id,o.body,p.company FROM portions p JOIN orders o ON o.id=p.order_id
-     WHERE p.seller=? ORDER BY o.created DESC,o.id LIMIT 2001`,
+     WHERE p.seller=? ORDER BY o.created DESC,o.id LIMIT ?`,
     )
-    .all(shop.seller);
-  ensure(rows.length <= 2000);
+    .all(shop.seller, limit + 1);
+  ensure(rows.length <= limit);
   const historyOnly =
     !store.testMailbox &&
     store.db
