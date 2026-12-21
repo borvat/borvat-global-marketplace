@@ -12,31 +12,33 @@
     {
       "path": "apps/marketplace/docs/BORVAT_CURRENT_STATE_V1.md",
       "before": "b8c87fffedc85d6880b6131f1196dafddfdb0965ccd436c6cd9a2943a22743fd",
-      "after": "8d91a34f87f3ccc40866f4540de405ea394b1457cc9a7983439922a9fd6b06fa",
-      "reason": "Point to the private shopping kit, full-week register and two-site measurements. Keep public identity, submission and checkout closed.",
+      "after": "1bf8c58c311d37c3f54f3b105b497e526e3af7a849442841117d71b3141fdfde",
+      "reason": "Link the uploaded four-market review and distinguish synthetic decisions from remaining release constraints. Preserve earlier state entries.",
       "previousReviewedAfterHashes": [
         "16cfecda1c3a3073f43b634f5c694fe03ed2ef8f77458ae22b8042a43333d72e",
         "39bb0c1839104d2f81fdcf1ad9b75e2bd2a3e85765a837e21c694c188b613968",
         "a81af5a35c61e25058c1875c64e8f301791cd8ce664c9cdea6bb47850c946cd3",
         "102fd55f06a1aad3aa58a87a167374d781d820f66f1a5cd12d6cd9f57646005e",
-        "0b1c1f115b27dd14ba2f8424e197b76f8ff92e9637b8faa287bd70b2b8934f09"
+        "0b1c1f115b27dd14ba2f8424e197b76f8ff92e9637b8faa287bd70b2b8934f09",
+        "8d91a34f87f3ccc40866f4540de405ea394b1457cc9a7983439922a9fd6b06fa"
       ],
-      "previousReviewedAfter": "0b1c1f115b27dd14ba2f8424e197b76f8ff92e9637b8faa287bd70b2b8934f09",
+      "previousReviewedAfter": "8d91a34f87f3ccc40866f4540de405ea394b1457cc9a7983439922a9fd6b06fa",
       "integrationBaseAfter": "16cfecda1c3a3073f43b634f5c694fe03ed2ef8f77458ae22b8042a43333d72e"
     },
     {
       "path": "apps/marketplace/docs/BORVAT_DECISION_LOG_V1.md",
       "before": "e6d9680e2a5bfe166342a2f49f09e30eaf81658c4a723ebdba9fb433310ee621",
-      "after": "fe7a797dbda3442a4b9f44ded1ff3e22a6ae53425b36f7c1aadc03543d6b564f",
-      "reason": "Record BOR-DEC-168 through 170 for anonymous shopping, consistent invoice pages and a disposable batch-read trial. Preserve prior decisions.",
+      "after": "9dbbab1875728fee9b392a7e8de5c589203662b64255a123a742bb4d48276d47",
+      "reason": "Record decisions 171 to 173 on preserving buyer choices, scoping seller work and separating receipt, return and invoice evidence. Retain all earlier decisions.",
       "previousReviewedAfterHashes": [
         "95e9216c64e27ae70ed9998e272f831a73bc4289efcd123b40963774dbeb5017",
         "d53c2bdae03a91e1f12f90c8d836303e5943263eb48fc90ee18a4385b28471d5",
         "2dc7034f4dec8ba5b62471fd31da49c56dda3ed7797d51a4b0c7e8c66653aca3",
         "6aed62fdbdca17ed65f6b189435b4b2a1611d949b639c1e0f69cc3f757f5b6a3",
-        "2bf957866c07dc0950897cb96c2c8fbb7c5c11a826d6421b727a528a52d8543b"
+        "2bf957866c07dc0950897cb96c2c8fbb7c5c11a826d6421b727a528a52d8543b",
+        "fe7a797dbda3442a4b9f44ded1ff3e22a6ae53425b36f7c1aadc03543d6b564f"
       ],
-      "previousReviewedAfter": "2bf957866c07dc0950897cb96c2c8fbb7c5c11a826d6421b727a528a52d8543b",
+      "previousReviewedAfter": "fe7a797dbda3442a4b9f44ded1ff3e22a6ae53425b36f7c1aadc03543d6b564f",
       "integrationBaseAfter": "95e9216c64e27ae70ed9998e272f831a73bc4289efcd123b40963774dbeb5017"
     },
     {
