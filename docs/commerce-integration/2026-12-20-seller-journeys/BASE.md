@@ -26,3 +26,11 @@ Each affected original keeps its previous hashes, new hash and reason in the [bo
 ## Reading the evidence
 
 [Commands](evidence/commands.json) identifies the working content immediately before each measured command. Dirty source observations are development trials. A clean replay has its own identity and time. The review includes failed controls, incomplete tests and corrections, with related follow-ups identified separately. A pass in one profile cannot overrule an independent failing control. Output fingerprints do not expose private runtime logs.
+
+## Locating original media
+
+The [missing-media list](evidence/media.json) groups 69 names from the immutable recovery manifest. Thirty-eight are product images, eight are category images, two are the hero image and the favicon, and 21 belong to the earlier owner review including one WebM clip. None existed at the expected application path at `1127cba`.
+
+`source-media-history` compared the case-folded file names with 625 distinct historical paths having the same extensions. The input was the non-shallow local history of 51 origin tracking references and that checkout, with 51 distinct tips. It found no filename match. The [local-only comparison](audit-media.py) checks path names without reading any credential file or contacting an external source. The original inventory lacks binary digests. A renamed file can go undetected. The comparison cannot attest ownership, provenance or byte identity of a possible replacement.
+
+A later recovery review would need a provenance-bearing original export for these paths and an independent comparison. Keep approved replacements, current working images and old originals in separate records. The [GitHub workflow observations](evidence/hosted.json) link the two independent checks to drafts 50 and 54. The unchanged historical checks still stop the release.
