@@ -1,10 +1,13 @@
 /** Restricted inputs for the paged rehearsal. Runs synchronously inside
  * one seller-authorized SQLite transaction. Share the existing parcel,
  * return, document and fee validators, but never construct a buyer view. */
-import { statementPartsLimit } from "../markets/statement-pages.mjs";
+import {
+  statementPartsLimit,
+  statementPageSize,
+} from "../markets/statement-pages.mjs";
 import { readReferences, returnView } from "./return-series.mjs";
 import { parcelSummary } from "./dispatch.mjs";
-import { shipmentView } from "./test-shipments.mjs";
+import { statementShipments } from "./test-shipments.mjs";
 import { sellerStatement } from "./seller-statement.mjs";
 import { reconciliationWithdrawals } from "./withdrawal.mjs";
 import { readReturnScan } from "./test-return-scans.mjs";
@@ -35,6 +38,10 @@ export function statementInputs(store, token, shop, at) {
       o.created,json_remove(o.body,'$.checkout','$.buyerContact') AS body,
       m.status,m.provider,l.cancel_requested,l.expires,
       n.offer_id,n.units,n.requested_at,n.seen_at,
+      EXISTS(SELECT 1 FROM withdrawals w WHERE w.order_id=p.order_id AND w.seller=p.seller) AS withdrawn,
+      EXISTS(SELECT 1 FROM test_return_scans r WHERE r.order_id=p.order_id AND r.seller=p.seller)
+       OR EXISTS(SELECT 1 FROM test_return_bindings b WHERE b.order_id=p.order_id AND b.seller=p.seller) AS hand_in,
+      EXISTS(SELECT 1 FROM support_events e WHERE e.order_id=p.order_id AND e.seller=p.seller) AS support,
       EXISTS(SELECT 1 FROM payment_exceptions x WHERE x.order_id=p.order_id AND x.resolved=0) AS pending
     FROM portions p
     LEFT JOIN orders o ON o.id=p.order_id
@@ -59,6 +66,8 @@ export function statementInputs(store, token, shop, at) {
     receivers: store.receivers,
     testReturnScans: store.testReturnScans,
   };
+  let timeline;
+  let next = 0;
   function read(row, body, cases) {
     const { id, company, status, provider } = row;
     const sellerId = shop.seller;
@@ -75,6 +84,14 @@ export function statementInputs(store, token, shop, at) {
       )
     )
       missing();
+    if (rows[next] !== row) missing();
+    if (next % statementPageSize === 0)
+      timeline = statementShipments(
+        context,
+        shop,
+        rows.slice(next, next + statementPageSize).map((r) => r.id),
+      );
+    next++;
     const part = {
       sellerId,
       company,
@@ -95,8 +112,8 @@ export function statementInputs(store, token, shop, at) {
     const payment = { status, pendingReview: !!row.pending };
     const tracked = {
       ...part,
-      ...reconciliationWithdrawals(context, id, part, lines),
-      ...shipmentView(context, id, part, false, lines),
+      ...(row.withdrawn && reconciliationWithdrawals(context, id, part, lines)),
+      ...timeline(id, part, lines),
     };
     // These validate the original invoice assignment and the exact batch
     // history even though neither document is part of the statement.
@@ -111,7 +128,8 @@ export function statementInputs(store, token, shop, at) {
     );
     const portion = {
       ...tracked,
-      ...readReturnScan(context, id, tracked, lines),
+      ...((row.hand_in || part.returnNotice) &&
+        readReturnScan(context, id, tracked, lines)),
       ...returnView(context.receivers[company], tracked, body, provider, true),
       ...sellerStatement(body, tracked, payment, provider),
     };

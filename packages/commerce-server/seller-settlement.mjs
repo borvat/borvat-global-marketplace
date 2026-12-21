@@ -477,7 +477,8 @@ function shopStatement(
   for (const row of rows) {
     ensure(row.company === shop.company);
     const body = JSON.parse(row.body);
-    const cases = statuses.all(row.id, shop.seller);
+    const cases =
+      inputs && !row.support ? [] : statuses.all(row.id, shop.seller);
     const order = inputs
       ? inputs.read(row, body, cases)
       : operator

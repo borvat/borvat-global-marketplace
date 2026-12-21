@@ -80,14 +80,30 @@ export const parcelHistory = `(
   )
 )`;
 
+const scanState = `SELECT s.order_id,s.parcel,s.company,s.corrects,s.reported,a.scan,d.verdict
+    FROM test_carrier_scans s LEFT JOIN test_carrier_applied a ON a.scan=s.seq
+    LEFT JOIN test_carrier_decisions d ON d.scan=s.seq`;
 export function carrierState(db, order, seller) {
+  return stateForRows(
+    db
+      .prepare(`${scanState} WHERE s.order_id=? AND s.seller=? ORDER BY s.seq`)
+      .all(order, seller),
+  );
+}
+export function batchCarrierStates(db, seller, batch) {
   const rows = db
     .prepare(
-      `SELECT s.parcel,s.company,s.corrects,s.reported,a.scan,d.verdict
-    FROM test_carrier_scans s LEFT JOIN test_carrier_applied a ON a.scan=s.seq
-    LEFT JOIN test_carrier_decisions d ON d.scan=s.seq WHERE s.order_id=? AND s.seller=?`,
+      `${scanState}
+   WHERE s.seller=? AND s.order_id IN (SELECT value FROM json_each(?))
+   ORDER BY s.order_id,s.seq`,
     )
-    .all(order, seller);
+    .all(seller, batch);
+  const states = new Map();
+  for (const [id, items] of Map.groupBy(rows, (row) => row.order_id))
+    states.set(id, stateForRows(items));
+  return states;
+}
+function stateForRows(rows) {
   const state = new Map();
   for (const row of rows) {
     const current = state.get(row.parcel) ?? { company: row.company };
