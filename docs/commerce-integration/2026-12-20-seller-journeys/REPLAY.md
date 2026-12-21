@@ -11,6 +11,12 @@ Extract the entire `BORVAT-Review-V4.zip`. Open `START.html` for Dutch or `START
 
 Close the page to end a read-only example. The embedded desktop test is unsigned. No desktop installation, real account or connected service is needed to review these pages. The [earlier guide](../2026-12-15-shopping/REPLAY.md) describes the separate optional developer tools.
 
+## Read the short Arabic version
+
+The [six-page PDF](BORVAT-AR.pdf) can be read separately on a phone. [The HTML source](REVIEW-AR.html) uses the [eight original captures](GALLERY.md) and two existing fonts within the checkout. Open the PDF directly if local file restrictions prevent font loading. The only hyperlinks point to the GitHub draft. No script is needed.
+
+For a new print, keep the same relative paths, wait for the fonts and images, enable background graphics and use the CSS page size of 552 by 864 pixels, with browser headers and footers disabled. The recorded Chromium print used tagged output. It produced six 414 by 648 point pages. The first attempt overflowed page three. The second (`brief-b`) checked the page breaks and screen layouts at 320, 360, 375, 390, 430, 768 and 1024 pixels. A new print can differ in metadata. The verifier checks the exact published print and its HTML source.
+
 ## Exercise six synthetic stores together
 
 With Node.js 24 on Linux, macOS or WSL2, extract the inner `BORVAT-Team-Lab.zip` too. In its `BORVAT` folder, read `MERCHANTS.txt` and run `node start-merchants.mjs`. Use separate private browser profiles with the temporary identities printed by the local process. Open the addresses it prints for the market or the workbench. Ports 4175 and 4176 are loopback only. Keep real customer, company and financial information out of this lab.

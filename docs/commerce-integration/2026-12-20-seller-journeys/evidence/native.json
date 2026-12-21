@@ -1,0 +1,1550 @@
+{
+  "scope": "Each execution used fresh local test sites and pristine upstream checkouts. The merchant test uses simulated handovers and transfer observations. B01 is a separate upstream browser run. Only compare timings within one database and one pair. No production authorization or OS identity isolation is inferred.",
+  "warehouse": "582469d37d4ff3f920e009bdd9cfe9ce5a5fe2f0",
+  "accounting": "a2ba7f813561147ef6ea61c4cf3dc93e70ce0714",
+  "runs": {
+    "erp-first-control": {
+      "application": "ac32973c6e834836e489711cfd5408ff242d1490",
+      "start": "2026-12-20T16:26:03.454816+00:00",
+      "end": "2026-12-20T16:36:42.176179+00:00",
+      "seconds": 638.72,
+      "exit": 2,
+      "serverSHA256": "88eb0a07672264bdbacdbc9cde3adff42762da2e85f3a426543670a16017fa70",
+      "browserSHA256": "2c8d32d29dc6781c35ae196ea83299d507ac88fc339301abe74672feda299779",
+      "profile": "original",
+      "bootstrap": "BLOCKED",
+      "isolation": "BLOCKED",
+      "runtimeRemoved": true,
+      "nativeCases": {
+        "PASS": 55,
+        "FAIL": 1
+      },
+      "serviceCases": {
+        "PASS": 12
+      },
+      "compiledCases": {
+        "PASS": 13
+      },
+      "compiled": "PASS",
+      "compiledBrowser": "PASS",
+      "reports": {
+        "bootstrap-results.json": "b648db844c79bf4d402c6bf027897bfe092444b55371472604f2670adadfd547",
+        "borvat-compiled-http.json": "7687a21f748e23f99d5e1965851130d129e894359abb16c82962a53e1f2ff637",
+        "borvat-native-cycle.json": "ce37e06cc7fa5b29c7e4268a3ece0b58292ec5c2d0cbe782805068fe1dcababb",
+        "native-tests.json": "7aa83fbdf759591e4d5e491571cbe2929943e3c21a19d5598a351dca3f0f7be2"
+      },
+      "B01": {
+        "status": "FAIL",
+        "scenarios": {
+          "PASS": 14
+        },
+        "pageErrors": 0,
+        "timeoutMilliseconds": 10000
+      },
+      "merchant": {
+        "status": "PASS",
+        "stage": "complete",
+        "possession": {
+          "sunday": {
+            "at": "2026-12-06T22:59:30.000Z",
+            "due": "2026-12-16"
+          },
+          "monday": {
+            "at": "2026-12-06T23:01:00.000Z",
+            "due": "2026-12-23"
+          }
+        },
+        "zone": "Europe/Amsterdam",
+        "reportedAt": "2026-12-06T23:01:00.000Z",
+        "documents": [
+          {
+            "company": "TEST-A",
+            "issuer": "delegated",
+            "amountCents": 2000,
+            "quantity": 1,
+            "creditCents": 2000,
+            "balancedVouchers": 6
+          },
+          {
+            "company": "TEST-A",
+            "issuer": "delegated",
+            "amountCents": 10000,
+            "quantity": 5,
+            "creditCents": 0,
+            "balancedVouchers": 3
+          },
+          {
+            "company": "TEST-B",
+            "issuer": "seller",
+            "amountCents": 4000,
+            "quantity": 2,
+            "creditCents": 0,
+            "balancedVouchers": 3
+          }
+        ],
+        "illustration": {
+          "delegated": {
+            "matchedCents": 12000,
+            "olderPayoutCents": 2000,
+            "creditedCents": 2000,
+            "remainingCents": 8000
+          },
+          "seller": {
+            "matchedCents": 3600,
+            "feeCents": 400,
+            "paidWhileHeldCents": 1600,
+            "releasedCents": 2000
+          }
+        },
+        "issue": {
+          "issuerTimes": [
+            1797784357412,
+            1797784358779
+          ],
+          "reconciledReferences": 2,
+          "delegated": {
+            "scope": "invoice-fee-preview-v1",
+            "state": "ready",
+            "weeks": [
+              {
+                "from": "2026-12-28",
+                "through": "2027-01-03",
+                "quantity": 0,
+                "feeCents": 0
+              },
+              {
+                "from": "2026-12-14",
+                "through": "2026-12-20",
+                "quantity": 2,
+                "feeCents": 0
+              }
+            ]
+          },
+          "own": {
+            "scope": "invoice-fee-preview-v1",
+            "state": "ready",
+            "weeks": [
+              {
+                "from": "2026-12-28",
+                "through": "2027-01-03",
+                "quantity": 0,
+                "feeCents": 0
+              }
+            ]
+          }
+        }
+      }
+    },
+    "erp-second-measured": {
+      "application": "ac32973c6e834836e489711cfd5408ff242d1490",
+      "start": "2026-12-20T16:37:45.515531+00:00",
+      "end": "2026-12-20T16:48:52.288441+00:00",
+      "seconds": 666.77,
+      "exit": 0,
+      "serverSHA256": "88eb0a07672264bdbacdbc9cde3adff42762da2e85f3a426543670a16017fa70",
+      "browserSHA256": "2c8d32d29dc6781c35ae196ea83299d507ac88fc339301abe74672feda299779",
+      "profile": "temporary index",
+      "bootstrap": "NATIVE_CANDIDATE_EXECUTED",
+      "isolation": "BLOCKED",
+      "runtimeRemoved": true,
+      "nativeCases": {
+        "PASS": 56
+      },
+      "serviceCases": {
+        "PASS": 12
+      },
+      "compiledCases": {
+        "PASS": 13
+      },
+      "compiled": "PASS",
+      "compiledBrowser": "PASS",
+      "reports": {
+        "bootstrap-results.json": "ff8078f17bf30545f52c70c9bf6f30bae9c77ce9c7b150d3b6142a8ecc4cdee4",
+        "borvat-batch-reads.json": "ad084e08e0006949cedf6da52110aa144b4f3d33f9aaf180d0156bcb4abdef20",
+        "borvat-compiled-http.json": "7ca33e9f9c5b0d7fa6ed706e2c9efe5148799d250eb8b91682eb32df5d43db24",
+        "borvat-index-trial.json": "b07126a958c7581f239eb6f9f6810efc786938d76d7875bc37952c3fceeef151",
+        "borvat-native-cycle.json": "b459fd25b596ce766967b53c9f91ee9603b1af563b5f03c1d98b426ae0eb6470",
+        "borvat-snapshot-pair.json": "8e0dc9958f6f67160cca0fbe1dd98c005e0ad34d9a509aef26970f181c480c7c",
+        "borvat-stock-retry.json": "d92317ec71c679327c30a2c5b22786610fb6550c1b080f3aeef095e93ed3b478",
+        "native-tests.json": "417dc5e0bad3918ff5a07b8114d74563b23e43d5ec6096c37a2ba4c952e78c22"
+      },
+      "B01": {
+        "status": "PASS",
+        "scenarios": {
+          "PASS": 20
+        },
+        "pageErrors": 0
+      },
+      "merchant": {
+        "status": "PASS",
+        "stage": "complete",
+        "possession": {
+          "sunday": {
+            "at": "2026-12-06T22:59:30.000Z",
+            "due": "2026-12-16"
+          },
+          "monday": {
+            "at": "2026-12-06T23:01:00.000Z",
+            "due": "2026-12-23"
+          }
+        },
+        "zone": "Europe/Amsterdam",
+        "reportedAt": "2026-12-06T23:01:00.000Z",
+        "documents": [
+          {
+            "company": "TEST-A",
+            "issuer": "delegated",
+            "amountCents": 2000,
+            "quantity": 1,
+            "creditCents": 2000,
+            "balancedVouchers": 6
+          },
+          {
+            "company": "TEST-A",
+            "issuer": "delegated",
+            "amountCents": 10000,
+            "quantity": 5,
+            "creditCents": 0,
+            "balancedVouchers": 3
+          },
+          {
+            "company": "TEST-B",
+            "issuer": "seller",
+            "amountCents": 4000,
+            "quantity": 2,
+            "creditCents": 0,
+            "balancedVouchers": 3
+          }
+        ],
+        "illustration": {
+          "delegated": {
+            "matchedCents": 12000,
+            "olderPayoutCents": 2000,
+            "creditedCents": 2000,
+            "remainingCents": 8000
+          },
+          "seller": {
+            "matchedCents": 3600,
+            "feeCents": 400,
+            "paidWhileHeldCents": 1600,
+            "releasedCents": 2000
+          }
+        },
+        "issue": {
+          "issuerTimes": [
+            1797785115900,
+            1797785117562
+          ],
+          "reconciledReferences": 2,
+          "delegated": {
+            "scope": "invoice-fee-preview-v1",
+            "state": "ready",
+            "weeks": [
+              {
+                "from": "2026-12-28",
+                "through": "2027-01-03",
+                "quantity": 0,
+                "feeCents": 0
+              },
+              {
+                "from": "2026-12-14",
+                "through": "2026-12-20",
+                "quantity": 2,
+                "feeCents": 0
+              }
+            ]
+          },
+          "own": {
+            "scope": "invoice-fee-preview-v1",
+            "state": "ready",
+            "weeks": [
+              {
+                "from": "2026-12-28",
+                "through": "2027-01-03",
+                "quantity": 0,
+                "feeCents": 0
+              }
+            ]
+          }
+        }
+      },
+      "index": {
+        "scope": "Disposable test database A, B01 only",
+        "install": {
+          "rows": 369,
+          "originalColumnsAndValuesUnchanged": true,
+          "before": {
+            "access": "ALL",
+            "indexed": false,
+            "estimatedRows": 355
+          },
+          "after": {
+            "access": "ref",
+            "indexed": true,
+            "estimatedRows": 1
+          }
+        },
+        "remove": {
+          "rows": 707,
+          "originalColumnsAndValuesUnchanged": true,
+          "before": {
+            "access": "ref",
+            "indexed": true,
+            "estimatedRows": 1
+          },
+          "after": {
+            "access": "ALL",
+            "indexed": false,
+            "estimatedRows": 660
+          }
+        }
+      },
+      "snapshot": {
+        "A": {
+          "runs": [
+            {
+              "method": "original",
+              "milliseconds": 5735.845,
+              "questions": 1867,
+              "checkedLockAndRelease": false
+            },
+            {
+              "method": "grouped",
+              "milliseconds": 758.872,
+              "questions": 1803,
+              "checkedLockAndRelease": true
+            },
+            {
+              "method": "grouped",
+              "milliseconds": 844.687,
+              "questions": 1803,
+              "checkedLockAndRelease": false
+            },
+            {
+              "method": "original",
+              "milliseconds": 4721.142,
+              "questions": 1861,
+              "checkedLockAndRelease": true
+            },
+            {
+              "method": "original",
+              "milliseconds": 4686.136,
+              "questions": 1861,
+              "checkedLockAndRelease": false
+            },
+            {
+              "method": "grouped",
+              "milliseconds": 750.719,
+              "questions": 1803,
+              "checkedLockAndRelease": false
+            }
+          ],
+          "rows": {
+            "orders": 59,
+            "items": 8,
+            "movements": 124,
+            "general_ledger": 218
+          },
+          "commandRows": 709,
+          "allFieldsAndOrderEqual": true,
+          "originalCommandTableUnchanged": true,
+          "trialIndexPresent": false,
+          "medianMilliseconds": {
+            "original": 4721.142,
+            "grouped": 758.872
+          }
+        },
+        "B": {
+          "runs": [
+            {
+              "method": "original",
+              "milliseconds": 129.154,
+              "questions": 227,
+              "checkedLockAndRelease": false
+            },
+            {
+              "method": "grouped",
+              "milliseconds": 63.986,
+              "questions": 216,
+              "checkedLockAndRelease": true
+            },
+            {
+              "method": "grouped",
+              "milliseconds": 83.487,
+              "questions": 216,
+              "checkedLockAndRelease": false
+            },
+            {
+              "method": "original",
+              "milliseconds": 67.072,
+              "questions": 220,
+              "checkedLockAndRelease": true
+            },
+            {
+              "method": "original",
+              "milliseconds": 67.549,
+              "questions": 220,
+              "checkedLockAndRelease": false
+            },
+            {
+              "method": "grouped",
+              "milliseconds": 64.764,
+              "questions": 216,
+              "checkedLockAndRelease": false
+            }
+          ],
+          "rows": {
+            "orders": 5,
+            "items": 5,
+            "movements": 21,
+            "general_ledger": 80
+          },
+          "commandRows": 55,
+          "allFieldsAndOrderEqual": true,
+          "originalCommandTableUnchanged": true,
+          "trialIndexPresent": false,
+          "medianMilliseconds": {
+            "original": 67.549,
+            "grouped": 64.764
+          }
+        }
+      },
+      "batches": {
+        "A": {
+          "runs": [
+            {
+              "method": "original",
+              "questions": 59,
+              "milliseconds": 4130.362,
+              "contendedThenReleased": null
+            },
+            {
+              "method": "grouped",
+              "questions": 1,
+              "milliseconds": 75.008,
+              "contendedThenReleased": true
+            },
+            {
+              "method": "grouped",
+              "questions": 1,
+              "milliseconds": 76.366,
+              "contendedThenReleased": null
+            },
+            {
+              "method": "original",
+              "questions": 59,
+              "milliseconds": 3936.584,
+              "contendedThenReleased": true
+            },
+            {
+              "method": "original",
+              "questions": 59,
+              "milliseconds": 4295.399,
+              "contendedThenReleased": null
+            },
+            {
+              "method": "grouped",
+              "questions": 1,
+              "milliseconds": 79.606,
+              "contendedThenReleased": null
+            }
+          ],
+          "commandRows": 709,
+          "orders": 59,
+          "withBatches": 15,
+          "withoutBatches": 44,
+          "originalColumnsAndValuesUnchanged": true,
+          "matchesEveryOrder": true,
+          "trialIndexPresent": false,
+          "medianMilliseconds": {
+            "original": 4130.362,
+            "grouped": 76.366
+          }
+        },
+        "B": {
+          "runs": [
+            {
+              "method": "original",
+              "questions": 5,
+              "milliseconds": 1.199,
+              "contendedThenReleased": null
+            },
+            {
+              "method": "grouped",
+              "questions": 1,
+              "milliseconds": 0.243,
+              "contendedThenReleased": true
+            },
+            {
+              "method": "grouped",
+              "questions": 1,
+              "milliseconds": 0.63,
+              "contendedThenReleased": null
+            },
+            {
+              "method": "original",
+              "questions": 5,
+              "milliseconds": 1.488,
+              "contendedThenReleased": true
+            },
+            {
+              "method": "original",
+              "questions": 5,
+              "milliseconds": 1.794,
+              "contendedThenReleased": null
+            },
+            {
+              "method": "grouped",
+              "questions": 1,
+              "milliseconds": 0.396,
+              "contendedThenReleased": null
+            }
+          ],
+          "commandRows": 55,
+          "orders": 5,
+          "withBatches": 1,
+          "withoutBatches": 4,
+          "originalColumnsAndValuesUnchanged": true,
+          "matchesEveryOrder": true,
+          "trialIndexPresent": false,
+          "medianMilliseconds": {
+            "original": 1.488,
+            "grouped": 0.396
+          }
+        }
+      },
+      "lastUnit": {
+        "status": "PASS",
+        "step": "complete",
+        "before": {
+          "physicalUnits": 1,
+          "activeOrders": 0,
+          "activeReservations": 0,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 0
+        },
+        "winnerReplayIdentical": true,
+        "rollbackCauses": [
+          1020
+        ],
+        "stockRejected": true,
+        "sameConnectionBin123": 1,
+        "reserved": {
+          "physicalUnits": 1,
+          "activeOrders": 1,
+          "activeReservations": 1,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 1
+        },
+        "cancellationReplayIdentical": true,
+        "pickRollbackCauses": [
+          1020
+        ],
+        "cancelledPickRejected": true,
+        "sameConnectionSalesOrder123": 1,
+        "pickListItems": 0,
+        "after": {
+          "physicalUnits": 1,
+          "activeOrders": 0,
+          "activeReservations": 0,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 2
+        }
+      }
+    },
+    "erp-group-reader-a": {
+      "application": "3ba06a2a130553f662b51bbf722d48cf9ea1934f",
+      "start": "2026-12-20T22:47:13.773865+00:00",
+      "end": "2026-12-20T22:55:53.931225+00:00",
+      "seconds": 520.16,
+      "exit": 0,
+      "serverSHA256": "36a4588e79f8b296ff5b03885921604da23cb9e07f2fe70d868380b4ae60520c",
+      "browserSHA256": "2c8d32d29dc6781c35ae196ea83299d507ac88fc339301abe74672feda299779",
+      "profile": "alternate grouped read",
+      "bootstrap": "NATIVE_CANDIDATE_EXECUTED",
+      "isolation": "BLOCKED",
+      "runtimeRemoved": true,
+      "nativeCases": {
+        "PASS": 56
+      },
+      "serviceCases": {
+        "PASS": 12
+      },
+      "compiledCases": {
+        "PASS": 13
+      },
+      "compiled": "PASS",
+      "compiledBrowser": "PASS",
+      "reports": {
+        "bootstrap-results.json": "9b9bc3dfdd0fab5dc97e872d7bbb9553e8099f0208a015123b02491a57b45a08",
+        "borvat-batch-reads.json": "1382e94e7cbd973f09e532fc98cdc3a916cfffbc05a7c5c30343640669f704b3",
+        "borvat-compiled-http.json": "0912f43e85310957e9ebd8748f5c97875d9bc74263d4635a3bfa30a481dea52b",
+        "borvat-grouped-profile.json": "ebb40270cd0ea9ad778624979e3f67d3af70602ebced02dd523ba96d6ff4c46b",
+        "borvat-native-cycle.json": "c5c8b68c46c279999ad3b6c7bf5382d0510068cbee9de872df056529bbe2b5d2",
+        "borvat-snapshot-pair.json": "82e1298b19fb531ce71dbb677b73fd6c2b89fd5e2931a90f25f05a0796697511",
+        "borvat-stock-retry.json": "d92317ec71c679327c30a2c5b22786610fb6550c1b080f3aeef095e93ed3b478",
+        "native-tests.json": "3e69aeb97f3709ee471f26279e44f6145a3f60f077808df4cc09e87787874eb8"
+      },
+      "B01": {
+        "status": "PASS",
+        "scenarios": {
+          "PASS": 20
+        },
+        "pageErrors": 0
+      },
+      "merchant": {
+        "status": "PASS",
+        "stage": "complete",
+        "possession": {
+          "sunday": {
+            "at": "2026-12-06T22:59:30.000Z",
+            "due": "2026-12-16"
+          },
+          "monday": {
+            "at": "2026-12-06T23:01:00.000Z",
+            "due": "2026-12-23"
+          }
+        },
+        "zone": "Europe/Amsterdam",
+        "reportedAt": "2026-12-06T23:01:00.000Z",
+        "documents": [
+          {
+            "company": "TEST-A",
+            "issuer": "delegated",
+            "amountCents": 2000,
+            "quantity": 1,
+            "creditCents": 2000,
+            "balancedVouchers": 6
+          },
+          {
+            "company": "TEST-A",
+            "issuer": "delegated",
+            "amountCents": 10000,
+            "quantity": 5,
+            "creditCents": 0,
+            "balancedVouchers": 3
+          },
+          {
+            "company": "TEST-B",
+            "issuer": "seller",
+            "amountCents": 4000,
+            "quantity": 2,
+            "creditCents": 0,
+            "balancedVouchers": 3
+          }
+        ],
+        "illustration": {
+          "delegated": {
+            "matchedCents": 12000,
+            "olderPayoutCents": 2000,
+            "creditedCents": 2000,
+            "remainingCents": 8000
+          },
+          "seller": {
+            "matchedCents": 3600,
+            "feeCents": 400,
+            "paidWhileHeldCents": 1600,
+            "releasedCents": 2000
+          }
+        },
+        "issue": {
+          "issuerTimes": [
+            1797807180298,
+            1797807181447
+          ],
+          "reconciledReferences": 2,
+          "delegated": {
+            "scope": "invoice-fee-preview-v1",
+            "state": "ready",
+            "weeks": [
+              {
+                "from": "2026-12-28",
+                "through": "2027-01-03",
+                "quantity": 0,
+                "feeCents": 0
+              },
+              {
+                "from": "2026-12-14",
+                "through": "2026-12-20",
+                "quantity": 2,
+                "feeCents": 0
+              }
+            ]
+          },
+          "own": {
+            "scope": "invoice-fee-preview-v1",
+            "state": "ready",
+            "weeks": [
+              {
+                "from": "2026-12-28",
+                "through": "2027-01-03",
+                "quantity": 0,
+                "feeCents": 0
+              }
+            ]
+          }
+        }
+      },
+      "grouped": {
+        "profile": "alternate-unindexed-grouped-reader",
+        "requests": 133,
+        "groups": 133,
+        "minOrders": 49,
+        "maxOrders": 58,
+        "groupSize": 64,
+        "originalBrowser": true,
+        "originalProjection": false,
+        "trialIndex": false,
+        "nativeAcceptance": false
+      },
+      "snapshot": {
+        "A": {
+          "runs": [
+            {
+              "method": "original",
+              "milliseconds": 4143.977,
+              "questions": 1867,
+              "checkedLockAndRelease": false
+            },
+            {
+              "method": "grouped",
+              "milliseconds": 503.943,
+              "questions": 1803,
+              "checkedLockAndRelease": true
+            },
+            {
+              "method": "grouped",
+              "milliseconds": 477.247,
+              "questions": 1803,
+              "checkedLockAndRelease": false
+            },
+            {
+              "method": "original",
+              "milliseconds": 3997.369,
+              "questions": 1861,
+              "checkedLockAndRelease": true
+            },
+            {
+              "method": "original",
+              "milliseconds": 4276.211,
+              "questions": 1861,
+              "checkedLockAndRelease": false
+            },
+            {
+              "method": "grouped",
+              "milliseconds": 481.788,
+              "questions": 1803,
+              "checkedLockAndRelease": false
+            }
+          ],
+          "rows": {
+            "orders": 59,
+            "items": 8,
+            "movements": 124,
+            "general_ledger": 218
+          },
+          "commandRows": 712,
+          "allFieldsAndOrderEqual": true,
+          "originalCommandTableUnchanged": true,
+          "trialIndexPresent": false,
+          "medianMilliseconds": {
+            "original": 4143.977,
+            "grouped": 481.788
+          }
+        },
+        "B": {
+          "runs": [
+            {
+              "method": "original",
+              "milliseconds": 87.51,
+              "questions": 227,
+              "checkedLockAndRelease": false
+            },
+            {
+              "method": "grouped",
+              "milliseconds": 59.167,
+              "questions": 216,
+              "checkedLockAndRelease": true
+            },
+            {
+              "method": "grouped",
+              "milliseconds": 56.932,
+              "questions": 216,
+              "checkedLockAndRelease": false
+            },
+            {
+              "method": "original",
+              "milliseconds": 88.366,
+              "questions": 220,
+              "checkedLockAndRelease": true
+            },
+            {
+              "method": "original",
+              "milliseconds": 221.196,
+              "questions": 220,
+              "checkedLockAndRelease": false
+            },
+            {
+              "method": "grouped",
+              "milliseconds": 46.516,
+              "questions": 216,
+              "checkedLockAndRelease": false
+            }
+          ],
+          "rows": {
+            "orders": 5,
+            "items": 5,
+            "movements": 21,
+            "general_ledger": 80
+          },
+          "commandRows": 55,
+          "allFieldsAndOrderEqual": true,
+          "originalCommandTableUnchanged": true,
+          "trialIndexPresent": false,
+          "medianMilliseconds": {
+            "original": 88.366,
+            "grouped": 56.932
+          }
+        }
+      },
+      "batches": {
+        "A": {
+          "runs": [
+            {
+              "method": "original",
+              "questions": 59,
+              "milliseconds": 3609.381,
+              "contendedThenReleased": null
+            },
+            {
+              "method": "grouped",
+              "questions": 1,
+              "milliseconds": 68.96,
+              "contendedThenReleased": true
+            },
+            {
+              "method": "grouped",
+              "questions": 1,
+              "milliseconds": 68.076,
+              "contendedThenReleased": null
+            },
+            {
+              "method": "original",
+              "questions": 59,
+              "milliseconds": 3646.071,
+              "contendedThenReleased": true
+            },
+            {
+              "method": "original",
+              "questions": 59,
+              "milliseconds": 3677.032,
+              "contendedThenReleased": null
+            },
+            {
+              "method": "grouped",
+              "questions": 1,
+              "milliseconds": 78.265,
+              "contendedThenReleased": null
+            }
+          ],
+          "commandRows": 712,
+          "orders": 59,
+          "withBatches": 15,
+          "withoutBatches": 44,
+          "originalColumnsAndValuesUnchanged": true,
+          "matchesEveryOrder": true,
+          "trialIndexPresent": false,
+          "medianMilliseconds": {
+            "original": 3646.071,
+            "grouped": 68.96
+          }
+        },
+        "B": {
+          "runs": [
+            {
+              "method": "original",
+              "questions": 5,
+              "milliseconds": 1.272,
+              "contendedThenReleased": null
+            },
+            {
+              "method": "grouped",
+              "questions": 1,
+              "milliseconds": 0.255,
+              "contendedThenReleased": true
+            },
+            {
+              "method": "grouped",
+              "questions": 1,
+              "milliseconds": 0.344,
+              "contendedThenReleased": null
+            },
+            {
+              "method": "original",
+              "questions": 5,
+              "milliseconds": 1.238,
+              "contendedThenReleased": true
+            },
+            {
+              "method": "original",
+              "questions": 5,
+              "milliseconds": 0.919,
+              "contendedThenReleased": null
+            },
+            {
+              "method": "grouped",
+              "questions": 1,
+              "milliseconds": 0.272,
+              "contendedThenReleased": null
+            }
+          ],
+          "commandRows": 55,
+          "orders": 5,
+          "withBatches": 1,
+          "withoutBatches": 4,
+          "originalColumnsAndValuesUnchanged": true,
+          "matchesEveryOrder": true,
+          "trialIndexPresent": false,
+          "medianMilliseconds": {
+            "original": 1.238,
+            "grouped": 0.272
+          }
+        }
+      },
+      "lastUnit": {
+        "status": "PASS",
+        "step": "complete",
+        "before": {
+          "physicalUnits": 1,
+          "activeOrders": 0,
+          "activeReservations": 0,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 0
+        },
+        "winnerReplayIdentical": true,
+        "rollbackCauses": [
+          1020
+        ],
+        "stockRejected": true,
+        "sameConnectionBin123": 1,
+        "reserved": {
+          "physicalUnits": 1,
+          "activeOrders": 1,
+          "activeReservations": 1,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 1
+        },
+        "cancellationReplayIdentical": true,
+        "pickRollbackCauses": [
+          1020
+        ],
+        "cancelledPickRejected": true,
+        "sameConnectionSalesOrder123": 1,
+        "pickListItems": 0,
+        "after": {
+          "physicalUnits": 1,
+          "activeOrders": 0,
+          "activeReservations": 0,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 2
+        }
+      }
+    },
+    "erp-uploaded-control": {
+      "application": "c3244b96db6df4a4ac7731a921a0e7cda37f6f14",
+      "start": "2026-12-21T22:08:59.382194+00:00",
+      "end": "2026-12-21T22:15:47.644387+00:00",
+      "seconds": 408.26,
+      "exit": 2,
+      "serverSHA256": "060bece4d50f07cb9dd0ee10159ca16ff0ea9f0177ee1b0331dcd624f2bcd33e",
+      "browserSHA256": "2c8d32d29dc6781c35ae196ea83299d507ac88fc339301abe74672feda299779",
+      "profile": "original",
+      "bootstrap": "BLOCKED",
+      "isolation": "BLOCKED",
+      "runtimeRemoved": true,
+      "nativeCases": {
+        "PASS": 55
+      },
+      "serviceCases": {
+        "PASS": 12
+      },
+      "compiledCases": {
+        "PASS": 13,
+        "FAIL": 1
+      },
+      "compiled": "FAIL",
+      "compiledBrowser": "PASS",
+      "reports": {
+        "bootstrap-results.json": "4ba6fdeae8966614640d8fc366eee2157698711a01023da9c5ff4c60081b715b",
+        "borvat-compiled-http.json": "16f0d41a29414143a48e6cd3bf8ee3bed97f0fff784be31ed21bb2516e3094d5",
+        "borvat-native-cycle.json": "4f1acf8e3dfb15b091c24159447fde784fc50302fa9b44c6f712605ad421ecdf",
+        "native-tests.json": "7a731fd16819ebe94bc6c3ce16ac0bcccf449c243e1e8ac768ac5af946d32119"
+      },
+      "B01": {
+        "status": "NOT_RUN"
+      },
+      "merchant": {
+        "status": "FAIL",
+        "stage": "older · invoice"
+      }
+    },
+    "erp-fixed-control": {
+      "application": "219470b448c6c3a2af402bac46d15f2903ffdd1b",
+      "start": "2026-12-21T22:26:38.715012+00:00",
+      "end": "2026-12-21T22:39:00.275199+00:00",
+      "seconds": 741.56,
+      "exit": 2,
+      "serverSHA256": "d46d8ebb4e7f88ff1bc4961ef156f075369d6db2d71b56e0dd5c2af6876f250d",
+      "browserSHA256": "2c8d32d29dc6781c35ae196ea83299d507ac88fc339301abe74672feda299779",
+      "profile": "original",
+      "bootstrap": "BLOCKED",
+      "isolation": "BLOCKED",
+      "runtimeRemoved": true,
+      "nativeCases": {
+        "PASS": 55,
+        "FAIL": 1
+      },
+      "serviceCases": {
+        "PASS": 12
+      },
+      "compiledCases": {
+        "PASS": 13
+      },
+      "compiled": "PASS",
+      "compiledBrowser": "PASS",
+      "reports": {
+        "bootstrap-results.json": "1975ea5389115b12c3ba3959bf6bce7bacad01685c9811e87a8d0f3d3b30cc60",
+        "borvat-compiled-http.json": "f1a87e2abf6a8bbd9333e1832c1e1870030f1a09e9b4ab892f4db1ed9e5edcff",
+        "borvat-native-cycle.json": "f5c5ce2b3fbd56c973b066163a57167201e9d2b289b2527eabde6aafe849adef",
+        "native-tests.json": "24f4d30950df4a2a8819bb9a96c79371c44ade374006544f4f5ad57197cd9cb5"
+      },
+      "B01": {
+        "status": "FAIL",
+        "scenarios": {
+          "PASS": 14
+        },
+        "pageErrors": 0,
+        "timeoutMilliseconds": 10000
+      },
+      "merchant": {
+        "status": "PASS",
+        "stage": "complete",
+        "possession": {
+          "sunday": {
+            "at": "2026-12-06T22:59:30.000Z",
+            "due": "2026-12-16"
+          },
+          "monday": {
+            "at": "2026-12-06T23:01:00.000Z",
+            "due": "2026-12-23"
+          }
+        },
+        "zone": "Europe/Amsterdam",
+        "reportedAt": "2026-12-06T23:01:00.000Z",
+        "documents": [
+          {
+            "company": "TEST-A",
+            "issuer": "delegated",
+            "amountCents": 2000,
+            "quantity": 1,
+            "creditCents": 2000,
+            "balancedVouchers": 6
+          },
+          {
+            "company": "TEST-A",
+            "issuer": "delegated",
+            "amountCents": 10000,
+            "quantity": 5,
+            "creditCents": 0,
+            "balancedVouchers": 3
+          },
+          {
+            "company": "TEST-B",
+            "issuer": "seller",
+            "amountCents": 4000,
+            "quantity": 2,
+            "creditCents": 0,
+            "balancedVouchers": 3
+          }
+        ],
+        "illustration": {
+          "delegated": {
+            "matchedCents": 12000,
+            "olderPayoutCents": 2000,
+            "creditedCents": 2000,
+            "remainingCents": 8000
+          },
+          "seller": {
+            "matchedCents": 3600,
+            "feeCents": 400,
+            "paidWhileHeldCents": 1600,
+            "releasedCents": 2000
+          }
+        },
+        "issue": {
+          "issuerTimes": [
+            1797892488747,
+            1797892490421
+          ],
+          "reconciledReferences": 2,
+          "delegated": {
+            "scope": "invoice-fee-preview-v1",
+            "state": "ready",
+            "weeks": [
+              {
+                "from": "2026-12-28",
+                "through": "2027-01-03",
+                "quantity": 0,
+                "feeCents": 0
+              },
+              {
+                "from": "2026-12-21",
+                "through": "2026-12-27",
+                "quantity": 2,
+                "feeCents": 0
+              }
+            ]
+          },
+          "own": {
+            "scope": "invoice-fee-preview-v1",
+            "state": "ready",
+            "weeks": [
+              {
+                "from": "2026-12-28",
+                "through": "2027-01-03",
+                "quantity": 0,
+                "feeCents": 0
+              }
+            ]
+          }
+        }
+      }
+    },
+    "erp-fixed-measured": {
+      "application": "219470b448c6c3a2af402bac46d15f2903ffdd1b",
+      "start": "2026-12-21T22:39:59.603536+00:00",
+      "end": "2026-12-21T22:53:17.011808+00:00",
+      "seconds": 797.4,
+      "exit": 0,
+      "serverSHA256": "d46d8ebb4e7f88ff1bc4961ef156f075369d6db2d71b56e0dd5c2af6876f250d",
+      "browserSHA256": "2c8d32d29dc6781c35ae196ea83299d507ac88fc339301abe74672feda299779",
+      "profile": "temporary index",
+      "bootstrap": "NATIVE_CANDIDATE_EXECUTED",
+      "isolation": "BLOCKED",
+      "runtimeRemoved": true,
+      "nativeCases": {
+        "PASS": 56
+      },
+      "serviceCases": {
+        "PASS": 12
+      },
+      "compiledCases": {
+        "PASS": 13
+      },
+      "compiled": "PASS",
+      "compiledBrowser": "PASS",
+      "reports": {
+        "bootstrap-results.json": "452725eefaee17cb5d3314fd75298a5b258d897b0ac1ff61d43fbfe587b33685",
+        "borvat-batch-reads.json": "f8fa91d4c203dcb789fe8ed854a44f37c0792a10d3fb2ba5d4f3c5890636d481",
+        "borvat-compiled-http.json": "55c417875a85bc2828735f0a08970a06fac294e561cf9389916497b4fe24527a",
+        "borvat-index-trial.json": "42f7e472f807b6ff070e06ba47db53be80f6000f5ec38516626bb1a81c83421c",
+        "borvat-native-cycle.json": "eb8b04aa821285294c6ee1239609c5afdc774284d1ee3374e37bc1f6e62bedd5",
+        "borvat-snapshot-pair.json": "58bb345109bf619ef6c41c0459a8a0db31048da61e9cdb975bff18028dd7be2a",
+        "borvat-stock-retry.json": "d92317ec71c679327c30a2c5b22786610fb6550c1b080f3aeef095e93ed3b478",
+        "native-tests.json": "318c3e911088e341879017c082451e39d6c457771f5b383e55a988f5f45eb392"
+      },
+      "B01": {
+        "status": "PASS",
+        "scenarios": {
+          "PASS": 20
+        },
+        "pageErrors": 0
+      },
+      "merchant": {
+        "status": "PASS",
+        "stage": "complete",
+        "possession": {
+          "sunday": {
+            "at": "2026-12-06T22:59:30.000Z",
+            "due": "2026-12-16"
+          },
+          "monday": {
+            "at": "2026-12-06T23:01:00.000Z",
+            "due": "2026-12-23"
+          }
+        },
+        "zone": "Europe/Amsterdam",
+        "reportedAt": "2026-12-06T23:01:00.000Z",
+        "documents": [
+          {
+            "company": "TEST-A",
+            "issuer": "delegated",
+            "amountCents": 2000,
+            "quantity": 1,
+            "creditCents": 2000,
+            "balancedVouchers": 6
+          },
+          {
+            "company": "TEST-A",
+            "issuer": "delegated",
+            "amountCents": 10000,
+            "quantity": 5,
+            "creditCents": 0,
+            "balancedVouchers": 3
+          },
+          {
+            "company": "TEST-B",
+            "issuer": "seller",
+            "amountCents": 4000,
+            "quantity": 2,
+            "creditCents": 0,
+            "balancedVouchers": 3
+          }
+        ],
+        "illustration": {
+          "delegated": {
+            "matchedCents": 12000,
+            "olderPayoutCents": 2000,
+            "creditedCents": 2000,
+            "remainingCents": 8000
+          },
+          "seller": {
+            "matchedCents": 3600,
+            "feeCents": 400,
+            "paidWhileHeldCents": 1600,
+            "releasedCents": 2000
+          }
+        },
+        "issue": {
+          "issuerTimes": [
+            1797893381649,
+            1797893383508
+          ],
+          "reconciledReferences": 2,
+          "delegated": {
+            "scope": "invoice-fee-preview-v1",
+            "state": "ready",
+            "weeks": [
+              {
+                "from": "2026-12-28",
+                "through": "2027-01-03",
+                "quantity": 0,
+                "feeCents": 0
+              },
+              {
+                "from": "2026-12-21",
+                "through": "2026-12-27",
+                "quantity": 2,
+                "feeCents": 0
+              }
+            ]
+          },
+          "own": {
+            "scope": "invoice-fee-preview-v1",
+            "state": "ready",
+            "weeks": [
+              {
+                "from": "2026-12-28",
+                "through": "2027-01-03",
+                "quantity": 0,
+                "feeCents": 0
+              }
+            ]
+          }
+        }
+      },
+      "index": {
+        "scope": "Disposable test database A, B01 only",
+        "install": {
+          "rows": 369,
+          "originalColumnsAndValuesUnchanged": true,
+          "before": {
+            "access": "ALL",
+            "indexed": false,
+            "estimatedRows": 353
+          },
+          "after": {
+            "access": "ref",
+            "indexed": true,
+            "estimatedRows": 1
+          }
+        },
+        "remove": {
+          "rows": 709,
+          "originalColumnsAndValuesUnchanged": true,
+          "before": {
+            "access": "ref",
+            "indexed": true,
+            "estimatedRows": 1
+          },
+          "after": {
+            "access": "ALL",
+            "indexed": false,
+            "estimatedRows": 660
+          }
+        }
+      },
+      "snapshot": {
+        "A": {
+          "runs": [
+            {
+              "method": "original",
+              "milliseconds": 4985.635,
+              "questions": 1867,
+              "checkedLockAndRelease": false
+            },
+            {
+              "method": "grouped",
+              "milliseconds": 720.687,
+              "questions": 1803,
+              "checkedLockAndRelease": true
+            },
+            {
+              "method": "grouped",
+              "milliseconds": 782.95,
+              "questions": 1803,
+              "checkedLockAndRelease": false
+            },
+            {
+              "method": "original",
+              "milliseconds": 4887.716,
+              "questions": 1861,
+              "checkedLockAndRelease": true
+            },
+            {
+              "method": "original",
+              "milliseconds": 5293.75,
+              "questions": 1861,
+              "checkedLockAndRelease": false
+            },
+            {
+              "method": "grouped",
+              "milliseconds": 674.471,
+              "questions": 1803,
+              "checkedLockAndRelease": false
+            }
+          ],
+          "rows": {
+            "orders": 59,
+            "items": 8,
+            "movements": 124,
+            "general_ledger": 218
+          },
+          "commandRows": 711,
+          "allFieldsAndOrderEqual": true,
+          "originalCommandTableUnchanged": true,
+          "trialIndexPresent": false,
+          "medianMilliseconds": {
+            "original": 4985.635,
+            "grouped": 720.687
+          }
+        },
+        "B": {
+          "runs": [
+            {
+              "method": "original",
+              "milliseconds": 142.911,
+              "questions": 227,
+              "checkedLockAndRelease": false
+            },
+            {
+              "method": "grouped",
+              "milliseconds": 72.32,
+              "questions": 216,
+              "checkedLockAndRelease": true
+            },
+            {
+              "method": "grouped",
+              "milliseconds": 85.202,
+              "questions": 216,
+              "checkedLockAndRelease": false
+            },
+            {
+              "method": "original",
+              "milliseconds": 87.029,
+              "questions": 220,
+              "checkedLockAndRelease": true
+            },
+            {
+              "method": "original",
+              "milliseconds": 73.964,
+              "questions": 220,
+              "checkedLockAndRelease": false
+            },
+            {
+              "method": "grouped",
+              "milliseconds": 85.381,
+              "questions": 216,
+              "checkedLockAndRelease": false
+            }
+          ],
+          "rows": {
+            "orders": 5,
+            "items": 5,
+            "movements": 21,
+            "general_ledger": 80
+          },
+          "commandRows": 55,
+          "allFieldsAndOrderEqual": true,
+          "originalCommandTableUnchanged": true,
+          "trialIndexPresent": false,
+          "medianMilliseconds": {
+            "original": 87.029,
+            "grouped": 85.202
+          }
+        }
+      },
+      "batches": {
+        "A": {
+          "runs": [
+            {
+              "method": "original",
+              "questions": 59,
+              "milliseconds": 4359.018,
+              "contendedThenReleased": null
+            },
+            {
+              "method": "grouped",
+              "questions": 1,
+              "milliseconds": 84.868,
+              "contendedThenReleased": true
+            },
+            {
+              "method": "grouped",
+              "questions": 1,
+              "milliseconds": 75.938,
+              "contendedThenReleased": null
+            },
+            {
+              "method": "original",
+              "questions": 59,
+              "milliseconds": 4312.465,
+              "contendedThenReleased": true
+            },
+            {
+              "method": "original",
+              "questions": 59,
+              "milliseconds": 4580.902,
+              "contendedThenReleased": null
+            },
+            {
+              "method": "grouped",
+              "questions": 1,
+              "milliseconds": 75.871,
+              "contendedThenReleased": null
+            }
+          ],
+          "commandRows": 711,
+          "orders": 59,
+          "withBatches": 15,
+          "withoutBatches": 44,
+          "originalColumnsAndValuesUnchanged": true,
+          "matchesEveryOrder": true,
+          "trialIndexPresent": false,
+          "medianMilliseconds": {
+            "original": 4359.018,
+            "grouped": 75.938
+          }
+        },
+        "B": {
+          "runs": [
+            {
+              "method": "original",
+              "questions": 5,
+              "milliseconds": 1.082,
+              "contendedThenReleased": null
+            },
+            {
+              "method": "grouped",
+              "questions": 1,
+              "milliseconds": 0.245,
+              "contendedThenReleased": true
+            },
+            {
+              "method": "grouped",
+              "questions": 1,
+              "milliseconds": 0.45,
+              "contendedThenReleased": null
+            },
+            {
+              "method": "original",
+              "questions": 5,
+              "milliseconds": 1.48,
+              "contendedThenReleased": true
+            },
+            {
+              "method": "original",
+              "questions": 5,
+              "milliseconds": 1.267,
+              "contendedThenReleased": null
+            },
+            {
+              "method": "grouped",
+              "questions": 1,
+              "milliseconds": 0.324,
+              "contendedThenReleased": null
+            }
+          ],
+          "commandRows": 55,
+          "orders": 5,
+          "withBatches": 1,
+          "withoutBatches": 4,
+          "originalColumnsAndValuesUnchanged": true,
+          "matchesEveryOrder": true,
+          "trialIndexPresent": false,
+          "medianMilliseconds": {
+            "original": 1.267,
+            "grouped": 0.324
+          }
+        }
+      },
+      "lastUnit": {
+        "status": "PASS",
+        "step": "complete",
+        "before": {
+          "physicalUnits": 1,
+          "activeOrders": 0,
+          "activeReservations": 0,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 0
+        },
+        "winnerReplayIdentical": true,
+        "rollbackCauses": [
+          1020
+        ],
+        "stockRejected": true,
+        "sameConnectionBin123": 1,
+        "reserved": {
+          "physicalUnits": 1,
+          "activeOrders": 1,
+          "activeReservations": 1,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 1
+        },
+        "cancellationReplayIdentical": true,
+        "pickRollbackCauses": [
+          1020
+        ],
+        "cancelledPickRejected": true,
+        "sameConnectionSalesOrder123": 1,
+        "pickListItems": 0,
+        "after": {
+          "physicalUnits": 1,
+          "activeOrders": 0,
+          "activeReservations": 0,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 2
+        }
+      }
+    }
+  }
+}

@@ -60,3 +60,17 @@ For an assigned channel, a different exercise requires a local compile flag. The
 ## Mobile labels
 
 A screenshot of the German desk at 390 pixels showed the last letter of `Rechnungsanfragen` below the rest of the word. The button fit inside the viewport, so a page overflow check missed it. The [browser case](../../../apps/seller-center/scripts/focus-browser.mjs) reproduced a split from 375 pixels in `wrap-before-work-walk-b-ch`. The two main actions now use the intrinsic width of the label, icon and count. The second button moves as a unit when space runs out. The same test measures individual word rectangles at 320, 360, 375, 390, 414 and 480 pixels in Dutch, German, French, English and Arabic. `wrap-a-work-walk-b-ch`, `wrap-a-work-walk-b-ff` and `wrap-a-work-walk-b-wk` cover Chromium, Firefox and WebKit respectively.
+
+## Five checks of the packaged lab
+
+The [measured V4 package](evidence/review.json) contains the same inner `BORVAT-Team-Lab.zip` used for all five runs below. [The browser report index](evidence/browsers.json) records the archive digest and observation count for each. The source was a clean checkout of `26ba853`. The runs use separate synthetic fixtures. A count represents assertions grouped by the runner, not unique user actions.
+
+| Command key | Observations | What to look for |
+| --- | ---: | --- |
+| `fixed-wallet-app-b-merchants` | 19 | Six approved shops. The seller keeps the €100 receipt week, the €50 hold against a prior order and €10 awaiting possession separate. Twenty delegated originals yield a €0.70 estimate. |
+| `fixed-wallet-app-b-pages` | 8 | A hold outside the first page still changes the correct week. Other stores cannot see its adjustment. |
+| `fixed-hold-view-a-timely` | 9 | The two views agree on when the hand-in happened and when it was reported. The warehouse counts units separately. |
+| `fixed-hold-view-a-late` | 9 | Delayed evidence requires review. A second shop receives no observation. A quantity discrepancy cannot confirm arrival. |
+| `fixed-hold-view-a-support` | 6 | A lost acknowledgement and a retry leave one question after reload. Switching shop from another tab retires the previous thread and draft. A leading zero survives the scanner. |
+
+The five procedures are listed in [the replay guide](REPLAY.md). The [public shopping examples](BUYERS.md) and the merchant workbench use different data sets. None of these checks needed genuine shopper credentials.

@@ -1,0 +1,169 @@
+{
+  "scope": "One clean application revision, synthetic examples. Firefox and WebKit opened files directly. Managed Chromium used an intercepted local page with the same files. Visits equal to zero denote a layout check only.",
+  "source": {
+    "content_sha256": "42d6a0a619c493044f2caee0ac4dd9fed849c533c8ba6ab5e583b0bd6ee282a7",
+    "head": "26ba85357242b4f1811e4cb317a9e568cdc46130",
+    "branch": "DETACHED",
+    "dirtyPathCount": 0
+  },
+  "command": "ready-kit",
+  "archive": {
+    "name": "BORVAT-Review-V4.zip",
+    "entries": 23,
+    "bytes": 47621402,
+    "sha256": "41175b44c8743bf2bd8aff07c783f1e165399b46490d3bf024448be54e2fffa8",
+    "contents": {
+      "START.html": "b6267b9a83637e035d44143ed6610d64f8fc30fe005ac1ac76a82b51d2e98121",
+      "START-AR.html": "1bf6036f5ebf7a9ae053203cd1b53a01725b92f11b727290ed467dd912f0e509",
+      "START.txt": "9a6fb396eca1fb226a82468964c2a56162d91d0b3f0e49f5f38cad75fba8da75",
+      "manrope.LICENSE.txt": "638bcd49dc65d44e9b7c427147ace7929dce7f1b51ea36c841c00c1fd500df21",
+      "noto-sans-arabic.LICENSE.txt": "91053c23e8a0fe5fc9b5fdbe5ff74ceffd66f6f996c123f1a6ca4c23487c1fff",
+      "BORVAT-Chat-Demo.html": "cdf7d41d7e57bd4569044ab6405a973053a2c888d3c9808ac46789b12943adc3",
+      "BORVAT-Chat-Demo-AR.html": "488d178cac21af1a1c76b8f784af21c6aa8ed9c4d85c445a7963fcc994ea667d",
+      "BORVAT-Kompas.html": "735e0ee4b1c53eb6986df26d2e98b84ed3876cb5e5c0ddd7c1d1319a13f5cc57",
+      "BORVAT-Kompas-AR.html": "a9346a603a4f28c4c2894b2701a339cab0e4eab77a0a35165742d7492aa7eb5a",
+      "BORVAT-Conversations.html": "c25413a4d11864c07404eeba6b60dc214a7ecce63c0c09df212f3a3e0f049810",
+      "BORVAT-Conversations-AR.html": "a739eae8db4aaf2f72b39d6327179f0ddddd4a7745a328b84c7fd73affd84920",
+      "BORVAT-Merchants.html": "f735ddf0d2c0d43b6f1f0daea776d3d554872c41db1881d4357e7cd52052e567",
+      "BORVAT-Merchants-AR.html": "181756221028c09f9cc3af20376af022678323d841e94d3b9f862fe3526bbdb2",
+      "BORVAT-Receipts.html": "28001ba52b9ece2d3b70b1b47b18aad3fe677976ba8418f72adec9aabf92694d",
+      "BORVAT-Receipts-AR.html": "2526bdc3a2f47ce867014fc8141c9ab5aa512add422fcbe81ee27d7cb0ccd0db",
+      "BORVAT-Discovery-AR.html": "4cc6f8025012dbe2f19f0c5f3548fb7ef0961b1a28c8afb8a8f41e595c00e6e6",
+      "BORVAT-Login.zip": "3cefbd25b835b976696e66bc1ced9d628dae576d86a52ee576e5e96560320939",
+      "BORVAT-Kompas.mcpb": "d7ac36f6bc7a4f5e8ebae3811f46f7e5a019516d02bbcef02f3a8254eea8489c",
+      "BORVAT-Shopping.zip": "90bb013b113ae37c7ecb9524e5f547180d969f7c66713be94c3418d592f2ee39",
+      "BORVAT-Team-Lab.zip": "831152eac2f871b8541b798f7e9cfc790aa2adf9d1fb7b55677fa57d67d5038a",
+      "BORVAT-Seller.html": "1eff675e4e08893f772b908ef260a66518b969e363d7ddb4bb43f26e6ac92652",
+      "BORVAT-Seller-AR.html": "c972829d6520f4a4f3a5852d9aa2b18ebe44f60ab62df94e7582acde987a11a0",
+      "SHA256SUMS": "02180e264f1d5f4027cf67931ad300e8d7da69c9fca187c3dce63952656e4f97"
+    }
+  },
+  "checks": {
+    "ready-kit-chromium": [
+      {
+        "engine": "chromium",
+        "direct": false,
+        "lang": "nl",
+        "width": 1440,
+        "links": 18,
+        "visits": 18,
+        "audit": true,
+        "errors": 0
+      },
+      {
+        "engine": "chromium",
+        "direct": false,
+        "lang": "ar",
+        "width": 390,
+        "links": 18,
+        "visits": 18,
+        "audit": true,
+        "errors": 0
+      },
+      {
+        "engine": "chromium",
+        "direct": false,
+        "lang": "nl",
+        "width": 320,
+        "links": 18,
+        "visits": 0,
+        "audit": true,
+        "errors": 0
+      },
+      {
+        "engine": "chromium",
+        "direct": false,
+        "lang": "ar",
+        "width": 1366,
+        "links": 18,
+        "visits": 0,
+        "audit": true,
+        "errors": 0
+      }
+    ],
+    "ready-kit-firefox": [
+      {
+        "engine": "firefox",
+        "direct": true,
+        "lang": "nl",
+        "width": 1440,
+        "links": 18,
+        "visits": 18,
+        "audit": false,
+        "errors": 0
+      },
+      {
+        "engine": "firefox",
+        "direct": true,
+        "lang": "ar",
+        "width": 390,
+        "links": 18,
+        "visits": 18,
+        "audit": false,
+        "errors": 0
+      },
+      {
+        "engine": "firefox",
+        "direct": true,
+        "lang": "nl",
+        "width": 320,
+        "links": 18,
+        "visits": 0,
+        "audit": false,
+        "errors": 0
+      },
+      {
+        "engine": "firefox",
+        "direct": true,
+        "lang": "ar",
+        "width": 1366,
+        "links": 18,
+        "visits": 0,
+        "audit": false,
+        "errors": 0
+      }
+    ],
+    "ready-kit-webkit": [
+      {
+        "engine": "webkit",
+        "direct": true,
+        "lang": "nl",
+        "width": 1440,
+        "links": 18,
+        "visits": 18,
+        "audit": false,
+        "errors": 0
+      },
+      {
+        "engine": "webkit",
+        "direct": true,
+        "lang": "ar",
+        "width": 390,
+        "links": 18,
+        "visits": 18,
+        "audit": false,
+        "errors": 0
+      },
+      {
+        "engine": "webkit",
+        "direct": true,
+        "lang": "nl",
+        "width": 320,
+        "links": 18,
+        "visits": 0,
+        "audit": false,
+        "errors": 0
+      },
+      {
+        "engine": "webkit",
+        "direct": true,
+        "lang": "ar",
+        "width": 1366,
+        "links": 18,
+        "visits": 0,
+        "audit": false,
+        "errors": 0
+      }
+    ]
+  }
+}

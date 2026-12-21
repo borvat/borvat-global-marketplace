@@ -1,0 +1,140 @@
+{
+  "scope": "GitHub pull-request checks queried by commit on the named open drafts. Each run is a point-in-time observation. No deployment job ran. A documentation commit can trigger another run.",
+  "observations": [
+    {
+      "pr": 50,
+      "requestedCommit": "a340188f6dc388e544617d32ee021e04325f251e",
+      "run": 50165892519,
+      "url": "https://github.com/borvat/borvat-global-marketplace/actions/runs/50165892519",
+      "workflow": "BORVAT preparation evidence (no deploy)",
+      "conclusion": "failure",
+      "observedUTC": "2026-12-21 22:37:14 UTC",
+      "jobs": [
+        {
+          "id": 154700873479,
+          "name": "app-checks",
+          "conclusion": "success",
+          "failedSteps": []
+        },
+        {
+          "id": 154700873465,
+          "name": "foundation",
+          "conclusion": "failure",
+          "failedSteps": [
+            {
+              "number": 6,
+              "name": "Run npm run source:check"
+            }
+          ]
+        },
+        {
+          "id": 154700872848,
+          "name": "prototype-regressions",
+          "conclusion": "success",
+          "failedSteps": []
+        },
+        {
+          "id": 154700873571,
+          "name": "recovery-completeness",
+          "conclusion": "failure",
+          "failedSteps": [
+            {
+              "number": 4,
+              "name": "Run npm run source:require-complete"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "pr": 54,
+      "requestedCommit": "c3244b96db6df4a4ac7731a921a0e7cda37f6f14",
+      "run": 50910205269,
+      "url": "https://github.com/borvat/borvat-global-marketplace/actions/runs/50910205269",
+      "workflow": "BORVAT preparation evidence (no deploy)",
+      "conclusion": "failure",
+      "observedUTC": "2026-12-21 22:37:14 UTC",
+      "jobs": [
+        {
+          "id": 157152664418,
+          "name": "app-checks",
+          "conclusion": "success",
+          "failedSteps": []
+        },
+        {
+          "id": 157152664351,
+          "name": "foundation",
+          "conclusion": "failure",
+          "failedSteps": [
+            {
+              "number": 6,
+              "name": "Run npm run source:check"
+            }
+          ]
+        },
+        {
+          "id": 157152663995,
+          "name": "prototype-regressions",
+          "conclusion": "success",
+          "failedSteps": []
+        },
+        {
+          "id": 157152664445,
+          "name": "recovery-completeness",
+          "conclusion": "failure",
+          "failedSteps": [
+            {
+              "number": 4,
+              "name": "Run npm run source:require-complete"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "pr": 54,
+      "requestedCommit": "26ba85357242b4f1811e4cb317a9e568cdc46130",
+      "run": 50915867549,
+      "url": "https://github.com/borvat/borvat-global-marketplace/actions/runs/50915867549",
+      "workflow": "BORVAT preparation evidence (no deploy)",
+      "conclusion": "failure",
+      "observedUTC": "2026-12-21 22:37:14 UTC",
+      "jobs": [
+        {
+          "id": 157172000744,
+          "name": "app-checks",
+          "conclusion": "success",
+          "failedSteps": []
+        },
+        {
+          "id": 157172001153,
+          "name": "foundation",
+          "conclusion": "failure",
+          "failedSteps": [
+            {
+              "number": 6,
+              "name": "Run npm run source:check"
+            }
+          ]
+        },
+        {
+          "id": 157172001217,
+          "name": "prototype-regressions",
+          "conclusion": "success",
+          "failedSteps": []
+        },
+        {
+          "id": 157172001451,
+          "name": "recovery-completeness",
+          "conclusion": "failure",
+          "failedSteps": [
+            {
+              "number": 4,
+              "name": "Run npm run source:require-complete"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
