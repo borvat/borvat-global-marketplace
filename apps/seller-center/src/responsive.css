@@ -518,7 +518,9 @@ dialog .side-nav p {
     font-size: 1.4rem;
   }
   .hero .actions .btn {
-    flex: 1 1 124px;
+    /* Wrap a whole action first, including its icon and count. */
+    flex: 1 1 max-content;
+    max-inline-size: 100%;
     padding: 8px;
     font-size: 0.86rem;
   }

@@ -35,6 +35,56 @@ async function restored(s, language = "nl", width = 1440) {
   await tid("today-open").waitFor();
   return page;
 }
+// An unclipped button may still split the last letter of a long word
+// onto a line of its own. Inspect the painted words after fonts load.
+async function primaryActions(page) {
+  const size = page.viewportSize();
+  for (const width of [320, 360, 375, 390, 414, 480]) {
+    await page.setViewportSize({ ...size, width });
+    await page.evaluate(() => document.fonts.ready);
+    const broken = await page
+      .locator(".hero .actions .btn")
+      .evaluateAll((buttons) => {
+        const errors = [];
+        if (buttons.length !== 2) errors.push("missing action");
+        for (const button of buttons) {
+          const box = button.getBoundingClientRect();
+          if (
+            box.left < 0 ||
+            box.right > innerWidth ||
+            button.scrollWidth > button.clientWidth + 1
+          )
+            errors.push("offscreen action");
+          const nodes = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+          while (nodes.nextNode()) {
+            const text = nodes.currentNode;
+            for (const match of text.data.matchAll(/[\p{L}\p{M}]{2,}/gu)) {
+              const word = match[0],
+                start = match.index;
+              const range = document.createRange();
+              range.setStart(text, start);
+              range.setEnd(text, start + word.length);
+              const rects = [...range.getClientRects()];
+              if (
+                !rects.length ||
+                rects.some(
+                  (rect) =>
+                    Math.abs(rect.top - rects[0].top) > 1 ||
+                    rect.left < box.left - 1 ||
+                    rect.right > box.right + 1,
+                )
+              )
+                errors.push(word);
+            }
+          }
+        }
+        return errors;
+      });
+    assert.deepEqual(broken, [], `Primary action at ${width}px`);
+  }
+  await page.setViewportSize(size);
+  record("the two primary actions keep words intact from 320 to 480 pixels");
+}
 await review("seller-focus", async () => {
   const following = await restored(sent(3));
   assert.equal(await tid("today-open").textContent(), "6");
@@ -85,6 +135,7 @@ await review("seller-focus", async () => {
       );
     };
     await focus("support");
+    await primaryActions(page);
     const first = await tid("focus-now").innerText();
     assert.ok(
       first.includes(t("pendingResponse")) &&
