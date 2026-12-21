@@ -86,8 +86,10 @@ def add_lab(archive):
             "packages/integration-contracts/command-journal.mjs"]
     lab += ["packages/markets/" + name + ".mjs" for name in
             ("index", "settlement", "statement-pages", "invoice-tiers", "invoice-usage", "delivery", "delivery-rates", "delivery-calendar", "demo-product", "reviews", "support", "private-contact", "gtin", "test-credit")]
+    # Include the pure proof validator imported by test-invoicing. The HTTP
+    # receiver and the two-site installer stay outside this offline archive.
     lab += ["packages/commerce-server/" + name + ".mjs" for name in
-            ("store", "order-inventory", "http", "catalog", "command-review", "lookup-only", "catalog-match", "price-sheets", "delivery-review", "seller-applications", "seller-statement", "seller-report", "seller-settlement", "statement-inputs", "statement-pages", "test-invoicing", "invoice-pages", "test-return-scans", "annual-goods", "commerce-errors", "order-feed", "product-reviews", "support",
+            ("store", "order-inventory", "http", "catalog", "command-review", "lookup-only", "catalog-match", "price-sheets", "delivery-review", "seller-applications", "seller-statement", "seller-report", "seller-settlement", "statement-inputs", "statement-pages", "test-invoicing", "test-native-documents", "invoice-pages", "test-return-scans", "annual-goods", "commerce-errors", "order-feed", "product-reviews", "support",
              "buyer-contact", "merchant-support", "questions", "payment-provider", "expired-payment", "provider-events", "payment-review", "product-safety", "refunds", "return-series", "test-shipments", "test-carrier", "test-carrier-transport", "test-return-carrier", "carrier-evidence", "dispatch", "withdrawal", "withdrawal-mail", "reconciliation")]
     for item in lab:
         archive.write(ROOT / item, "BORVAT/" + item)
@@ -121,6 +123,10 @@ def package(lab=False):
             archive.write(HERE.parent / "foundation/no-external-network.mjs", "BORVAT/no-external-network.mjs")
             archive.writestr("BORVAT/NOTICES.txt", notices())
         with zipfile.ZipFile(packed) as check:
+            if lab and any(Path(name).name in {
+                "native-receiver.mjs", "native-merchant.mjs", "native-installer.py"
+            } for name in check.namelist()):
+                raise RuntimeError("The offline lab cannot include native connections")
             if check.testzip() is not None:
                 raise RuntimeError("Archive verification failed")
             check.extractall(folder)
