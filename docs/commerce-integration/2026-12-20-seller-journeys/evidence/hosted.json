@@ -135,6 +135,75 @@
           ]
         }
       ]
+    },
+    {
+      "pr": 54,
+      "requestedCommit": "a4dbc7aa13b3d78b864d542663e4939b02213967",
+      "run": 50919279223,
+      "url": "https://github.com/borvat/borvat-global-marketplace/actions/runs/50919279223",
+      "workflow": "BORVAT preparation evidence (no deploy)",
+      "conclusion": "failure",
+      "observedUTC": "2026-12-21 22:55:41 UTC",
+      "jobs": [
+        {
+          "id": 157183619910,
+          "name": "app-checks",
+          "conclusion": "success",
+          "failedSteps": []
+        },
+        {
+          "id": 157183619505,
+          "name": "foundation",
+          "conclusion": "failure",
+          "failedSteps": [
+            {
+              "number": 6,
+              "name": "Run npm run source:check"
+            }
+          ],
+          "skippedSteps": [
+            {
+              "number": 7,
+              "name": "Run npm run test:core-money"
+            },
+            {
+              "number": 8,
+              "name": "Verify owner hold rejects advancement"
+            },
+            {
+              "number": 15,
+              "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020"
+            }
+          ]
+        },
+        {
+          "id": 157183620045,
+          "name": "prototype-regressions",
+          "conclusion": "success",
+          "failedSteps": []
+        },
+        {
+          "id": 157183619923,
+          "name": "recovery-completeness",
+          "conclusion": "failure",
+          "failedSteps": [
+            {
+              "number": 4,
+              "name": "Run npm run source:require-complete"
+            }
+          ]
+        }
+      ]
     }
-  ]
+  ],
+  "branchCheck": {
+    "observedUTC": "2026-12-21T23:07:21+00:00",
+    "prior": 51,
+    "observed": 52,
+    "priorUnchanged": 51,
+    "added": "integration/borvat-seller-journeys-20261220",
+    "addedHead": "a4dbc7aa13b3d78b864d542663e4939b02213967",
+    "main": "02243d583fb935555177d105e22ee45dc0b93a34",
+    "base": "a340188f6dc388e544617d32ee021e04325f251e"
+  }
 }

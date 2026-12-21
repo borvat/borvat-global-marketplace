@@ -91,3 +91,9 @@ A clean replay of `c3244b9` reached 55 successful warehouse cases and twelve ser
 - `219470b` adds the pure validator to the extracted test package. The first boot of the archive had detected its absence. The packaging check rejects the native HTTP connector and two-site installer. Neither is required to open the six-shop exercise.
 
 See `erp-contract-before`, `erp-contract-complete`, `erp-fixed-build`, `erp-fixed-rebuild` and the [site observations](evidence/native.json). The focused suite includes the seven new cases within its 95 cases. The 424-case service run includes those tests as well.
+
+## Recheck from a clean restoration
+
+The source fingerprint for `resumed-issuer-volume` matched the first upload at `c3244b9`, including two working files that were pending commit when it began. The later issuer correction affected the validation shared by both examples. To check the revised application, `restored-issuer-volume` started from the clean Git restoration of `a4dbc7a`. The [same command](../../../scripts/commerce-integration/invoice-pages-volume.mjs) used a fresh disposable store with temporary files in memory.
+
+All eight volume checkpoints from 1 to 5,000 had the same counts and cent totals on each of three reads. The export held 5,000 originals in 20 batches and 4,990 nonzero rows. The total reconciled to 11,355 cents. The second seller had zero matching orders. [Both 5,000-row observations](evidence/invoices.json) retain their separate timings. This exercise used the local simulated issuer. The independent posted ERPNext case is recorded above.

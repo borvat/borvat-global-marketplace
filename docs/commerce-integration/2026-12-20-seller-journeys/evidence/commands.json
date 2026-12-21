@@ -3375,6 +3375,18 @@
       "head": "e9eb2e69facbb7b5a33b2cbcfd6d763378ea2e31",
       "branch": "integration/borvat-seller-journeys-20261220",
       "dirtyPathCount": 2
+    },
+    "a4dbc7aa13b3-b06dd29e2788": {
+      "content_sha256": "b06dd29e27883fac37a1e92a51b1a32525f53d951b06b7f2a4d8526eca83ca12",
+      "head": "a4dbc7aa13b3d78b864d542663e4939b02213967",
+      "branch": "integration/borvat-seller-journeys-20261220",
+      "dirtyPathCount": 0
+    },
+    "a4dbc7aa13b3-b06dd29e2788-0-d": {
+      "content_sha256": "b06dd29e27883fac37a1e92a51b1a32525f53d951b06b7f2a4d8526eca83ca12",
+      "head": "a4dbc7aa13b3d78b864d542663e4939b02213967",
+      "branch": "DETACHED",
+      "dirtyPathCount": 0
     }
   },
   "reviews": {
@@ -25394,6 +25406,190 @@
       "observations": {
         "passMarkers": 6
       }
+    },
+    "erp-fixed-grouped": {
+      "source": "219470b448c6-5f9bf14cbb87",
+      "start": "2026-12-21T22:54:15+00:00",
+      "end": "2026-12-21T23:05:39+00:00",
+      "command": "export PREV=\"$EARLIER_LAB\" SYN=\"$NATIVE_LAB\"; export WMS=$SYN/wms ACCOUNTING=$SYN/accounting RUNTIME=$SYN/runtime; python3 -B \"$WORK/grouped_comparison.py\" native-fixed-grouped grouped",
+      "exit": 0,
+      "outputSHA256": "5fb8f9d1212607890ff64c51823679960a2fc945a370ac76997e556bfa4b20aa"
+    },
+    "posted-financial-figures": {
+      "source": "a4dbc7aa13b3-b06dd29e2788",
+      "start": "2026-12-21T22:55:25+00:00",
+      "end": "2026-12-21T22:55:25+00:00",
+      "command": "NODE_OPTIONS=\"--import=file://$PWD/scripts/foundation/no-external-network.mjs\" npm run --silent test:core-money",
+      "exit": 0,
+      "outputSHA256": "8f1b764dddc2b269139e0de19ebc77226cde8176fdd1c587ffa1e48fbce73738",
+      "observations": {
+        "nodeReports": {
+          "tests": [
+            10
+          ],
+          "pass": [
+            10
+          ],
+          "fail": [
+            0
+          ],
+          "cancelled": [
+            0
+          ],
+          "skipped": [
+            0
+          ],
+          "todo": [
+            0
+          ]
+        }
+      }
+    },
+    "posted-release-holds": {
+      "source": "a4dbc7aa13b3-b06dd29e2788",
+      "start": "2026-12-21T22:55:26+00:00",
+      "end": "2026-12-21T22:55:27+00:00",
+      "command": "NODE_OPTIONS=\"--import=file://$PWD/scripts/foundation/no-external-network.mjs\" npm run --silent test:foundation",
+      "exit": 0,
+      "outputSHA256": "e6f2248302173bee31ef12fb82478698ab9354646a4ca5b290e6f00431705325",
+      "observations": {
+        "nodeReports": {
+          "tests": [
+            9
+          ],
+          "pass": [
+            9
+          ],
+          "fail": [
+            0
+          ],
+          "cancelled": [
+            0
+          ],
+          "skipped": [
+            0
+          ],
+          "todo": [
+            0
+          ]
+        }
+      }
+    },
+    "posted-reviewed-source": {
+      "source": "a4dbc7aa13b3-b06dd29e2788",
+      "start": "2026-12-21T22:55:27+00:00",
+      "end": "2026-12-21T22:55:28+00:00",
+      "command": "NODE_OPTIONS=\"--import=file://$PWD/scripts/foundation/no-external-network.mjs\" npm run --silent commerce:source-review",
+      "exit": 0,
+      "outputSHA256": "91b6982a0339e0a2d98e8a4c9f7ef020b9cabcbe1052e548d1ff33d21db3e7a4"
+    },
+    "posted-current-assets": {
+      "source": "a4dbc7aa13b3-b06dd29e2788",
+      "start": "2026-12-21T22:55:29+00:00",
+      "end": "2026-12-21T22:55:29+00:00",
+      "command": "NODE_OPTIONS=\"--import=file://$PWD/scripts/foundation/no-external-network.mjs\" npm run --silent current:check",
+      "exit": 0,
+      "outputSHA256": "9f30e62962e509b413d34cdf8f103e41be67c40e0dcefe2d9d068a887dff7c9a"
+    },
+    "posted-verification": {
+      "source": "a4dbc7aa13b3-b06dd29e2788",
+      "start": "2026-12-21T22:55:30+00:00",
+      "end": "2026-12-21T22:55:30+00:00",
+      "command": "python3 -B docs/commerce-integration/2026-12-20-seller-journeys/verify.py",
+      "exit": 0,
+      "outputSHA256": "aa0e485c805199a279561d5f4af4d7c2882af70a95dfd5e60ffc228a4dfef613"
+    },
+    "posted-archive-proof": {
+      "source": "a4dbc7aa13b3-b06dd29e2788",
+      "start": "2026-12-21T22:55:30+00:00",
+      "end": "2026-12-21T22:55:31+00:00",
+      "command": "python3 -B docs/commerce-integration/2026-12-20-seller-journeys/verify.py \"$WORK/clean-ui/apps/marketplace/dist/BORVAT-Review-V4.zip\"",
+      "exit": 0,
+      "outputSHA256": "562fa5eed5571ad5b37113e57969f7a677167a587253ab506d5105a5b65dccad"
+    },
+    "restored-ready-uploaded-commerce-service": {
+      "source": "a4dbc7aa13b3-b06dd29e2788-0-d",
+      "start": "2026-12-21T22:57:59+00:00",
+      "end": "2026-12-21T23:00:43+00:00",
+      "command": "node --import ./scripts/foundation/no-external-network.mjs --test --test-concurrency=2 tests/commerce-server/*.test.mjs",
+      "exit": 0,
+      "outputSHA256": "f9bc681e503697973de919f05c8adeb5f0aa68a7520a1fe2e2fb22aeadd9cd74",
+      "observations": {
+        "nodeReports": {
+          "tests": [
+            424
+          ],
+          "pass": [
+            424
+          ],
+          "fail": [
+            0
+          ],
+          "cancelled": [
+            0
+          ],
+          "skipped": [
+            0
+          ],
+          "todo": [
+            0
+          ]
+        }
+      }
+    },
+    "restored-ready-uploaded-seller-center": {
+      "source": "a4dbc7aa13b3-b06dd29e2788-0-d",
+      "start": "2026-12-21T23:00:44+00:00",
+      "end": "2026-12-21T23:00:46+00:00",
+      "command": "node --import ./scripts/foundation/no-external-network.mjs --test apps/seller-center/tests/*.test.mjs",
+      "exit": 0,
+      "outputSHA256": "b56d8e74bc6c8e88b15fa7c7f60f292e96911204185da1e2553ca088ba00227d",
+      "observations": {
+        "nodeReports": {
+          "tests": [
+            43
+          ],
+          "pass": [
+            43
+          ],
+          "fail": [
+            0
+          ],
+          "cancelled": [
+            0
+          ],
+          "skipped": [
+            0
+          ],
+          "todo": [
+            0
+          ]
+        }
+      }
+    },
+    "restored-posted-reviewed-source": {
+      "source": "a4dbc7aa13b3-b06dd29e2788-0-d",
+      "start": "2026-12-21T23:00:47+00:00",
+      "end": "2026-12-21T23:00:47+00:00",
+      "command": "NODE_OPTIONS=\"--import=file://$PWD/scripts/foundation/no-external-network.mjs\" npm run --silent commerce:source-review",
+      "exit": 0,
+      "outputSHA256": "91b6982a0339e0a2d98e8a4c9f7ef020b9cabcbe1052e548d1ff33d21db3e7a4"
+    },
+    "restored-posted-current-assets": {
+      "source": "a4dbc7aa13b3-b06dd29e2788-0-d",
+      "start": "2026-12-21T23:00:48+00:00",
+      "end": "2026-12-21T23:00:49+00:00",
+      "command": "NODE_OPTIONS=\"--import=file://$PWD/scripts/foundation/no-external-network.mjs\" npm run --silent current:check",
+      "exit": 0,
+      "outputSHA256": "9f30e62962e509b413d34cdf8f103e41be67c40e0dcefe2d9d068a887dff7c9a"
+    },
+    "restored-issuer-volume": {
+      "source": "a4dbc7aa13b3-b06dd29e2788-0-d",
+      "start": "2026-12-21T23:05:44+00:00",
+      "end": "2026-12-21T23:09:48+00:00",
+      "command": "TMPDIR=/dev/shm node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/invoice-pages-volume.mjs",
+      "exit": 0,
+      "outputSHA256": "cbb9281b90448cdd2195e054eec14453e2d16c444524803b5cca1f04dfd9c5fb"
     }
   }
 }

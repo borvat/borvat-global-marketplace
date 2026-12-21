@@ -16,6 +16,7 @@ ROOT = HERE.parents[2]
 BASE = "a340188f6dc388e544617d32ee021e04325f251e"
 FIRST = "c3244b96db6df4a4ac7731a921a0e7cda37f6f14"
 PATCH = "26ba85357242b4f1811e4cb317a9e568cdc46130"
+PUBLISHED = "a4dbc7aa13b3d78b864d542663e4939b02213967"
 
 
 def fields(pairs):
@@ -67,6 +68,8 @@ def commands():
         ("uploaded-commerce-service", 417), ("erp-contract-fixtures", 7),
         ("erp-contract-complete", 95), ("fixed-commerce-service", 424),
         ("ready-uploaded-commerce-service", 424), ("ready-uploaded-seller-center", 43),
+        ("posted-financial-figures", 10), ("posted-release-holds", 9),
+        ("restored-ready-uploaded-commerce-service", 424), ("restored-ready-uploaded-seller-center", 43),
     ]:
         r = runs[k]
         totals = r["observations"]["nodeReports"]
@@ -78,6 +81,15 @@ def commands():
         assert bool(row["exit"]) == (name in {"base-original", "base-parity", "base-gate"})
         source = sources[row["source"]]
         assert not source["dirtyPathCount"] and source["head"] == PATCH
+    restored = sources[runs["restored-issuer-volume"]["source"]]
+    assert restored["head"] == PUBLISHED and not restored["dirtyPathCount"]
+    assert restored["branch"] == "DETACHED"
+    for k in ("restored-ready-uploaded-commerce-service", "restored-ready-uploaded-seller-center",
+              "restored-posted-reviewed-source", "restored-posted-current-assets", "posted-financial-figures",
+              "posted-release-holds", "posted-verification", "posted-archive-proof"):
+        checked = sources[runs[k]["source"]]
+        assert checked["head"] == PUBLISHED and not checked["dirtyPathCount"]
+        assert checked["content_sha256"] == restored["content_sha256"] and runs[k]["exit"] == 0
     return runs, sources
 
 
@@ -97,17 +109,21 @@ def invoicing(runs):
     assert [row["count"] for row in checkpoints] == [1, 10, 11, 20, 25, 26, 125, 126, 250, 251, 1000, 1001]
     for row in checkpoints:
         assert row["cents"] == total[row["count"]]
-    report = data["resumed-issuer-volume"]
-    assert [m["n"] for m in report["measurements"]] == [1, 50, 51, 1001, 1999, 2000, 2001, 5000]
-    for m in report["measurements"]:
-        assert len(m["observations"]) == 3
-        for x in m["observations"]:
-            assert x["rows"] == min(m["n"], 50) and x["cents"] == total[m["n"]]
-    export = report["export"]
-    assert export["csvRows"] == export["documents"] == 5000
-    assert export["pages"] == 100 and export["csvPages"] == 20
-    assert not export["otherSeller"] and export["paid"] == 4990
-    assert export["cents"] == total[5000] == 11355
+    assert runs["resumed-issuer-volume"]["command"] == runs["restored-issuer-volume"]["command"]
+    for key in ("resumed-issuer-volume", "restored-issuer-volume"):
+        assert runs[key]["exit"] == 0
+        report = data[key]
+        assert [m["n"] for m in report["measurements"]] == [1, 50, 51, 1001, 1999, 2000, 2001, 5000]
+        for m in report["measurements"]:
+            assert len(m["observations"]) == 3
+            for x in m["observations"]:
+                assert x["rows"] == min(m["n"], 50) and x["cents"] == total[m["n"]]
+        export = report["export"]
+        assert export["csvRows"] == export["documents"] == 5000
+        assert export["pages"] == 100 and export["csvPages"] == 20
+        assert not export["otherSeller"] and export["paid"] == 4990
+        assert export["cents"] == total[5000] == 11355
+        assert export["lookup"] == 1
 
 
 def native(runs, sources):
@@ -115,6 +131,8 @@ def native(runs, sources):
     for key in ("warehouse", "accounting"):
         hex_id(report[key], 40)
     trials = report["runs"]
+    assert report["warehouse"] == "582469d37d4ff3f920e009bdd9cfe9ce5a5fe2f0"
+    assert report["accounting"] == "a2ba7f813561147ef6ea61c4cf3dc93e70ce0714"
     assert trials["erp-uploaded-control"]["merchant"]["status"] == "FAIL"
     assert trials["erp-uploaded-control"]["B01"]["status"] == "NOT_RUN"
     for name in ("erp-first-control", "erp-fixed-control"):
@@ -130,6 +148,7 @@ def native(runs, sources):
     fixed = {
         "erp-fixed-control": "original",
         "erp-fixed-measured": "temporary index",
+        "erp-fixed-grouped": "alternate grouped read",
     }
     for name, profile in fixed.items():
         trial = trials[name]
@@ -148,6 +167,10 @@ def native(runs, sources):
         ]
         for doc in docs:
             assert doc["balancedVouchers"] > 0
+    pair = trials["erp-fixed-grouped"]
+    assert pair["grouped"]["requests"] == pair["grouped"]["groups"] == 133
+    assert pair["snapshot"]["A"]["medianMilliseconds"] == {"original": 4510.117, "grouped": 625.163}
+    assert pair["snapshot"]["B"]["medianMilliseconds"] == {"original": 81.541, "grouped": 106.158}
     for key, r in trials.items():
         src = sources[runs[key]["source"]]
         assert r["application"] == src["head"] and not src["dirtyPathCount"], key
@@ -184,6 +207,11 @@ def native(runs, sources):
             assert not r["grouped"]["nativeAcceptance"] and not r["grouped"]["trialIndex"]
         for flag in ["winnerReplayIdentical", "stockRejected", "cancelledPickRejected", "cancellationReplayIdentical"]:
             assert r["lastUnit"][flag]
+        unit = r["lastUnit"]
+        assert unit["status"] == "PASS" and unit["pickListItems"] == 0
+        assert unit["before"]["physicalUnits"] == unit["reserved"]["physicalUnits"] == unit["after"]["physicalUnits"] == 1
+        for field in ("activeOrders", "activeReservations"):
+            assert unit["before"][field] == unit["after"][field] == 0 and unit["reserved"][field] == 1
         for kind in ("batches", "snapshot"):
             assert set(r[kind]) == {"A", "B"}
             for site, data in r[kind].items():
@@ -220,14 +248,26 @@ def owner_guide(runs, screenshots):
 def evidence(runs, sources):
     lineage = read("lineage")
     assert lineage["start"] == BASE and lineage["headsUnchangedAtRecheck"]
-    observations = read("hosted")["observations"]
-    assert {BASE, FIRST, PATCH} <= {o["requestedCommit"] for o in observations}
+    hosted = read("hosted")
+    prior = hosted["branchCheck"]
+    assert prior["prior"] == prior["priorUnchanged"] == lineage["branchCount"] == 51
+    assert prior["observed"] == prior["prior"] + 1
+    assert prior["base"] == BASE and prior["main"] == lineage["default"]
+    assert prior["added"] == "integration/borvat-seller-journeys-20261220"
+    assert prior["addedHead"] == PUBLISHED
+    observations = hosted["observations"]
+    assert {BASE, FIRST, PATCH, PUBLISHED} <= {o["requestedCommit"] for o in observations}
     for observation in observations:
         assert observation["pr"] in (50, 54)
         assert observation["conclusion"] == "failure"
         jobs = {j["name"]: j for j in observation["jobs"]}
         assert jobs["app-checks"]["conclusion"] == jobs["prototype-regressions"]["conclusion"] == "success"
         assert jobs["foundation"]["failedSteps"] == [{"number": 6, "name": "Run npm run source:check"}]
+        if observation["requestedCommit"] == PUBLISHED:
+            assert jobs["foundation"]["skippedSteps"][:2] == [
+                {"number": 7, "name": "Run npm run test:core-money"},
+                {"number": 8, "name": "Verify owner hold rejects advancement"},
+            ]
         assert jobs["recovery-completeness"]["failedSteps"] == [
             {"number": 4, "name": "Run npm run source:require-complete"}
         ]
@@ -266,7 +306,8 @@ def evidence(runs, sources):
         assert digest((DATA / "screens" / name).read_bytes()) == item["sha256"]
         assert item["command"] in reports and not runs[item["command"]]["exit"]
     owner_guide(runs, screenshots)
-    for note in HERE.glob("*.md"):
+    assert (HERE / "REPORT.md").is_file()
+    for note in [ROOT / "README.md", *HERE.glob("*.md")]:
         for ref in re.findall(r"\]\(([^)]+)\)", note.read_text(encoding="utf-8")):
             if ref.startswith(("https://", "http://", "#")):
                 continue

@@ -1,6 +1,12 @@
 # BORVAT Global Marketplace
 
-**Start with the [shopper's review](docs/commerce-integration/2026-12-15-shopping/REPORT.md).** Open `START.html` in the private V3.1 kit. Compare the delivered price of one pack, follow an alternative seller from a conversation and check what happens if the price changes. [Rebuild the kit](docs/commerce-integration/2026-12-15-shopping/REPLAY.md) or inspect the [skill and its public read tools](integrations/borvat-shopping/README.md). Identity, public search and granting an assistant access are independent choices. No provider, channel, public crawler or real purchase has been activated.
+**Four-market review · 21 December 2026** · [التقرير بالعربية](docs/commerce-integration/2026-12-20-seller-journeys/REPORT.md) · [دليل الهاتف PDF](docs/commerce-integration/2026-12-20-seller-journeys/BORVAT-AR.pdf) · [Screenshots](docs/commerce-integration/2026-12-20-seller-journeys/GALLERY.md) · [Rebuild and replay](docs/commerce-integration/2026-12-20-seller-journeys/REPLAY.md)
+
+Extract the private `BORVAT-Review-V4.zip`. Open `START.html` for Dutch or `START-AR.html` for Arabic. [Compare offers](docs/commerce-integration/2026-12-20-seller-journeys/BUYERS.md) for one pack, then check whether the same seller and delivered price survive a change of language. In the [seller centre](docs/commerce-integration/2026-12-20-seller-journeys/SELLERS.md), group three orders into one picking list and follow the effect of an earlier return on [the next Wednesday](docs/commerce-integration/2026-12-20-seller-journeys/RECEIPTS.md). The [warehouse comparison](docs/commerce-integration/2026-12-20-seller-journeys/INVENTORY.md) keeps the original control and diagnostic trials separate.
+
+To inspect the local evidence without installing the application, run `python3 -B docs/commerce-integration/2026-12-20-seller-journeys/verify.py`. To check the exact distributed archive, add its path as the only argument. The [branch comparison](docs/commerce-integration/2026-12-20-seller-journeys/BASE.md) covers the earlier drafts, known missing media and outstanding source checks.
+
+The [earlier shopper review](docs/commerce-integration/2026-12-15-shopping/REPORT.md), [V3.1 replay](docs/commerce-integration/2026-12-15-shopping/REPLAY.md) and [assistant tools](integrations/borvat-shopping/README.md) remain available. Identity, public search and granting an assistant access are independent choices. No provider, channel, public crawler or real purchase has been activated.
 
 The review branch continues the existing TanStack Start marketplace and keeps production checkout closed. The Netherlands and Belgium use Dutch as the initial language, Germany uses German and France uses French. Belgium also has explicit French selection. English and Arabic are optional languages. All shopping examples are in EUR. The [invoice register](docs/commerce-integration/2026-12-15-shopping/REGISTER.md) and [warehouse measurements](docs/commerce-integration/2026-12-15-shopping/NATIVE.md) extend the [service and receipt review](docs/commerce-integration/2026-12-15-receipts/REPORT.md).
 
@@ -10,6 +16,7 @@ Try [Why this Wednesday?](docs/commerce-integration/2026-12-15-receipts/RUNBOOK.
 
 | Review path | Build and use |
 | --- | --- |
+| [Four-market buyer and merchant examples](docs/commerce-integration/2026-12-20-seller-journeys/REPLAY.md) | `npm run commerce:package:journeys` builds `BORVAT-Review-V4.zip`. Run the package steps sequentially. |
 | [Estimate the cost of delegated issuance](docs/commerce-integration/2026-12-15-receipts/INVOICES.md) | Open **Facturen** in the merchant profile for a weekly preview and per-original CSV. For a separate local pricing worksheet use the [build and test guide](docs/commerce-integration/2026-12-15-receipts/RUNBOOK.md#review-an-invoice-week). No deduction or real issue. |
 | Conversations and contact privacy | `npm run commerce:build:conversations` produces `BORVAT-Conversations.html` and `BORVAT-Conversations-AR.html` |
 | Receipt, late report and the effect on two Wednesdays | `npm run commerce:build:receipts` produces `BORVAT-Receipts.html` and the optional `BORVAT-Receipts-AR.html` |
@@ -40,7 +47,7 @@ Use Node 24 and Bun 1.3.13. Install `apps/marketplace` using `bun install --froz
 - `npm run commerce:source-review`: verifies every recovered original text against either its immutable recovery hash or an explicitly recorded changed hash.
 - `npm run foundation:check` and `npm run test:foundation`: historical reference/policy checks. They do not approve a release.
 
-The current [bounded source review](docs/commerce-integration/2026-12-14-merchants/evidence/logs/evolution.txt) and [full-tree lint comparison](docs/commerce-integration/2026-12-14-merchants/evidence/lint.json) retain the earlier results separately. The full app lint run on the new snapshot reported no errors or warnings. The original `source:check` compares against exact recovery hashes. It still reports differences from intentional source changes. `source:require-complete` additionally fails on the 69 missing originals. A successful full app build does not satisfy asset parity. No replacement image is represented as an original.
+The 14 December [bounded source review](docs/commerce-integration/2026-12-14-merchants/evidence/logs/evolution.txt) and [full-tree lint comparison](docs/commerce-integration/2026-12-14-merchants/evidence/lint.json) retain the earlier results separately. The later checks on `26ba853` reported no lint errors or warnings. See the [source observations](docs/commerce-integration/2026-12-20-seller-journeys/BASE.md). The original `source:check` compares against exact recovery hashes. It still reports differences from intentional source changes. `source:require-complete` additionally fails on the 69 missing originals. A successful full app build does not satisfy asset parity. No replacement image is represented as an original.
 
 The default application retains its original backend/authentication flows and disabled checkout. The isolated build uses synthetic products and browser-local test storage. It creates no real orders, stock movements, payments, invoices or financial entries. Do not point legacy migration/test scripts at a hosted database.
 
@@ -48,6 +55,7 @@ The default application retains its original backend/authentication flows and di
 
 | Path | Purpose |
 |---|---|
+| `apps/seller-center` | [Standalone merchant workbench](apps/seller-center/README.md) with local test shops |
 | `apps/marketplace` | Recovered original BORVAT application plus bounded reviewed implementation |
 | `scripts/commerce-integration` | Full-app build, HTTP/browser and source-evolution verification |
 | `docs/commerce-integration` | Current mandate, delivery plan, acceptance limits and evidence |

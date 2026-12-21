@@ -1,5 +1,5 @@
 {
-  "scope": "Two independent synthetic runs. The 5000-row replay used memory-backed temporary storage. The replay and focused tests began on the same recorded content as the clean uploaded application. Two interrupted attempts with no exit code are excluded from the command ledger.",
+  "scope": "Three independent synthetic runs. Both 5,000-row runs used memory-backed temporary storage. The first replay and focused checks started with edits whose recorded content matched the first clean upload at c3244b9. The next 5,000-row run started from the clean restored a4dbc7a tree after the native issuer correction. Two interrupted attempts with no exit code are excluded from the command ledger. Timings are local observations.",
   "interrupted": {
     "company-basis-b": {
       "start": "2026-12-21T02:49:53+00:00",
@@ -308,6 +308,207 @@
       "csvPages": 20,
       "csvBytes": 653978,
       "csvMs": 66.66
+    }
+  },
+  "restored-issuer-volume": {
+    "measurements": [
+      {
+        "n": 1,
+        "observations": [
+          {
+            "ms": 10.1,
+            "bytes": 501,
+            "rows": 1,
+            "cents": 0
+          },
+          {
+            "ms": 2.24,
+            "bytes": 501,
+            "rows": 1,
+            "cents": 0
+          },
+          {
+            "ms": 0.79,
+            "bytes": 501,
+            "rows": 1,
+            "cents": 0
+          }
+        ]
+      },
+      {
+        "n": 50,
+        "observations": [
+          {
+            "ms": 10.39,
+            "bytes": 14126,
+            "rows": 50,
+            "cents": 230
+          },
+          {
+            "ms": 4.44,
+            "bytes": 14126,
+            "rows": 50,
+            "cents": 230
+          },
+          {
+            "ms": 0.88,
+            "bytes": 14126,
+            "rows": 50,
+            "cents": 230
+          }
+        ]
+      },
+      {
+        "n": 51,
+        "observations": [
+          {
+            "ms": 11.89,
+            "bytes": 14289,
+            "rows": 50,
+            "cents": 235
+          },
+          {
+            "ms": 0.91,
+            "bytes": 14289,
+            "rows": 50,
+            "cents": 235
+          },
+          {
+            "ms": 0.86,
+            "bytes": 14289,
+            "rows": 50,
+            "cents": 235
+          }
+        ]
+      },
+      {
+        "n": 1001,
+        "observations": [
+          {
+            "ms": 155.89,
+            "bytes": 14294,
+            "rows": 50,
+            "cents": 3357
+          },
+          {
+            "ms": 0.85,
+            "bytes": 14294,
+            "rows": 50,
+            "cents": 3357
+          },
+          {
+            "ms": 0.86,
+            "bytes": 14294,
+            "rows": 50,
+            "cents": 3357
+          }
+        ]
+      },
+      {
+        "n": 1999,
+        "observations": [
+          {
+            "ms": 298.38,
+            "bytes": 14294,
+            "rows": 50,
+            "cents": 5353
+          },
+          {
+            "ms": 1.37,
+            "bytes": 14294,
+            "rows": 50,
+            "cents": 5353
+          },
+          {
+            "ms": 0.84,
+            "bytes": 14294,
+            "rows": 50,
+            "cents": 5353
+          }
+        ]
+      },
+      {
+        "n": 2000,
+        "observations": [
+          {
+            "ms": 263.71,
+            "bytes": 14294,
+            "rows": 50,
+            "cents": 5355
+          },
+          {
+            "ms": 0.87,
+            "bytes": 14294,
+            "rows": 50,
+            "cents": 5355
+          },
+          {
+            "ms": 0.55,
+            "bytes": 14294,
+            "rows": 50,
+            "cents": 5355
+          }
+        ]
+      },
+      {
+        "n": 2001,
+        "observations": [
+          {
+            "ms": 260.25,
+            "bytes": 14294,
+            "rows": 50,
+            "cents": 5357
+          },
+          {
+            "ms": 1.11,
+            "bytes": 14294,
+            "rows": 50,
+            "cents": 5357
+          },
+          {
+            "ms": 0.79,
+            "bytes": 14294,
+            "rows": 50,
+            "cents": 5357
+          }
+        ]
+      },
+      {
+        "n": 5000,
+        "observations": [
+          {
+            "ms": 814.32,
+            "bytes": 14295,
+            "rows": 50,
+            "cents": 11355
+          },
+          {
+            "ms": 1.41,
+            "bytes": 14295,
+            "rows": 50,
+            "cents": 11355
+          },
+          {
+            "ms": 1.15,
+            "bytes": 14295,
+            "rows": 50,
+            "cents": 11355
+          }
+        ]
+      }
+    ],
+    "export": {
+      "documents": 5000,
+      "pages": 100,
+      "documentsMs": 101.09,
+      "otherSeller": 0,
+      "paid": 4990,
+      "cents": 11355,
+      "lookup": 1,
+      "csvRows": 5000,
+      "csvPages": 20,
+      "csvBytes": 653978,
+      "csvMs": 37.39
     }
   }
 }

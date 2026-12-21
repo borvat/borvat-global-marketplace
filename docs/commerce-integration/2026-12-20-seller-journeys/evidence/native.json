@@ -1545,6 +1545,407 @@
           "committedCommands": 2
         }
       }
+    },
+    "erp-fixed-grouped": {
+      "application": "219470b448c6c3a2af402bac46d15f2903ffdd1b",
+      "start": "2026-12-21T22:54:15.965168+00:00",
+      "end": "2026-12-21T23:05:36.764729+00:00",
+      "seconds": 680.8,
+      "exit": 0,
+      "serverSHA256": "d46d8ebb4e7f88ff1bc4961ef156f075369d6db2d71b56e0dd5c2af6876f250d",
+      "browserSHA256": "2c8d32d29dc6781c35ae196ea83299d507ac88fc339301abe74672feda299779",
+      "profile": "alternate grouped read",
+      "bootstrap": "NATIVE_CANDIDATE_EXECUTED",
+      "isolation": "BLOCKED",
+      "runtimeRemoved": true,
+      "nativeCases": {
+        "PASS": 56
+      },
+      "serviceCases": {
+        "PASS": 12
+      },
+      "compiledCases": {
+        "PASS": 13
+      },
+      "compiled": "PASS",
+      "compiledBrowser": "PASS",
+      "reports": {
+        "bootstrap-results.json": "113be335074218216b757b1baf744df45054a0d56b512d4a8030bf843134eb37",
+        "borvat-batch-reads.json": "1d0581f4b085842ed4fdfcfbb974dced537b0c31908eae5460be6005e79e6592",
+        "borvat-compiled-http.json": "791e9f40b138ce2d3adcd9ee4f5c1a4c3f412cea16ccf57431dafe6fd28522e2",
+        "borvat-grouped-profile.json": "ebb40270cd0ea9ad778624979e3f67d3af70602ebced02dd523ba96d6ff4c46b",
+        "borvat-native-cycle.json": "0815fbb2f1ea99339c623d4c0db1262de087b8748aaa29fc6d5b3320ca87c4bc",
+        "borvat-snapshot-pair.json": "290207e46bfcc4fce3db64e59fb5a35a9652d1ce5413f4249105aff4f3c95635",
+        "borvat-stock-retry.json": "d92317ec71c679327c30a2c5b22786610fb6550c1b080f3aeef095e93ed3b478",
+        "native-tests.json": "b2692eda9c697b26557f8f235c9f2594655fa13821f03cfce34e67110e62ee3a"
+      },
+      "B01": {
+        "status": "PASS",
+        "scenarios": {
+          "PASS": 20
+        },
+        "pageErrors": 0
+      },
+      "merchant": {
+        "status": "PASS",
+        "stage": "complete",
+        "possession": {
+          "sunday": {
+            "at": "2026-12-06T22:59:30.000Z",
+            "due": "2026-12-16"
+          },
+          "monday": {
+            "at": "2026-12-06T23:01:00.000Z",
+            "due": "2026-12-23"
+          }
+        },
+        "zone": "Europe/Amsterdam",
+        "reportedAt": "2026-12-06T23:01:00.000Z",
+        "documents": [
+          {
+            "company": "TEST-A",
+            "issuer": "delegated",
+            "amountCents": 2000,
+            "quantity": 1,
+            "creditCents": 2000,
+            "balancedVouchers": 6
+          },
+          {
+            "company": "TEST-A",
+            "issuer": "delegated",
+            "amountCents": 10000,
+            "quantity": 5,
+            "creditCents": 0,
+            "balancedVouchers": 3
+          },
+          {
+            "company": "TEST-B",
+            "issuer": "seller",
+            "amountCents": 4000,
+            "quantity": 2,
+            "creditCents": 0,
+            "balancedVouchers": 3
+          }
+        ],
+        "illustration": {
+          "delegated": {
+            "matchedCents": 12000,
+            "olderPayoutCents": 2000,
+            "creditedCents": 2000,
+            "remainingCents": 8000
+          },
+          "seller": {
+            "matchedCents": 3600,
+            "feeCents": 400,
+            "paidWhileHeldCents": 1600,
+            "releasedCents": 2000
+          }
+        },
+        "issue": {
+          "issuerTimes": [
+            1797894113834,
+            1797894115498
+          ],
+          "reconciledReferences": 2,
+          "delegated": {
+            "scope": "invoice-fee-preview-v1",
+            "state": "ready",
+            "weeks": [
+              {
+                "from": "2026-12-28",
+                "through": "2027-01-03",
+                "quantity": 0,
+                "feeCents": 0
+              },
+              {
+                "from": "2026-12-21",
+                "through": "2026-12-27",
+                "quantity": 2,
+                "feeCents": 0
+              }
+            ]
+          },
+          "own": {
+            "scope": "invoice-fee-preview-v1",
+            "state": "ready",
+            "weeks": [
+              {
+                "from": "2026-12-28",
+                "through": "2027-01-03",
+                "quantity": 0,
+                "feeCents": 0
+              }
+            ]
+          }
+        }
+      },
+      "grouped": {
+        "profile": "alternate-unindexed-grouped-reader",
+        "requests": 133,
+        "groups": 133,
+        "minOrders": 49,
+        "maxOrders": 58,
+        "groupSize": 64,
+        "originalBrowser": true,
+        "originalProjection": false,
+        "trialIndex": false,
+        "nativeAcceptance": false
+      },
+      "snapshot": {
+        "A": {
+          "runs": [
+            {
+              "method": "original",
+              "milliseconds": 4857.209,
+              "questions": 1836,
+              "checkedLockAndRelease": false
+            },
+            {
+              "method": "grouped",
+              "milliseconds": 847.592,
+              "questions": 1772,
+              "checkedLockAndRelease": true
+            },
+            {
+              "method": "grouped",
+              "milliseconds": 600.3,
+              "questions": 1772,
+              "checkedLockAndRelease": false
+            },
+            {
+              "method": "original",
+              "milliseconds": 4510.117,
+              "questions": 1830,
+              "checkedLockAndRelease": true
+            },
+            {
+              "method": "original",
+              "milliseconds": 4352.482,
+              "questions": 1830,
+              "checkedLockAndRelease": false
+            },
+            {
+              "method": "grouped",
+              "milliseconds": 625.163,
+              "questions": 1772,
+              "checkedLockAndRelease": false
+            }
+          ],
+          "rows": {
+            "orders": 59,
+            "items": 8,
+            "movements": 120,
+            "general_ledger": 214
+          },
+          "commandRows": 710,
+          "allFieldsAndOrderEqual": true,
+          "originalCommandTableUnchanged": true,
+          "trialIndexPresent": false,
+          "medianMilliseconds": {
+            "original": 4510.117,
+            "grouped": 625.163
+          }
+        },
+        "B": {
+          "runs": [
+            {
+              "method": "original",
+              "milliseconds": 141.315,
+              "questions": 227,
+              "checkedLockAndRelease": false
+            },
+            {
+              "method": "grouped",
+              "milliseconds": 155.287,
+              "questions": 216,
+              "checkedLockAndRelease": true
+            },
+            {
+              "method": "grouped",
+              "milliseconds": 106.158,
+              "questions": 216,
+              "checkedLockAndRelease": false
+            },
+            {
+              "method": "original",
+              "milliseconds": 81.541,
+              "questions": 220,
+              "checkedLockAndRelease": true
+            },
+            {
+              "method": "original",
+              "milliseconds": 60.998,
+              "questions": 220,
+              "checkedLockAndRelease": false
+            },
+            {
+              "method": "grouped",
+              "milliseconds": 60.558,
+              "questions": 216,
+              "checkedLockAndRelease": false
+            }
+          ],
+          "rows": {
+            "orders": 5,
+            "items": 5,
+            "movements": 21,
+            "general_ledger": 80
+          },
+          "commandRows": 55,
+          "allFieldsAndOrderEqual": true,
+          "originalCommandTableUnchanged": true,
+          "trialIndexPresent": false,
+          "medianMilliseconds": {
+            "original": 81.541,
+            "grouped": 106.158
+          }
+        }
+      },
+      "batches": {
+        "A": {
+          "runs": [
+            {
+              "method": "original",
+              "questions": 59,
+              "milliseconds": 4075.694,
+              "contendedThenReleased": null
+            },
+            {
+              "method": "grouped",
+              "questions": 1,
+              "milliseconds": 75.17,
+              "contendedThenReleased": true
+            },
+            {
+              "method": "grouped",
+              "questions": 1,
+              "milliseconds": 94.246,
+              "contendedThenReleased": null
+            },
+            {
+              "method": "original",
+              "questions": 59,
+              "milliseconds": 4236.282,
+              "contendedThenReleased": true
+            },
+            {
+              "method": "original",
+              "questions": 59,
+              "milliseconds": 4175.964,
+              "contendedThenReleased": null
+            },
+            {
+              "method": "grouped",
+              "questions": 1,
+              "milliseconds": 74.963,
+              "contendedThenReleased": null
+            }
+          ],
+          "commandRows": 710,
+          "orders": 59,
+          "withBatches": 15,
+          "withoutBatches": 44,
+          "originalColumnsAndValuesUnchanged": true,
+          "matchesEveryOrder": true,
+          "trialIndexPresent": false,
+          "medianMilliseconds": {
+            "original": 4175.964,
+            "grouped": 75.17
+          }
+        },
+        "B": {
+          "runs": [
+            {
+              "method": "original",
+              "questions": 5,
+              "milliseconds": 1.368,
+              "contendedThenReleased": null
+            },
+            {
+              "method": "grouped",
+              "questions": 1,
+              "milliseconds": 0.314,
+              "contendedThenReleased": true
+            },
+            {
+              "method": "grouped",
+              "questions": 1,
+              "milliseconds": 0.357,
+              "contendedThenReleased": null
+            },
+            {
+              "method": "original",
+              "questions": 5,
+              "milliseconds": 1.961,
+              "contendedThenReleased": true
+            },
+            {
+              "method": "original",
+              "questions": 5,
+              "milliseconds": 0.984,
+              "contendedThenReleased": null
+            },
+            {
+              "method": "grouped",
+              "questions": 1,
+              "milliseconds": 0.264,
+              "contendedThenReleased": null
+            }
+          ],
+          "commandRows": 55,
+          "orders": 5,
+          "withBatches": 1,
+          "withoutBatches": 4,
+          "originalColumnsAndValuesUnchanged": true,
+          "matchesEveryOrder": true,
+          "trialIndexPresent": false,
+          "medianMilliseconds": {
+            "original": 1.368,
+            "grouped": 0.314
+          }
+        }
+      },
+      "lastUnit": {
+        "status": "PASS",
+        "step": "complete",
+        "before": {
+          "physicalUnits": 1,
+          "activeOrders": 0,
+          "activeReservations": 0,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 0
+        },
+        "winnerReplayIdentical": true,
+        "rollbackCauses": [
+          1020
+        ],
+        "stockRejected": true,
+        "sameConnectionBin123": 1,
+        "reserved": {
+          "physicalUnits": 1,
+          "activeOrders": 1,
+          "activeReservations": 1,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 1
+        },
+        "cancellationReplayIdentical": true,
+        "pickRollbackCauses": [
+          1020
+        ],
+        "cancelledPickRejected": true,
+        "sameConnectionSalesOrder123": 1,
+        "pickListItems": 0,
+        "after": {
+          "physicalUnits": 1,
+          "activeOrders": 0,
+          "activeReservations": 0,
+          "stockValueEUR": 10,
+          "stockLedgerEntries": 1,
+          "committedCommands": 2
+        }
+      }
     }
   }
 }

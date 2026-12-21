@@ -50,3 +50,16 @@ Both `erp-fixed-control` and `erp-fixed-measured` used separate fresh pairs of s
 - In the [service case](../../../scripts/commerce-integration/native-cycle.mjs) two customer orders competed for one unit of the same seller's offer. Exactly one succeeded. The separate [rollback test](../../../integrations/native-test/borvat_native_test/stock_retry.py) retried a stale command, replayed the winning reservation and its cancellation, and rejected picking against the cancelled order. The physical unit remained. No second reservation or picking line remained.
 
 The runner reported clean shutdown of the temporary services, disposal of the private runtime and the same upstream sources after each trial. OS identity isolation stayed blocked. A passing alternative does not establish that the original confirmation is ready for release.
+
+### The third fresh pair without the temporary index
+
+`erp-fixed-grouped` used the same server and upstream browser as the other two corrected trials. A test-only alternate projection grouped reads for 133 browser requests, each involving 49 to 58 orders. This profile passed 56 warehouse cases including 20 B01 scenarios, the twelve service cases, thirteen compiled cases and the merchant checks. It also reproduced the last-unit rollback and cancellation results. The site pair was discarded and both services stopped cleanly.
+
+The complete read comparison on these two databases used three observations per method on each site. All fields and row positions were identical. The command tables stayed intact.
+
+| Site | Orders | Movements | GL rows | Commands | Original median | Grouped median |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A | 59 | 120 | 214 | 710 | 4,510.117 ms | 625.163 ms |
+| B | 5 | 21 | 80 | 55 | 81.541 ms | 106.158 ms |
+
+On the larger fixture the alternate read saved about 3.88 seconds. On the smaller one it took about 25 ms longer. Neither observation establishes a generally useful switch point. A future study should measure more order counts and concurrent workloads, while preserving the original control and recording both wins and regressions. The grouped reader remains confined to the experiment. No production query, index or timeout changed.
