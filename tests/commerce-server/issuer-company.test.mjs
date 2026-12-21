@@ -426,3 +426,50 @@ test("one common instant, both stores locked throughout the read, no partial res
   assert.ok(!west.store.db.isTransaction && !east.store.db.isTransaction);
   assert.equal(reader.review(grants).weeks[0].from, "2026-12-07");
 });
+
+for (const [label, damage] of [
+  [
+    "stripped original while receipted",
+    (db) => {
+      db.exec(
+        "delete from audit where action='invoice'; delete from channel_commands where operation='invoice'; update portions set refs=json_remove(refs,'$.invoice')",
+      );
+    },
+  ],
+  [
+    "unlinked invoice command",
+    (db) => {
+      db.prepare(
+        `INSERT INTO channel_commands(id,company,source,operation,external_key,payload_hash,envelope,state,created_at,updated_at)
+      VALUES('unknown',?,'borvat-test','invoice','pending','missing','{}','unknown',1,1)`,
+      ).run(company);
+    },
+  ],
+  [
+    "portion assigned to the wrong company",
+    (db) => db.exec("update portions set company='test-changed'"),
+  ],
+])
+  test(
+    "incomplete register cannot produce a zero or partial allowance - " + label,
+    async (t) => {
+      const { east, west, reader, grants } = fixture(t);
+      east.route("delegated");
+      await east.issue();
+      const control = west.book.overview(west.token);
+      const local = () => east.book.overview(east.token);
+      assert.equal(local().usage.weeks[0].quantity, 1);
+      damage(east.store.db);
+      const read = () => {
+        try {
+          return local().usage.state;
+        } catch (e) {
+          assert.equal(e.message, "INVOICE_ROUTE_REQUIRED");
+          return "review";
+        }
+      };
+      assert.equal(read(), "review");
+      assert.deepEqual(reader.review(grants), unavailable);
+      assert.deepEqual(west.book.overview(west.token), control);
+    },
+  );

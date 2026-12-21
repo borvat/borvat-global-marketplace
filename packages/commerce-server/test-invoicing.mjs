@@ -274,7 +274,7 @@ export function installInvoiceRoutes(store) {
     verify(source, event.payload.invoiceSource);
     confirm(action, id, event.payload, result, asOf);
   }
-  function applied(source, refs, state) {
+  function checkDocumentState(refs, state) {
     // Deleting an application row and its projected document together must
     // not let an invoiced portion enqueue an unbound receipt or refund.
     const invoiced = [
@@ -288,6 +288,9 @@ export function installInvoiceRoutes(store) {
     const credited = state === "credited" || state === "refund_recorded";
     if (invoiced !== Boolean(refs.invoice) || credited !== Boolean(refs.credit))
       invalid();
+  }
+  function applied(source, refs, state) {
+    checkDocumentState(refs, state);
     const entries = history.all(source.company, source.order, source.seller);
     const credits = [
       ...(refs.priorReturns ?? []).map((item) => item.credit),
@@ -391,6 +394,9 @@ export function installInvoiceRoutes(store) {
         )
         .map((item) => [item.order, item]),
     );
+    // Keep an unexplained non-rejected invoice visible even after losing its
+    // order, company assignment or valid payload. An inner join here would
+    // turn incomplete evidence into a seemingly complete zero-fee week.
     const entries = db
       .prepare(
         `SELECT c.id,c.state,c.external_key,c.payload_hash,c.envelope,c.result,
@@ -399,13 +405,14 @@ export function installInvoiceRoutes(store) {
       (SELECT CASE WHEN count(*)=1 THEN min(a.change) END FROM audit a
         WHERE a.action='invoice' AND a.resource=p.order_id AND json_valid(a.change)
         AND json_extract(a.change,'$.seller')=p.seller) AS change
-      FROM channel_commands c JOIN portions p ON p.company=c.company
-      AND p.order_id=json_extract(c.envelope,'$.payload.orderId') AND p.seller=json_extract(c.envelope,'$.payload.sellerId')
-      JOIN test_invoice_bindings b ON b.order_id=p.order_id AND b.seller=p.seller AND b.company=p.company
-      WHERE c.company=? AND p.seller=? AND c.source='borvat-test' AND c.operation='invoice'
-      AND (?=1 OR b.route='delegated') AND c.state<>'rejected'`,
+      FROM channel_commands c LEFT JOIN portions p ON p.company=c.company AND p.seller=?
+      AND p.order_id=CASE WHEN json_valid(c.envelope) THEN json_extract(c.envelope,'$.payload.orderId') END
+      AND p.seller=CASE WHEN json_valid(c.envelope) THEN json_extract(c.envelope,'$.payload.sellerId') END
+      LEFT JOIN test_invoice_bindings b ON b.order_id=p.order_id AND b.seller=p.seller AND b.company=p.company
+      WHERE c.company=? AND c.source='borvat-test' AND c.operation='invoice'
+      AND (?=1 OR b.route IS NULL OR b.route<>'seller') AND c.state<>'rejected'`,
       )
-      .iterate(row.company, row.id, originals ? 1 : 0);
+      .iterate(row.id, row.company, originals ? 1 : 0);
     for (const command of entries) {
       const order = command.order_id;
       const item = expected.get(order);
@@ -462,22 +469,27 @@ export function installInvoiceRoutes(store) {
       seen = new Set();
     const orders = db
       .prepare(
-        `SELECT p.order_id,b.route,b.version,o.created,p.refs,s.name,o.quote_id,a.seq,a.change as creation,
+        `SELECT p.order_id,p.state,p.company,b.route,b.version,o.created,p.refs,s.name,o.quote_id,a.seq,a.change as creation,
          EXISTS (SELECT 1 FROM json_each(o.body,'$.lines') line
            WHERE json_extract(line.value,'$.sellerId')=p.seller AND json_extract(line.value,'$.company')=p.company) AS participates
-       FROM portions p JOIN orders o ON o.id=p.order_id
-       JOIN sellers s ON s.id=p.seller AND s.company=p.company
+       FROM portions p LEFT JOIN orders o ON o.id=p.order_id
+       LEFT JOIN sellers s ON s.id=p.seller AND s.company=p.company
        LEFT JOIN test_invoice_bindings b ON b.order_id=p.order_id AND b.seller=p.seller AND b.company=p.company
        LEFT JOIN audit a ON a.resource=p.order_id AND a.action='order-created'
-       WHERE p.seller=? AND p.company=? AND p.state NOT IN ('cancelled','reservation_rejected')
+       WHERE p.seller=? AND p.state NOT IN ('cancelled','reservation_rejected')
        ORDER BY o.created DESC,o.id`,
       )
-      .iterate(row.id, row.company);
+      .iterate(row.id);
     // Avoid reconstructing every complete receipt, address, private
     // conversation and return view just to get a document identifier.
     const register = [];
     for (const item of orders) {
-      if (!item.participates || seen.has(item.order_id)) invalid();
+      if (
+        item.company !== row.company ||
+        !item.participates ||
+        seen.has(item.order_id)
+      )
+        invalid();
       seen.add(item.order_id);
       const choice = history.assigned(item);
       const source = {
@@ -487,6 +499,7 @@ export function installInvoiceRoutes(store) {
         order: item.order_id,
       };
       const refs = readReferences(JSON.parse(item.refs));
+      checkDocumentState(refs.references, item.state);
       register.push({
         order: source.order,
         created: item.created,
