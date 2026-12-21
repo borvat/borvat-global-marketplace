@@ -98,6 +98,69 @@ export async function statementJourney({
   pass(
     "The next 90 Monday receipts remain in the December 23 week. Refresh verifies the revision without downloading the rows again.",
   );
+  assert.equal(await id("hold-impact").count(), 1);
+  assert.match(await id("impact-next").innerText(), /50,00/);
+  assert.equal(await id("impact-later").count(), 0);
+  assert.equal(await id("impact-uncovered").count(), 0);
+  assert.match(
+    await id("week-2026-12-16").innerText(),
+    /Gereserveerd[^€]*€\s*50,00/,
+  );
+  const weeklyFile = page.waitForEvent("download");
+  await id("desk-weeks-download").click();
+  const aggregate = await weeklyFile;
+  assert.equal(
+    aggregate.suggestedFilename(),
+    "BORVAT-TEST-WEEKS-demo-a-2026-12-14.csv",
+  );
+  const totals = await readFile(await aggregate.path(), "utf8");
+  assert.doesNotMatch(totals, /customer|@|BOX-|TEST-DEC02|demo-b|TICKET-/i);
+  const weekRows = totals
+    .trim()
+    .split("\r\n")
+    .map((l) => l.split(","));
+  assert.equal(weekRows.length, 4);
+  assert.ok(weekRows.every((r) => r.length === 17));
+  assert.deepEqual(weekRows[1].slice(10), [
+    "5000",
+    "0",
+    "5000",
+    "0",
+    "0",
+    "0",
+    "0",
+  ]);
+  assert.deepEqual(weekRows[2].slice(6), [
+    "2026-12-16",
+    "next",
+    "20",
+    "20",
+    "10000",
+    "0",
+    "0",
+    "5000",
+    "5000",
+    "0",
+    "0",
+  ]);
+  assert.deepEqual(weekRows[3].slice(6), [
+    "2026-12-23",
+    "later",
+    "90",
+    "90",
+    "45000",
+    "0",
+    "0",
+    "0",
+    "45000",
+    "0",
+    "0",
+  ]);
+  await id("hold-impact").scrollIntoViewIfNeeded();
+  await shot(page, "nl-statement-impact");
+  pass(
+    "One weekly export separates the old EUR 50 transfer from the current EUR 50 hold and reconciles each of the three receipt weeks. The uncollected parcel is absent.",
+  );
   const download = page.waitForEvent("download");
   await id("desk-download").click();
   const file = await download;
@@ -139,6 +202,7 @@ export async function statementJourney({
     assert.equal(await id("payout-next").count(), 0);
     assert.equal(await id("merchant-finance").count(), 0);
     assert.equal(await id("desk-download").count(), 0);
+    assert.equal(await id("desk-weeks-download").count(), 0);
     assert.equal(await id("desk-nav-orders").count(), 1);
     assert.equal(await id("shop-help").count(), 1);
     assert.equal(await id("shop-help-message").inputValue(), draft);
@@ -192,6 +256,9 @@ export async function statementJourney({
     await enter(p, "demo-a");
     await p.getByTestId("desk-nav-payments").click();
     await p.getByTestId("merchant-finance").waitFor();
+    await p.getByTestId("hold-impact").scrollIntoViewIfNeeded();
+    assert.equal(await p.getByTestId("desk-weeks-download").count(), 1);
+    await shot(p, lang + "-" + country + "-" + width + "-statement-impact");
     await p.getByTestId("trace-search").fill(order);
     assert.equal(
       await p.getByTestId("trace-due").getAttribute("dateTime"),
@@ -210,6 +277,8 @@ export async function statementJourney({
   await enter(other, "demo-b");
   await other.getByTestId("desk-nav-payments").click();
   await other.getByTestId("merchant-finance").waitFor();
+  assert.equal(await other.getByTestId("hold-impact").count(), 0);
+  assert.equal(await other.getByTestId("desk-weeks-download").count(), 0);
   await other.getByTestId("trace-search").fill(order);
   assert.equal(await other.getByTestId("receipt-trace").count(), 0);
   assert.equal(await other.getByTestId("week-2026-12-16").count(), 0);
@@ -224,6 +293,7 @@ export async function statementJourney({
     refreshBytes,
     pages: seen.slice(0, 3),
     exportRows: entries.length,
+    weeklyRows: weekRows.length - 1,
     locales,
     legacy,
   };

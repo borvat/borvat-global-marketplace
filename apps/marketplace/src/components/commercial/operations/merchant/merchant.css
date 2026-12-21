@@ -406,6 +406,33 @@
 .md-totals > div:last-child dd {
   font-size: 23px;
 }
+.md-holds {
+  padding: 14px 16px;
+  background: #f6f7fb;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.md-holds h4 {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 800;
+}
+.md-holds dl > div {
+  padding-block: 4px;
+  gap: 2px 8px;
+}
+.md-holds dd {
+  margin-inline-start: auto;
+  font-weight: 800;
+}
+.md-weeks small.md-week-hold {
+  margin-top: 5px;
+  color: #804000;
+  font-weight: 700;
+}
+.md-week-hold bdi {
+  white-space: nowrap;
+}
 .md-weeks details {
   border-top: 1px solid var(--md-edge);
 }

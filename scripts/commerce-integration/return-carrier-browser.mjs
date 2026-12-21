@@ -98,6 +98,13 @@ export async function returnCarrierJourney({
     assert.equal(data.claims[0].status, state);
     assert.ok(!JSON.stringify(unrelated).includes(data.claims[0].order));
     assert.equal(await id("desk-task-check").count(), delayed ? 1 : 0);
+    await id("desk-nav-payments").click();
+    await id("merchant-finance").waitFor();
+    assert.equal(await id("hold-impact").count(), delayed ? 0 : 1);
+    assert.equal(await id("desk-weeks-download").count(), delayed ? 0 : 1);
+    assert.equal(await id("desk-download").count(), 1);
+    await id("desk-nav-overview").click();
+    await id("merchant-today").waitFor();
     await claim.getByRole("button").click();
     await report(page, lang + "-" + country);
     await count(page, country === "BE" && lang === "fr");
