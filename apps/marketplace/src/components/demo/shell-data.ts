@@ -223,5 +223,4 @@ export const SUPPORT_NAV: NavItem[] = [
   { to: "/support/queue", label: "Case queue" },
   { to: "/support/inbox/customers", label: "Customer inbox" },
   { to: "/support/inbox/merchants", label: "Merchant inbox" },
-  { to: "/support/cases/case_1001", label: "Case workspace" },
 ];

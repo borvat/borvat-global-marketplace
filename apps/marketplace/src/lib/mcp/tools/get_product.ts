@@ -1,22 +1,19 @@
 import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
-import { supabaseForUser, ok, err } from "../supabase";
+import { catalogueRead, selection, priceWarning } from "../account-catalogue";
 
 export default defineTool({
   name: "get_product",
-  title: "Product-details",
-  description: "Haal de volledige details op van één product via zijn ID.",
+  title: "Productinformatie",
+  description:
+    "Bekijk één gepubliceerd artikel en de openbare winkelnaam. De prijs is exclusief eventuele bezorgkosten.",
   inputSchema: { product_id: z.string().uuid().describe("Product-ID (UUID).") },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
-  handler: async ({ product_id }, ctx) => {
-    if (!ctx.isAuthenticated()) return err("Niet ingelogd");
-    const { data, error } = await supabaseForUser(ctx)
-      .from("products")
-      .select("*")
-      .eq("id", product_id)
-      .maybeSingle();
-    if (error) return err(error.message);
-    if (!data) return err("Product niet gevonden");
-    return ok(data.title, { product: data });
-  },
+  handler: ({ product_id }, ctx) =>
+    catalogueRead(ctx, "get_product", async (db) => {
+      const [product] = await selection(db, [product_id]);
+      return product
+        ? { text: "Artikel gevonden. " + priceWarning, count: 1, content: { product } }
+        : null;
+    }),
 });

@@ -20,6 +20,10 @@ parser.add_argument('--verify-stock-retry', action='store_true',
                     help='After B01, replay one stale last-unit order on site A')
 parser.add_argument('--compare-batch-reads', action='store_true',
                     help='After B01, compare unindexed shipment reads on both synthetic sites')
+parser.add_argument('--compare-snapshot-reads', action='store_true',
+                    help='After B01, compare full read-only warehouse projections without an index')
+parser.add_argument('--trial-grouped-projection', action='store_true',
+                    help='Alternate unindexed read profile during measured B01, never a baseline')
 args,remaining=parser.parse_known_args()
 if args.trial_index and not args.measure_reads:
     parser.error("--trial-index requires --measure-reads")
@@ -27,6 +31,10 @@ if args.verify_stock_retry and not args.measure_reads:
     parser.error("--verify-stock-retry requires --measure-reads")
 if args.compare_batch_reads and not args.measure_reads:
     parser.error("--compare-batch-reads requires --measure-reads")
+if args.compare_snapshot_reads and not args.compare_batch_reads:
+    parser.error("--compare-snapshot-reads requires --compare-batch-reads")
+if args.trial_grouped_projection and (args.trial_index or not args.compare_snapshot_reads):
+    parser.error("--trial-grouped-projection requires paired reads and excludes --trial-index")
 wms=args.wms_root.resolve()
 sys.path.insert(0,str(wms/'verification/native_integration'))
 source=(wms/'verification/native_integration/bootstrap.py').read_text()
@@ -58,6 +66,11 @@ if args.verify_stock_retry:
     installer += ', "--verify-stock-retry"'
 if args.compare_batch_reads:
     installer += ', "--compare-batch-reads"'
+if args.compare_snapshot_reads:
+    installer += ', "--compare-snapshot-reads"'
+if args.trial_grouped_projection:
+    installer += ', "--trial-grouped-projection"'
+    print("DIAGNOSTIC: grouped projections, no trial index. Not baseline acceptance.", flush=True)
 source=source.replace(old,installer)
 sys.argv=[sys.argv[0],*remaining]
 namespace={'__name__':'borvat_composed_bootstrap','__file__':str(wms/'verification/native_integration/bootstrap.py')}

@@ -1,4 +1,5 @@
 import { LocalLink } from "./local-link";
+import { LegalGuaranteeNotice } from "../../legal-guarantee-notice";
 import { useShopCopy, useShopMoney } from "./i18n";
 import { useShopText, countryNames, usePaymentCopy } from "./i18n";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -34,6 +35,22 @@ const sampleAddresses = {
   DE: { street: "Teststraße", postalCode: "10115", city: "Berlin", phone: "+49 30 1234567" },
   FR: { street: "rue Test", postalCode: "75001", city: "Paris", phone: "+33 1 23 45 67 89" },
 };
+const emptyDeliveryAddress = {
+  street: "",
+  houseNumber: "",
+  addition: "",
+  postalCode: "",
+  city: "",
+};
+const deliveryAddress = ({ street, houseNumber, addition, postalCode, city }: CheckoutInput) => ({
+  street,
+  houseNumber,
+  addition,
+  postalCode,
+  city,
+});
+type DeliveryDrafts = Partial<Record<CheckoutInput["country"], ReturnType<typeof deliveryAddress>>>;
+
 const FIELD_ORDER: CheckoutField[] = [
   "firstName",
   "lastName",
@@ -107,6 +124,7 @@ export function CheckoutView() {
     acceptTest: false,
   });
   const [sampleUsed, setSampleUsed] = useState(false);
+  const [deliveryDrafts, setDeliveryDrafts] = useState<DeliveryDrafts>({});
   const [consent, setConsent] = useState("");
   const offer = useCheckoutQuote(values.shippingMethod);
   const clock = useDeliveryClock();
@@ -145,9 +163,20 @@ export function CheckoutView() {
   if (newCountry || methodUnavailable) {
     // Switching destination can also remove express. Commit a single form transition so
     // the service fallback never overwrites the new sample address or payment method.
+    const restoredAddress = newCountry ? deliveryDrafts[route.country] : undefined;
+    if (newCountry && !sampleUsed) {
+      // A five-digit postcode can look valid in several markets. Keep each
+      // address in its own form-only draft rather than carrying it across.
+      setDeliveryDrafts((drafts) => ({ ...drafts, [values.country]: deliveryAddress(values) }));
+    }
+    if (restoredAddress && sampleUsed) setSampleUsed(false);
     setForm({
       ...form,
-      ...(newCountry && sampleUsed ? sampleAddresses[route.country] : {}),
+      ...(newCountry &&
+        (restoredAddress ??
+          (sampleUsed
+            ? { ...emptyDeliveryAddress, ...sampleAddresses[route.country], houseNumber: "12" }
+            : emptyDeliveryAddress))),
       paymentMethod: newCountry ? methods[0] : form.paymentMethod,
       acceptTest: false,
     });
@@ -193,7 +222,7 @@ export function CheckoutView() {
   const set = <K extends CheckoutField>(field: K, value: CheckoutInput[K]) => {
     if (field === "acceptTest") setConsent(value ? priceKey : "");
     if (field === "paymentMethod" || field === "shippingMethod") setConsent("");
-    if (field in sampleAddresses[route.country]) setSampleUsed(false);
+    if (field in emptyDeliveryAddress || field === "phone") setSampleUsed(false);
     setForm((f) => ({ ...f, [field]: value }));
     if (errors[field]) setErrors((e) => ({ ...e, [field]: undefined }));
   };
@@ -479,6 +508,23 @@ export function CheckoutView() {
             />
           </div>
           <QuoteNotice offer={offer} />
+          <LegalGuaranteeNotice country={route.country} language={route.language} />
+          {adapter.placeServerOrder && (
+            <section
+              className="space-y-1 rounded-lg border border-border p-3 text-sm"
+              data-testid="checkout-withdrawal-info"
+              aria-labelledby="checkout-withdrawal-title"
+            >
+              <h3 id="checkout-withdrawal-title" className="font-semibold">
+                {copy("Overeenkomst herroepen")}
+              </h3>
+              <p>
+                {copy(
+                  "Kies bij de verkoper in je bestelling welke artikelen je wilt herroepen. Je krijgt meteen een bevestiging en kunt die als e-mailbestand bewaren.",
+                )}
+              </p>
+            </section>
+          )}
           <label className="flex cursor-pointer items-start gap-3 text-sm">
             <input
               type="checkbox"

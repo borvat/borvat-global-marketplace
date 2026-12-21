@@ -12,31 +12,33 @@
     {
       "path": "apps/marketplace/docs/BORVAT_CURRENT_STATE_V1.md",
       "before": "b8c87fffedc85d6880b6131f1196dafddfdb0965ccd436c6cd9a2943a22743fd",
-      "after": "8d91a34f87f3ccc40866f4540de405ea394b1457cc9a7983439922a9fd6b06fa",
-      "reason": "Point to the private shopping kit, full-week register and two-site measurements. Keep public identity, submission and checkout closed.",
+      "after": "1bf8c58c311d37c3f54f3b105b497e526e3af7a849442841117d71b3141fdfde",
+      "reason": "Link the uploaded four-market review and distinguish synthetic decisions from remaining release constraints. Preserve earlier state entries.",
       "previousReviewedAfterHashes": [
         "16cfecda1c3a3073f43b634f5c694fe03ed2ef8f77458ae22b8042a43333d72e",
         "39bb0c1839104d2f81fdcf1ad9b75e2bd2a3e85765a837e21c694c188b613968",
         "a81af5a35c61e25058c1875c64e8f301791cd8ce664c9cdea6bb47850c946cd3",
         "102fd55f06a1aad3aa58a87a167374d781d820f66f1a5cd12d6cd9f57646005e",
-        "0b1c1f115b27dd14ba2f8424e197b76f8ff92e9637b8faa287bd70b2b8934f09"
+        "0b1c1f115b27dd14ba2f8424e197b76f8ff92e9637b8faa287bd70b2b8934f09",
+        "8d91a34f87f3ccc40866f4540de405ea394b1457cc9a7983439922a9fd6b06fa"
       ],
-      "previousReviewedAfter": "0b1c1f115b27dd14ba2f8424e197b76f8ff92e9637b8faa287bd70b2b8934f09",
+      "previousReviewedAfter": "8d91a34f87f3ccc40866f4540de405ea394b1457cc9a7983439922a9fd6b06fa",
       "integrationBaseAfter": "16cfecda1c3a3073f43b634f5c694fe03ed2ef8f77458ae22b8042a43333d72e"
     },
     {
       "path": "apps/marketplace/docs/BORVAT_DECISION_LOG_V1.md",
       "before": "e6d9680e2a5bfe166342a2f49f09e30eaf81658c4a723ebdba9fb433310ee621",
-      "after": "fe7a797dbda3442a4b9f44ded1ff3e22a6ae53425b36f7c1aadc03543d6b564f",
-      "reason": "Record BOR-DEC-168 through 170 for anonymous shopping, consistent invoice pages and a disposable batch-read trial. Preserve prior decisions.",
+      "after": "9dbbab1875728fee9b392a7e8de5c589203662b64255a123a742bb4d48276d47",
+      "reason": "Record decisions 171 to 173 on preserving buyer choices, scoping seller work and separating receipt, return and invoice evidence. Retain all earlier decisions.",
       "previousReviewedAfterHashes": [
         "95e9216c64e27ae70ed9998e272f831a73bc4289efcd123b40963774dbeb5017",
         "d53c2bdae03a91e1f12f90c8d836303e5943263eb48fc90ee18a4385b28471d5",
         "2dc7034f4dec8ba5b62471fd31da49c56dda3ed7797d51a4b0c7e8c66653aca3",
         "6aed62fdbdca17ed65f6b189435b4b2a1611d949b639c1e0f69cc3f757f5b6a3",
-        "2bf957866c07dc0950897cb96c2c8fbb7c5c11a826d6421b727a528a52d8543b"
+        "2bf957866c07dc0950897cb96c2c8fbb7c5c11a826d6421b727a528a52d8543b",
+        "fe7a797dbda3442a4b9f44ded1ff3e22a6ae53425b36f7c1aadc03543d6b564f"
       ],
-      "previousReviewedAfter": "2bf957866c07dc0950897cb96c2c8fbb7c5c11a826d6421b727a528a52d8543b",
+      "previousReviewedAfter": "fe7a797dbda3442a4b9f44ded1ff3e22a6ae53425b36f7c1aadc03543d6b564f",
       "integrationBaseAfter": "95e9216c64e27ae70ed9998e272f831a73bc4289efcd123b40963774dbeb5017"
     },
     {
@@ -49,6 +51,12 @@
         "589e7c83ccebc228b5316829df935ad72cc2d5dff53e0d3e59027f40c777ea46",
         "65049137f91736a801a6eda6d8d973b9db257d20cd4fa9cd63438e713b4d10bf"
       ]
+    },
+    {
+      "path": "apps/marketplace/scripts/assign-product-images.ts",
+      "before": "10c23db3417be2ee7d0d45c43ae5f0a2696716850586f4e38bd6d79a85df2d4f",
+      "after": "ee99c63a7825e21c9122eb1383fc4ab5dee1ad65e2651cf14732547b55aaca11",
+      "reason": "Replace the service-role seed assignment with a local, read-only media audit. Keep all missing originals unresolved."
     },
     {
       "path": "apps/marketplace/scripts/buyer-account.test.ts",
@@ -283,30 +291,48 @@
     {
       "path": "apps/marketplace/src/components/product-card.tsx",
       "before": "fd393960e8fbbfadea9585c3934568cbe93738ed045c0739489181ac8a45e8f4",
-      "after": "01e1d1e4a3733c5c247ae1829e6f5a886113e65e2f4b920bf704da5e3e8d66a0",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "1663a67fc2f2f83de443801561e31ebd9081f53549ffe67e4d71ec10f0d55393",
+      "reason": "Use local storefront prices, actions and image text while keeping the published title, seller and available quantity unchanged.",
+      "previousReviewedAfterHashes": [
+        "01e1d1e4a3733c5c247ae1829e6f5a886113e65e2f4b920bf704da5e3e8d66a0",
+        "7ef4463ab47c7db1ac8f1550c14962c0d3acc55d7cf9031d48089189404a24f6",
+        "a04ec858f2b329041a4eeb94ffcb47d254c934682ce5968db58e6e43492fde5c"
+      ],
+      "previousReviewedAfter": "a04ec858f2b329041a4eeb94ffcb47d254c934682ce5968db58e6e43492fde5c"
     },
     {
       "path": "apps/marketplace/src/components/product-form.tsx",
       "before": "e13164839739c2b93c31c4d805f3d346fb92ad5c193dc68aea9ca53a73b1411d",
-      "after": "51396d946258a599f3bd59a262074a72a84c22abfba7c5cc2cea976193ebccd3",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "a4abe77382f5d979d239630ee93917e68d730e914ea4a01edc47c38e42278007",
+      "reason": "Review the exact listing, price, quantity, publication scope and decoded photo before sending. Keep a draft by default.",
+      "previousReviewedAfterHashes": [
+        "51396d946258a599f3bd59a262074a72a84c22abfba7c5cc2cea976193ebccd3"
+      ],
+      "previousReviewedAfter": "51396d946258a599f3bd59a262074a72a84c22abfba7c5cc2cea976193ebccd3"
     },
     {
       "path": "apps/marketplace/src/components/review/seller-applications-panel.tsx",
       "before": "98ee7ae631011e9d9f4e2b0ff3b56a52baa1cbb6c2af8632cf4e42d5e1a4b216",
-      "after": "429f1189bd88442e7a4966ade4553b756a779cd1e92c9f5af94ebef506a04f20",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Keep manager navigation and shared status helpers in one non-component module. Preserve component imports and labels.",
+      "after": "99eec137b523e0fb333d898fb9abf41e814e1ebe159c2082b7739c94c3b1e449",
+      "reason": "Display filed identifiers and decision history with a bound review step. Require separate authority to accept, request a correction or reject.",
       "previousReviewedAfterHashes": [
-        "758800442e62f6088230d7cb5f4eba1bc6c19a061573445b19e107acb6eb9e10"
+        "758800442e62f6088230d7cb5f4eba1bc6c19a061573445b19e107acb6eb9e10",
+        "429f1189bd88442e7a4966ade4553b756a779cd1e92c9f5af94ebef506a04f20"
       ],
-      "previousReviewedAfter": "758800442e62f6088230d7cb5f4eba1bc6c19a061573445b19e107acb6eb9e10"
+      "previousReviewedAfter": "429f1189bd88442e7a4966ade4553b756a779cd1e92c9f5af94ebef506a04f20"
     },
     {
       "path": "apps/marketplace/src/components/site-header.tsx",
       "before": "008e516633cb073d521555bc1013cdb889b3c5c4c8117d635d0cf10350c60384",
-      "after": "329c62fbae160d36164a3bee48eabdf98d45b87336c37a35cdda579fb252faa2",
-      "reason": "Correct original footer company label to BORVAT; preserve existing components/layout; repository Prettier formatting"
+      "after": "be665f85f6eac28d7510348cc00a2064bb2700743f76038d7150cdcc723e672f",
+      "reason": "Localize search, navigation and the country picker, share the checked basket result with its count, and make the full category list reachable on narrow screens.",
+      "previousReviewedAfterHashes": [
+        "329c62fbae160d36164a3bee48eabdf98d45b87336c37a35cdda579fb252faa2",
+        "411ef9d0fb090f2f203602ebf01200c5182251402461ab4050b18be9edc15aee",
+        "9ceabb666dcd4ed166313f7f4063b975415b00046a32516bb6f95e36734724c3",
+        "bd4f657c98a930c51c0b884e389ae2b7a88aa4546f794a473768448645938ef9"
+      ],
+      "previousReviewedAfter": "bd4f657c98a930c51c0b884e389ae2b7a88aa4546f794a473768448645938ef9"
     },
     {
       "path": "apps/marketplace/src/components/ui/alert-dialog.tsx",
@@ -377,12 +403,13 @@
     {
       "path": "apps/marketplace/src/demo/ops.ts",
       "before": "252fabd7e11e8da3a0a1f2445c1d910f542a049564fe5bc869e671ab3c7dfb6f",
-      "after": "69a39178847cbfb095da5eeaf1e316863024a8aa5ffc077b70034aafc840c809",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Calculate the two archival payout examples from customer handover weeks with the shared Wednesday calendar. Preserve the separate billing periods for adjustments and fees.",
+      "after": "341ee4a010b917fa7165e382551fbb6c6e930408ad730b98553aabe1aa14de45",
+      "reason": "Keep the sample settlement periods in calendar dates, separate from account entries, so the finance examples can render each language and date order.",
       "previousReviewedAfterHashes": [
-        "41b546837bf2fbd775aef4427d721b99e967f8adfac9aa0a3177f94f99fcd9e3"
+        "41b546837bf2fbd775aef4427d721b99e967f8adfac9aa0a3177f94f99fcd9e3",
+        "69a39178847cbfb095da5eeaf1e316863024a8aa5ffc077b70034aafc840c809"
       ],
-      "previousReviewedAfter": "41b546837bf2fbd775aef4427d721b99e967f8adfac9aa0a3177f94f99fcd9e3"
+      "previousReviewedAfter": "69a39178847cbfb095da5eeaf1e316863024a8aa5ffc077b70034aafc840c809"
     },
     {
       "path": "apps/marketplace/src/demo/products.ts",
@@ -405,8 +432,22 @@
     {
       "path": "apps/marketplace/src/hooks/useSellerApplication.ts",
       "before": "6bc99067d0bcb7b24f0bd7399f9d07c382e28e36c0b68075edaed33a932f7ad8",
-      "after": "18f4b4eca525bab61983a81f764d9bdefef59e73aa6e09d9f8342b21103ba7b2",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "984f9eb6e9a9bd867953eca1fa11be5b2c7a123d36b2ba093690deb4a8367445",
+      "reason": "Separate company, legal identity, request, correction and workspace selection. Validate the response before presenting success.",
+      "previousReviewedAfterHashes": [
+        "18f4b4eca525bab61983a81f764d9bdefef59e73aa6e09d9f8342b21103ba7b2"
+      ],
+      "previousReviewedAfter": "18f4b4eca525bab61983a81f764d9bdefef59e73aa6e09d9f8342b21103ba7b2"
+    },
+    {
+      "path": "apps/marketplace/src/hooks/useSellerData.ts",
+      "before": "cee79e5474b5f9659b0ec943121c00dca18a7ddeaf1210841cdbe8ae51c9aa8b",
+      "after": "816a8a334efc18d1549acf319ccbbd66adfc950e391a8c67b6cdf53d51736c1a",
+      "reason": "Preserve the selected legal company and shop, check the signed-in member and publish a public name only by a separate deliberate request.",
+      "previousReviewedAfterHashes": [
+        "b1899035f3da5536e01b51a14327c977f52ca402359dd3c9d6f8e6e7186a5e2c"
+      ],
+      "previousReviewedAfter": "b1899035f3da5536e01b51a14327c977f52ca402359dd3c9d6f8e6e7186a5e2c"
     },
     {
       "path": "apps/marketplace/src/integrations/lovable/index.ts",
@@ -451,8 +492,12 @@
     {
       "path": "apps/marketplace/src/integrations/supabase/types.ts",
       "before": "f945f45ed49b2a019405c9ebe2d75c654cf007db40dc32dff31d5145af46681a",
-      "after": "c34a2e929b3120cb182b7ce239ecdcdd54cde2944cf3b973735af2bc685aaff1",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "1aec10faeec13346002c81eac99b611111daae0b4469ddff13e5472be1c7913c",
+      "reason": "Review the added reel, inventory, subscription, campaign, sourcing and profitability types. Reflect the existing publication check and sourcing currency. These types grant no access.",
+      "previousReviewedAfterHashes": [
+        "c34a2e929b3120cb182b7ce239ecdcdd54cde2944cf3b973735af2bc685aaff1"
+      ],
+      "previousReviewedAfter": "c34a2e929b3120cb182b7ce239ecdcdd54cde2944cf3b973735af2bc685aaff1"
     },
     {
       "path": "apps/marketplace/src/lib/admin/ui.tsx",
@@ -463,12 +508,14 @@
     {
       "path": "apps/marketplace/src/lib/buyer-account.ts",
       "before": "3a02d8715388b5303fa327ce0496bb71c611e31b9e1b4ce96767934f3f64e360",
-      "after": "7eea73151def5328606f425d2a32b20e0d7831a1c98c92e786e4e886d22a218f",
-      "reason": "Keep the scoped account query and result limit. Separate received and paid states. Apply repository formatting.",
+      "after": "76a6c2d6da036008bb7ed8ea62c7e97092c3e97364e22ea4ccbce9e40c1c887a",
+      "reason": "Bind profile, recent purchases, order detail, item keys and counts to the verified owner before returning any account values.",
       "previousReviewedAfterHashes": [
-        "0f6971c884806d2120c95321458c466266d2caaafc29579b7d82d9f7222d915e"
+        "0f6971c884806d2120c95321458c466266d2caaafc29579b7d82d9f7222d915e",
+        "7eea73151def5328606f425d2a32b20e0d7831a1c98c92e786e4e886d22a218f",
+        "55cc4b8e70eeaa374a99801cf0b53802b728a386e7d92a52b1f8eeff70c4e6a7"
       ],
-      "previousReviewedAfter": "0f6971c884806d2120c95321458c466266d2caaafc29579b7d82d9f7222d915e",
+      "previousReviewedAfter": "55cc4b8e70eeaa374a99801cf0b53802b728a386e7d92a52b1f8eeff70c4e6a7",
       "integrationBaseAfter": "0f6971c884806d2120c95321458c466266d2caaafc29579b7d82d9f7222d915e"
     },
     {
@@ -608,6 +655,12 @@
       "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
     },
     {
+      "path": "apps/marketplace/src/lib/mcp/index.ts",
+      "before": "a4a1a04f0ce1aa5a2f20341717b3d0659a78e8063ebe02c27dddc426afc49ba9",
+      "after": "391c9bb173accac1b49d41ed983df3a38d84f91f18fb3c542313f7e3b75c01f8",
+      "reason": "Separate account tools from the anonymous assistant. Omit workflows that accept channel credentials in chat or import a live catalogue by title."
+    },
+    {
       "path": "apps/marketplace/src/lib/mcp/supabase.ts",
       "before": "401c7fbc0b2480d38dbd22bfe067904505a39c51afdc7bcaad50df093f9fb6d5",
       "after": "bf0cfd6c0b5909c9e63d4dd1b40b94daa100cf2e9bdf0dd6628fba3ab6b63501",
@@ -616,14 +669,29 @@
     {
       "path": "apps/marketplace/src/lib/mcp/tools/analyze_catalog.ts",
       "before": "5b1abc942741681d18fe076d95e098e49d40e9095d900c794537965aa2f8ff3a",
-      "after": "793161fa30ecae2594ac4668602591013011623fee20b73ef6fc16d9f53523f8",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "f2ed3ce295c5abf932782c963fae1f26ec253863a222ff25fa4c53060a04b3b0",
+      "reason": "Count the seller’s full base catalogue using verified pages and explicit draft and paused states.",
+      "previousReviewedAfterHashes": [
+        "793161fa30ecae2594ac4668602591013011623fee20b73ef6fc16d9f53523f8"
+      ],
+      "previousReviewedAfter": "793161fa30ecae2594ac4668602591013011623fee20b73ef6fc16d9f53523f8"
+    },
+    {
+      "path": "apps/marketplace/src/lib/mcp/tools/analyze_inventory.ts",
+      "before": "fb4c8fcb4d2202e7a1cecc13c6d2f3d2b6d9867c5e6670f9b9e0e851d3cb8fed",
+      "after": "44ea0e197a667b04c0a7296a5708b4d0127087113c072b7a141992d7b1274856",
+      "reason": "Limit low-stock analysis to this seller’s published base products and distinguish it from stock available in the warehouse."
     },
     {
       "path": "apps/marketplace/src/lib/mcp/tools/analyze_sales.ts",
       "before": "fc86efd71a4df464fc536454aa455f2337336d2c8ee08b0b575b16a4bc03fbba",
-      "after": "3b18106891179e9165a05d7648121c225386c129a3445a941275b7f70e5c2632",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "238ca256ed789fffd45294f64be56a80737637051662f9a34f3cc8641c3455ad",
+      "reason": "Validate the seller before and after the read and report recorded revenue and distinct orders per shop, currency and tax treatment. Avoid estimating profit from order lines.",
+      "previousReviewedAfterHashes": [
+        "3b18106891179e9165a05d7648121c225386c129a3445a941275b7f70e5c2632",
+        "72040a6f0dd77477a893d38d650710a048afffb5bae98152f9b9b7a8928ba2c6"
+      ],
+      "previousReviewedAfter": "72040a6f0dd77477a893d38d650710a048afffb5bae98152f9b9b7a8928ba2c6"
     },
     {
       "path": "apps/marketplace/src/lib/mcp/tools/bol_import_products.ts",
@@ -634,20 +702,32 @@
     {
       "path": "apps/marketplace/src/lib/mcp/tools/compare_products.ts",
       "before": "65b8fbf0c4670beb332ea58a74d66ea29a173de7c2dd804bac853ca28a64f5de",
-      "after": "744bc54f4ea4aeabd87bf341763e8af4fb2a6a60b0cd209705cdbb4d11727f6f",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "177ce4f06451838e515e85775d5766ca924cdf357998fa133380f854a6b54491",
+      "reason": "Re-read all selected products. Return a comparison only for distinct, currently published choices.",
+      "previousReviewedAfterHashes": [
+        "744bc54f4ea4aeabd87bf341763e8af4fb2a6a60b0cd209705cdbb4d11727f6f"
+      ],
+      "previousReviewedAfter": "744bc54f4ea4aeabd87bf341763e8af4fb2a6a60b0cd209705cdbb4d11727f6f"
     },
     {
       "path": "apps/marketplace/src/lib/mcp/tools/create_product.ts",
       "before": "754ccb5b10255550e68d8823bb4ac365716d3eb0c8716e1f69fde369918c1a0d",
-      "after": "dc3b556df0e6389a14a08608a3aa1902ec61c8c48c5762a63915664f74188e56",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "2d89313feec9e108494085eb85283b765745ab1517f1e286abb25ff1e718761b",
+      "reason": "Preview first. Re-check the proposed values, seller and request identifier before saving a draft and recovering a lost acknowledgement.",
+      "previousReviewedAfterHashes": [
+        "dc3b556df0e6389a14a08608a3aa1902ec61c8c48c5762a63915664f74188e56"
+      ],
+      "previousReviewedAfter": "dc3b556df0e6389a14a08608a3aa1902ec61c8c48c5762a63915664f74188e56"
     },
     {
       "path": "apps/marketplace/src/lib/mcp/tools/detect_listing_problems.ts",
       "before": "21b39f597a3836d48de9fb58531ba72c466eef37a4cfc743da6b29338e75be4e",
-      "after": "ed3d7b3b86cf384ebea85ee5d11190d2e6f6738a97d8cfdc3ef8a33c56f2b424",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "3858e2b90bdd164065d85c3db633375f74cf6a86d47200c7a98e71184e831570",
+      "reason": "Check each page of the seller’s listings for concrete content issues and retain continuation even on pages with no warnings.",
+      "previousReviewedAfterHashes": [
+        "ed3d7b3b86cf384ebea85ee5d11190d2e6f6738a97d8cfdc3ef8a33c56f2b424"
+      ],
+      "previousReviewedAfter": "ed3d7b3b86cf384ebea85ee5d11190d2e6f6738a97d8cfdc3ef8a33c56f2b424"
     },
     {
       "path": "apps/marketplace/src/lib/mcp/tools/forget_memory.ts",
@@ -656,36 +736,58 @@
       "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
     },
     {
+      "path": "apps/marketplace/src/lib/mcp/tools/get_product.ts",
+      "before": "744bc9ad8cd66aa1364f64f8f32de798cb5f619399cffb33f0e8e5681a359439",
+      "after": "0b909e402067dbe225587f1cd5f1837608d72c503d880838f6b296757832af07",
+      "reason": "Project a single current listing with verified public seller attribution without contact fields or seed ratings."
+    },
+    {
       "path": "apps/marketplace/src/lib/mcp/tools/get_recommendations.ts",
       "before": "ed3ea602c55d05dd9047e970e26704515d399447d557aec89fab1045f219ed39",
-      "after": "fe725df0b7ee78392ec7b0900695ee082917bcc380f10fcf2faa42b4a35f7425",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "e3c7231df7eaa264b3421274a9adaeaf36dae642f2df6d8ee49a6cf882cb7022",
+      "reason": "Bound the signed-in buyer’s history and use available categories from shipped or delivered orders. Keep the anonymous assistant separate.",
+      "previousReviewedAfterHashes": [
+        "fe725df0b7ee78392ec7b0900695ee082917bcc380f10fcf2faa42b4a35f7425"
+      ],
+      "previousReviewedAfter": "fe725df0b7ee78392ec7b0900695ee082917bcc380f10fcf2faa42b4a35f7425"
     },
     {
       "path": "apps/marketplace/src/lib/mcp/tools/get_shop_information.ts",
       "before": "6510a0134a08bbd18b8317ce6f15faf9cf79076afe75f625a7b55f98fa7bc535",
-      "after": "9a3b5096c895c889566f9c706f7b97f5f7dc8d9f83a4e6135cc6ddf7817d88fc",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "b6bf35bd460777e2f22fdb450e3d74097cb8415d9a5c12276b730e68cc26b6fc",
+      "reason": "Keep account shop information to checked public facts and a confirmed count of current products.",
+      "previousReviewedAfterHashes": [
+        "9a3b5096c895c889566f9c706f7b97f5f7dc8d9f83a4e6135cc6ddf7817d88fc"
+      ],
+      "previousReviewedAfter": "9a3b5096c895c889566f9c706f7b97f5f7dc8d9f83a4e6135cc6ddf7817d88fc"
     },
     {
       "path": "apps/marketplace/src/lib/mcp/tools/list_my_orders.ts",
       "before": "b58208b96cbebbfe89815a552b97f89fc79aa4dcf503252df3f5a856dadc3169",
-      "after": "8e6256fb0b2306b5e56cdd6b934522030f985a86e70a98216535c5ed98d2eeee",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Under BOR-DEC-166, keep free-form tracking destinations and private buyer fields out of authenticated order surfaces. Apply narrow item projections, verified identity filters and controlled tracking references without enabling checkout or changing database permissions.",
+      "after": "2811e4a91e4473ab447ac9fc7e245b47d3c734b8255785e6ee4a767a924336e9",
+      "reason": "Share the account-bound buyer order reader with the web surface instead of querying nonexistent columns.",
       "previousReviewedAfterHashes": [
-        "4b97fe5ec45e79e54b080fdbdccdd5466f354fca698495eba88198ceca34efb5"
+        "4b97fe5ec45e79e54b080fdbdccdd5466f354fca698495eba88198ceca34efb5",
+        "8e6256fb0b2306b5e56cdd6b934522030f985a86e70a98216535c5ed98d2eeee"
       ],
-      "previousReviewedAfter": "4b97fe5ec45e79e54b080fdbdccdd5466f354fca698495eba88198ceca34efb5"
+      "previousReviewedAfter": "8e6256fb0b2306b5e56cdd6b934522030f985a86e70a98216535c5ed98d2eeee"
+    },
+    {
+      "path": "apps/marketplace/src/lib/mcp/tools/list_my_products.ts",
+      "before": "91f05692aa185fcab63c3589244170a6027e778114239e8c638b6a3a20b553e5",
+      "after": "370241241bcaa9c1728d0ae19ea3c7adf11c01341ab943ade4ff0e02ac63d7dd",
+      "reason": "Require the current seller and page owned listings through the shared catalogue reader."
     },
     {
       "path": "apps/marketplace/src/lib/mcp/tools/list_seller_orders.ts",
       "before": "de9151260eabeb2bc8888e18267d4ce577712c78870a875626cd2742c156e794",
-      "after": "bfce6c83311b4be1536e8e281421c29825c672a3a73c6f0553c51c3d702caa52",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Under BOR-DEC-166, keep free-form tracking destinations and private buyer fields out of authenticated order surfaces. Apply narrow item projections, verified identity filters and controlled tracking references without enabling checkout or changing database permissions.",
+      "after": "a41c969f66ee1c0f13ce298b1950176b8431860bd6f34c4ff83eda69b3c0ca38",
+      "reason": "Expose only the seller’s order lines. Support scoped filtering without buyer contact details.",
       "previousReviewedAfterHashes": [
-        "5e67fbd8ee70e792d081bf76bffdb134f77e52d1de107eef977a7154250fd04f"
+        "5e67fbd8ee70e792d081bf76bffdb134f77e52d1de107eef977a7154250fd04f",
+        "bfce6c83311b4be1536e8e281421c29825c672a3a73c6f0553c51c3d702caa52"
       ],
-      "previousReviewedAfter": "5e67fbd8ee70e792d081bf76bffdb134f77e52d1de107eef977a7154250fd04f"
+      "previousReviewedAfter": "bfce6c83311b4be1536e8e281421c29825c672a3a73c6f0553c51c3d702caa52"
     },
     {
       "path": "apps/marketplace/src/lib/mcp/tools/monitor_marketplace_quality.ts",
@@ -696,41 +798,55 @@
     {
       "path": "apps/marketplace/src/lib/mcp/tools/recommend_price.ts",
       "before": "47561ed723ee779f86aa23078f241074c638ff02a100f32b98f59f5e977ea7fd",
-      "after": "3e23a728047a87fbf23bcf43e1e7d1607a35a95bd55b8de3a3842cc25a05afea",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "b96e9a348430a2dbb79cc2e0a86a67461181bb027fde548c19b2faf9f78062a9",
+      "reason": "Estimate a price from explicit pack costs, VAT, commission basis and margin. Save only a separately confirmed, version-bound proposal.",
+      "previousReviewedAfterHashes": [
+        "3e23a728047a87fbf23bcf43e1e7d1607a35a95bd55b8de3a3842cc25a05afea"
+      ],
+      "previousReviewedAfter": "3e23a728047a87fbf23bcf43e1e7d1607a35a95bd55b8de3a3842cc25a05afea"
     },
     {
       "path": "apps/marketplace/src/lib/mcp/tools/search_products.ts",
       "before": "a1040a94c4ec96294df07b9457dfa363ed56f4332af78b891164c74ace5f5754",
-      "after": "242caa55fb97e3f06d59820accf9e76e00841a4c8130070afb10b56aa272a595",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "54040a60ee158749e4ec6504a7804751621d2a1c86b9a7dde2a9bb3339cfd898",
+      "reason": "Treat search text literally and return bounded published products with checked seller names and no unsupported delivery claims.",
+      "previousReviewedAfterHashes": [
+        "242caa55fb97e3f06d59820accf9e76e00841a4c8130070afb10b56aa272a595"
+      ],
+      "previousReviewedAfter": "242caa55fb97e3f06d59820accf9e76e00841a4c8130070afb10b56aa272a595"
     },
     {
       "path": "apps/marketplace/src/lib/mcp/tools/suggest_product_content.ts",
       "before": "6d8a993ff58279187498d96a54e993b7bb70276de2181fe59a217659a2dadff7",
-      "after": "4decee0ec9dc07272c0a3510ac81dd78d71476845873e4da1e146f46ff6ff53c",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "9ce11b3112e4989f752cc1d47dded36b776cb23c3e54a13285b005cb0135e1a9",
+      "reason": "Review the exact current and proposed text before an optional recorded request. Keep final acceptance with the seller.",
+      "previousReviewedAfterHashes": [
+        "4decee0ec9dc07272c0a3510ac81dd78d71476845873e4da1e146f46ff6ff53c"
+      ],
+      "previousReviewedAfter": "4decee0ec9dc07272c0a3510ac81dd78d71476845873e4da1e146f46ff6ff53c"
     },
     {
       "path": "apps/marketplace/src/lib/mcp/tools/update_order_status.ts",
       "before": "dc7755ef5e9e4370de09895be23d33e001726fd01affd02aa3fdddc25630730b",
-      "after": "61781c265368932d2ed2fc697e7d43785eb5f3c17feb278ba6d3fe98fe13e169",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Under BOR-DEC-166, keep free-form tracking destinations and private buyer fields out of authenticated order surfaces. Apply narrow item projections, verified identity filters and controlled tracking references without enabling checkout or changing database permissions.",
+      "after": "31628a653be4f21ad687fbc912eb31a21841ae9ddfa5b5cdf1a722e061b79e22",
+      "reason": "Preview and confirm a versioned processing or dispatch step. No delivery, cancellation or receipt authority is delegated.",
       "previousReviewedAfterHashes": [
-        "e53e106466254e565eefa9f20aae6014407fca47551c306091849f50b6afe543"
+        "e53e106466254e565eefa9f20aae6014407fca47551c306091849f50b6afe543",
+        "61781c265368932d2ed2fc697e7d43785eb5f3c17feb278ba6d3fe98fe13e169"
       ],
-      "previousReviewedAfter": "e53e106466254e565eefa9f20aae6014407fca47551c306091849f50b6afe543"
+      "previousReviewedAfter": "61781c265368932d2ed2fc697e7d43785eb5f3c17feb278ba6d3fe98fe13e169"
     },
     {
       "path": "apps/marketplace/src/lib/order-status.functions.ts",
       "before": "59378969b84ce91ab68b5bce92412fd34308e79a80c14e58b932dc326fa7ed95",
-      "after": "876b0b2084769be3625d5d551da35b52617f592e2740cf379fb03f46a919992e",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Require typed item and recipient data. Reflect actual provider suppression in the reported outcome. Under BOR-DEC-166, keep free-form tracking destinations and private buyer fields out of authenticated order surfaces. Apply narrow item projections, verified identity filters and controlled tracking references without enabling checkout or changing database permissions.",
+      "after": "73c7b2439704edfebc11c326ccc6c12db23d98deb76c2832a376c24cfc3297f2",
+      "reason": "Check the current actor, owned line and dispatch evidence. Keep transactional mail disabled by default.",
       "previousReviewedAfterHashes": [
         "f7bb0e2d91e971cf965f82681fb77bee126933e04bd36c940595d96e79ae9636",
-        "d62ec25189308340e8d436e76b205d4f6729e2aa7df6b45a3f4b1858d4376b9d"
+        "d62ec25189308340e8d436e76b205d4f6729e2aa7df6b45a3f4b1858d4376b9d",
+        "876b0b2084769be3625d5d551da35b52617f592e2740cf379fb03f46a919992e"
       ],
-      "previousReviewedAfter": "d62ec25189308340e8d436e76b205d4f6729e2aa7df6b45a3f4b1858d4376b9d"
+      "previousReviewedAfter": "876b0b2084769be3625d5d551da35b52617f592e2740cf379fb03f46a919992e"
     },
     {
       "path": "apps/marketplace/src/lib/order-status.ts",
@@ -768,45 +884,71 @@
     {
       "path": "apps/marketplace/src/lib/store-profile.functions.ts",
       "before": "39b5b3717fab457b43577fe10c1bb520a278f42809bc18bfcddf5b9928b0d883",
-      "after": "e758ba443000123b1fa3de54a274b9a03c28ab3e379ae319a636d67ef744de52",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "de5649caade62a6aba28ef9a1c062c587f0919e265d24d3fd1ba076c9b3a3b1b",
+      "reason": "Use the pinned router validator and a separate public client. Bind a complete slug and limit the server response to public store facts before rendering.",
+      "previousReviewedAfterHashes": [
+        "e758ba443000123b1fa3de54a274b9a03c28ab3e379ae319a636d67ef744de52",
+        "f8f1c1c4f4e65a041a4890f51579c3dcf0e9aef9eb50ffb3beb3baa41e043aac"
+      ],
+      "previousReviewedAfter": "f8f1c1c4f4e65a041a4890f51579c3dcf0e9aef9eb50ffb3beb3baa41e043aac"
     },
     {
       "path": "apps/marketplace/src/routeTree.gen.ts",
       "before": "76cbbde0c2f4ac2f5b3706a69296e81aa8a653e3ae10357f19a03d9a0c94fc33",
-      "after": "374ac07fbedbc306c5fa5ef68c79baad11d077de70c90dfc25d793b5fc859663",
-      "reason": "Actual TanStack route generator registers discover, requests and workbench routes; refreshed 2026-10-24 after explicit review of inherited PR32 test command and generated checkout/confirmation routes",
-      "previousReviewedAfter": "96b097c9da1b080a61d9647c8b43a073de40cafa4c80c610bb1601f57c0656c4"
+      "after": "45942c96757e5ac6b8819a7387970df327b189eaf6bb23da5fb47ad308eb0b35",
+      "reason": "Record the router-generated reel, seller subscription and sourcing paths from the integrated application.",
+      "previousReviewedAfter": "374ac07fbedbc306c5fa5ef68c79baad11d077de70c90dfc25d793b5fc859663",
+      "previousReviewedAfterHashes": [
+        "96b097c9da1b080a61d9647c8b43a073de40cafa4c80c610bb1601f57c0656c4",
+        "374ac07fbedbc306c5fa5ef68c79baad11d077de70c90dfc25d793b5fc859663"
+      ]
     },
     {
       "path": "apps/marketplace/src/routes/[.]lovable.oauth.consent.tsx",
       "before": "835f2287b0901916e0a2d0f117d940b74edeaac00e5191d0b7053d6d1b8e52a1",
-      "after": "147ff3cf8c6db44f86ce80eee21130ec2fbea3816cd26d65dbeb604977cab162",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "ef7c424ddf22c31899e220de6aca8a1556f07764bf73378de96921c5619ff325",
+      "reason": "Bind consent to the requesting application, account, scopes and redirect origin using the pinned SDK contract.",
+      "previousReviewedAfterHashes": [
+        "147ff3cf8c6db44f86ce80eee21130ec2fbea3816cd26d65dbeb604977cab162"
+      ],
+      "previousReviewedAfter": "147ff3cf8c6db44f86ce80eee21130ec2fbea3816cd26d65dbeb604977cab162"
     },
     {
       "path": "apps/marketplace/src/routes/__root.tsx",
       "before": "0c765c21fb55c5bf5aead9e492e1544d5577cfb82ee9054eda27a514f264e7ff",
-      "after": "0d64c1dde7d7a585865aadc28565f6ac1c39c4b5b86a1966912ed2dc94843f47",
-      "reason": "Use the original TanStack providers and routes. Add locale, direction, noindex metadata and a local icon to test builds only. Apply repository formatting.",
-      "previousReviewedAfter": "70c05a450e326411105be4dc7288c4ab5e1380a349614594c41b615b49f0838c",
+      "after": "e13732dab5bf326d515a860c32c9d5c65a9a79ec3b9341bf653b7a5a3cdf3b50",
+      "reason": "Set document language and direction at initial render, isolate practice mode and carry only valid shopping preferences across links.",
+      "previousReviewedAfter": "53c4d398b5146825ea97ee41ee66f0198fdcaba073488884f7f60d6cd6b5570b",
       "previousReviewedAfterHashes": [
         "3dc3f4afa1c6402cfa815b2086e04700396f6b7ef78f8816bff1f4c096463334",
-        "70c05a450e326411105be4dc7288c4ab5e1380a349614594c41b615b49f0838c"
+        "70c05a450e326411105be4dc7288c4ab5e1380a349614594c41b615b49f0838c",
+        "0d64c1dde7d7a585865aadc28565f6ac1c39c4b5b86a1966912ed2dc94843f47",
+        "58e89aa27c66be6986ae5bd9d0a905e05128d0f74753b375ac1589eefe0ad92d",
+        "53c4d398b5146825ea97ee41ee66f0198fdcaba073488884f7f60d6cd6b5570b"
       ],
       "integrationBaseAfter": "70c05a450e326411105be4dc7288c4ab5e1380a349614594c41b615b49f0838c"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/account.support.$conversationId.tsx",
       "before": "6d2fec21032f173e2af86c6ff7dd1ccf1745ed7fae4402dce144d651c80758a3",
-      "after": "6a871467a7913a66d4efeb71756f65c700153bfb70347855eaf1ea54cdbe43f4",
-      "reason": "Keep manager navigation and shared status helpers in one non-component module. Preserve component imports and labels."
+      "after": "50e385401289244aefaad28d391c9e6c73381d4038da7223b7ff565bc8941e2d",
+      "reason": "Use the shopping language for the private conversation title, omit referrers and retain the independent actor and ticket checks.",
+      "previousReviewedAfterHashes": [
+        "6a871467a7913a66d4efeb71756f65c700153bfb70347855eaf1ea54cdbe43f4",
+        "1512cb18bbe6a9b9c95b9e23c6738d6192531ab72ad45c58ff2c84f072adb85d"
+      ],
+      "previousReviewedAfter": "1512cb18bbe6a9b9c95b9e23c6738d6192531ab72ad45c58ff2c84f072adb85d"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/account.support.index.tsx",
       "before": "69b3bce82f16e7eef392947737413d95c66b9a24ddb9aace4b41f3af129f8efa",
-      "after": "3705d2778e7a9a72ce689228e5892debb4cb251b75206c9cf5682300af0cf354",
-      "reason": "Keep manager navigation and shared status helpers in one non-component module. Preserve component imports and labels."
+      "after": "a9ff0e518ab011e972204e56f172fe966f0db1225aa1b277c95b092fee23d0f7",
+      "reason": "Separate validated country and language from the single buyer support reference and keep unknown or conflicting controls invalid.",
+      "previousReviewedAfterHashes": [
+        "3705d2778e7a9a72ce689228e5892debb4cb251b75206c9cf5682300af0cf354",
+        "36ef594cc9ac98bf25b52f77d7b05cfa1d13bd47561d34a9f7a63951b0633779"
+      ],
+      "previousReviewedAfter": "36ef594cc9ac98bf25b52f77d7b05cfa1d13bd47561d34a9f7a63951b0633779"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/admin/audit.tsx",
@@ -885,18 +1027,25 @@
     {
       "path": "apps/marketplace/src/routes/_authenticated/admin/route.tsx",
       "before": "fd7b2fe5c7757e083a06d67f9d781e4455d46c9e54b8c68da01b978437771b1f",
-      "after": "ff7ff60e5bc2a9836c766c88a0b3f7a41591b220dc5a5979ecc9c6f2a797669e",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Bind list refresh to the stable current page cursor. Separate paging and query helpers from components.",
+      "after": "3d578ca996fac8b6dd3f2bf4b4ca0a44862f6685e7ce1f9770610dde8c1d9a84",
+      "reason": "Distinguish administration pages that can decide applications from read-only inspection tools.",
       "previousReviewedAfterHashes": [
-        "85660edee1a6ff4883b9f3176ec865650c5f971169c6f5640c873dfe8766aa67"
+        "85660edee1a6ff4883b9f3176ec865650c5f971169c6f5640c873dfe8766aa67",
+        "ff7ff60e5bc2a9836c766c88a0b3f7a41591b220dc5a5979ecc9c6f2a797669e"
       ],
-      "previousReviewedAfter": "85660edee1a6ff4883b9f3176ec865650c5f971169c6f5640c873dfe8766aa67"
+      "previousReviewedAfter": "ff7ff60e5bc2a9836c766c88a0b3f7a41591b220dc5a5979ecc9c6f2a797669e"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/admin/security.tsx",
       "before": "329704b518ebc7e41ec55eb906ad3cea9a7db520b558e1957d36414158065e12",
       "after": "385aa5d8fbb0064db3f5d8ac74f29e471ec5e76b555b560ab82f60cacec44c55",
       "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+    },
+    {
+      "path": "apps/marketplace/src/routes/_authenticated/admin/seller-applications.tsx",
+      "before": "23bd5e7b131d3006c4b7a670adaf6a5a3b4ed0be81413e0c5361bf3500f1d15e",
+      "after": "46fe40daf6195748533b2a7d58e35d410e6ce754c329dd5342a5c1d86fee95b4",
+      "reason": "Use the shared decision view and accurate administrative navigation labels."
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/admin/shipping.tsx",
@@ -913,12 +1062,13 @@
     {
       "path": "apps/marketplace/src/routes/_authenticated/admin/support.tsx",
       "before": "5e04d3febcc08df0ef2ebf19ecd13999099aa5250ad1d5675ef95939cc444a36",
-      "after": "d6299cdcad342fbc5774c704a455d1a204990a8cd1d2f76614b0fc6f304c93d3",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Bind list refresh to the stable current page cursor. Separate paging and query helpers from components.",
+      "after": "7b6398b7aecb5e52cbd93a908bafd1ec8a4d9743341184a09aafd437fd52d3c9",
+      "reason": "Display a specific assigned case, two labelled histories and reviewed replies. Replace unrestricted sample escalation.",
       "previousReviewedAfterHashes": [
-        "6fcd97f8ba351bfb4bd556f696a5963eca55244ead6dca7fd14d11692aeb72ce"
+        "6fcd97f8ba351bfb4bd556f696a5963eca55244ead6dca7fd14d11692aeb72ce",
+        "d6299cdcad342fbc5774c704a455d1a204990a8cd1d2f76614b0fc6f304c93d3"
       ],
-      "previousReviewedAfter": "6fcd97f8ba351bfb4bd556f696a5963eca55244ead6dca7fd14d11692aeb72ce"
+      "previousReviewedAfter": "d6299cdcad342fbc5774c704a455d1a204990a8cd1d2f76614b0fc6f304c93d3"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/admin/users.tsx",
@@ -929,41 +1079,73 @@
     {
       "path": "apps/marketplace/src/routes/_authenticated/checkout.tsx",
       "before": "2febcac09f7c9375f34b3189043e2011a9cc667aff10a406790dccaabfdbd664",
-      "after": "b3a38d1cf1007bce834cd091312bc0e5f2b5a8790965990c769f1f497dfd684f",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "562772eb5ea9eec31e4fcd58f794e15be0133cfcacaa7f6330791e19334a5ce9",
+      "reason": "Explain the unavailable checkout in the selected store language, retain the maintenance guard and keep the path back to the basket.",
+      "previousReviewedAfterHashes": [
+        "b3a38d1cf1007bce834cd091312bc0e5f2b5a8790965990c769f1f497dfd684f"
+      ],
+      "previousReviewedAfter": "b3a38d1cf1007bce834cd091312bc0e5f2b5a8790965990c769f1f497dfd684f"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/orders.tsx",
       "before": "918c7e63d685e55d899a3a664563811585c7d6d2c621151d18c56ee162634268",
-      "after": "5d030ebe7c8266b85e6f3abaaa00e34dc5a3e713ab131b2d41776bd2a2307468",
-      "reason": "Label order creation accurately in the timeline and page description. Apply repository formatting. Under BOR-DEC-166, keep free-form tracking destinations and private buyer fields out of authenticated order surfaces. Apply narrow item projections, verified identity filters and controlled tracking references without enabling checkout or changing database permissions.",
+      "after": "40adc3dc3de253ccbf69799883703b120d289f0f5c98876eeb23bdc2b5f60242",
+      "reason": "Localize the private order list, tracking and Amsterdam timestamps without conflating reported delivery with verified receipt.",
       "integrationBaseAfter": "918c7e63d685e55d899a3a664563811585c7d6d2c621151d18c56ee162634268",
       "previousReviewedAfterHashes": [
-        "7624255d29fbeeda9926bac85ba14edbd0a67b4d5ba848174811290531c71a6a"
+        "7624255d29fbeeda9926bac85ba14edbd0a67b4d5ba848174811290531c71a6a",
+        "5d030ebe7c8266b85e6f3abaaa00e34dc5a3e713ab131b2d41776bd2a2307468",
+        "dbe25514c370376058221b9735f9c5f54245bd9a2213eb872c056c29f3ef4bc5",
+        "57576be011edfe1fe538ee8890d8799b06df178d271cdb14a01c708e68de49c9"
       ],
-      "previousReviewedAfter": "7624255d29fbeeda9926bac85ba14edbd0a67b4d5ba848174811290531c71a6a"
+      "previousReviewedAfter": "57576be011edfe1fe538ee8890d8799b06df178d271cdb14a01c708e68de49c9"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/owner-review.tsx",
       "before": "61fe7a234c01e3852a0af1f0cf6fb11f63ec1edf93776781c8a1e846a4004982",
-      "after": "d2a2e3d018b5862723dcd2c00c3f2c5a26f0e5cbde42c548678280b253e717b2",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "871bd8cad876d42983ac055ad59cd06dbb73fd0fa75582074ad557ab6edc2dab",
+      "reason": "Link to the actual help entry points and remove the fixed sample case from review links.",
+      "previousReviewedAfterHashes": [
+        "d2a2e3d018b5862723dcd2c00c3f2c5a26f0e5cbde42c548678280b253e717b2"
+      ],
+      "previousReviewedAfter": "d2a2e3d018b5862723dcd2c00c3f2c5a26f0e5cbde42c548678280b253e717b2"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/review/route.tsx",
       "before": "bd6f3dd57ee33964b5a26c6d7ba88958d37911e1e822ea3b8b4ed5b5be72ce69",
-      "after": "d9f2d4356165fa27b6984a560727b2d0cf123d5571910cc33890a25c7aa922f2",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "2fe28ed0060df0730749caea8aee96b94fb5e889e198401f713b8555b7870eed",
+      "reason": "Check reviewer or administrator access before exposing the review workspace and dispose of late responses.",
+      "previousReviewedAfterHashes": [
+        "d9f2d4356165fa27b6984a560727b2d0cf123d5571910cc33890a25c7aa922f2"
+      ],
+      "previousReviewedAfter": "d9f2d4356165fa27b6984a560727b2d0cf123d5571910cc33890a25c7aa922f2"
+    },
+    {
+      "path": "apps/marketplace/src/routes/_authenticated/review/seller-applications.tsx",
+      "before": "9870206bcf73545f919c6a9735f0143be41c4d68f874367498ac2f394dcef6b8",
+      "after": "574861997cfc7e03fe35ff20c9142eec26a5810c3558b5407cba6d415ea99a6f",
+      "reason": "Use the same decision view for the independent review route."
+    },
+    {
+      "path": "apps/marketplace/src/routes/_authenticated/route.tsx",
+      "before": "4a1027b782afc72194b77fce25bd84bdbfa464271e9b14e878f647d44c3beb20",
+      "after": "dd9e1f7e884bd33e6f394d818b50364807f549ebc26b3533928660f7514eda2d",
+      "reason": "Carry validated preferences through buyer sign-in, retain safe return navigation and translate the actor verification states.",
+      "previousReviewedAfterHashes": [
+        "61d0b315f0d31ad5a2a2aab879f7f7a094355090fb858a7eb85a712a98da41b7"
+      ],
+      "previousReviewedAfter": "61d0b315f0d31ad5a2a2aab879f7f7a094355090fb858a7eb85a712a98da41b7"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.advertising.tsx",
       "before": "523d5412e60aec6487b62666670b5ddb61126a7fe41434ece53d1da8bb9033ea",
-      "after": "7ecca49afca1d8962b6e0ed0330284ecc6cf71db4a674045a04460966c578bd1",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Keep manager navigation and shared status helpers in one non-component module. Preserve component imports and labels.",
+      "after": "59f91755e672546c0b5dbe334444ced6afdbcfea03381a67730a8fa988be37f8",
+      "reason": "Explain paused campaign scores from matching shop, offer and stock evidence. Do not start a campaign or spend a budget.",
       "previousReviewedAfterHashes": [
-        "306eff46ba492117d27fd4c730d40526152dc6f15a4fca00eeee8e0a160e317e"
+        "306eff46ba492117d27fd4c730d40526152dc6f15a4fca00eeee8e0a160e317e",
+        "7ecca49afca1d8962b6e0ed0330284ecc6cf71db4a674045a04460966c578bd1"
       ],
-      "previousReviewedAfter": "306eff46ba492117d27fd4c730d40526152dc6f15a4fca00eeee8e0a160e317e"
+      "previousReviewedAfter": "7ecca49afca1d8962b6e0ed0330284ecc6cf71db4a674045a04460966c578bd1"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.analysis.tsx",
@@ -978,75 +1160,92 @@
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.catalog.tsx",
       "before": "92f13ed1aeb84eb6424b48870fc24f371bfc3949fdda64faa51b2a1eedc9389a",
-      "after": "873745f8b5e43a4ea6cec8a2b3c8dc2721160bf418d4bbf4f2741d4295a14dd0",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Memoize empty data fallbacks and use the shared navigation and status helpers outside the component module.",
+      "after": "02d3e4eb977f746a706a44287d75556c8428163f732cca34fbe812af5211e948",
+      "reason": "Browse company catalogue records with their SKU and GTIN. Do not infer publication or available inventory from catalogue presence.",
       "previousReviewedAfterHashes": [
-        "166dfaa1598b99044d6465a28d09b4006e1a2e649d2f74d149d816487d0f9bd0"
+        "166dfaa1598b99044d6465a28d09b4006e1a2e649d2f74d149d816487d0f9bd0",
+        "873745f8b5e43a4ea6cec8a2b3c8dc2721160bf418d4bbf4f2741d4295a14dd0"
       ],
-      "previousReviewedAfter": "166dfaa1598b99044d6465a28d09b4006e1a2e649d2f74d149d816487d0f9bd0"
+      "previousReviewedAfter": "873745f8b5e43a4ea6cec8a2b3c8dc2721160bf418d4bbf4f2741d4295a14dd0"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.dashboard.tsx",
       "before": "1eb9babd10949514027ee69ddbe99cb7e54223d0843b85693a750a72cee906c1",
-      "after": "2192be06f6ca534505466e9ec097ce1cfb96d9b7f3f577162fd39859e7883870",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "76fa63b47091c0c752c2c19edce826c3076983fecc87729930352952ac2d1980",
+      "reason": "Show account workload counts and links to the shop, reports and separate assistance channels. Remove the unqualified total of all order lines.",
+      "previousReviewedAfterHashes": [
+        "2192be06f6ca534505466e9ec097ce1cfb96d9b7f3f577162fd39859e7883870",
+        "e15b0a1dab7d497a101e7f122101ab334e7fe06a6fda0cd885cb37c7e59f3d05",
+        "f821a11ce91f375fdfa94c9f41de764dfd57b5b6bd188cb669a5160083d15768"
+      ],
+      "previousReviewedAfter": "f821a11ce91f375fdfa94c9f41de764dfd57b5b6bd188cb669a5160083d15768"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.finances.tsx",
       "before": "0aae0d7a72b2e9bd59e29304e6fe06da244cb15516a716cf8f8560ec45305bdb",
-      "after": "a913ef6336a124227390afb8b42bb13b8b0d25187aff1d1535caf00ff657e6c9",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Keep manager navigation and shared status helpers in one non-component module. Preserve component imports and labels. Replace the fixed Saturday estimate and inert download actions with the shared customer-receipt calculator, scoped CSV, and a distinct archive of synthetic documents. Preserve the manager route and existing access boundary.",
+      "after": "286b6b264c30596964170ee4d0b2475e4bcb5783c240b337fcf8652636bf15fb",
+      "reason": "Open on the seller ledger with separate currencies and evidence of cost coverage. Load the payout, invoice and sample history exercises only on request, with five languages.",
       "previousReviewedAfterHashes": [
         "5e02a95026e879652f706b5f2ce4d816cadb5793a23b484c080040a1f0a9e6c5",
-        "d35d5e92b262667382b5c796b109baa331fb15744fe6e3c836ddca3310a0c928"
+        "d35d5e92b262667382b5c796b109baa331fb15744fe6e3c836ddca3310a0c928",
+        "a913ef6336a124227390afb8b42bb13b8b0d25187aff1d1535caf00ff657e6c9",
+        "e3a0f8a337772d3be5e84cd32bf160d646e114d4fa1048a3d0e3b00b454fd65c"
       ],
-      "previousReviewedAfter": "d35d5e92b262667382b5c796b109baa331fb15744fe6e3c836ddca3310a0c928"
+      "previousReviewedAfter": "e3a0f8a337772d3be5e84cd32bf160d646e114d4fa1048a3d0e3b00b454fd65c"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.inventory.tsx",
       "before": "d07972716c267a16f85e01d17d636cbb3f717b95009fe94b7784c0add17106cc",
-      "after": "964c45a83191e082f9a6514959da0ed8178a4347944a95aeb1c04e6f4f498179",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Memoize empty data fallbacks and use the shared navigation and status helpers outside the component module.",
+      "after": "72e1e7039faffb86846b47ba3262c140b2d5602f44859d673ef44bfeb9aaa1fa",
+      "reason": "Report balances by location, reservations once per SKU and unavailable stock separately. Scope exports to the selected company.",
       "previousReviewedAfterHashes": [
-        "98349ad6ebf9afe75245dd6466937903b4e7f70efc71b867397ea0f0b3f62408"
+        "98349ad6ebf9afe75245dd6466937903b4e7f70efc71b867397ea0f0b3f62408",
+        "964c45a83191e082f9a6514959da0ed8178a4347944a95aeb1c04e6f4f498179"
       ],
-      "previousReviewedAfter": "98349ad6ebf9afe75245dd6466937903b4e7f70efc71b867397ea0f0b3f62408"
+      "previousReviewedAfter": "964c45a83191e082f9a6514959da0ed8178a4347944a95aeb1c04e6f4f498179"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.listings.$listingId.tsx",
       "before": "1750affed365d77c65af9bb532b9082d82c1d01244e93b905bc0400658f4f02b",
-      "after": "9d61ec0e56b808717b2654dd50192c18036b6f4eaed048208e6e46340c916a6f",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "b7266da1769f4aec11aab0bce0d06424b85e56aba4056ab7843fa09b512c54a4",
+      "reason": "Read one authorised listing with its account, bundle quantity and channel status.",
+      "previousReviewedAfterHashes": [
+        "9d61ec0e56b808717b2654dd50192c18036b6f4eaed048208e6e46340c916a6f"
+      ],
+      "previousReviewedAfter": "9d61ec0e56b808717b2654dd50192c18036b6f4eaed048208e6e46340c916a6f"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.manager.tsx",
       "before": "f456d3ff799db937b85d0c2d7999d0b03924118b32b0fd140df73bf1143cb07c",
-      "after": "dd89e63b311393bca4a1e98a369c89c1e59679a329820837580c2f821c18b3e2",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Keep manager navigation and shared status helpers in one non-component module. Preserve component imports and labels.",
+      "after": "78412c924949b08e5527dc7f688e0ddafcceb8a9666d1f114a5fadb502257466",
+      "reason": "Make company, shop and permission scope explicit before opening merchant tools.",
       "previousReviewedAfterHashes": [
-        "7fd586558add8fe092d1a9a725a6e412ab54d19cf634aa622d447f45bdba1d28"
+        "7fd586558add8fe092d1a9a725a6e412ab54d19cf634aa622d447f45bdba1d28",
+        "dd89e63b311393bca4a1e98a369c89c1e59679a329820837580c2f821c18b3e2"
       ],
-      "previousReviewedAfter": "7fd586558add8fe092d1a9a725a6e412ab54d19cf634aa622d447f45bdba1d28"
+      "previousReviewedAfter": "dd89e63b311393bca4a1e98a369c89c1e59679a329820837580c2f821c18b3e2"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.messages.tsx",
       "before": "c106c425a3ae762435c1c0155b659c6e048964b3a4b2d5fb43f9395a3b414363",
-      "after": "f42d6a09f6828957b3b4879d87197de4b5341961c1c0ad80ddcbb8271608ac1e",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Keep manager navigation and shared status helpers in one non-component module. Preserve component imports and labels.",
+      "after": "5aa29ae0cfef11156a4cf3f93d2cb2692dd1e2a8cffeeeee39f3d816eb9b0956",
+      "reason": "Separate seller service questions from the merchant’s own requests. Only an attributed active shop sees a fixed question.",
       "previousReviewedAfterHashes": [
-        "865a64186400d02b9f1d89bc60d94d1b46776b0488fb67bfa4187a287ecad1b9"
+        "865a64186400d02b9f1d89bc60d94d1b46776b0488fb67bfa4187a287ecad1b9",
+        "f42d6a09f6828957b3b4879d87197de4b5341961c1c0ad80ddcbb8271608ac1e"
       ],
-      "previousReviewedAfter": "865a64186400d02b9f1d89bc60d94d1b46776b0488fb67bfa4187a287ecad1b9"
+      "previousReviewedAfter": "f42d6a09f6828957b3b4879d87197de4b5341961c1c0ad80ddcbb8271608ac1e"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.onboarding.tsx",
       "before": "ee0f4631928cf437e9ec89df57d53f19a02aee3f9c86f2fbc9c37f2d272906b2",
-      "after": "92f51797d8e266428a16d08d0f3fdf08a72108366616f4d3b3bf9ae38325e2d3",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Keep manager navigation and shared status helpers in one non-component module. Preserve component imports and labels.",
+      "after": "2101fb2244556538738c5eb1f15c6b065fea68f60acfd3c4975230d4b0430314",
+      "reason": "Preserve application drafts and support market-specific registration information, submission review and corrections.",
       "previousReviewedAfterHashes": [
-        "ac6da694b0f64c783ea0c2606e5d7e3e4315c06a05bd354b960dfea6ff146ff3"
+        "ac6da694b0f64c783ea0c2606e5d7e3e4315c06a05bd354b960dfea6ff146ff3",
+        "92f51797d8e266428a16d08d0f3fdf08a72108366616f4d3b3bf9ae38325e2d3"
       ],
-      "previousReviewedAfter": "ac6da694b0f64c783ea0c2606e5d7e3e4315c06a05bd354b960dfea6ff146ff3"
+      "previousReviewedAfter": "92f51797d8e266428a16d08d0f3fdf08a72108366616f4d3b3bf9ae38325e2d3"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.order-desk.tsx",
@@ -1061,13 +1260,14 @@
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.orders.tsx",
       "before": "2ecfbc434d9a029aeece015b6e1a83e6398d3ae35ef6429f7a8523c4537060de",
-      "after": "a6e0e97daa18987b5c2b85840fd60a5cb7ba6d9b4cfc322d392929e7451aad7d",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Use typed RPC results and narrow seller action errors. Under BOR-DEC-166, keep free-form tracking destinations and private buyer fields out of authenticated order surfaces. Apply narrow item projections, verified identity filters and controlled tracking references without enabling checkout or changing database permissions.",
+      "after": "68964d96f0fccb233e1059aed697ca2a1836d06caffb1ec3dd3d293668f79c77",
+      "reason": "Replace demo navigation with a bounded, authenticated order queue and deliberate preparation and dispatch steps.",
       "previousReviewedAfterHashes": [
         "6898e78f3af86477bdf55dc955bef274df717e99c953626a7626c8c21be10651",
-        "d95ec157fe57f003cda23a47c002de1f55dcb0ad2df0b18bfa7c6d6a82414abe"
+        "d95ec157fe57f003cda23a47c002de1f55dcb0ad2df0b18bfa7c6d6a82414abe",
+        "a6e0e97daa18987b5c2b85840fd60a5cb7ba6d9b4cfc322d392929e7451aad7d"
       ],
-      "previousReviewedAfter": "d95ec157fe57f003cda23a47c002de1f55dcb0ad2df0b18bfa7c6d6a82414abe"
+      "previousReviewedAfter": "a6e0e97daa18987b5c2b85840fd60a5cb7ba6d9b4cfc322d392929e7451aad7d"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.performance.tsx",
@@ -1078,6 +1278,24 @@
         "f4a8730719e1d91c250db472e71971f12a2280b0c642b3123a9a95e9497959a7"
       ],
       "previousReviewedAfter": "f4a8730719e1d91c250db472e71971f12a2280b0c642b3123a9a95e9497959a7"
+    },
+    {
+      "path": "apps/marketplace/src/routes/_authenticated/seller.products.$id.edit.tsx",
+      "before": "5ba76c4507818b127f6301896bcd4b0266c84df2fce89f6cd377f46af2b64eb9",
+      "after": "d9028bb89b48e2866551a649a804a0233868bb42abeb54a9d96f3e5e16cbfd9d",
+      "reason": "Load a seller-owned version for review and verify the resulting fields on save. Restrict removal to a confirmed draft."
+    },
+    {
+      "path": "apps/marketplace/src/routes/_authenticated/seller.products.new.tsx",
+      "before": "a8ce999ef217901a68220d1f4d45270ef8b043c507b484a67c504af01f16eeda",
+      "after": "be3a4ec3a16b66f50e6ef3174e24ea8b097b3242522d7c3504ee2459598fc18f",
+      "reason": "Start with an unpublished listing and recover the same identifier on a retry."
+    },
+    {
+      "path": "apps/marketplace/src/routes/_authenticated/seller.products.tsx",
+      "before": "e95f97ced0a9143826fee548f5dd29aee286869add022f5ff69c41e9892392ad",
+      "after": "091e08aebcd2026721e5400ccadde90a29fbc43619f665e1a050ffed9b668a51",
+      "reason": "Filter and page the authenticated seller’s own listings. Distinguish stock, draft and publication state."
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.promotions.tsx",
@@ -1092,12 +1310,13 @@
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.questions.tsx",
       "before": "ca0e0e3e3ec11706f9be546040d8a9a3ff7fb3fe520f78f4a0bd9b2ee58a4a2b",
-      "after": "f3a8ed63f9d9922fc73f5b0bac790e7534ef1dd386547fd8bd4ed667ea70d6cb",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Keep manager navigation and shared status helpers in one non-component module. Preserve component imports and labels.",
+      "after": "554a020c7d10d94c0f4d9bb086a92fd6adc60a31d0f55dd6d11a10a936bea20b",
+      "reason": "Remove sample volumes from the support overview. A support roster check is mandatory even for an administrator.",
       "previousReviewedAfterHashes": [
-        "4bd55ed247d18da2fd1fb53ab2c401b38819b3c454601826fc55c07603899e78"
+        "4bd55ed247d18da2fd1fb53ab2c401b38819b3c454601826fc55c07603899e78",
+        "f3a8ed63f9d9922fc73f5b0bac790e7534ef1dd386547fd8bd4ed667ea70d6cb"
       ],
-      "previousReviewedAfter": "4bd55ed247d18da2fd1fb53ab2c401b38819b3c454601826fc55c07603899e78"
+      "previousReviewedAfter": "f3a8ed63f9d9922fc73f5b0bac790e7534ef1dd386547fd8bd4ed667ea70d6cb"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.quotes.tsx",
@@ -1132,120 +1351,176 @@
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.shipping.tsx",
       "before": "73a24acaa9f38561f6af4ab6cdd41c192ea338ff9a43ee24945174eabab79c32",
-      "after": "13619fb2246b42a9374c6716a19c3c21a3423882f2f88ffffe79d6ab2f5a7c19",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Keep manager navigation and shared status helpers in one non-component module. Preserve component imports and labels.",
+      "after": "94e5b1b68d607a7c67eff2f268db4f3a03bd3264d27b7c2bac9eb535aa53420f",
+      "reason": "Replace fictitious shipment controls with an explicit store lookup and an isolated, separately assigned channel rehearsal. No label, date, charge or customer contact is supplied.",
       "previousReviewedAfterHashes": [
-        "20926a35cdb1b7a7df5391e8001e7795a4a430527fa2814a5e35acd2ea95e93f"
+        "20926a35cdb1b7a7df5391e8001e7795a4a430527fa2814a5e35acd2ea95e93f",
+        "13619fb2246b42a9374c6716a19c3c21a3423882f2f88ffffe79d6ab2f5a7c19"
       ],
-      "previousReviewedAfter": "20926a35cdb1b7a7df5391e8001e7795a4a430527fa2814a5e35acd2ea95e93f"
+      "previousReviewedAfter": "13619fb2246b42a9374c6716a19c3c21a3423882f2f88ffffe79d6ab2f5a7c19"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.store.tsx",
       "before": "d328c0642471374ae4270091608604ea5237418e572b151999e2ec326dd7890d",
-      "after": "e4ebbd5f6997c2afb0ffe1fdf8f51cd8a487fff9f89f7ea453b442f76638f51d",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Keep manager navigation and shared status helpers in one non-component module. Preserve component imports and labels.",
+      "after": "8607abb0a326d320a6ea5f3099e68e3f22c846f543651a37c4d7d0a9d88fdcbe",
+      "reason": "Direct the seller to the authorised shop and distinguish a base account from company inventory.",
       "previousReviewedAfterHashes": [
-        "1f7a01fddb2e299ca31a15eb25bedebd2f7f373ebffdc6b433f85231f8eafd72"
+        "1f7a01fddb2e299ca31a15eb25bedebd2f7f373ebffdc6b433f85231f8eafd72",
+        "e4ebbd5f6997c2afb0ffe1fdf8f51cd8a487fff9f89f7ea453b442f76638f51d"
       ],
-      "previousReviewedAfter": "1f7a01fddb2e299ca31a15eb25bedebd2f7f373ebffdc6b433f85231f8eafd72"
+      "previousReviewedAfter": "e4ebbd5f6997c2afb0ffe1fdf8f51cd8a487fff9f89f7ea453b442f76638f51d"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.stores.$storeId.listings.tsx",
       "before": "b2257ca663b8ccdddf9d04f6a41bcf4121d44b0e8e7c2225d3ccc12d77fc3b1a",
-      "after": "0bb6f489a03a58bbdb8883b92ec09422e2bfff1a13893aafc4ffdb3e1885aaef",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "fdfbc1113ed7a6029a1a505a24eddee2955d8975ced50ed23bee1e7f18861f63",
+      "reason": "Read the selected shop’s direct-channel records with actual pack and publication evidence.",
+      "previousReviewedAfterHashes": [
+        "0bb6f489a03a58bbdb8883b92ec09422e2bfff1a13893aafc4ffdb3e1885aaef"
+      ],
+      "previousReviewedAfter": "0bb6f489a03a58bbdb8883b92ec09422e2bfff1a13893aafc4ffdb3e1885aaef"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.stores.$storeId.tsx",
       "before": "f100ff1a109aeac613870de25c04cf95513b2ada744d2a765e3628e022a7fabb",
-      "after": "fe75e0dc4920409f5f4556a823bd0088e2885012769e98ef8a8369d99411ec36",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "5d2442c6de09f283c9c8cfbe67409f3b1679a027f58c29bd2532267336e6de5b",
+      "reason": "Render shop-level detail and nested listing routes only within the selected workspace.",
+      "previousReviewedAfterHashes": [
+        "fe75e0dc4920409f5f4556a823bd0088e2885012769e98ef8a8369d99411ec36"
+      ],
+      "previousReviewedAfter": "fe75e0dc4920409f5f4556a823bd0088e2885012769e98ef8a8369d99411ec36"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.stores.tsx",
       "before": "249dcbdeda5a6985f34f9716d104027fb9eceaa162b15bad7a22ae1baf781a11",
-      "after": "63420af44b5b354c1f96b4d3906ac3b1d66fa01e68f5f40d57759a2b38a51978",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "88194b09ed31ba78dde8e4fcfd20c61704fec7149e7fa99fef40e2e011447150",
+      "reason": "Present the accessible stores by company and allow child routes to render.",
+      "previousReviewedAfterHashes": [
+        "63420af44b5b354c1f96b4d3906ac3b1d66fa01e68f5f40d57759a2b38a51978"
+      ],
+      "previousReviewedAfter": "63420af44b5b354c1f96b4d3906ac3b1d66fa01e68f5f40d57759a2b38a51978"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.suggestions.tsx",
       "before": "3d13384780b7c2b63088e6563c6234648c47a6cdaeecb6633ff1cf040aae0f71",
-      "after": "c5e1e0d777e4b04f3426844f9cce445dabc3177fcc9f0755d352ecace0fa87a8",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "47ccc721cb41a79f0379e5cf3f5864a9f403bdf732175f8cb21e5cb1ce5c04f2",
+      "reason": "Show current and proposed values with price assumptions. Recheck ownership and version before recording a decision.",
+      "previousReviewedAfterHashes": [
+        "c5e1e0d777e4b04f3426844f9cce445dabc3177fcc9f0755d352ecace0fa87a8"
+      ],
+      "previousReviewedAfter": "c5e1e0d777e4b04f3426844f9cce445dabc3177fcc9f0755d352ecace0fa87a8"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/support.cases.$caseId.tsx",
       "before": "9a91d97e1d24eec6b36a460f01a074c1846f24ddc01495643719473d82a2b6ac",
-      "after": "3f003033f09271fba96aa3d6fb170e1d51ccf35078effcc2aab4802afd8e3a06",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Keep manager navigation and shared status helpers in one non-component module. Preserve component imports and labels.",
+      "after": "afa881bfa0eb795e87f034acb60722ea55d078a6aec6148b8a5f3c0e08a4fcd4",
+      "reason": "Read the separately authorised merchant service queue. Keep each request with the submitting shop representative.",
       "previousReviewedAfterHashes": [
-        "e298f4f698d1d960e27bc4e611c5a738904f906222078d10b4bd86370d47477e"
+        "e298f4f698d1d960e27bc4e611c5a738904f906222078d10b4bd86370d47477e",
+        "3f003033f09271fba96aa3d6fb170e1d51ccf35078effcc2aab4802afd8e3a06"
       ],
-      "previousReviewedAfter": "e298f4f698d1d960e27bc4e611c5a738904f906222078d10b4bd86370d47477e"
+      "previousReviewedAfter": "3f003033f09271fba96aa3d6fb170e1d51ccf35078effcc2aab4802afd8e3a06"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/support.inbox.customers.tsx",
       "before": "b935fae642bb592dd414b9be8154f7181ed3ecfeb5f151e3bdb3b559d1051071",
-      "after": "020fccb8c41690da26f7e9b6cd9326d437988881dbe9847034d0114cd0004fbb",
-      "reason": "Keep manager navigation and shared status helpers in one non-component module. Preserve component imports and labels."
+      "after": "f1be37c817db30893d7f9aaf4d0e0ad2356bff174092a3075543b1b3fc667eb1",
+      "reason": "Scope support queues and their totals to the operator’s assignment. Keep a second opinion independent from participants.",
+      "previousReviewedAfterHashes": [
+        "020fccb8c41690da26f7e9b6cd9326d437988881dbe9847034d0114cd0004fbb"
+      ],
+      "previousReviewedAfter": "020fccb8c41690da26f7e9b6cd9326d437988881dbe9847034d0114cd0004fbb"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/support.inbox.merchants.tsx",
       "before": "b0088115e0bcf97443c709ec2d3423911d75de90c29c0896ac1da434873c8ccb",
-      "after": "afba8bc11d3159237042e24839a3964c17aa1c8171a4bd8b5e34168b7bfb5a50",
-      "reason": "Keep manager navigation and shared status helpers in one non-component module. Preserve component imports and labels."
+      "after": "3a07858290627eb8a6353272d665070467b06fc80376652a91316cadad4f92e8",
+      "reason": "List mediated customer tickets and expose only a fixed service request to the bound shop during rehearsal.",
+      "previousReviewedAfterHashes": [
+        "afba8bc11d3159237042e24839a3964c17aa1c8171a4bd8b5e34168b7bfb5a50"
+      ],
+      "previousReviewedAfter": "afba8bc11d3159237042e24839a3964c17aa1c8171a4bd8b5e34168b7bfb5a50"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/support.queue.tsx",
       "before": "7795a09707a48a2ef3267829c506afd0dba862165dd3b9469c900314b2855bed",
-      "after": "b2e6b01671cc44a94085425f190c80ead09e31961b68a819326a539f35f8d8e1",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Keep manager navigation and shared status helpers in one non-component module. Preserve component imports and labels.",
+      "after": "2fbcf3c53d79f5ddd95dfd8dcab9219645980d4774a4219437f0aeab16a3ef0b",
+      "reason": "Open merchant assistance with explicit representation of one company and shop, optional GTIN validation and no buyer message access.",
       "previousReviewedAfterHashes": [
-        "3565e40df04826802750476618666d2f2f29684703fec24fd705239694224d86"
+        "3565e40df04826802750476618666d2f2f29684703fec24fd705239694224d86",
+        "b2e6b01671cc44a94085425f190c80ead09e31961b68a819326a539f35f8d8e1"
       ],
-      "previousReviewedAfter": "3565e40df04826802750476618666d2f2f29684703fec24fd705239694224d86"
+      "previousReviewedAfter": "b2e6b01671cc44a94085425f190c80ead09e31961b68a819326a539f35f8d8e1"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/wishlist.tsx",
       "before": "8cae40fe2182a3974a5b5c9eee90f8d9f8e7f93bddb396fab8082ba6fb1a522f",
-      "after": "2777a393cacf644d054e743f4e79302cb9e713e33a3baeafbaa94e9709c006b4",
-      "reason": "Read saved items only for the verified user. Handle cancelled reads and offer retry without confusing a failure with an empty list."
+      "after": "a77210fe51a500fbe70e4a8b7307dbbd6e4430acfce92d3b7998413e9d4b9994",
+      "reason": "Translate saved products, unavailable-item actions and retry states, with exact count and owner checks before displaying any private row.",
+      "previousReviewedAfterHashes": [
+        "2777a393cacf644d054e743f4e79302cb9e713e33a3baeafbaa94e9709c006b4",
+        "c129c2d1ad994f39ce7c215a1b737f1f24ae033eb85a7d66b008c979566d8efd",
+        "2d9dcf3a03047073c5f7dd791bac08135afa208bd7b7fdff9a5035541d05e3e4"
+      ],
+      "previousReviewedAfter": "2d9dcf3a03047073c5f7dd791bac08135afa208bd7b7fdff9a5035541d05e3e4"
     },
     {
       "path": "apps/marketplace/src/routes/account.tsx",
       "before": "a7934bc72968e790c8cc242c6d6cfea822b90dc6e324233ac2a9e4c8c323dc87",
-      "after": "e0a722d56c6c457e8856b545b2d411b55c6ed8d9dcc7e331b166395a79b0814b",
-      "reason": "Adapt existing typed RLS order query through the narrow reader Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source.",
+      "after": "44aa33fde556ff4ae2f039d2dbb79b811b0c272fdd442458fa3dcd210feb8ad3",
+      "reason": "Localize the buyer overview, distinguish active help and order links from unavailable controls, and keep account shortcuts readable at 320 pixels.",
       "previousReviewedAfterHashes": [
-        "5859548285689c68486d8aef7fdd90bc28a70d7e930cb468de0b4232d3b4a7d0"
+        "5859548285689c68486d8aef7fdd90bc28a70d7e930cb468de0b4232d3b4a7d0",
+        "e0a722d56c6c457e8856b545b2d411b55c6ed8d9dcc7e331b166395a79b0814b",
+        "59785a3f891a7b6d097656ae1088516fcac00fc50b58b966e216d4f9920695f0",
+        "5414720a9321162a731c1c9ebce0cc5abe54916f8f8be5b9ef67e07864046d41"
       ],
-      "previousReviewedAfter": "5859548285689c68486d8aef7fdd90bc28a70d7e930cb468de0b4232d3b4a7d0"
+      "previousReviewedAfter": "5414720a9321162a731c1c9ebce0cc5abe54916f8f8be5b9ef67e07864046d41"
     },
     {
       "path": "apps/marketplace/src/routes/auth.tsx",
       "before": "bfd8ba0e4e327d4dd45c8c023a7e3eeca350a65504b3500971e0dbcb7d3fb90d",
-      "after": "802ad09093edd458a94d089506d17e8522bc2d493b8c7fdb776d34e69d9c821b",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "aa0d8fa7901e67fa3ebe86d912524eba90dc561887bcd061dc8a3a31fe377382",
+      "reason": "Present sign-in and confirmation in the selected language and safely apply changed shopping preferences to the validated local destination.",
+      "previousReviewedAfterHashes": [
+        "802ad09093edd458a94d089506d17e8522bc2d493b8c7fdb776d34e69d9c821b",
+        "48eaa7fe1dd250b3fecb6f64932b247ac2f63a2f15a8499c64b074ca0158f8a8"
+      ],
+      "previousReviewedAfter": "48eaa7fe1dd250b3fecb6f64932b247ac2f63a2f15a8499c64b074ca0158f8a8"
+    },
+    {
+      "path": "apps/marketplace/src/routes/c.$slug.tsx",
+      "before": "0a26f5d8359f99b040d5a910bd74469c2bd677ccc7f5deb33e987e1e6f6eef77",
+      "after": "fade840fcb0bd1d36d549ff5e35f22cf99cb84422b0e68e96b7d343f352c3345",
+      "reason": "Localize department headings and metadata while preserving independent category identity, filters and original nonstandard category names.",
+      "previousReviewedAfterHashes": [
+        "a6be39dd8f54c2a00992425f23a456baeb7ffb5ca0de375a8ad0e1ba6f1c3b61"
+      ],
+      "previousReviewedAfter": "a6be39dd8f54c2a00992425f23a456baeb7ffb5ca0de375a8ad0e1ba6f1c3b61"
     },
     {
       "path": "apps/marketplace/src/routes/cart.tsx",
       "before": "2f2a646143ae566177c6e926265bfeb1a0e7c44b833cbf19307e045f5cd294c8",
-      "after": "bea1497d10532c6ee9ac7b149339c50359a9c58ebf9a4307a708d22b4dc38138",
-      "reason": "Use shared isolated buyer application only in explicit isolated mode Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source.",
+      "after": "533e58c5f1f0b62ff4e575079470adfd478cdd98f4ec365e7102140ac8539377",
+      "reason": "Use one checked full-list result, show per-line totals and public seller names by page and let shoppers review unavailable lines without deleting them.",
       "previousReviewedAfterHashes": [
-        "526ed0e8da09174fafb1f3e7e6bbe3a9c270c62740b0f4304c40a8a9f0ce58d7"
+        "526ed0e8da09174fafb1f3e7e6bbe3a9c270c62740b0f4304c40a8a9f0ce58d7",
+        "bea1497d10532c6ee9ac7b149339c50359a9c58ebf9a4307a708d22b4dc38138",
+        "716ce70fd5c1f89b11f29744d321fd0caa7fb466c837c0d9a2df4db224318009"
       ],
-      "previousReviewedAfter": "526ed0e8da09174fafb1f3e7e6bbe3a9c270c62740b0f4304c40a8a9f0ce58d7"
+      "previousReviewedAfter": "716ce70fd5c1f89b11f29744d321fd0caa7fb466c837c0d9a2df4db224318009"
     },
     {
       "path": "apps/marketplace/src/routes/index.tsx",
       "before": "20d7987ea72b27716b041159a944031ac5a37c211955e998fab467942a561622",
-      "after": "cedc0a993bea964ccf91c6d50f798f57150acdc2ab32d97e633a92b38cbba0fa",
-      "reason": "Preserve original public image location and inherited service copy corrections. Only preload the gift image in the isolated storefront. Keep the original application outside test builds.",
+      "after": "be46d2a02daf7e8397e360cab9ddcec366cb115d5ab8d75f196c2fb8204847d8",
+      "reason": "Translate the shopper landing page and navigation without substituting merchant product copy, country-specific inventory or unverifiable delivery terms.",
       "previousReviewedAfterHashes": [
-        "9ede5d4876aa41b4e8da87a607098b2c2aa3d3ed9ad6363b57c5c173a877762a"
+        "9ede5d4876aa41b4e8da87a607098b2c2aa3d3ed9ad6363b57c5c173a877762a",
+        "cedc0a993bea964ccf91c6d50f798f57150acdc2ab32d97e633a92b38cbba0fa",
+        "76b4ebe8d70f4af65e247d4a0bc581064d10f57da577dff0085d6a772876e397"
       ],
-      "previousReviewedAfter": "9ede5d4876aa41b4e8da87a607098b2c2aa3d3ed9ad6363b57c5c173a877762a",
+      "previousReviewedAfter": "76b4ebe8d70f4af65e247d4a0bc581064d10f57da577dff0085d6a772876e397",
       "integrationBaseAfter": "12a44b4b70cf878c791f38b84329d6296a5694b58d23d229eeda51213b579ae2"
     },
     {
@@ -1277,57 +1552,91 @@
     {
       "path": "apps/marketplace/src/routes/product.$id.tsx",
       "before": "0df360e8b49be6133742186afa2fc38f096bde1638a700947e21fa41697e4cb7",
-      "after": "efa909ce609072e25d83f4fb34137c4eba2a641c4588bf52e8cdf9e25ea01c13",
-      "reason": "Keep the legacy product component and default metadata intact. In the connected test profile only, render a read-only initial offer from the anonymous Team Lab catalogue on exact links, with noindex and no-store. Replace the summary on hydration. No public structured listing, new endpoint, session or transaction.",
+      "after": "da404b01bcd8a735663c326ecc64ef233e92b7ddd935455437ec8528aef82d41",
+      "reason": "Translate offer, notice, stock and alternative controls and limit shared links to selected markets, product identity and verified video selections.",
       "previousReviewedAfterHashes": [
         "85aab7f7e22ca79a86c6c40068f53d79dd7b1bf091b0dbcf60fd586d7f30e48b",
         "3371129e5fab407517b56e3e5803ebf494c0de58dc81b9050737520fc017e6e8",
-        "dc857d54a945898e9107b4e90303521a056b3bca14ed7b9ab9bea9593b23defd"
+        "dc857d54a945898e9107b4e90303521a056b3bca14ed7b9ab9bea9593b23defd",
+        "efa909ce609072e25d83f4fb34137c4eba2a641c4588bf52e8cdf9e25ea01c13",
+        "b0bb328b45b4c32623c88d799d910d6bc3413f82a7a9ced7eea5338a5b11034e",
+        "c96796719abe2fa9fd4f8931c8e723a4014f6c6b12f50c7d45e7d2c16b35d893",
+        "121fc1c1e70fd2ed485f74764ece45c47efcb2fb98336e9105b582897d98d732"
       ],
-      "previousReviewedAfter": "dc857d54a945898e9107b4e90303521a056b3bca14ed7b9ab9bea9593b23defd",
+      "previousReviewedAfter": "121fc1c1e70fd2ed485f74764ece45c47efcb2fb98336e9105b582897d98d732",
       "integrationBaseAfter": "3371129e5fab407517b56e3e5803ebf494c0de58dc81b9050737520fc017e6e8"
     },
     {
       "path": "apps/marketplace/src/routes/search.tsx",
       "before": "193a0be97201c76c03008b5c112f040549247e0f3ec65a4265ef6b2ed50ba5a3",
-      "after": "9de3bdd0fa406683959fb4836656cba88a23800d5df4b7e5822daa02038cb6c6",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "cd3ba8122747fc6c51880fb37aeb4f5aee4be606a2d50f18a12469b0c3d20908",
+      "reason": "Localize the catalogue search page and metadata and preserve existing literal-query validation, budget and pagination rules.",
+      "previousReviewedAfterHashes": [
+        "9de3bdd0fa406683959fb4836656cba88a23800d5df4b7e5822daa02038cb6c6",
+        "7866278099de034618ef733fd50a18b3bc822c4dfffc825e193d634d48de9841"
+      ],
+      "previousReviewedAfter": "7866278099de034618ef733fd50a18b3bc822c4dfffc825e193d634d48de9841"
+    },
+    {
+      "path": "apps/marketplace/src/routes/seller.$id.tsx",
+      "before": "3c3e85982e7646c29d2f690ec9fe367c5b89a859f24b6b9ad43a6accdf1c1996",
+      "after": "6cd98d05eae72c646c7955a3d53ff91c49fe88ed0e7723f2ec0e27ac8debb3c9",
+      "reason": "Use selected language and local amount formatting for the public seller catalogue while keeping the checked seller name and published rows separate.",
+      "previousReviewedAfterHashes": [
+        "e439ce954085459fdbb48c4ecf5d22144363ad8fa46412f6ad461bc16089f873",
+        "3a0de3aa9de40d8698f67a8dac17b178c63d47250f205762e82438fe9ce27f25"
+      ],
+      "previousReviewedAfter": "3a0de3aa9de40d8698f67a8dac17b178c63d47250f205762e82438fe9ce27f25"
     },
     {
       "path": "apps/marketplace/src/routes/seller.tsx",
       "before": "0c8a41f37f620ad5bbaf628d9a75353492020fa17aa724aac6b748c03d269f8d",
-      "after": "c7ad0ee6f5f983c8608bae81344c75adca806d0cc84af767430cb27e6e9d8c22",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Use typed RPC results and narrow seller action errors.",
+      "after": "f211eba4a367923aaa7173593c43909057b928a9321cf9ed54d4114c6f4d7a9e",
+      "reason": "Keep the public seller child reachable, restore localised entry points and separate voluntary public account naming from private company registration.",
       "previousReviewedAfterHashes": [
-        "c674250ca9c5a53aa338144a3b81679556bb349fec701558163520e3030c9e33"
+        "c674250ca9c5a53aa338144a3b81679556bb349fec701558163520e3030c9e33",
+        "c7ad0ee6f5f983c8608bae81344c75adca806d0cc84af767430cb27e6e9d8c22",
+        "f989cd228fe87ff7bce1ca058fcbe33eae996e74c76332934470d8046f912e2b"
       ],
-      "previousReviewedAfter": "c674250ca9c5a53aa338144a3b81679556bb349fec701558163520e3030c9e33"
+      "previousReviewedAfter": "f989cd228fe87ff7bce1ca058fcbe33eae996e74c76332934470d8046f912e2b"
     },
     {
       "path": "apps/marketplace/src/routes/store.$slug.tsx",
       "before": "00478f10641b4ea21b22f566591dcbd9664cb866fe40fd5dc36aef3fdbbf5fdb",
-      "after": "0a60f6b6d3b81ef5a0bd58dfaa00739da65e3944e29764faaf898950740dbf43",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source."
+      "after": "3f69b9d600f4f4c144839dc5986029b82eb108792fd8ded74d2e852059e006ce",
+      "reason": "Translate public storefront navigation, records and legal headings without translating names, altering the seller identity or exposing private contact fields.",
+      "previousReviewedAfterHashes": [
+        "0a60f6b6d3b81ef5a0bd58dfaa00739da65e3944e29764faaf898950740dbf43",
+        "10c6af1a92cd54937a653fa24ab84da86e388e4dedc5321a907d177ea8c3759a",
+        "51ad7ad5fcb6099840ba2ed5353cbbccdf3f226e351081b443802a5eb6635fea"
+      ],
+      "previousReviewedAfter": "51ad7ad5fcb6099840ba2ed5353cbbccdf3f226e351081b443802a5eb6635fea"
     },
     {
       "path": "apps/marketplace/src/server.ts",
       "before": "f0ee683067afee145f81a63a3af76b3d3767e2a1f61f0e82582f8da184ad3ef6",
-      "after": "3d480f017f17e9c3f9509bd487f503f2840e4f179a80110fb9a3add9236e0ea6",
-      "reason": "Retain the prior profile dispatch checks plus response headers from 44a3c54. No server entry change in this branch. Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source.",
-      "previousReviewedAfter": "41d95d6337383b4a31b11fd77c135c31ec2392967f9633e7c3db4c32104c3188",
+      "after": "d495f910d9e5dfce7b7ba6c0e2ad0bfa75aed552ad9aea8eaa5494ceeaec7d2d",
+      "reason": "Limit browser connections to the selected SDK paths and keep the isolated rehearsal policy local.",
+      "previousReviewedAfter": "3d480f017f17e9c3f9509bd487f503f2840e4f179a80110fb9a3add9236e0ea6",
       "previousReviewedAfterHashes": [
         "30f744788a136283339dcf7b2a1d8448b998ce58a864538421f5483eadb1d940",
         "91b7dda42fbc75893d80b831ffa42889a7bedb0914cdc0b378ee4493b3b49f6f",
-        "41d95d6337383b4a31b11fd77c135c31ec2392967f9633e7c3db4c32104c3188"
+        "41d95d6337383b4a31b11fd77c135c31ec2392967f9633e7c3db4c32104c3188",
+        "3d480f017f17e9c3f9509bd487f503f2840e4f179a80110fb9a3add9236e0ea6"
       ],
       "integrationBaseAfter": "41d95d6337383b4a31b11fd77c135c31ec2392967f9633e7c3db4c32104c3188"
     },
     {
       "path": "apps/marketplace/src/styles.css",
       "before": "0345642ea64053e45900789a76d1b07aa069bf9547dd854d5c0c328a77fe7910",
-      "after": "c3fa7b8d3321a090ffe129bed9ddebd9ecc46da8bd779bcd8c3b4d861bc09ebb",
-      "reason": "Keep legacy tokens and navigation animation. Replace the old demo-only styles with scoped storefront, commerce and operator stylesheets.",
-      "integrationBaseAfter": "a784c8ed7ae5979687222a6d168f605d9a13e3f9ea3e20677d615aa9a35869bf"
+      "after": "0d59fdc1e68b40d48128908bc57afec9bc4ddb3ea3d2d10433e017dbb25d56f3",
+      "reason": "Use shared local brand fonts, improve notice contrast and keep rehearsal styles out of the default catalogue.",
+      "integrationBaseAfter": "a784c8ed7ae5979687222a6d168f605d9a13e3f9ea3e20677d615aa9a35869bf",
+      "previousReviewedAfterHashes": [
+        "c3fa7b8d3321a090ffe129bed9ddebd9ecc46da8bd779bcd8c3b4d861bc09ebb",
+        "25a54937730bac9d5fe723d4c749a9ca29927d12f932b159f468f141d19ada2d"
+      ],
+      "previousReviewedAfter": "25a54937730bac9d5fe723d4c749a9ca29927d12f932b159f468f141d19ada2d"
     },
     {
       "path": "apps/marketplace/supabase/migrations/20260724210701_b6184936-e4a0-410d-8047-f67a2d026319.sql",

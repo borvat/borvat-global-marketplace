@@ -87,15 +87,10 @@ const GROUPS: Group[] = [
       { to: "/support/queue", label: "Case queue" },
       { to: "/support/inbox/customers", label: "Customer inbox" },
       { to: "/support/inbox/merchants", label: "Merchant inbox" },
-      {
-        to: "/support/cases/$caseId",
-        label: "Dual-channel case workspace",
-        params: { caseId: "case_1001" },
-      },
     ],
   },
   {
-    title: "Customer support preview",
+    title: "Customer help",
     description: "Buyer-side view — the customer never sees the merchant channel.",
     icon: UserRound,
     accent: "bg-accent",

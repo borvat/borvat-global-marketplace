@@ -79,13 +79,21 @@ const escapeText = (text) =>
   text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const encode = (value, kind) => "data:" + kind + ";base64," + Buffer.from(value).toString("base64");
 const dataURL = (p) => {
+  if (/^\/guarantees\/eu-(nl|fr|de)\.png$/.test(p))
+    return encode(readFileSync(join(pub, p)), "image/png");
   assert.match(p, /^\/(demo\/(signature|v6)|fonts\/borvat)\/[a-z\d-]+\.(jpg|webp|woff2)$/);
   return encode(
     readFileSync(join(pub, p)),
     p.endsWith(".woff2") ? "font/woff2" : p.endsWith(".jpg") ? "image/jpeg" : "image/webp",
   );
 };
-const files = new Set([giftImage, ...Object.values(studioImages)]);
+const files = new Set([
+  giftImage,
+  ...Object.values(studioImages),
+  "/guarantees/eu-nl.png",
+  "/guarantees/eu-de.png",
+  "/guarantees/eu-fr.png",
+]);
 for (const line of createCommercialDemoAdapter().getSnapshot().offers) {
   const file = demoMedia(line.productId, line.skuId);
   assert.ok(file, "Missing photo for " + line.productId);
@@ -95,6 +103,7 @@ for (const line of createCommercialDemoAdapter().getSnapshot().offers) {
 }
 const images = Object.fromEntries([...files].sort().map((p) => [p, dataURL(p)]));
 const licenseFiles = [
+  "public/guarantees/NOTICE.txt",
   ...readdirSync(join(pub, "fonts/borvat"))
     .filter((name) => name.endsWith(".LICENSE.txt"))
     .sort()

@@ -1,6 +1,8 @@
+import { useStoreMarket } from "@/hooks/use-store-market";
+import { trustLabels } from "@/lib/catalog/store-trust";
 import { useEffect, useState } from "react";
 import { ShieldCheck } from "lucide-react";
-import { TRUST_CRITERION_LABELS, type PublicTrustBadge } from "@/lib/trust/domain";
+import { scopedBadge, validBadgeScope, type PublicTrustBadge } from "@/lib/trust/domain";
 import { fetchTrustBadge } from "@/lib/trust/repository";
 
 /**
@@ -16,27 +18,55 @@ export function TrustBadge({
   sellerId?: string;
   compact?: boolean;
 }) {
+  const market = useStoreMarket(),
+    ui = trustLabels[market.language];
+
   const [badge, setBadge] = useState<PublicTrustBadge | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
-    void fetchTrustBadge({ commerceSellerId, sellerId }).then((result) => {
-      if (!cancelled) setBadge(result);
-    });
+    const scope = { commerceSellerId, sellerId };
+    setBadge(null);
+    if (!validBadgeScope(scope)) return;
+    let revision = 0;
+    let timer: number | undefined;
+    function check() {
+      window.clearTimeout(timer);
+      const request = ++revision;
+      setBadge(null);
+      if (document.hidden) return;
+      void fetchTrustBadge(scope).then((result) => {
+        if (request !== revision || !scopedBadge(result, scope)) return;
+        setBadge(result);
+        // A revocation is visible on the next read. Hide at the exact
+        // expiry even without navigation, and re-check when returning.
+        timer = window.setTimeout(
+          check,
+          Math.min(60000, Date.parse(result.expiresAt!) - Date.now()),
+        );
+      });
+    }
+    check();
+    document.addEventListener("visibilitychange", check);
     return () => {
-      cancelled = true;
+      ++revision;
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", check);
     };
   }, [commerceSellerId, sellerId]);
 
-  if (!badge) return null;
+  if (!scopedBadge(badge, { commerceSellerId, sellerId })) return null;
 
-  const expiry = badge.expiresAt ? new Date(badge.expiresAt).toLocaleDateString("nl-NL") : null;
+  const expiry = new Intl.DateTimeFormat(market.locale, {
+    timeZone: "Europe/Amsterdam",
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(badge.expiresAt!));
 
   if (compact) {
     return (
       <span
-        className="inline-flex items-center gap-1 rounded-full bg-emerald-600/90 px-2 py-0.5 text-xs font-bold text-white"
-        title={`BORVAT trust badge — valid until ${expiry ?? ""}`}
+        className="inline-flex items-center gap-1 rounded-full bg-emerald-800 px-2 py-0.5 text-xs font-bold text-white"
+        title={`BORVAT Trust · ${ui.until} ${expiry} (Amsterdam)`}
         data-testid="borvat-trust-badge"
       >
         <ShieldCheck aria-hidden size={14} /> BORVAT Trust
@@ -46,23 +76,22 @@ export function TrustBadge({
 
   return (
     <section
-      aria-label="BORVAT trust badge"
+      aria-label="BORVAT Trust"
       data-testid="borvat-trust-badge"
       className="rounded-2xl border border-emerald-600/40 bg-emerald-600/10 p-3 text-sm"
     >
       <p className="flex items-center gap-2 font-bold">
         <ShieldCheck aria-hidden size={18} /> BORVAT Trust
-        {expiry && <span className="font-normal opacity-80">· valid until {expiry}</span>}
+        <span className="font-normal">
+          · {ui.until} {expiry} (Amsterdam)
+        </span>
       </p>
       <ul className="mt-2 list-disc space-y-1 ps-5">
         {badge.criteria.map((criterion) => (
-          <li key={criterion}>{TRUST_CRITERION_LABELS[criterion]}</li>
+          <li key={criterion}>{ui[criterion]}</li>
         ))}
       </ul>
-      <p className="mt-2 opacity-80">
-        Awarded by BORVAT after checking evidence for each criterion above. It expires or can be
-        revoked when evidence lapses.
-      </p>
+      <p className="mt-2 opacity-80">{ui.checked}</p>
     </section>
   );
 }

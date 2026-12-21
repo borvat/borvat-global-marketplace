@@ -79,178 +79,176 @@ Final Render query: **LIVE**, source `b771e309191b9616007b6d83969202ff77629feb`,
 {
   "event": {
     "blockers": [
-      "Formal release and financial foundation decisions are missing. Strict source parity is incomplete with 69 unresolved assets. The earlier unindexed B01 control failed. OS identity isolation is blocked and the phase is incomplete.",
-      "No eligible product was cleared for external publication. The local sign-in and marketplace examples contain synthetic data only. Remote account linking and live commerce remain closed.",
-      "GitHub reported the account billing lock for all four jobs before execution on the recorded task commit. Local results do not replace hosted checks."
+      "Historical parity and recovery completeness are open on both drafts. There are 68 unavailable original images and one missing video. A local current-source review covers 499 paths.",
+      "The original warehouse confirmation timed out. Native alternatives are diagnostic. OS identity isolation remains blocked.",
+      "The release stage remains ineligible. Evidence and foundation decisions for deployment are outstanding. The mandate keeps production data, legal documents, fees, live settlement, main merge and deployment outside this review."
     ],
     "deployment": {
       "status": "unverified"
     },
     "evidence": [
-      "docs/commerce-integration/2026-12-15-shopping/REPORT.md",
-      "docs/commerce-integration/2026-12-15-shopping/REPLAY.md",
-      "docs/commerce-integration/2026-12-15-shopping/ASSISTANTS.md",
-      "docs/commerce-integration/2026-12-15-shopping/DISCOVERY.md",
-      "docs/commerce-integration/2026-12-15-shopping/REGISTER.md",
-      "docs/commerce-integration/2026-12-15-shopping/NATIVE.md",
-      "docs/commerce-integration/2026-12-15-shopping/evidence/commands.json",
-      "docs/commerce-integration/2026-12-15-shopping/evidence/review.json",
-      "docs/commerce-integration/2026-12-15-shopping/evidence/buyer.json",
-      "docs/commerce-integration/2026-12-15-shopping/evidence/discovery.json",
-      "docs/commerce-integration/2026-12-15-shopping/evidence/native.json",
-      "docs/commerce-integration/2026-12-15-shopping/evidence/hosted.json"
+      "docs/commerce-integration/2026-12-20-seller-journeys/REPORT.md",
+      "docs/commerce-integration/2026-12-20-seller-journeys/REPLAY.md",
+      "docs/commerce-integration/2026-12-20-seller-journeys/SELLERS.md",
+      "docs/commerce-integration/2026-12-20-seller-journeys/BUYERS.md",
+      "docs/commerce-integration/2026-12-20-seller-journeys/RECEIPTS.md",
+      "docs/commerce-integration/2026-12-20-seller-journeys/INVENTORY.md",
+      "docs/commerce-integration/2026-12-20-seller-journeys/BASE.md",
+      "docs/commerce-integration/2026-12-20-seller-journeys/verify.py",
+      "docs/commerce-integration/2026-12-20-seller-journeys/evidence/commands.json",
+      "docs/commerce-integration/2026-12-20-seller-journeys/evidence/hosted.json",
+      "docs/commerce-integration/2026-12-20-seller-journeys/evidence/browsers.json",
+      "docs/commerce-integration/2026-12-20-seller-journeys/evidence/review.json"
     ],
-    "id": "borvat-shopping-assistant-review-20261215",
+    "id": "borvat-seller-journeys-and-receipt-review-20261221",
     "next_steps": [
-      "Use REPLAY.md for the synthetic buyer and merchant review. Collect user comprehension, conversion and assistance costs only after participant approval. Keep the prior privacy and receipt studies in scope.",
-      "Before public discovery verify seller authority, catalogue and delivery evidence, regulated content, GTINs and channel eligibility country by country. Each public feed, authentication provider or distribution request needs its own review.",
-      "Keep the earlier original warehouse control. Evaluate multi-writer locking, invalidation and production-scale journals in an approved environment. Resolve the original source assets, foundation decision and independent OS identities before any release.",
-      "Preserve the earlier tracking, question, refund hold and weekly issuance boundaries. Require separate authority before provider access, financial posting, outreach or deployment."
+      "Read the Arabic review, follow REPLAY.md in a fresh local fixture and compare the actual picking and support workload with the scripted observations before deciding a field trial.",
+      "Keep the original B01 workload and deadline in the next investigation. Compare proposed native changes against an unchanged reader on fresh sites. Obtain distinct OS identity evidence before considering acceptance.",
+      "Reconcile a provenance-bearing original export against the 69 unresolved names. Keep the approved source change record separate from the historical inventory.",
+      "Review target service permissions, verified company membership, account privacy and applicable country rules under separate authority before considering real registrations, documents or settlement."
     ],
-    "recorded_at": "2026-12-15T14:43:16Z",
+    "recorded_at": "2026-12-21T23:10:05Z",
     "schema_version": 1,
     "source": {
-      "content_sha256": "a0b888f9d3ac6e0880297bb8fde4d823005ba0903826df1ade0de32f5d19b710",
-      "head": "eac81ed35ec7b4303c9d1317b7a0f6ccc8d8dc2a"
+      "content_sha256": "8f843957a64a57d24b4553a7bd8689923e0bb7cd452613a2722d20ad04e65729",
+      "head": "afdc904f1bf0cf6b0dcd4004f25ca0f429e45518"
     },
     "status": "partial",
-    "summary": "V1.1 private shopping review on feature/borvat-signature, draft PR 39. The buyer can compare a pair and retain the precise shop, pack and delivered price through a local conversation, anonymous tool or browser. A separate two-origin sign-in rehearsal uses test identities. Initial connected product HTML and interactive offers agree. No feed, public URL, assistant registration, live auth or checkout. NL, BE in two languages, DE and FR remain primary. V3.1 independent rebuild compared. The register now pages 5,000 originals with a 113.55 EUR forecast. Issuance and customer possession have distinct weeks. The first final native trial timed out. A separate unchanged replay passed the diagnostic profile, then compared the 59 shipment reads to one grouped read without the trial index. The earlier unindexed browser control and OS separation remain blocked. No deployment, merge, invoice, charge or partner outreach.",
+    "summary": "Continued the four-market branch from draft 50 at a340188. Published isolated changes to draft 54 including seller work, buyer selection and referral, receipt-based Wednesdays, cross-week return holds and the optional weekly invoice estimate. Kept enrolment, native sites and shipping exercises synthetic. Corrected the ERPNext issue check and the extracted six-shop lab after reproducing failure at c3244b9. Rechecked V4 at 26ba853 in three engines. Recovered a4dbc7a from a local Git bundle over the prior base and repeated 424 service and 43 workbench tests. App checks and prototype regressions succeeded on that draft. Two original source checks still fail. The unmodified warehouse control timed out at B01 after 14 scenarios. The independent index and grouped profiles retain their own observations. Local checks do not authorize any public rollout.",
     "tests": [
       {
         "evidence": [
-          "docs/commerce-integration/2026-12-15-shopping/evidence/commands.json"
+          "docs/commerce-integration/2026-12-20-seller-journeys/evidence/commands.json",
+          "docs/commerce-integration/2026-12-20-seller-journeys/REPORT.md"
         ],
-        "name": "Isolated server suite with 308 checks on the recorded service source",
+        "name": "restored-ready-uploaded-commerce-service \u00b7 node --import ./scripts/foundation/no-external-network.mjs --test --test-concurrency=2 tests/commerce-server/*.test.mjs",
         "scope": "historical",
         "source": {
-          "content_sha256": "a06b009de41ee19dd2d72e032ca84e526b6ebbc329bc691ef6ec9f3fbd0f1ec7",
-          "head": "91c6f0d7f3ad2f336447a23edc1b0bda8eb17422"
+          "content_sha256": "b06dd29e27883fac37a1e92a51b1a32525f53d951b06b7f2a4d8526eca83ca12",
+          "head": "a4dbc7aa13b3d78b864d542663e4939b02213967"
         },
         "status": "pass"
       },
       {
         "evidence": [
-          "docs/commerce-integration/2026-12-15-shopping/evidence/commands.json",
-          "docs/commerce-integration/2026-12-15-shopping/evidence/rebuild.json",
-          "docs/commerce-integration/2026-12-15-shopping/compare-builds.py"
+          "docs/commerce-integration/2026-12-20-seller-journeys/evidence/commands.json",
+          "docs/commerce-integration/2026-12-20-seller-journeys/SELLERS.md"
         ],
-        "name": "Fresh npm run commerce:package:review and separate generated asset comparison",
+        "name": "restored-ready-uploaded-seller-center \u00b7 node --import ./scripts/foundation/no-external-network.mjs --test apps/seller-center/tests/*.test.mjs",
         "scope": "historical",
         "source": {
-          "content_sha256": "a2a792609eaae22c734ce3aaba7439fb10e01b7dc0248a729b565dad4007321b",
-          "head": "e3d160541b3b18eb6f2cf157d0673058a24cdcb2"
+          "content_sha256": "b06dd29e27883fac37a1e92a51b1a32525f53d951b06b7f2a4d8526eca83ca12",
+          "head": "a4dbc7aa13b3d78b864d542663e4939b02213967"
         },
         "status": "pass"
       },
       {
         "evidence": [
-          "docs/commerce-integration/2026-12-15-shopping/evidence/commands.json",
-          "docs/commerce-integration/2026-12-15-shopping/evidence/buyer.json"
+          "docs/commerce-integration/2026-12-20-seller-journeys/evidence/commands.json",
+          "docs/commerce-integration/2026-12-20-seller-journeys/evidence/invoices.json"
         ],
-        "name": "Public shopping plugin on the reference client with 680 exact links and anonymous reads",
+        "name": "restored-issuer-volume \u00b7 TMPDIR=/dev/shm node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/invoice-pages-volume.mjs",
         "scope": "historical",
         "source": {
-          "content_sha256": "8bf6c335662c8a15cd74d4c0d69111f6601ee4eb27809268a1bf8593c67e3f11",
-          "head": "e67f56abb33861bce27f4b54e9b7d419348f94e6"
+          "content_sha256": "b06dd29e27883fac37a1e92a51b1a32525f53d951b06b7f2a4d8526eca83ca12",
+          "head": "a4dbc7aa13b3d78b864d542663e4939b02213967"
         },
         "status": "pass"
       },
       {
         "evidence": [
-          "docs/commerce-integration/2026-12-15-shopping/evidence/commands.json",
-          "docs/commerce-integration/2026-12-15-shopping/evidence/discovery.json",
-          "docs/commerce-integration/2026-12-15-shopping/evidence/regression.json"
+          "docs/commerce-integration/2026-12-20-seller-journeys/evidence/commands.json",
+          "docs/commerce-integration/2026-12-20-seller-journeys/evidence/review.json"
         ],
-        "name": "Extracted store, initial HTML and reviewed seller price change in commerce:test:lab-shopping",
+        "name": "ready-kit \u00b7 NODE_OPTIONS=\"--import=file://$PWD/scripts/foundation/no-external-network.mjs\" npm run --silent commerce:package:journeys",
         "scope": "historical",
         "source": {
-          "content_sha256": "8bf6c335662c8a15cd74d4c0d69111f6601ee4eb27809268a1bf8593c67e3f11",
-          "head": "e67f56abb33861bce27f4b54e9b7d419348f94e6"
+          "content_sha256": "42d6a0a619c493044f2caee0ac4dd9fed849c533c8ba6ab5e583b0bd6ee282a7",
+          "head": "26ba85357242b4f1811e4cb317a9e568cdc46130"
         },
         "status": "pass"
       },
       {
         "evidence": [
-          "docs/commerce-integration/2026-12-15-shopping/evidence/commands.json",
-          "docs/commerce-integration/2026-12-15-shopping/evidence/buyer.json"
+          "docs/commerce-integration/2026-12-20-seller-journeys/evidence/commands.json",
+          "docs/commerce-integration/2026-12-20-seller-journeys/BASE.md"
         ],
-        "name": "Three browser engines, selection card, consent and local sign-in cases on the clean review build",
+        "name": "ready-uploaded-base-parity \u00b7 npm run --silent source:check",
         "scope": "historical",
         "source": {
-          "content_sha256": "8bf6c335662c8a15cd74d4c0d69111f6601ee4eb27809268a1bf8593c67e3f11",
-          "head": "e67f56abb33861bce27f4b54e9b7d419348f94e6"
+          "content_sha256": "42d6a0a619c493044f2caee0ac4dd9fed849c533c8ba6ab5e583b0bd6ee282a7",
+          "head": "26ba85357242b4f1811e4cb317a9e568cdc46130"
+        },
+        "status": "fail"
+      },
+      {
+        "evidence": [
+          "docs/commerce-integration/2026-12-20-seller-journeys/evidence/commands.json",
+          "docs/commerce-integration/2026-12-20-seller-journeys/evidence/media.json"
+        ],
+        "name": "ready-uploaded-base-original \u00b7 npm run --silent source:require-complete",
+        "scope": "historical",
+        "source": {
+          "content_sha256": "42d6a0a619c493044f2caee0ac4dd9fed849c533c8ba6ab5e583b0bd6ee282a7",
+          "head": "26ba85357242b4f1811e4cb317a9e568cdc46130"
+        },
+        "status": "fail"
+      },
+      {
+        "evidence": [
+          "docs/commerce-integration/2026-12-20-seller-journeys/evidence/commands.json",
+          "docs/commerce-integration/2026-12-20-seller-journeys/evidence/native.json"
+        ],
+        "name": "erp-fixed-control \u00b7 python3 -B \"$WORK/native_comparison.py\" native-fixed-control control",
+        "scope": "historical",
+        "source": {
+          "content_sha256": "5f9bf14cbb87b503628fba869a3e1e419e19068fc9f532204f64314df613ce3c",
+          "head": "219470b448c6c3a2af402bac46d15f2903ffdd1b"
+        },
+        "status": "fail"
+      },
+      {
+        "evidence": [
+          "docs/commerce-integration/2026-12-20-seller-journeys/evidence/commands.json",
+          "docs/commerce-integration/2026-12-20-seller-journeys/evidence/native.json"
+        ],
+        "name": "erp-fixed-measured \u00b7 python3 -B \"$WORK/native_comparison.py\" native-fixed-measured measured",
+        "scope": "historical",
+        "source": {
+          "content_sha256": "5f9bf14cbb87b503628fba869a3e1e419e19068fc9f532204f64314df613ce3c",
+          "head": "219470b448c6c3a2af402bac46d15f2903ffdd1b"
         },
         "status": "pass"
       },
       {
         "evidence": [
-          "docs/commerce-integration/2026-12-15-shopping/evidence/commands.json",
-          "docs/commerce-integration/2026-12-15-shopping/evidence/register.json"
+          "docs/commerce-integration/2026-12-20-seller-journeys/evidence/commands.json",
+          "docs/commerce-integration/2026-12-20-seller-journeys/evidence/native.json"
         ],
-        "name": "Weekly volume, 5,000 originals and verified export in one company register",
+        "name": "erp-fixed-grouped \u00b7 python3 -B \"$WORK/grouped_comparison.py\" native-fixed-grouped grouped",
         "scope": "historical",
         "source": {
-          "content_sha256": "40c96798f47e1902ffd417ee17629f6109b23fa0a7681e02c69e912044a7a6ac",
-          "head": "da3aeebd20da325aa320dd58b622231c9075f548"
+          "content_sha256": "5f9bf14cbb87b503628fba869a3e1e419e19068fc9f532204f64314df613ce3c",
+          "head": "219470b448c6c3a2af402bac46d15f2903ffdd1b"
         },
         "status": "pass"
       },
       {
         "evidence": [
-          "docs/commerce-integration/2026-12-15-shopping/evidence/native.json",
-          "docs/commerce-integration/2026-12-15-shopping/evidence/commands.json"
+          "docs/commerce-integration/2026-12-20-seller-journeys/evidence/commands.json",
+          "docs/commerce-integration/2026-12-20-seller-journeys/BASE.md"
         ],
-        "name": "Final Team Lab installer timeout during German express shipping, no B01 case",
+        "name": "posted-financial-figures \u00b7 NODE_OPTIONS=\"--import=file://$PWD/scripts/foundation/no-external-network.mjs\" npm run --silent test:core-money",
         "scope": "historical",
         "source": {
-          "content_sha256": "8bf6c335662c8a15cd74d4c0d69111f6601ee4eb27809268a1bf8593c67e3f11",
-          "head": "e67f56abb33861bce27f4b54e9b7d419348f94e6"
-        },
-        "status": "blocked"
-      },
-      {
-        "evidence": [
-          "docs/commerce-integration/2026-12-15-shopping/evidence/native.json",
-          "docs/commerce-integration/2026-12-15-shopping/evidence/commands.json"
-        ],
-        "name": "Same final server, diagnostic index and 56 native cases, grouped reads after removal. OS separation still blocked.",
-        "scope": "historical",
-        "source": {
-          "content_sha256": "8bf6c335662c8a15cd74d4c0d69111f6601ee4eb27809268a1bf8593c67e3f11",
-          "head": "e67f56abb33861bce27f4b54e9b7d419348f94e6"
-        },
-        "status": "pass"
-      },
-      {
-        "evidence": [
-          "docs/commerce-integration/2026-12-15-shopping/evidence/commands.json",
-          "docs/commerce-integration/2026-12-15-shopping/REPORT.md"
-        ],
-        "name": "C1 eligibility and strict source parity remain blocked",
-        "scope": "historical",
-        "source": {
-          "content_sha256": "c93308b0384db9c8296a2d5f273ffcbd853432310a1283bdef0e7a903a28a0b2",
-          "head": "e3d160541b3b18eb6f2cf157d0673058a24cdcb2"
-        },
-        "status": "blocked"
-      },
-      {
-        "evidence": [
-          "docs/commerce-integration/2026-12-15-shopping/evidence/hosted.json",
-          "docs/commerce-integration/2026-12-15-shopping/verify.py",
-          "docs/commerce-integration/2026-12-15-shopping/evidence/review.json"
-        ],
-        "name": "Historical evidence, digest verification of the private V3.1 kit and readback of draft task head",
-        "scope": "historical",
-        "source": {
-          "content_sha256": "eef918b72b73433147c6a4cb015356c7ca70419eed7a7e4eff8c81a86815ebf0",
-          "head": "eac81ed35ec7b4303c9d1317b7a0f6ccc8d8dc2a"
+          "content_sha256": "b06dd29e27883fac37a1e92a51b1a32525f53d951b06b7f2a4d8526eca83ca12",
+          "head": "a4dbc7aa13b3d78b864d542663e4939b02213967"
         },
         "status": "pass"
       }
     ]
   },
-  "event_digest": "cbd2e4223b5e8ae6e2207001c30f8f68b398e2fcda54b900ba8bd68f4d8f8d90",
+  "event_digest": "70a1d9ebd167669f2201482ccb4aa65c78b7b0f63cb01db92bfd2629cabff67d",
   "schema_version": 1
 }
 ```

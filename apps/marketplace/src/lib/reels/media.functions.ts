@@ -1,13 +1,11 @@
 import { createHash } from "node:crypto";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import type { ApprovedOfferSnapshot } from "./domain";
-import { buildVipGenerationPlan } from "./generation";
-import {
-  aggregateReelMetrics,
-  approvedOfferFromTrustedRecord,
-  type TrustedApprovedOfferRecord,
-} from "./vip";
+import type { SelectedOffer } from "./availability";
+import { readEntitlement, verifiedOffer } from "./approved";
+import { assertIssued, completionFacts } from "./upload-proof";
+import { buildVipGenerationPlan, assertVipChoice, type VipChoice } from "./generation";
+import { mediaRequest, signPublicClips } from "./published-media";
 import {
   assertUploadIntentAllowed,
   REELS_PRIVATE_BUCKET,
@@ -25,7 +23,6 @@ export interface SignedReelUpload {
   intentId: string;
   bucket: string;
   objectPath: string;
-  signedUrl: string;
   token: string;
   expiresAt: string;
   maxBytes: number;
@@ -33,24 +30,15 @@ export interface SignedReelUpload {
 
 export const requestReelUploadIntent = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { request: UploadIntentRequest; offer: ApprovedOfferSnapshot }) => data)
+  .validator((data: { request: UploadIntentRequest }) => data)
   .handler(async ({ data, context }): Promise<SignedReelUpload> => {
     const { supabase, userId } = context;
     const db = supabase;
-    if (data.request.actorSellerId !== userId || data.offer.sellerId !== userId) {
-      throw new Error("seller_cannot_link_another_sellers_product");
-    }
-    const { data: identities, error: identityError } = await db
-      .from("seller_commerce_identities")
-      .select("commerce_seller_id")
-      .eq("seller_id", userId)
-      .eq("active", true);
-    if (identityError) throw identityError;
-    assertUploadIntentAllowed(
-      data.request,
-      data.offer,
-      (identities ?? []).map((row: Record<string, unknown>) => String(row.commerce_seller_id)),
-    );
+    const offer = await verifiedOffer(db, userId, {
+      ...data.request,
+      sellerId: data.request.actorSellerId,
+    });
+    assertUploadIntentAllowed(data.request, offer, [offer.commerceSellerId]);
 
     const { data: intent, error } = await db.rpc("create_reel_upload_intent", {
       p_commerce_seller_id: data.request.commerceSellerId,
@@ -73,6 +61,7 @@ export const requestReelUploadIntent = createServerFn({ method: "POST" })
       p_idempotency_key: data.request.idempotencyKey,
     });
     if (error) throw error;
+    assertIssued(intent, offer, data.request);
 
     const admin = await adminClient();
     const { data: signed, error: signedError } = await admin.storage
@@ -81,18 +70,22 @@ export const requestReelUploadIntent = createServerFn({ method: "POST" })
     if (signedError) throw signedError;
 
     const tokenHash = createHash("sha256").update(signed.token).digest("hex");
-    const { error: updateError } = await admin
+    const { data: updated, error: updateError } = await admin
       .from("reel_upload_intents")
       .update({ signed_token_hash: tokenHash })
       .eq("id", intent.id)
-      .eq("seller_id", userId);
-    if (updateError) throw updateError;
+      .eq("seller_id", userId)
+      .eq("status", "issued")
+      .is("reel_id", null)
+      .gt("expires_at", new Date().toISOString())
+      .select("id")
+      .single();
+    if (updateError || updated?.id !== intent.id) throw Error("reel_upload_unavailable");
 
     return {
       intentId: String(intent.id),
       bucket: REELS_PRIVATE_BUCKET,
       objectPath: String(intent.object_path),
-      signedUrl: String(signed.signedUrl),
       token: String(signed.token),
       expiresAt: String(intent.expires_at),
       maxBytes: REEL_UPLOAD_LIMITS.maxBytes,
@@ -101,17 +94,32 @@ export const requestReelUploadIntent = createServerFn({ method: "POST" })
 
 export const completeReelUploadIntent = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { intentId: string; checksumSha256: string; sizeBytes: number }) => data)
+  .validator((data: { intentId: string; checksumSha256: string; sizeBytes: number }) => data)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const db = supabase;
     const { data: intent, error: intentError } = await db
       .from("reel_upload_intents")
-      .select("*")
+      .select(
+        "id,seller_id,commerce_seller_id,product_id,offer_id,sku_id,variant_name,pack_quantity,price_cents_snapshot,rights_consent,bucket,size_bytes,checksum_sha256,object_path,content_type,reel_id,status,expires_at",
+      )
       .eq("id", data.intentId)
       .eq("seller_id", userId)
       .single();
     if (intentError) throw intentError;
+    const selection = completionFacts(intent, userId, data);
+    if (intent.reel_id) {
+      const existing = await db
+        .from("product_reels")
+        .select("id,status")
+        .eq("id", intent.reel_id)
+        .eq("seller_id", userId)
+        .eq("upload_intent_id", intent.id)
+        .single();
+      if (existing.error) throw existing.error;
+      return existing.data;
+    }
+    await verifiedOffer(db, userId, selection);
 
     // Verify the private object exists before creating the quarantined reel.
     // Checksum verification itself is a worker step against downloaded bytes;
@@ -124,7 +132,8 @@ export const completeReelUploadIntent = createServerFn({ method: "POST" })
       .list(objectPath.slice(0, slash), { search: objectPath.slice(slash + 1), limit: 1 });
     if (listError) throw listError;
     const object = objects?.[0];
-    if (!object) throw new Error("reel_upload_object_missing");
+    if (!object || object.name !== objectPath.slice(slash + 1))
+      throw new Error("reel_upload_object_missing");
     const storedSize = Number(object.metadata?.size ?? 0);
     if (storedSize !== data.sizeBytes) throw new Error("reel_upload_size_mismatch");
 
@@ -134,49 +143,27 @@ export const completeReelUploadIntent = createServerFn({ method: "POST" })
       p_size_bytes: data.sizeBytes,
     });
     if (error) throw error;
-    return reel;
+    if (!reel?.id || reel.seller_id !== userId || reel.upload_intent_id !== intent.id)
+      throw Error("reel_upload_incomplete");
+    return { id: reel.id, status: reel.status };
   });
 
 export const queueVipReelGeneration = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(
-    (data: { commerceSellerId: string; offerId: string; idempotencyKey: string }) => data,
+  .validator(
+    (data: { selection: SelectedOffer; choice: VipChoice; idempotencyKey: string }) => data,
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const db = supabase;
+    assertVipChoice(data.choice, data.idempotencyKey, userId, data.selection.offerId);
     // Page-supplied copy/claims are never accepted. The only generation
     // input is the server-owned approved-offer registry row for this seller.
-    const { data: record, error: recordError } = await db
-      .from("reel_approved_offers")
-      .select("*")
-      .eq("seller_id", userId)
-      .eq("commerce_seller_id", data.commerceSellerId)
-      .eq("offer_id", data.offerId)
-      .maybeSingle();
-    if (recordError) throw recordError;
-    if (!record) throw new Error("approved_offer_record_missing");
-    const offer = approvedOfferFromTrustedRecord(record as TrustedApprovedOfferRecord, userId);
-    const { data: entitlement, error: entitlementError } = await db
-      .from("seller_reel_entitlements")
-      .select("*")
-      .eq("seller_id", userId)
-      .maybeSingle();
-    if (entitlementError) throw entitlementError;
-
-    const drafts = buildVipGenerationPlan({
-      actorSellerId: userId,
-      product: offer,
-      entitlement: entitlement
-        ? {
-            sellerId: userId,
-            tier: entitlement.tier as "standard" | "vip",
-            monthlyGenerationLimit: Number(entitlement.monthly_generation_limit),
-            generationsUsedThisMonth: Number(entitlement.generations_used_this_month),
-            active: Boolean(entitlement.active),
-          }
-        : null,
-    });
+    const [offer, entitlement] = await Promise.all([
+      verifiedOffer(db, userId, data.selection),
+      readEntitlement(db, userId),
+    ]);
+    const drafts = buildVipGenerationPlan({ actorSellerId: userId, product: offer, entitlement });
 
     const { data: batch, error } = await db.rpc("enqueue_vip_reel_generation", {
       p_commerce_seller_id: offer.commerceSellerId,
@@ -190,76 +177,22 @@ export const queueVipReelGeneration = createServerFn({ method: "POST" })
       p_idempotency_key: data.idempotencyKey,
     });
     if (error) throw error;
-    return batch;
-  });
-
-/**
- * Visitor-safe ranking aggregates. Private event/order rows are read only
- * on the server and reduced to counts for published reels; no session,
- * order, buyer or seller-private detail is returned.
- */
-export const getPublishedReelRankingMetrics = createServerFn({ method: "POST" })
-  .inputValidator((data: { reelIds: string[] }) => ({
-    reelIds: [...new Set(data.reelIds)].slice(0, 30),
-  }))
-  .handler(async ({ data }) => {
-    if (data.reelIds.length === 0) return {};
-    const admin = await adminClient();
-    const { data: published, error: publishedError } = await admin
-      .from("product_reels")
-      .select("id")
-      .in("id", data.reelIds)
-      .eq("status", "published")
-      .eq("offer_state", "published")
-      .gt("stock_quantity", 0)
-      .not("offer_state_checked_at", "is", null);
-    if (publishedError) throw publishedError;
-    const ids = (published ?? []).map((row: Record<string, unknown>) => String(row.id));
-    if (ids.length === 0) return {};
-    const [{ data: events, error: eventsError }, { data: orders, error: ordersError }] =
-      await Promise.all([
-        admin.from("reel_events").select("reel_id,event_type").in("reel_id", ids),
-        admin.from("reel_order_attributions").select("reel_id").in("reel_id", ids),
-      ]);
-    if (eventsError) throw eventsError;
-    if (ordersError) throw ordersError;
-    return aggregateReelMetrics(ids, events ?? [], orders ?? []);
+    if (
+      !batch?.id ||
+      batch.seller_id !== userId ||
+      batch.product_id !== offer.id ||
+      batch.offer_id !== offer.offerId ||
+      batch.sku_id !== offer.skuId ||
+      batch.commerce_seller_id !== offer.commerceSellerId ||
+      batch.idempotency_key !== data.idempotencyKey
+    )
+      throw Error("reel_batch_conflict");
+    return { id: batch.id, status: batch.status };
   });
 
 export const getPublishedReelMediaUrls = createServerFn({ method: "POST" })
-  .inputValidator((data: { reelIds: string[] }) => ({
-    reelIds: [...new Set(data.reelIds)].slice(0, 30),
-  }))
-  .handler(
-    async ({ data }): Promise<Record<string, { mediaUrl: string; posterUrl: string | null }>> => {
-      if (data.reelIds.length === 0) return {};
-      const admin = await adminClient();
-      const { data: rows, error } = await admin
-        .from("product_reels")
-        .select("id,media_bucket,media_object_path,poster_object_path,poster_url")
-        .in("id", data.reelIds)
-        .eq("status", "published")
-        .eq("offer_state", "published")
-        .gt("stock_quantity", 0)
-        .not("offer_state_checked_at", "is", null);
-      if (error) throw error;
-
-      const result: Record<string, { mediaUrl: string; posterUrl: string | null }> = {};
-      for (const row of rows ?? []) {
-        if (row.media_bucket !== REELS_PRIVATE_BUCKET || !row.media_object_path) continue;
-        const { data: signed, error: signedError } = await admin.storage
-          .from(REELS_PRIVATE_BUCKET)
-          .createSignedUrl(row.media_object_path, 3600);
-        if (signedError || !signed?.signedUrl) continue;
-        let posterUrl = (row.poster_url as string | null) ?? null;
-        if (row.poster_object_path) {
-          const { data: poster } = await admin.storage
-            .from(REELS_PRIVATE_BUCKET)
-            .createSignedUrl(row.poster_object_path, 3600);
-          posterUrl = poster?.signedUrl ?? posterUrl;
-        }
-        result[String(row.id)] = { mediaUrl: signed.signedUrl, posterUrl };
-      }
-      return result;
-    },
-  );
+  .validator(mediaRequest)
+  .handler(async ({ data }) => {
+    if (!data.clips.length) return {};
+    return signPublicClips(await adminClient(), data);
+  });

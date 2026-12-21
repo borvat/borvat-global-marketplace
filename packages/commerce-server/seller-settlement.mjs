@@ -1,8 +1,19 @@
 /** Derive seller-scoped EUR estimates only from the test checkout's own
  * confirmed order, parcel, return and accounting observations. */
+import { createHash } from "node:crypto";
+import { statementInputs } from "./statement-inputs.mjs";
+import { wasReferred } from "./support.mjs";
+import { statementPages } from "./statement-pages.mjs";
 import { settlement } from "../markets/settlement.mjs";
 import { testCredit } from "../markets/test-credit.mjs";
 import { feeShares } from "./seller-statement.mjs";
+import {
+  assignedIssuer,
+  firstNotices,
+  storedReferences,
+} from "./return-series.mjs";
+import { reconciliationWithdrawals } from "./withdrawal.mjs";
+import { readReturnScan } from "./test-return-scans.mjs";
 import { fail } from "./commerce-errors.mjs";
 const unavailable = () => fail("SETTLEMENT_REVIEW_REQUIRED", 409);
 function ensure(ok) {
@@ -81,35 +92,6 @@ export function deliveredParts(order, part, shares, shippingCents) {
   return parts;
 }
 
-// Each return round consumes a distinct prefix of physical SKU units. A
-// withdrawal and a parcel notice can concern the same units. Only reserve
-// the union. An explicit warehouse arrival always outranks a timer.
-function firstNotices(part, offerId, prior, units, notice) {
-  // A buyer can withdraw first and register a parcel afterwards. Overlapping
-  // units keep their original clock. Only additional units start a new one.
-  const chunks = [];
-  let position = 0,
-    left = units;
-  const allocate = (count, at) => {
-    if (!count) return;
-    const previous = chunks.at(-1);
-    if (previous?.at === at) previous.units += count;
-    else chunks.push({ units: count, at });
-    left -= count;
-  };
-  for (const entry of part.withdrawals?.entries ?? []) {
-    const n = entry.items.find((i) => i.offerId === offerId)?.units ?? 0;
-    const overlap = Math.max(
-      0,
-      Math.min(prior + units, position + n) - Math.max(prior, position),
-    );
-    allocate(overlap, Math.min(notice, Date.parse(entry.receivedAt)));
-    position += n;
-    if (!left) break;
-  }
-  allocate(left, notice);
-  return chunks;
-}
 export function returnClaims(
   order,
   part,
@@ -117,6 +99,7 @@ export function returnClaims(
   shares,
   proofs = new Map(),
   asOf = 0,
+  ticketPrefix = order.id,
 ) {
   const lines = order.lines;
   const claims = [],
@@ -129,6 +112,7 @@ export function returnClaims(
     ...active,
     notice: part.returnNotice,
     transitAt: part.testReturnScan?.at,
+    transitReview: part.testReturnScan?.review,
   };
   const history = part.priorReturns ?? [];
   function cover(id, line, units, openedAt, entry = {}) {
@@ -144,6 +128,10 @@ export function returnClaims(
     const credit = entry.credit ?? { ...quote, reference: "TEST-CREDIT-" + id };
     ensure(credit.totalCents === quote.totalCents);
     const completed = !!(entry.credit && entry.providerRefund && entry.refund);
+    if (ticketPrefix !== order.id && id.startsWith(ticketPrefix + "-R")) {
+      // Old proofs under a bare order/round key cannot be attributed safely.
+      ensure(!proofs.has(order.id + id.slice(ticketPrefix.length)));
+    }
     const observed = proofs.get(id);
     const disputed = order.cases?.some(
       (c) =>
@@ -160,7 +148,7 @@ export function returnClaims(
       ? "credited"
       : entry.return
         ? "received"
-        : observed === "review"
+        : observed === "review" || entry.transitReview
           ? "review"
           : disputed
             ? "dispute"
@@ -191,7 +179,7 @@ export function returnClaims(
     ensure(line && (!n || n.sellerId === part.sellerId));
     // A warehouse-first receipt without a prior notice is never expired.
     const openedAt = n ? Date.parse(n.requestedAt) : null;
-    const id = order.id + "-R" + (i + 1);
+    const id = ticketPrefix + "-R" + (i + 1);
     if (!n || r) {
       cover(id, line, n?.units ?? r.quantity, openedAt, entry);
       continue;
@@ -235,15 +223,43 @@ export function returnClaims(
 export function settlementOrder(order, body, shop, proofs, asOf) {
   const { seller, company } = shop;
   const [part] = order.portions;
+  const lines = body.lines.filter((l) => l.sellerId === seller);
+  const separate =
+    body.checkoutPolicy === "separate" && body.lines.length === lines.length;
+  // Joined checkout can contribute only independently reconciled seller
+  // merchandise. Until freight has a seller allocation, do not infer one.
+  const joined =
+    body.checkoutPolicy === "combined" &&
+    body.shippingCents === 0 &&
+    body.deliveryRate === undefined;
   ensure(
     part?.sellerId === seller &&
       part.company === company &&
       order.portions.length === 1 &&
-      body.checkoutPolicy === "separate" &&
+      (separate || joined) &&
       body.currency === "EUR" &&
-      body.lines.length === order.lines.length &&
-      body.lines.every((l) => l.sellerId === seller && l.company === company),
+      lines.length === order.lines.length &&
+      lines.every((l, i) => {
+        const row = order.lines[i];
+        return (
+          l.company === company &&
+          [
+            "sellerId",
+            "company",
+            "offerId",
+            "skuId",
+            "quantity",
+            "unitPriceCents",
+            "packQuantity",
+          ].every((key) => l[key] === row[key])
+        );
+      }),
   );
+  const shippingCents = joined ? 0 : body.shippingCents;
+  const grossCents = joined
+    ? lines.reduce((sum, line) => sum + line.quantity * line.unitPriceCents, 0)
+    : body.totalCents;
+  ensure(Number.isSafeInteger(grossCents) && grossCents > 0);
   const terms = body.illustrativeTerms?.find(
     (p) => p.sellerId === seller && p.company === company,
   );
@@ -259,18 +275,28 @@ export function settlementOrder(order, body, shop, proofs, asOf) {
   const invoice = part.references.invoice ?? {
     reference: "TEST-ORDER-" + order.id,
     currency: "EUR",
-    totalCents: body.totalCents,
-    shippingCents: body.shippingCents,
+    totalCents: grossCents,
+    shippingCents,
     ...(body.deliveryRate && {
       shippingBasis: { rate: body.deliveryRate, method: body.shippingMethod },
     }),
   };
+  // A single proof map can cover all reviewed shops. Round one of a
+  // combined checkout is a different ticket in every participating shop.
+  // Keep the existing separate-order references stable.
+  const ticketPrefix =
+    joined && body.lines.length !== lines.length
+      ? "BVT-PART-" +
+        createHash("sha256")
+          .update(JSON.stringify([order.id, seller, company]))
+          .digest("hex")
+      : order.id;
   const claims = review
     ? []
-    : returnClaims(order, part, invoice, shares, proofs, asOf);
+    : returnClaims(order, part, invoice, shares, proofs, asOf, ticketPrefix);
   const feeCents = shares.reduce((a, b) => a + b.feeCents, 0);
   if (state === "matched") {
-    ensure(v.invoiceCents === body.totalCents && v.grossFeeCents === feeCents);
+    ensure(v.invoiceCents === grossCents && v.grossFeeCents === feeCents);
     if (v.state === "matched") {
       const credits = claims.filter((c) => c.status === "credited");
       ensure(
@@ -287,9 +313,9 @@ export function settlementOrder(order, body, shop, proofs, asOf) {
     order: order.id,
     createdAt: Date.parse(order.createdAt),
     state,
-    grossCents: body.totalCents,
+    grossCents,
     feeCents,
-    parts: deliveredParts(order, part, shares, body.shippingCents),
+    parts: deliveredParts(order, part, shares, shippingCents),
     claims,
   };
 }
@@ -303,13 +329,52 @@ export function sellerOverview(
   { transfers = [], proofs = new Map() } = {},
 ) {
   return store.tx(() => {
-    const actor = store.require(token, "seller");
-    const shop = store.db
-      .prepare("SELECT id AS seller,company,name,state FROM sellers WHERE id=?")
-      .get(actor.seller);
-    if (shop?.state !== "approved") fail("FORBIDDEN", 403);
+    const shop = activeShop(store, token);
     return shopStatement(store, token, shop, transfers, proofs, store.now());
   });
+}
+
+function activeShop(store, token) {
+  const actor = store.require(token, "seller");
+  const shop = store.db
+    .prepare("SELECT id AS seller,company,name,state FROM sellers WHERE id=?")
+    .get(actor.seller);
+  if (shop?.state !== "approved") fail("FORBIDDEN", 403);
+  return shop;
+}
+
+// Separate local protocol. The bound is higher only on the segmented path,
+// where a buyer or stale employee session cannot select another tenant.
+export function sellerStatementPages(
+  store,
+  { transfers = [], proofs = new Map() } = {},
+) {
+  if (
+    store.checkoutPolicy !== "separate" ||
+    !store.testMailbox ||
+    !store.testFees
+  )
+    fail("TEST_SCOPE_REQUIRED", 409);
+  return statementPages(
+    store,
+    (token) => activeShop(store, token),
+    (token, shop, at) =>
+      shopStatement(
+        store,
+        token,
+        shop,
+        transfers,
+        proofs,
+        at,
+        false,
+        statementInputs(store, token, shop, at),
+      ),
+    (shop) =>
+      JSON.stringify([
+        transfers.filter((t) => t.seller === shop.seller),
+        [...proofs],
+      ]),
+  );
 }
 
 // Read one consistent, simulated review snapshot for a platform operator.
@@ -338,6 +403,7 @@ export function merchantReview(
           transfers,
           proofs,
           asOf,
+          true,
         );
         return {
           ...shop,
@@ -375,27 +441,80 @@ export function merchantReview(
     return { asOf, simulation: true, rows };
   });
 }
-function shopStatement(store, token, shop, transfers, proofs, asOf) {
+function shopStatement(
+  store,
+  token,
+  shop,
+  transfers,
+  proofs,
+  asOf,
+  operator = false,
+  inputs = null,
+) {
   // An unshared dispute must protect its ticket too. Read only the current
   // state for the calculation. The seller's own inbox remains role-filtered.
   const statuses = store.db
-    .prepare(`SELECT seller AS sellerId, offer_id AS offerId, topic, state, due_at AS dueAt
+    .prepare(`SELECT seller AS sellerId, offer_id AS offerId, topic, state, due_at AS dueAt,
+     ${wasReferred} AS referred
     FROM support_events e WHERE order_id=? AND seller=? AND NOT EXISTS(
       SELECT 1 FROM support_events n WHERE n.order_id=e.order_id AND n.offer_id=e.offer_id
       AND n.version>e.version)`);
-  const rows = store.db
-    .prepare(
-      `SELECT o.id,o.body,p.company FROM portions p JOIN orders o ON o.id=p.order_id
+  const rows =
+    inputs?.rows ??
+    store.db
+      .prepare(
+        `SELECT o.id,o.body,p.company FROM portions p JOIN orders o ON o.id=p.order_id
      WHERE p.seller=? ORDER BY o.created DESC,o.id LIMIT 2001`,
-    )
-    .all(shop.seller);
-  ensure(rows.length <= 2000);
+      )
+      .all(shop.seller);
+  if (!inputs) ensure(rows.length <= 2000);
+  // An isolated database that assigns an issuer on order creation must
+  // retain its reader after a restart. Missing bindings are evidence gaps.
+  if (rows.length && !store.testInvoicing)
+    ensure(
+      !store.db
+        .prepare(
+          "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='test_invoice_bindings'",
+        )
+        .get(),
+    );
+  const historyOnly =
+    !store.testMailbox &&
+    store.db
+      .prepare(
+        "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='withdrawals'",
+      )
+      .get();
   const sales = [],
     tasks = [];
   for (const row of rows) {
     ensure(row.company === shop.company);
-    const order = store.order(token, row.id);
+    const body = JSON.parse(row.body);
+    const cases =
+      inputs && !row.support ? [] : statuses.all(row.id, shop.seller);
+    const order = inputs
+      ? inputs.read(row, body, cases)
+      : operator
+        ? store.reviewPortion(token, row.id, shop.seller)
+        : store.order(token, row.id);
     const [part] = order.portions;
+    ensure(
+      order.portions.length === 1 &&
+        part.sellerId === shop.seller &&
+        part.company === shop.company,
+    );
+    if (part.references.invoice?.testIssuer) ensure(store.testInvoicing);
+    // The commission and refund projections depend on the applied evidence,
+    // even when an edited reference happens to leave the arithmetic intact.
+    if (store.testInvoicing)
+      assignedIssuer(
+        store,
+        row.id,
+        shop.seller,
+        shop.company,
+        storedReferences(part),
+        part.state,
+      );
     if (
       order.cancellationRequested ||
       ["reservation_rejected", "cancelled"].includes(part.state)
@@ -407,13 +526,17 @@ function shopStatement(store, token, shop, transfers, proofs, asOf) {
       )
     )
       continue;
-    const fact = settlementOrder(
-      { ...order, cases: statuses.all(order.id, shop.seller) },
-      JSON.parse(row.body),
-      shop,
-      proofs,
-      asOf,
-    );
+    if (historyOnly) {
+      // Only enrich this transaction's private calculation. No change to
+      // the public order API, sender configuration or acknowledgement rights.
+      Object.assign(
+        part,
+        reconciliationWithdrawals(store, row.id, part, order.lines),
+      );
+      if (part.withdrawals && part.testReturnScan)
+        Object.assign(part, readReturnScan(store, row.id, part, order.lines));
+    }
+    const fact = settlementOrder({ ...order, cases }, body, shop, proofs, asOf);
     sales.push(fact);
     const add = (kind) =>
       tasks.push({ order: order.id, kind, at: order.createdAt });
@@ -444,7 +567,12 @@ function shopStatement(store, token, shop, transfers, proofs, asOf) {
       )
     )
       add("delay");
-    if (fact.state === "review" || (awaitingDispatch && paused)) add("check");
+    if (
+      fact.state === "review" ||
+      (awaitingDispatch && paused) ||
+      fact.claims.some((c) => c.status === "review")
+    )
+      add("check");
   }
   const own = transfers.filter((t) => t.seller === shop.seller);
   let projection;

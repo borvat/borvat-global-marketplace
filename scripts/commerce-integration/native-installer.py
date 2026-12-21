@@ -21,6 +21,16 @@ stock_retry = "--verify-stock-retry" in sys.argv
 stock_verified = False
 batch_check = "--compare-batch-reads" in sys.argv
 batch_verified = False
+snapshot_check = "--compare-snapshot-reads" in sys.argv
+snapshot_verified = False
+grouped = "--trial-grouped-projection" in sys.argv
+grouped_verified = False
+if grouped:
+    sys.argv.remove("--trial-grouped-projection")
+if snapshot_check:
+    sys.argv.remove("--compare-snapshot-reads")
+    if not measure or not batch_check:
+        raise RuntimeError("Only compare snapshots after the isolated shipment read check")
 if batch_check:
     sys.argv.remove("--compare-batch-reads")
     if not measure:
@@ -41,13 +51,18 @@ if measure:
 test_app = str(ROOT / "integrations/native-test")
 sys.path.insert(0, test_app)
 os.environ["PYTHONPATH"] = os.pathsep.join(filter(None, [os.environ.get("PYTHONPATH"), test_app]))
+os.environ.pop("BORVAT_GROUPED_TRIAL", None)
+if grouped:
+    from borvat_native_test.grouped_profile import require_profile
+    require_profile(measure, index_trial, snapshot_check)
+    os.environ["BORVAT_GROUPED_TRIAL"] = "1"
 import native_cases
 
 original_browser = native_cases.run_browser
 
 
 def commerce_then_browser(browser_config, output):
-    global stock_verified, batch_verified
+    global stock_verified, batch_verified, snapshot_verified, grouped_verified
     import frappe
     from frappe.installer import install_app
     bindings = {}
@@ -69,6 +84,9 @@ def commerce_then_browser(browser_config, output):
                 target.symlink_to(ROOT / "integrations/native-test", target_is_directory=True)
             install_app("borvat_native_test", verbose=False)
         company = "TEST-" + suffix.upper()
+        if grouped:
+            from borvat_native_test import grouped_profile
+            grouped_profile.check_unindexed(frappe, company)
         # Create only missing synthetic fixture metadata on the second independent site.
         frappe.local.surooh_native_command = True
         if not frappe.db.exists("Fiscal Year", "BORVAT-2026"):
@@ -149,6 +167,8 @@ def commerce_then_browser(browser_config, output):
     else:
         with window(output.parent):
             row = original_browser(browser_config, output)
+    if grouped:
+        grouped_verified = grouped_profile.verify(output.parent)
     if stock_retry:
         # Preserve the original browser result even if the added case fails.
         from borvat_native_test.stock_retry import run
@@ -157,6 +177,9 @@ def commerce_then_browser(browser_config, output):
         # Both sessions are closed. No trial index remains at this point.
         from borvat_native_test import batch_reads
         batch_verified = batch_reads.run(output.parent)
+    if snapshot_check and batch_verified:
+        from borvat_native_test import snapshot_pair
+        snapshot_verified = snapshot_pair.run(output.parent)
     return row
 
 
@@ -165,7 +188,11 @@ spec=importlib.util.spec_from_file_location("wms_original_installer",WMS/"verifi
 module=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 module.main()
+if grouped and not grouped_verified:
+    raise RuntimeError("The alternate grouped browser profile is unverified")
 if stock_retry and not stock_verified:
     raise RuntimeError("Last-unit verification failed. Review borvat-stock-retry.json")
 if batch_check and not batch_verified:
     raise RuntimeError("Shipment read comparison failed. Review borvat-batch-reads.json")
+if snapshot_check and not snapshot_verified:
+    raise RuntimeError("Projection comparison failed. Review borvat-snapshot-pair.json")

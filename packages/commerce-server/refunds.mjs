@@ -5,6 +5,7 @@ import { fail } from "./commerce-errors.mjs";
 import { matchesCredit, matchesInvoiceBasis } from "../markets/test-credit.mjs";
 import {
   changed,
+  assignedIssuer,
   roundOf,
   readReferences,
   storedReferences,
@@ -180,6 +181,14 @@ function claim(store, token, orderId, sellerId, provider, round) {
   const part = order.portions.find((p) => p.sellerId === sellerId);
   if (!part) fail("NOT_FOUND", 404);
   if (round !== roundOf(part)) changed();
+  assignedIssuer(
+    store,
+    orderId,
+    sellerId,
+    part.company,
+    storedReferences(part),
+    part.state,
+  );
   const { credit, invoice, return: received } = part.references;
   const lines = order.lines.filter((l) => l.sellerId === sellerId);
   if (

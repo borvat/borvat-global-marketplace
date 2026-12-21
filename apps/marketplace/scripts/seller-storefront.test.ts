@@ -45,7 +45,13 @@ test("server aggregates with sufficient samples are proven", () => {
 test("seller storefront reads only public product and reel columns", () => {
   const route = readFileSync(new URL("../src/routes/seller.$id.tsx", import.meta.url), "utf8");
   const reels = readFileSync(new URL("../src/lib/reels/repository.ts", import.meta.url), "utf8");
-  assert.match(route, /select\("seller_shop_name"\)/);
+  const reader = readFileSync(
+    new URL("../src/lib/catalog/public-seller-names.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(route, /publicNames\(supabase, \[id\]\)/);
+  assert.match(reader, /public_seller_names_v1/);
+  assert.doesNotMatch(route + reader, /from\("profiles"\)|\bfull_name\b/);
   assert.doesNotMatch(route, /select\("[^"]*(full_name|rating|review_count)/);
   const publicColumns = reels.match(/const PUBLIC_REEL_COLUMNS =\s*"([^"]+)"/)?.[1] ?? "";
   assert.ok(publicColumns.length > 0);

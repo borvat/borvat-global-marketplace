@@ -1,3 +1,4 @@
+import { evidenceTime, filled, whole } from "../catalog/evidence";
 import {
   rankScore,
   type ApprovedOfferSnapshot,
@@ -47,9 +48,35 @@ export function approvedOfferFromTrustedRecord(
   sellerId: string,
   now = new Date(),
 ): ApprovedOfferSnapshot {
-  if (row.seller_id !== sellerId) throw new Error("seller_cannot_link_another_sellers_product");
-  if (!row.approved_at || (row.approved_until && new Date(row.approved_until) <= now)) {
+  if (!filled(sellerId) || row.seller_id !== sellerId)
+    throw new Error("seller_cannot_link_another_sellers_product");
+  if (
+    !(evidenceTime(row.approved_at) <= now.getTime()) ||
+    (row.approved_until !== null && !(evidenceTime(row.approved_until) > now.getTime()))
+  ) {
     throw new Error("approved_offer_record_expired");
+  }
+  if (
+    ![
+      row.commerce_seller_id,
+      row.product_id,
+      row.offer_id,
+      row.sku_id,
+      row.variant_name,
+      row.title,
+    ].every(filled) ||
+    !whole(row.pack_quantity, 1) ||
+    !whole(row.price_cents) ||
+    !whole(row.stock_quantity) ||
+    !["published", "draft", "review"].includes(row.offer_state) ||
+    ![row.highlights, row.approved_claims].every(
+      (list) => list === null || (Array.isArray(list) && list.every(filled)),
+    ) ||
+    ![row.description, row.image_url, row.pre_purchase_answer].every(
+      (text) => text === null || typeof text === "string",
+    )
+  ) {
+    throw new Error("approved_offer_record_invalid");
   }
   return {
     id: row.product_id,
@@ -58,13 +85,13 @@ export function approvedOfferFromTrustedRecord(
     offerId: row.offer_id,
     skuId: row.sku_id,
     variantName: row.variant_name,
-    packQuantity: Number(row.pack_quantity),
+    packQuantity: row.pack_quantity,
     offerState: row.offer_state,
     title: row.title,
     description: row.description,
     imageUrl: row.image_url,
-    priceCents: Number(row.price_cents),
-    stock: Number(row.stock_quantity),
+    priceCents: row.price_cents,
+    stock: row.stock_quantity,
     isActive: row.offer_state === "published",
     highlights: [...(row.highlights ?? [])],
     approvedClaims: [...(row.approved_claims ?? [])],

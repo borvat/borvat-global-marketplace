@@ -1,4 +1,5 @@
 import "./lib/error-capture";
+import { contentPolicy } from "./lib/content-policy";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
@@ -53,8 +54,7 @@ function isH3SwallowedErrorBody(body: string): boolean {
 // permissive on inline script/style because TanStack Start hydrates through inline
 // tags; frame-ancestors and nosniff are the parts that actually matter here.
 const SECURITY_HEADERS: Record<string, string> = {
-  "content-security-policy":
-    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+  "content-security-policy": contentPolicy(ISOLATED_COMMERCE, import.meta.env?.VITE_SUPABASE_URL),
   "x-content-type-options": "nosniff",
   "x-frame-options": "DENY",
   "referrer-policy": "strict-origin-when-cross-origin",

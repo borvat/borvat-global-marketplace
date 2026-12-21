@@ -34,6 +34,11 @@ import {
   type ShopSection,
 } from "../../../../lib/commercial/merchant-desk";
 import { useMerchant, type MerchantWord } from "./format";
+import {
+  explainHolds,
+  weeklyCSV,
+  type HoldImpact,
+} from "../../../../../../../packages/markets/hold-impact.mjs";
 
 const icons = {
   dispatch: PackageOpen,
@@ -175,8 +180,9 @@ export function Claims({ s, showOrder }: { s: SettlementSummary; showOrder?: OnO
     </section>
   );
 }
-function PayoutSum({ s }: { s: SettlementSummary }) {
-  const { money, t } = useMerchant();
+type Allocation = { impact: HoldImpact };
+function PayoutSum({ s, impact }: { s: SettlementSummary } & Allocation) {
+  const { money, t, date } = useMerchant();
   const amounts: [MerchantWord, number][] = [
     ["recent", s.grossCents],
     ["fees", -s.feeCents],
@@ -200,7 +206,7 @@ function PayoutSum({ s }: { s: SettlementSummary }) {
               </dd>
             </div>
           ))}
-        {s.shortfallCents > 0 && (
+        {!s.blocked && s.shortfallCents > 0 && (
           <div className="md-warning">
             <dt>{t("deficit")}</dt>
             <dd>
@@ -215,6 +221,36 @@ function PayoutSum({ s }: { s: SettlementSummary }) {
           </dd>
         </div>
       </dl>
+      {impact && s.heldCents > 0 && (
+        <div className="md-holds" data-testid="hold-impact">
+          <h4>{t("holdImpact")}</h4>
+          <dl>
+            <div className="md-spread" data-testid="impact-next">
+              <dt>{date(s.next, true)}</dt>
+              <dd>
+                <bdi>{money(impact.nextCents)}</bdi>
+              </dd>
+            </div>
+            {impact.laterCents > 0 && (
+              <div className="md-spread" data-testid="impact-later">
+                <dt>{t("afterThis")}</dt>
+                <dd>
+                  <bdi>{money(impact.laterCents)}</bdi>
+                </dd>
+              </div>
+            )}
+            {impact.uncoveredCents > 0 && (
+              <div className="md-spread" data-testid="impact-uncovered">
+                <dt>{t("uncovered")}</dt>
+                <dd>
+                  <bdi>{money(impact.uncoveredCents)}</bdi>
+                </dd>
+              </div>
+            )}
+          </dl>
+          <p className="md-muted">{t("holdHint")}</p>
+        </div>
+      )}
       <p className="md-muted">{t("paymentWarning")}</p>
     </section>
   );
@@ -265,20 +301,21 @@ function Deliveries({
     </div>
   );
 }
-function download(s: SettlementSummary) {
-  const url = URL.createObjectURL(
-    new Blob(["\ufeff" + merchantCSV(s)], { type: "text/csv;charset=utf-8" }),
-  );
+function download(s: SettlementSummary, weekly = false) {
+  const csv = weekly ? weeklyCSV(s) : merchantCSV(s);
+  if (!csv) return;
+  const url = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
   const a = document.createElement("a");
   a.href = url;
-  a.download = "BORVAT-TEST-" + s.seller + "-" + s.date + ".csv";
+  a.download = "BORVAT-TEST-" + (weekly ? "WEEKS-" : "") + s.seller + "-" + s.date + ".csv";
   document.body.append(a);
   a.click();
   a.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
-function ReceiptWeeks({ s, showOrder }: PanelProps) {
+function ReceiptWeeks({ s, showOrder, impact }: PanelProps & Allocation) {
   const { t, money, date } = useMerchant();
+  const offsets = new Map(impact?.weeks.map((w) => [w.due, w]));
   const later = s.deliveries.filter((r) => r.receivedAt === null && r.state !== "unreceivedRefund");
   const pending = s.deliveries.filter((r) => r.receivedAt !== null && r.state !== "matched");
   const grouped = new Map<string, SettlementSummary["deliveries"]>();
@@ -295,48 +332,74 @@ function ReceiptWeeks({ s, showOrder }: PanelProps) {
           <PackageCheck size={19} aria-hidden />
           {t("history")}
         </h3>
-        <button
-          type="button"
-          className="md-outline"
-          data-testid="desk-download"
-          onClick={() => download(s)}
-        >
-          <Download size={17} aria-hidden />
-          {t("download")}
-        </button>
+        <div className="md-spread">
+          {impact && (s.weeks.length > 0 || s.shortfallCents > 0) && (
+            <button
+              type="button"
+              className="md-outline"
+              data-testid="desk-weeks-download"
+              onClick={() => download(s, true)}
+            >
+              <Download size={17} aria-hidden />
+              {t("weekCSV")}
+            </button>
+          )}
+          <button
+            type="button"
+            className="md-outline"
+            data-testid="desk-download"
+            onClick={() => download(s)}
+          >
+            <Download size={17} aria-hidden />
+            {t("download")}
+          </button>
+        </div>
       </div>
       <p className="md-muted">{t("explain")}</p>
       <TraceSearch s={s} showOrder={showOrder} />
       {!s.weeks.length && <p>{t("empty")}</p>}
-      {[...s.weeks].reverse().map((w) => (
-        <details key={w.due} data-testid={"week-" + w.due}>
-          <summary>
-            <div>
-              <small>{t("week")}</small>
-              <strong>
-                {date(w.from)} – {date(w.through)}
-              </strong>
-              <small>
-                {t("orders")} {w.count} · {t("parcels")} {w.parcels}
-              </small>
-            </div>
-            <div>
-              <small>{t("payoutDate")}</small>
-              <b>{date(w.due)}</b>
-            </div>
-            <div>
-              <small>{t("net")}</small>
-              <bdi>{money(w.grossCents - w.feeCents)}</bdi>
-            </div>
-            <div>
-              <small>{t("left")}</small>
-              <bdi>{s.blocked ? t("review") : money(w.remainingCents)}</bdi>
-            </div>
-            <ChevronDown size={17} aria-hidden />
-          </summary>
-          <Deliveries rows={grouped.get(w.due) ?? []} showOrder={showOrder} />
-        </details>
-      ))}
+      {[...s.weeks].reverse().map((w) => {
+        const { heldCents, forecastDay } = offsets.get(w.due) ?? {};
+        return (
+          <details key={w.due} data-testid={"week-" + w.due}>
+            <summary>
+              <div>
+                <small>{t("week")}</small>
+                <strong>
+                  {date(w.from)} – {date(w.through)}
+                </strong>
+                <small>
+                  {t("orders")} {w.count} · {t("parcels")} {w.parcels}
+                </small>
+              </div>
+              <div>
+                <small>{t("payoutDate")}</small>
+                <b>{date(w.due)}</b>
+              </div>
+              <div>
+                <small>{t("net")}</small>
+                <bdi>{money(w.grossCents - w.feeCents)}</bdi>
+                {!!heldCents && (
+                  <small className="md-week-hold">
+                    {t("open")} <bdi>{money(heldCents)}</bdi>
+                  </small>
+                )}
+              </div>
+              <div>
+                <small>{t("left")}</small>
+                <bdi>{s.blocked ? t("review") : money(w.remainingCents)}</bdi>
+                {forecastDay && forecastDay !== w.due && (
+                  <small className="md-week-roll">
+                    {t("dueAgain")} <time dateTime={forecastDay}>{date(forecastDay)}</time>
+                  </small>
+                )}
+              </div>
+              <ChevronDown size={17} aria-hidden />
+            </summary>
+            <Deliveries rows={grouped.get(w.due) ?? []} showOrder={showOrder} />
+          </details>
+        );
+      })}
       {!!later.length && (
         <details data-testid="awaiting-delivery">
           <summary>
@@ -372,6 +435,7 @@ export function MerchantFinance({
   const { t, time, money } = useMerchant();
   const panel = useRef<HTMLDetailsElement>(null);
   const cases = receiptCases(s);
+  const impact = explainHolds(s);
   const show = () => {
     if (!panel.current) return;
     panel.current.open = true;
@@ -385,7 +449,7 @@ export function MerchantFinance({
           <PayoutHero s={s} proof={cases.rows.length ? { show, label: cases.label } : undefined} />
           <Claims s={s} showOrder={showOrder} />
         </div>
-        <PayoutSum s={s} />
+        <PayoutSum s={s} impact={impact} />
       </div>
       <ReceiptPath
         showOrder={showOrder}
@@ -394,7 +458,7 @@ export function MerchantFinance({
         panel={panel}
         cases={cases}
       />
-      <ReceiptWeeks showOrder={showOrder} s={s} />
+      <ReceiptWeeks showOrder={showOrder} s={s} impact={impact} />
       {s.transfers.length > 0 && (
         <details className="md-paper md-operator" data-testid="transfer-history">
           <summary className="md-spread">
@@ -489,7 +553,7 @@ export function MerchantToday({
       <div className="md-strip">
         <article>
           <PackageCheck aria-hidden size={21} />
-          <span>{t("recent")}</span>
+          <span>{t("netReceipts")}</span>
           <bdi>{money(next ? next.grossCents - next.feeCents : 0)}</bdi>
           <small>
             {next ? date(next.from) + " – " + date(next.through) : t("next") + " · " + date(s.next)}

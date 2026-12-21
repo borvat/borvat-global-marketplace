@@ -406,6 +406,33 @@
 .md-totals > div:last-child dd {
   font-size: 23px;
 }
+.md-holds {
+  padding: 14px 16px;
+  background: #f6f7fb;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.md-holds h4 {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 800;
+}
+.md-holds dl > div {
+  padding-block: 4px;
+  gap: 2px 8px;
+}
+.md-holds dd {
+  margin-inline-start: auto;
+  font-weight: 800;
+}
+.md-weeks small.md-week-hold {
+  margin-top: 5px;
+  color: #804000;
+  font-weight: 700;
+}
+.md-week-hold bdi {
+  white-space: nowrap;
+}
 .md-weeks details {
   border-top: 1px solid var(--md-edge);
 }
@@ -463,6 +490,9 @@
   .md-weeks summary:has(div) {
     display: grid;
     grid-template-columns: 1fr 1fr 18px;
+  }
+  .md-weeks summary:has(.md-week-hold, .md-week-roll) > div:nth-child(n + 3) {
+    align-self: start;
   }
   .md-weeks summary:has(div) svg {
     grid-column: 3;
@@ -816,7 +846,7 @@
 .md-stock-search {
   margin: 18px 0 12px;
 }
-.md-stock-search label {
+.md-stock-search :is(label, .md-trace-input) {
   flex: 1 1 270px;
   display: flex;
   align-items: center;
@@ -838,7 +868,7 @@
   color: var(--md-sub);
   opacity: 1;
 }
-.md-stock-search label:focus-within {
+.md-stock-search :is(label, .md-trace-input):focus-within {
   outline: 2px solid var(--md-blue);
 }
 .md-stock-search input:focus {
@@ -941,6 +971,33 @@
   font-size: 18px;
   color: var(--md-blue);
 }
+.md-handin {
+  background: var(--md-cool);
+  color: #17285a;
+  padding: 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.md-handin dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+  margin: 14px 0 0;
+}
+.md-handin dt {
+  font-size: 13px;
+}
+.md-handin dd {
+  margin: 3px 0 0;
+  color: var(--md-blue);
+  font-weight: 750;
+}
+.md-handin p {
+  margin: 12px 0 0;
+  padding-block-start: 10px;
+  border-block-start: 1px solid #beccea;
+}
 .md-scan {
   display: flex;
   align-items: center;
@@ -970,6 +1027,15 @@
   .md-operator .md-spread > span:first-child {
     width: 100%;
   }
+}
+.md-trace-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 720;
+  margin-block-start: 18px;
+}
+.md-trace-label + .md-stock-search {
+  margin-block-start: 6px;
 }
 .md-trace-search .md-trace,
 .md-trace-search > p {

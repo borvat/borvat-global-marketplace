@@ -5,6 +5,19 @@ import {
   type ReelVariant,
   type VipEntitlement,
 } from "./domain";
+import { vipIdempotencyKey } from "./vip";
+
+export type VipChoice = { language: "ar"; count: 3; rightsConsent: true };
+export function assertVipChoice(choice: VipChoice, key: string, sellerId: string, offerId: string) {
+  if (
+    choice?.language !== "ar" ||
+    choice.count !== 3 ||
+    choice.rightsConsent !== true ||
+    key !== vipIdempotencyKey(sellerId, offerId)
+  ) {
+    throw Error("reel_generation_choice_required");
+  }
+}
 
 export interface GeneratedReelDraft {
   sellerId: string;
@@ -37,8 +50,16 @@ export function buildVipGenerationPlan(input: {
   entitlement: VipEntitlement | null;
 }): GeneratedReelDraft[] {
   assertCanLinkProduct(input.actorSellerId, input.product);
+  if (input.entitlement && input.entitlement.sellerId !== input.actorSellerId)
+    throw new Error("vip_entitlement_required");
   assertVipGenerationAllowed(input.entitlement, 3);
-  if (!input.product.isActive || input.product.stock <= 0) throw new Error("product_not_sellable");
+  if (
+    input.product.isActive !== true ||
+    input.product.offerState !== "published" ||
+    !Number.isSafeInteger(input.product.stock) ||
+    input.product.stock <= 0
+  )
+    throw new Error("product_not_sellable");
   if (!input.product.imageUrl) throw new Error("approved_product_media_missing");
   const posterUrl = input.product.imageUrl;
 

@@ -1,4 +1,5 @@
 import { CalendarCheck2, ChevronDown, ChevronRight, Truck } from "lucide-react";
+import { HandInRecord } from "./hand-in-evidence";
 import { useMerchant } from "./format";
 import type { SettlementSummary } from "../../../../lib/commercial/merchant-desk";
 import { commerceApi, type ServerOrder } from "../../../../lib/commercial/server-adapter";
@@ -106,19 +107,25 @@ export function ReturnHandIn({
   run: (work: () => Promise<unknown>) => Promise<void>;
   reload: () => Promise<void>;
 }) {
-  const { t, time } = useMerchant();
+  const { t } = useMerchant();
   const scan = part.testReturnScan;
-  if (!scan || !part.returnNotice || part.returnReview || part.references.return) return null;
+  if (!scan || !part.returnNotice || part.returnReview) return null;
   if (scan.at !== null)
+    return <HandInRecord scan={{ ...scan, at: scan.at }} received={!!part.references.return} />;
+  if (part.references.return) return null;
+  if (scan.blocked === "carrier")
     return (
-      <section className="md-layout">
-        <p className="md-scan" data-testid="return-scan-proof">
-          <Truck size={19} aria-hidden />
-          {t("carrierScan")} · {time(scan.at)}
-        </p>
-      </section>
+      <div className="md-layout">
+        <p className="md-scan">{t("handInPending")}</p>
+      </div>
     );
   if (!admin) return null;
+  if (scan.blocked)
+    return (
+      <div className="md-layout">
+        <p className="md-scan">{t(scan.blocked === "review" ? "handInClosed" : "handInUnits")}</p>
+      </div>
+    );
   async function confirm() {
     if (!scan) return;
     try {

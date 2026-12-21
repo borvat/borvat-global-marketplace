@@ -945,3 +945,21 @@ backed by an approved `seller_applications` row. No grandfathering exception was
 
 - Keep the original browser control and temporary-index result distinct. The [read comparison](../../../docs/commerce-integration/2026-12-15-shopping/NATIVE.md) uses two isolated sites only after the browser and the removal of its diagnostic index. No upstream implementation, timeout or query was replaced.
 - Compare the answer for every order and a contended row before drawing conclusions about query counts. A lower elapsed time for one query family proves neither equal lock behaviour nor warehouse capacity. Keep the operating-system identity check and the original profile open. Omitting these opt-in flags leaves the default control intact.
+
+## BOR-DEC-171 — Keep the selected purchase identifiable across four markets (2026-12-21)
+
+- Retain the prior [integration history](../../../docs/commerce-integration/2026-12-20-seller-journeys/BASE.md) in a separate review branch. Keep the Netherlands in Dutch as the default. Belgium supports Dutch and French. The primary languages for Germany and France are German and French. English and Arabic are deliberate options.
+- Preserve the exact product, pack, merchant, market and offer on comparisons, approved short clips, product details and anonymous assistant handoffs. A price, rights or stock change can require a new choice. An unrepresentable offer may return the buyer to the product with an explanation. It cannot silently become a different basket line.
+- See the [shopping evidence](../../../docs/commerce-integration/2026-12-20-seller-journeys/BUYERS.md). Authentication, publication, seller verification, content rights and the anonymous discovery interface are separate decisions. Revert the corresponding routes and client together in a fresh test checkout to repeat a control.
+
+## BOR-DEC-172 — Keep one merchant workspace in scope (2026-12-21)
+
+- Recheck access, shop, company and the requested task when reading or changing a merchant record. Keep the [seller workbench](../../../docs/commerce-integration/2026-12-20-seller-journeys/SELLERS.md) separate from the local application trials. A selected store grants no extra role. Incomplete pages cannot produce a reassuring empty total.
+- Use one store-scoped lookup for a scan across the four destinations. A warehouse location or template alone does not establish a delivery date or a price. The platform retains the private customer question. Merchants receive a separately scoped service request.
+- Keep the reviewed database experiments outside hosted migrations. Historical grants, public names and shared stock require separate review. Disable the optional test profiles or use a clean fixture from the same revision for rollback. There is no automatic production fallback.
+
+## BOR-DEC-173 — Follow physical receipts and the original document independently (2026-12-21)
+
+- Apply the [seller calculation](../../../docs/commerce-integration/2026-12-20-seller-journeys/RECEIPTS.md) to verified possession per parcel. The second Wednesday follows the receipt week in Amsterdam. One open return reserves the relevant store's proceeds once across weeks. A timely hand-in, unresolved dispute or review prevents an automatic release.
+- An acknowledged issuer change governs new order portions only. Reconcile the original choice, complete document, command and single matching audit before dependent accounting actions in the lab. Count delegated originals by their verified issue week. A separate local comparison requires all participating seller sessions, a fixed roster and a common company. Keep the native one-to-one company constraint.
+- The [inventory trials](../../../docs/commerce-integration/2026-12-20-seller-journeys/INVENTORY.md) distinguish releasing a reservation attempt from closing a cancelled obligation. Preserve the unchanged warehouse control and every failed result independently of diagnostic trials. Recreate disposable sites to roll back. Payment, real invoicing, refunds, transfers and production operation still require separate decisions.

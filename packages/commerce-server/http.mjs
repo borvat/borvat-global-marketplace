@@ -3,6 +3,7 @@ import { withdraw, captureNotice, seeWithdrawal } from "./withdrawal.mjs";
 import { writeReview, decideReview } from "./product-reviews.mjs";
 import { applications, changeApplication } from "./seller-applications.mjs";
 import { sellerReport } from "./seller-report.mjs";
+import { sellerOverview } from "./seller-settlement.mjs";
 import { operatorRates, reviewRate } from "./delivery-review.mjs";
 import { publicCatalog } from "./catalog.mjs";
 import {
@@ -95,9 +96,22 @@ export function createCommerceHandler({
     payments.provider?.name === "simulated";
   const merchantDesk =
     localBank && testMerchants?.scope === "test-merchant-desk-v1";
+  // The full merchant desk already accounts for its own transfers and proofs.
+  // This narrower projection belongs only to the simpler loopback exercise.
+  const weeklyPreview = !secure && !merchantDesk;
+  const statements =
+    merchantDesk && testMerchants.statements?.scope === "test-settlement-pages-v1"
+      ? testMerchants.statements
+      : null;
   const carrier =
     merchantDesk && testMerchants.carrier?.scope === "test-carrier-v1"
       ? testMerchants.carrier
+      : null;
+  const returnCarrier =
+    merchantDesk &&
+    store.testReturnScans?.scope === "isolated-return-scan-v1" &&
+    testMerchants.returnCarrier?.scope === "test-return-carrier-v1"
+      ? testMerchants.returnCarrier
       : null;
   const annual = !secure && testYear?.scope === "isolated-year-check-v1";
   const late = localBank && testOverdue === true;
@@ -150,8 +164,13 @@ export function createCommerceHandler({
       .find((c) => c.startsWith(cookieName + "="))
       ?.slice(cookieName.length + 1);
     try {
-      if (path === "/api/commerce/test-carrier") {
-        if (!carrier || new URL(request.url).origin !== origin)
+      if (
+        path === "/api/commerce/test-carrier" ||
+        path === "/api/commerce/test-return-carrier"
+      ) {
+        const receiver =
+          path === "/api/commerce/test-carrier" ? carrier : returnCarrier;
+        if (!receiver || new URL(request.url).origin !== origin)
           throw new CommerceError("NOT_FOUND", 404);
         if (request.method !== "POST")
           throw new CommerceError("METHOD_NOT_ALLOWED", 405);
@@ -165,7 +184,7 @@ export function createCommerceHandler({
           throw new CommerceError("CARRIER_TRANSPORT_DENIED", 403);
         const bytes = await readLimited(request, 512);
         return response(
-          carrier.receive(
+          receiver.receive(
             bytes,
             request.headers.get("x-borvat-test-signature"),
           ),
@@ -297,6 +316,16 @@ export function createCommerceHandler({
         request.method === "POST"
       )
         return response(testYear.read(token, body));
+      if (path === "/api/commerce/merchant-settlement-pages") {
+        const target = new URL(request.url);
+        if (!statements || target.origin !== origin)
+          throw new CommerceError("NOT_FOUND", 404);
+        if (request.method !== "POST")
+          throw new CommerceError("METHOD_NOT_ALLOWED", 405);
+        if (target.search) throw new CommerceError("INVALID_SCOPE", 422);
+        if (!expected) throw new CommerceError("STALE_TEST_WORKSPACE", 409);
+        return response(statements.read(token, body));
+      }
       if (
         merchantDesk &&
         path === "/api/commerce/merchant-desk" &&
@@ -339,6 +368,16 @@ export function createCommerceHandler({
       }
       if (path === "/api/commerce/seller-report" && request.method === "GET")
         return response(sellerReport(store, token, request.url));
+      if (path === "/api/commerce/seller-weekly-preview") {
+        const target = new URL(request.url);
+        if (!weeklyPreview || target.origin !== origin)
+          throw new CommerceError("NOT_FOUND", 404);
+        if (request.method !== "GET")
+          throw new CommerceError("METHOD_NOT_ALLOWED", 405);
+        if (target.search) throw new CommerceError("INVALID_SCOPE", 422);
+        if (!expected) throw new CommerceError("STALE_TEST_WORKSPACE", 409);
+        return response(sellerOverview(store, token).summary);
+      }
       if (path === "/api/commerce/delivery-rates" && request.method === "GET")
         return response(operatorRates(store, token));
       if (path === "/api/commerce/delivery-rates" && request.method === "POST")
@@ -467,8 +506,15 @@ export function createCommerceHandler({
       if (path === "/api/commerce/offers" && request.method === "GET")
         return response({
           offers: store.operatorOffers(token),
+          ...(weeklyPreview &&
+            store.identity(token)?.role === "seller" && {
+              weeklyPreview: true,
+            }),
           ...(merchantDesk &&
-            testMerchants.enabled(token) && { merchantDesk: true }),
+            testMerchants.enabled(token) && {
+              merchantDesk: true,
+              ...(statements && { statementPages: true }),
+            }),
           priceSheets: priceSheets(store, token),
           ...(matching && { matches: testCatalog.list(token) }),
           ...(annual && { annual: testYear.list(token) }),

@@ -5,14 +5,9 @@ export const Route = createFileRoute("/_authenticated/admin/seller-applications"
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Seller applications — Borvat Admin" },
-      {
-        name: "description",
-        content: "Review, approve, reject or suspend Borvat seller verification applications.",
-      },
-      { name: "robots", content: "noindex" },
-      { property: "og:title", content: "Seller applications — Borvat Admin" },
-      { property: "og:description", content: "Seller verification review queue." },
+      { title: "Verkopersaanvragen beoordelen — BORVAT" },
+      { name: "robots", content: "noindex,nofollow" },
+      { name: "referrer", content: "no-referrer" },
     ],
   }),
   component: SellerApplicationsPanel,

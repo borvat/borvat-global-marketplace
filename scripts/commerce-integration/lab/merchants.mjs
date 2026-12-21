@@ -6,20 +6,25 @@ import { reviewRate } from "../../../packages/commerce-server/delivery-review.mj
 import {
   merchantReview,
   sellerOverview,
+  sellerStatementPages,
 } from "../../../packages/commerce-server/seller-settlement.mjs";
 import { simulateParcel } from "../../../packages/commerce-server/test-shipments.mjs";
-import { localCourier } from "./carrier.mjs";
+import { localCourier, localReturnCourier } from "./carrier.mjs";
 import { labSale, labReservation } from "./lab-sale.mjs";
 import { testCapture } from "../../../packages/commerce-server/refunds.mjs";
 
-export function merchantCatalog(source) {
+const extraReceipts = 90;
+export function merchantCatalog(source, statementCheck = false) {
   const catalog = structuredClone(source);
   const primary = catalog.stores.find((s) => s.id === "demo-a");
   primary.name = "BORVAT Direct";
   primary.commissionFree = true; // EUR 5 net at zero fee for the exact EUR 100 scenario
   catalog.stores.find((s) => s.id === "demo-b").name = "Riet & Klei";
   const bottle = catalog.offers.find((o) => o.id === "demo-offer-25");
-  Object.assign(bottle, { priceCents: 500, availabilityExample: 60 });
+  Object.assign(bottle, {
+    priceCents: 500,
+    availabilityExample: 60 + (statementCheck ? extraReceipts : 0),
+  });
   for (const [i, name] of [
     "Atelier C",
     "Haven & Huis",
@@ -59,10 +64,11 @@ function recordArrival(store, courier, admin, id, seller, report) {
 }
 export async function prepareMerchants(
   { store: s, provider },
-  { receiptReview = false } = {},
+  { receiptReview = false, returnExample = null, statementCheck = false } = {},
 ) {
   const courier = localCourier(s);
-  let late;
+  const returns = returnExample && localReturnCourier(s);
+  let late, ticket;
   const now = s.now;
   const set = (ms) => {
     s.now = () => ms;
@@ -134,8 +140,22 @@ export async function prepareMerchants(
         });
         set(time("2026-12-10"));
         s.requestReturn(guest, id, options.offerId, 10);
+        if (returns) ticket = returns.enroll(admin, id, { sellerId, round: 1 });
       },
     );
+    // Each extra handover is on the Monday after the original Sunday.
+    // A held earlier claim must still be found beyond the first page.
+    if (statementCheck) {
+      for (let i = 0; i < extraReceipts; i++) {
+        set(time("2026-12-07") + (i + 1) * 60000);
+        await labSale(
+          s,
+          provider,
+          { ...options, quantity: 1, total: 500, key: "demo-next-week-" + i },
+          ({ admin, id }) => recordArrival(s, courier, admin, id, sellerId),
+        );
+      }
+    }
     // One dispatch task. This paid, unshipped order must never count toward
     // the Wednesday transfer, even if the shop later issues a test invoice.
     set(time("2026-12-14") - 3600000);
@@ -157,7 +177,13 @@ export async function prepareMerchants(
     const statement = read(employee).summary;
     assert.equal(statement.upcomingCents, 5000);
     assert.equal(statement.heldCents, 5000);
-    assert.equal(statement.weeks.at(-1).count, 20);
+    assert.equal(statement.weeks.find((w) => w.due === "2026-12-16").count, 20);
+    if (statementCheck) {
+      assert.equal(statement.weeks.at(-1).due, "2026-12-23");
+      assert.equal(statement.weeks.at(-1).count, extraReceipts);
+      assert.equal(statement.laterCents, extraReceipts * 500);
+      assert.equal(statement.deliveries.length, 112);
+    } else assert.equal(statement.weeks.at(-1).count, 20);
     assert.equal(
       statement.deliveries.filter(
         (d) => d.reportedAt === time("2026-12-07") && d.due === "2026-12-16",
@@ -166,6 +192,24 @@ export async function prepareMerchants(
     );
     assert.equal(statement.next, "2026-12-16");
     assert.equal(statement.awaitingCents, 1000);
+    if (returns) {
+      // The physical hand-in takes place on the 11th in both exercises.
+      // Only the date the callback reaches us changes.
+      const delayed = returnExample === "delayed";
+      if (delayed) {
+        s.now = () => time("2026-12-30") + (Date.now() - anchor);
+        assert.equal(read(employee).summary.expiredCents, 5000);
+      }
+      const result = returns.handIn(sellerId, ticket, time("2026-12-11"));
+      assert.deepEqual(result, {
+        state: delayed ? "review" : "transit",
+        replay: false,
+      });
+      const after = read(employee).summary;
+      assert.equal(after.heldCents, 5000);
+      assert.equal(after.creditedCents, 0);
+      assert.equal(after.upcomingCents, delayed ? null : 5000);
+    }
     if (receiptReview) {
       // Controlled branch for the operations rehearsal. Never take a timestamp
       // from the browser. The operator must compare the two signed observations.
@@ -182,6 +226,10 @@ export async function prepareMerchants(
     return {
       scope: "test-merchant-desk-v1",
       carrier: courier.carrier,
+      ...(returns && { returnCarrier: returns.port }),
+      ...(statementCheck && {
+        statements: sellerStatementPages(s, { transfers }),
+      }),
       read,
       stock: (token) => merchantStock(s, token),
       summary: (token) => merchantReview(s, token, { transfers }),

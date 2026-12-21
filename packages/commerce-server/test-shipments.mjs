@@ -4,6 +4,7 @@ import { fail } from "./commerce-errors.mjs";
 import {
   carrierTables,
   carrierState,
+  batchCarrierStates,
   parcelHistory,
 } from "./carrier-evidence.mjs";
 export { parcelHistory };
@@ -86,6 +87,43 @@ export function shipmentView(store, orderId, part, admin, lines) {
     )
     .all(orderId, part.sellerId);
   const inbox = carrierState(store.db, orderId, part.sellerId);
+  return verifiedShipments(orderId, part, admin, lines, rows, inbox);
+}
+
+// Bound each read by order IDs under the same approved seller snapshot.
+// The grouped path must use the exact same timeline and pack validation.
+export function statementShipments(store, shop, orders) {
+  if (store.receivers[shop.company]?.shipmentContract !== SHIPMENT_CONTRACT)
+    return () => ({});
+  const scope = new Set(orders);
+  const batch = JSON.stringify(orders);
+  const rows = store.db
+    .prepare(
+      `SELECT p.* FROM ${parcelHistory} p
+    WHERE p.seller=? AND p.order_id IN (SELECT value FROM json_each(?))
+    ORDER BY p.order_id,p.version`,
+    )
+    .all(shop.seller, batch);
+  const history = Map.groupBy(rows, (row) => row.order_id);
+  const state = batchCarrierStates(store.db, shop.seller, batch);
+  return (orderId, part, lines) => {
+    if (
+      part.company !== shop.company ||
+      part.sellerId !== shop.seller ||
+      !scope.has(orderId)
+    )
+      fail("DISPATCH_EVIDENCE_INVALID", 502);
+    return verifiedShipments(
+      orderId,
+      part,
+      false,
+      lines,
+      history.get(orderId) ?? [],
+      state.get(orderId) ?? new Map(),
+    );
+  };
+}
+function verifiedShipments(orderId, part, admin, lines, rows, inbox) {
   const returned = [
     "return_requested",
     "returned",

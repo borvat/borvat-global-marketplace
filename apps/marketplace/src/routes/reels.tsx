@@ -1,49 +1,74 @@
+import { readMarket } from "@/lib/catalog/store-market";
+import { useStoreMarket } from "@/hooks/use-store-market";
+import { videoLabels } from "@/lib/catalog/store-videos";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ReelCard } from "@/components/reels/reel-card";
+import { useReelOffers } from "@/components/reels/use-reel-offers";
 import type { ProductReel } from "@/lib/reels/domain";
 import { listPublishedReels } from "@/lib/reels/repository";
 
 export const Route = createFileRoute("/reels")({
-  head: () => ({
-    meta: [
-      { title: "BORVAT Reels" },
-      { name: "description", content: "اكتشف منتجات BORVAT بالفيديو واشتري من صفحة المنتج." },
-    ],
-  }),
+  head: ({ match }) => {
+    const ui = videoLabels[readMarket(match.search).language];
+    return {
+      meta: [
+        { title: "BORVAT Reels" },
+        {
+          name: "description",
+          content: ui.description,
+        },
+      ],
+    };
+  },
   component: ReelsPage,
 });
 
 function ReelsPage() {
+  const market = useStoreMarket(),
+    ui = videoLabels[market.language];
+
   const [reels, setReels] = useState<ProductReel[]>([]);
   const [loading, setLoading] = useState(true);
+  const [unavailable, setUnavailable] = useState(false);
+  const { visible, resolution } = useReelOffers(reels);
 
   useEffect(() => {
+    let active = true;
     listPublishedReels()
-      .then(setReels)
-      .catch(() => setReels([]))
-      .finally(() => setLoading(false));
+      .then((r) => {
+        if (active) setReels(r);
+      })
+      .catch(() => {
+        if (active) setUnavailable(true);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6 px-3 py-6">
+    <div className="mx-auto max-w-6xl space-y-6 px-3 py-6">
       <header>
         <h1 className="text-3xl font-bold">BORVAT Reels</h1>
-        <p className="text-muted-foreground">شوف المنتج، واضغط لتفتح صفحته وتشتري من BORVAT.</p>
+        <p className="text-muted-foreground">{ui.check}</p>
       </header>
-      {loading ? (
-        <p>…</p>
-      ) : reels.length === 0 ? (
+      {loading || (reels.length > 0 && resolution.status === "loading") ? (
+        <p role="status">{ui.loading}</p>
+      ) : visible.length === 0 ? (
         <p className="rounded-xl border border-border p-8 text-center text-muted-foreground">
-          لا توجد ريلز منشورة بعد.
+          {unavailable || resolution.status === "unavailable" ? ui.unavailable : ui.empty}
         </p>
       ) : (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {reels.map((reel) => (
-            <ReelCard key={reel.id} reel={reel} />
+          {visible.map((reel) => (
+            <ReelCard key={reel.id} reel={reel} inventory={resolution} />
           ))}
         </div>
       )}
-    </main>
+    </div>
   );
 }

@@ -50,7 +50,7 @@ export interface SourcingEstimate {
 }
 
 const valid = (value: unknown): value is number =>
-  typeof value === "number" && Number.isFinite(value) && value >= 0;
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0 && value <= 2147483647;
 
 export function estimateSourcingLot(input: SourcingLotEstimateInput): SourcingEstimate {
   const fields: Array<[SourcingMissing, number | null | undefined]> = [
@@ -72,6 +72,14 @@ export function estimateSourcingLot(input: SourcingLotEstimateInput): SourcingEs
     reasons.push("ready_stock_below_moq");
   }
   if (input.certificateStatus !== "verified") reasons.push("certificate_unproven");
+  const countsGiven =
+    input.evidenceVerifiedCount !== undefined || input.evidenceTotalCount !== undefined;
+  const complete =
+    !countsGiven ||
+    (valid(input.evidenceTotalCount) &&
+      input.evidenceTotalCount > 0 &&
+      input.evidenceTotalCount === input.evidenceVerifiedCount);
+  if (!complete) reasons.push("incomplete_evidence");
   if (!SOURCING_ORDER_ENABLED) reasons.push("ordering_disabled");
 
   if (missing.length > 0) {
@@ -100,10 +108,15 @@ export function estimateSourcingLot(input: SourcingLotEstimateInput): SourcingEs
     landed -
     (input.platformFeeCentsPerUnit ?? 0) -
     (input.paymentFeeCentsPerUnit ?? 0);
-  const margin =
-    (input.targetSalePriceCents ?? 0) > 0
-      ? Math.round((profit / (input.targetSalePriceCents ?? 1)) * 10000) / 100
-      : null;
+  // Inbound values are non-negative PostgreSQL integers. Use exact cents
+  // and symmetric half-up rounding, including when a lot loses money.
+  const price = input.targetSalePriceCents ?? 0;
+  let margin: number | null = null;
+  if (price > 0) {
+    const scale = BigInt(price);
+    const points = (BigInt(Math.abs(profit)) * 10000n + scale / 2n) / scale;
+    margin = (Math.sign(profit) * Number(points)) / 100;
+  }
 
   return {
     proven: true,
@@ -113,7 +126,9 @@ export function estimateSourcingLot(input: SourcingLotEstimateInput): SourcingEs
     profitCentsPerUnit: profit,
     marginPercent: margin,
     readyForSeller:
+      complete &&
       valid(input.moq) &&
+      input.moq > 0 &&
       valid(input.readyStockQuantity) &&
       input.readyStockQuantity >= input.moq &&
       input.certificateStatus === "verified",
@@ -123,6 +138,7 @@ export function estimateSourcingLot(input: SourcingLotEstimateInput): SourcingEs
 }
 
 export function formatEuroCents(cents: number | null | undefined): string {
-  if (!valid(cents)) return "غير مثبت";
-  return `€${(cents / 100).toFixed(2)}`;
+  if (typeof cents !== "number" || !Number.isSafeInteger(cents)) return "غير مثبت";
+  const abs = BigInt(Math.abs(cents));
+  return `${cents < 0 ? "-" : ""}€${abs / 100n}.${String(abs % 100n).padStart(2, "0")}`;
 }

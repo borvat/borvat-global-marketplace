@@ -1,0 +1,84 @@
+header.frame {
+  gap: 1.15rem;
+}
+header .door {
+  margin-inline-start: auto;
+  border-radius: 0.75rem;
+  padding-inline: 1em;
+  background: #eaf1ff;
+  color: #12357f;
+  text-decoration: none;
+}
+header .door:hover {
+  background: #dce8ff;
+}
+.seller > p {
+  max-width: 76ch;
+}
+.tasks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.6rem;
+}
+.tasks a {
+  display: block;
+  background: #f5f8fe;
+  padding: clamp(1.05rem, 2vw, 1.42rem);
+  border-radius: 1.1rem;
+  color: #394e6d;
+  font-weight: 500;
+  font-size: 0.965rem;
+  line-height: 1.6;
+  text-decoration: none;
+}
+.tasks svg {
+  display: block;
+  height: 2rem;
+  stroke: #174dc9;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  margin-block-end: 1.1rem;
+}
+.tasks strong {
+  display: block;
+  color: #103372;
+  font-size: 1.09rem;
+  margin-block-end: 0.3rem;
+}
+.tasks a:is(:hover, :focus-visible) {
+  background: #eaf1ff;
+}
+.tasks a:is(:hover, :focus-visible) strong {
+  text-decoration: underline;
+}
+@media (max-width: 1000px) {
+  .tasks {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 570px) {
+  header.frame {
+    gap: 0.55rem;
+    flex-wrap: wrap;
+  }
+  header .door {
+    font-size: 0.88rem;
+    padding-inline: 0.7em;
+  }
+  .tasks {
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+  }
+  .tasks a {
+    display: flex;
+    gap: 1rem;
+  }
+  .tasks svg {
+    width: 1.65rem;
+    margin-block-start: 0.2rem;
+    flex-shrink: 0;
+  }
+}

@@ -7,6 +7,8 @@
  * 20261217220000_borvat_vip_packages.sql is authoritative for limits;
  * a focused test keeps these constants in sync with its seed rows.
  */
+import { evidenceTime, whole } from "../catalog/evidence";
+
 export type VipPlanCode = "standard" | "vip" | "vip_plus";
 
 export interface VipPlan {
@@ -92,26 +94,40 @@ export function vipUsage(
     monthly_generation_limit?: number | null;
     generations_used_this_month?: number | null;
     active?: boolean | null;
+    current_period_start?: string | null;
     current_period_end?: string | null;
   } | null,
   now = new Date(),
 ): VipUsage {
   const plan = vipPlan(entitlement?.plan_code ?? entitlement?.tier);
-  const limit = Math.max(
-    0,
-    Number(entitlement?.monthly_generation_limit ?? plan.monthlyGenerationLimit),
-  );
-  const used = Math.max(0, Number(entitlement?.generations_used_this_month ?? 0));
-  const periodEnd = entitlement?.current_period_end ?? null;
-  const expired = periodEnd !== null && new Date(periodEnd) <= now;
-  const remaining = expired ? 0 : Math.max(0, limit - used);
+  const limit = whole(entitlement?.monthly_generation_limit)
+    ? entitlement.monthly_generation_limit
+    : 0;
+  const used = whole(entitlement?.generations_used_this_month)
+    ? entitlement.generations_used_this_month
+    : 0;
+  const ends = evidenceTime(entitlement?.current_period_end);
+  const starts = evidenceTime(entitlement?.current_period_start);
+  const periodEnd = Number.isFinite(ends) ? (entitlement?.current_period_end ?? null) : null;
+  const expired = ends <= now.getTime();
+  const active =
+    entitlement?.active === true &&
+    entitlement.tier === "vip" &&
+    entitlement.plan_code === plan.code &&
+    plan.code !== "standard" &&
+    limit === plan.monthlyGenerationLimit &&
+    whole(entitlement.generations_used_this_month) &&
+    starts <= now.getTime() &&
+    now.getTime() < ends &&
+    used <= limit;
+  const remaining = active ? limit - used : 0;
   return {
     planCode: plan.code,
     used,
     limit,
     remaining,
     remainingBatches: Math.floor(remaining / plan.variantsPerBatch),
-    active: Boolean(entitlement?.active) && !expired,
+    active,
     periodEnd,
     expired,
   };

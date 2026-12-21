@@ -1,0 +1,24 @@
+{
+  "name": "@borvat/seller-center",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "description": "BORVAT Seller Center — approved professional design implemented with synthetic data only",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "lint": "node ../marketplace/node_modules/eslint/bin/eslint.js . --max-warnings=0",
+    "test:pages": "node scripts/pages-browser.mjs",
+    "test:server": "node scripts/server-browser.mjs",
+    "test:journeys": "node scripts/journeys-browser.mjs",
+    "test:pricing": "node scripts/pricing-browser.mjs",
+    "test:statement": "node scripts/statement-browser.mjs",
+    "test:company": "node scripts/company-browser.mjs",
+    "test:returns": "node scripts/return-browser.mjs",
+    "test:focus": "node scripts/focus-browser.mjs",
+    "test:deadlines": "node scripts/deadline-browser.mjs",
+    "test:files": "node scripts/artifacts-browser.mjs",
+    "test:ease": "node scripts/ease-browser.mjs",
+    "start": "node scripts/serve.mjs"
+  }
+}

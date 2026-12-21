@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState, type ReactNode } from "react";
-import { useRouter } from "@tanstack/react-router";
+import { notFound, useRouter } from "@tanstack/react-router";
 import { BuyerJourney } from "./buyer-journey";
 import {
   createCommercialDemoAdapter,
@@ -25,7 +25,7 @@ function createIsolatedAdapter() {
 }
 
 /** One command store per browser tab or SSR request, never a server process singleton. */
-export function IsolatedCommerceProvider({ children }: { children: ReactNode }) {
+function RehearsalProvider({ children }: { children: ReactNode }) {
   const [adapter] = useState(createIsolatedAdapter);
   // Cart and TEST- orders are restored after hydration so SSR markup never depends on browser storage.
   useEffect(() => {
@@ -34,7 +34,7 @@ export function IsolatedCommerceProvider({ children }: { children: ReactNode }) 
   return <ApplicationContext.Provider value={adapter}>{children}</ApplicationContext.Provider>;
 }
 
-export function IsolatedBuyerApplication({ initialProduct }: { initialProduct?: ReactNode }) {
+function RehearsalBuyer({ initialProduct }: { initialProduct?: ReactNode }) {
   const adapter = useContext(ApplicationContext);
   const router = useRouter();
   const [navigation] = useState(() => createTanStackBuyerNavigation(router));
@@ -47,4 +47,19 @@ export function IsolatedBuyerApplication({ initialProduct }: { initialProduct?: 
       initialProduct={initialProduct}
     />
   );
+}
+
+// Vite can discard the adapters and the operator workspace only if the
+// build-time choice is local to these exports. The server and router still
+// check runtime-mode independently. Neither a URL nor missing keys opt in.
+const includeRehearsal =
+  import.meta.env?.VITE_BORVAT_RUNTIME === "isolated" ||
+  import.meta.env?.VITE_BORVAT_RUNTIME === "connected-test";
+export function IsolatedCommerceProvider({ children }: { children: ReactNode }) {
+  if (!includeRehearsal) throw notFound();
+  return <RehearsalProvider>{children}</RehearsalProvider>;
+}
+export function IsolatedBuyerApplication({ initialProduct }: { initialProduct?: ReactNode }) {
+  if (!includeRehearsal) throw notFound();
+  return <RehearsalBuyer initialProduct={initialProduct} />;
 }

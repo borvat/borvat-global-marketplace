@@ -115,6 +115,22 @@ stats.loader.exec_module(aggregate)
 
 
 class Aggregation(unittest.TestCase):
+    def test_grouped_readings_have_explicit_separate_attribution(self):
+        begin = {"seq": 1, "startNs": 1, "snapshot": True}
+        finish = {"seq": 1, "endNs": 2, "orders": 65, "questions": 375, "status": 200, "grouped": 2}
+        report = aggregate.summarize(map(json.dumps, [begin,finish]))
+        self.assertEqual(report["profile"], "alternate-unindexed-grouped-reader")
+        self.assertEqual(report["groupedStatements"], 2)
+        for value in [False, True, 0, "private", -1, 1, 3]:
+            with self.assertRaises(ValueError):
+                aggregate.summarize(map(json.dumps, [begin,{**finish,"grouped":value}]))
+        with self.assertRaises(ValueError):
+            aggregate.summarize(map(json.dumps,[{**begin,"snapshot":False},finish]))
+        with self.assertRaises(ValueError):
+            aggregate.summarize(map(json.dumps,[begin,finish,{**begin,"seq":2}]))
+        with self.assertRaises(ValueError):
+            aggregate.summarize(map(json.dumps,[begin, {**finish,"unknown": "must not pass"}]))
+
     def test_interleaving_incomplete_and_session_reconnect(self):
         closed = {"seq": 1, "status": 200, "questions": 30, "orders": 8, "endNs": 6000000}
         lines = list(map(json.dumps, [

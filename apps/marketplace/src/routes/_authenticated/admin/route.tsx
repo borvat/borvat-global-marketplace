@@ -10,10 +10,10 @@ export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
     meta: [
       { title: "Platform administration — Borvat" },
-      { name: "description", content: "Read-only cross-merchant inspection." },
+      { name: "description", content: "Internal BORVAT administration." },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "Platform administration — Borvat" },
-      { property: "og:description", content: "Internal read-only inspection." },
+      { property: "og:description", content: "Internal BORVAT administration." },
     ],
   }),
   component: AdminLayout,
@@ -31,11 +31,6 @@ const PAGE_META: Record<
   "/admin/stores": {
     title: "Stores",
     subtitle: "Live merchant stores (real read-only data)",
-    classification: "REAL READ-ONLY",
-  },
-  "/admin/seller-applications": {
-    title: "Seller applications",
-    subtitle: "Verification review queue (real data)",
     classification: "REAL READ-ONLY",
   },
   "/admin/users": { title: "Users & roles", subtitle: "Platform and merchant access" },
@@ -108,6 +103,9 @@ function AdminLayout() {
     );
   }
 
+  // This route can record decisions. Keep it outside demo tools and
+  // the read-only classification used for the inspection pages.
+  if (pathname.replace(/\/$/, "") === "/admin/seller-applications") return <Outlet />;
   const meta = PAGE_META[pathname] ??
     Object.entries(PAGE_META).find(([k]) => pathname.startsWith(k + "/"))?.[1] ?? {
       title: "Platform administration",

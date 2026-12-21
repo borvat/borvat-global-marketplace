@@ -1,23 +1,4 @@
 /* Standalone storefront tokens are scoped to the isolated and connected test layouts. */
-@font-face {
-  font-family: "BV Sans";
-  src: url("/fonts/borvat/manrope.woff2") format("woff2");
-  font-weight: 200 800;
-  font-display: swap;
-}
-@font-face {
-  font-family: "BV Slab";
-  src: url("/fonts/borvat/roboto-slab.woff2") format("woff2");
-  font-weight: 100 900;
-  font-display: swap;
-}
-@font-face {
-  font-family: "BV Arabic";
-  src: url("/fonts/borvat/noto-sans-arabic.woff2") format("woff2");
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
-}
 .bv {
   --bv-ink: #13151c;
   --bv-blue: #101bb1;

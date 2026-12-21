@@ -12,9 +12,6 @@ import { Arrival } from "./delivery-info";
 import { orderTotals, rateForLines } from "../../../lib/commercial/shop-pricing";
 
 import { useShop } from "./shop-context";
-import { useInventorySnapshots } from "../../inventory/use-inventory";
-import { applyInventorySnapshots } from "../../../lib/inventory/domain";
-import { useBundleTiers } from "../../bundles/use-bundle-tiers";
 import { ProductMedia, QuantityStepper, TotalsBlock, SellerCount } from "./shop-parts";
 export function RestoringState() {
   const copy = useShopCopy();
@@ -36,15 +33,10 @@ export function CartView() {
   const { adapter, snapshot, link, navigate, route } = useShop();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const clock = useDeliveryClock();
-  const inventory = useInventorySnapshots(snapshot.cart.map((line) => line.offerId));
-  const bundles = useBundleTiers(snapshot.cart.map((line) => line.offerId));
   if (!snapshot.restored) return <RestoringState />;
-  const lines = cartLines(
-    { ...snapshot, offers: applyInventorySnapshots(snapshot.offers, inventory) },
-    route.country,
-    null,
-    bundles,
-  );
+  // This rehearsal has exactly one source for stock and price. Only a
+  // quantity tier attested by that same order server can change its total.
+  const lines = cartLines(snapshot, route.country, null);
   const change = (offerId: string, quantity: number) => {
     try {
       adapter.setQuantity(offerId, quantity);

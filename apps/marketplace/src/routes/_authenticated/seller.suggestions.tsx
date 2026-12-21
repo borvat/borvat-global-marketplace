@@ -1,144 +1,299 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState, useRef, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
+import { useVerifiedBuyer } from "@/hooks/use-verified-buyer";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Textarea } from "@/components/ui/textarea";
+import { formatEur } from "@/lib/format";
+import { decideDraft, sellerDrafts, type SellerDraft } from "@/lib/catalog/seller-suggestions";
+import { validCopy } from "@/lib/catalog/seller-fields";
 
 export const Route = createFileRoute("/_authenticated/seller/suggestions")({
+  ssr: false,
   head: () => ({
-    meta: [
-      { title: "AI-suggesties — Borvat® Verkoper" },
-      {
-        name: "description",
-        content: "Bekijk en accepteer AI-suggesties voor je productcatalogus.",
-      },
-    ],
+    meta: [{ title: "Voorstellen beoordelen — BORVAT" }, { name: "robots", content: "noindex" }],
   }),
   component: SuggestionsPage,
 });
-
-type Suggestion = {
-  id: string;
-  product_id: string | null;
-  suggestion_type: string;
-  current_value: { value?: string; price_cents?: number; market_avg_cents?: number | null } | null;
-  suggested_value: { value?: string; price_cents?: number };
-  reasoning: string | null;
-  status: string;
-  created_at: string;
-};
-
+const date = new Intl.DateTimeFormat("nl-NL", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Europe/Amsterdam",
+});
+const percent = (n: number | null) =>
+  n === null
+    ? "—"
+    : new Intl.NumberFormat("nl-NL", { style: "percent", maximumFractionDigits: 2 }).format(
+        n / 10000,
+      );
 function SuggestionsPage() {
-  const [items, setItems] = useState<Suggestion[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [feedback, setFeedback] = useState<Record<string, string>>({});
-
-  async function load() {
-    setLoading(true);
-    const { data, error } = await supabase
-      .from("product_suggestions")
-      .select("*")
-      .eq("status", "pending")
-      .order("created_at", { ascending: false });
-    if (error) toast.error(error.message);
-    else setItems((data ?? []) as Suggestion[]);
-    setLoading(false);
-  }
-  useEffect(() => {
-    load();
-  }, []);
-
-  async function decide(s: Suggestion, accept: boolean) {
-    // Route through the secure SECURITY DEFINER RPC — the client cannot update
-    // product_suggestions directly (UPDATE is revoked). The RPC enforces:
-    // ownership, single-apply (status='pending'), product version check, and audit.
-    const { error } = await supabase.rpc("decide_product_suggestion", {
-      _suggestion_id: s.id,
-      _accept: accept,
-      _feedback: feedback[s.id] ?? null,
-    });
-    if (error) return toast.error(error.message);
-    toast.success(accept ? "Toegepast" : "Geweigerd");
-    load();
-  }
-
+  const actor = useVerifiedBuyer();
   return (
-    <div className="container mx-auto max-w-4xl py-8">
-      <h1 className="text-2xl font-bold mb-2">AI-suggesties</h1>
-      <p className="text-sm text-muted-foreground mb-6">
-        All suggestions are drafts. Nothing is applied automatically — you decide.
+    <section className="container mx-auto max-w-3xl space-y-4 px-4 py-6" lang="nl">
+      <Link className="text-sm font-bold text-brand underline" to="/seller/products">
+        Mijn producten
+      </Link>
+      <h1 className="text-2xl font-bold">Voorstellen beoordelen</h1>
+      <p>
+        Vergelijk de huidige en de voorgestelde waarde. Bevestig een wijziging pas na controle.
+        Tijden zijn in de tijdzone van Amsterdam.
       </p>
-      {loading ? (
-        <p>Laden…</p>
-      ) : items.length === 0 ? (
-        <Card className="p-6 text-center text-muted-foreground">Geen openstaande suggesties.</Card>
+      {actor.id ? (
+        <Inbox key={actor.id} seller={actor.id} />
       ) : (
-        <div className="space-y-4">
-          {items.map((s) => (
-            <Card key={s.id} className="p-4 space-y-3">
-              <div className="flex items-center gap-2 text-sm">
-                <span className="rounded bg-primary/10 px-2 py-0.5 font-medium">
-                  {s.suggestion_type}
-                </span>
-                <span className="text-muted-foreground">
-                  {new Date(s.created_at).toLocaleString("nl-NL")}
-                </span>
-              </div>
-              {s.suggestion_type === "price" ? (
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <div className="text-muted-foreground">Huidig</div>
-                    <div className="font-medium">
-                      €{((s.current_value?.price_cents ?? 0) / 100).toFixed(2)}
-                    </div>
-                    {s.current_value?.market_avg_cents ? (
-                      <div className="text-xs text-muted-foreground">
-                        Markt: €{(s.current_value.market_avg_cents / 100).toFixed(2)}
-                      </div>
-                    ) : null}
-                  </div>
-                  <div>
-                    <div className="text-muted-foreground">Voorgesteld</div>
-                    <div className="font-medium text-primary">
-                      €{((s.suggested_value.price_cents ?? 0) / 100).toFixed(2)}
-                    </div>
-                  </div>
+        <p role="status">
+          {actor.phase === "loading"
+            ? "Account controleren…"
+            : "Je account kon niet worden gecontroleerd."}
+        </p>
+      )}
+    </section>
+  );
+}
+function Inbox({ seller }: { seller: string }) {
+  const [page, setPage] = useState(0);
+  const [revision, refresh] = useState(0);
+  const [message, setMessage] = useState("");
+  const q = useQuery({
+    queryKey: ["seller-proposals", seller, page, revision],
+    queryFn: () => sellerDrafts(supabase, seller, page),
+    retry: false,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  const reload = () => refresh((n) => n + 1);
+  return (
+    <>
+      {message && (
+        <p role="status" className="rounded-lg bg-muted p-3">
+          {message}
+        </p>
+      )}
+      {q.isPending ? (
+        <p role="status">Voorstellen ophalen…</p>
+      ) : q.isError ? (
+        <div role="alert" data-testid="proposal-error">
+          Voorstellen konden niet worden gecontroleerd.{" "}
+          <Button variant="outline" onClick={reload}>
+            Opnieuw laden
+          </Button>
+        </div>
+      ) : !q.data.rows.length ? (
+        <p>Geen openstaande voorstellen op deze pagina.</p>
+      ) : (
+        q.data.rows.map((row) => (
+          <Proposal
+            key={row.id}
+            row={row}
+            done={(text) => {
+              setMessage(text);
+              reload();
+            }}
+          />
+        ))
+      )}
+      {(page > 0 || q.data?.more) && (
+        <nav aria-label="Pagina’s met voorstellen" className="flex flex-wrap items-center gap-3">
+          <Button disabled={!page} variant="outline" onClick={() => setPage(page - 1)}>
+            Vorige
+          </Button>
+          <span>Pagina {page + 1}</span>
+          <Button disabled={!q.data?.more} variant="outline" onClick={() => setPage(page + 1)}>
+            Volgende
+          </Button>
+        </nav>
+      )}
+    </>
+  );
+}
+
+function Proposal({ row, done }: { row: SellerDraft; done: (message: string) => void }) {
+  const [choice, choose] = useState<boolean | null>(null);
+  const [feedback, edit] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [uncertain, setUncertain] = useState(false);
+  const lock = useRef(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const action = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (choice !== null) action.current?.focus();
+  }, [choice]);
+  async function send() {
+    if (choice === null || lock.current) return;
+    if (feedback.trim() && !validCopy(feedback.trim(), "note")) {
+      setError("Geef alleen feedback over dit voorstel, zonder contactgegevens of links.");
+      return;
+    }
+    lock.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      await decideDraft(supabase, row.seller, row, choice, feedback.trim());
+      done(choice ? "Je wijziging is bevestigd." : "Voorstel afgewezen.");
+    } catch {
+      setUncertain(true);
+      setError(
+        "Geen bevestiging ontvangen. Controleer het artikel en laad de lijst opnieuw voordat je verdergaat.",
+      );
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  const kind = {
+    price: "Prijs",
+    title: "Titel",
+    description: "Beschrijving",
+    outdated: "Te controleren",
+  }[row.kind];
+  return (
+    <article
+      data-testid={"proposal-" + row.id}
+      className="space-y-4 rounded-2xl border border-border bg-card p-4 text-sm [overflow-wrap:anywhere] sm:p-5"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground">
+        <strong>{kind}</strong>
+        <time dateTime={row.created}>{date.format(new Date(row.created))}</time>
+      </div>
+      <h2 tabIndex={-1} ref={heading} className="text-lg font-bold">
+        {row.title || "Artikel niet beschikbaar"}
+      </h2>
+      {row.kind === "outdated" ? (
+        <p className="rounded-lg bg-muted p-3">
+          Het artikel, de versie of de berekening kon niet worden bevestigd. Vraag een nieuw
+          voorstel aan.
+        </p>
+      ) : (
+        <>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {([false, true] as const).map((after) => {
+              const key = after ? "after" : "before";
+              return (
+                <div key={key} className="rounded-xl bg-muted p-3">
+                  <h3 className="mb-1 font-semibold text-muted-foreground">
+                    {after ? "Voorgesteld" : "Huidig"}
+                  </h3>
+                  {row.kind === "price" ? (
+                    <>
+                      <p className="text-lg font-extrabold">{formatEur(row[key].priceCents)}</p>
+                      <p>Geschatte winst {formatEur(row[key].profitCents)}</p>
+                      <p>Marge {percent(row[key].marginBps)}</p>
+                    </>
+                  ) : (
+                    <p className="whitespace-pre-line">{row[key] || "Leeg"}</p>
+                  )}
                 </div>
-              ) : (
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <div className="text-muted-foreground">Huidig</div>
-                    <div>{s.current_value?.value ?? "—"}</div>
-                  </div>
-                  <div>
-                    <div className="text-muted-foreground">Voorgesteld</div>
-                    <div className="text-primary">{s.suggested_value.value}</div>
-                  </div>
-                </div>
-              )}
-              {s.reasoning && (
-                <p className="text-sm bg-muted p-2 rounded">
-                  <span className="font-medium">Reden:</span> {s.reasoning}
-                </p>
-              )}
-              <Textarea
-                placeholder="Optionele feedback voor de AI (wat werkt wel/niet)…"
-                value={feedback[s.id] ?? ""}
-                onChange={(e) => setFeedback((f) => ({ ...f, [s.id]: e.target.value }))}
-                rows={2}
-              />
-              <div className="flex gap-2 justify-end">
-                <Button variant="outline" onClick={() => decide(s, false)}>
-                  Weigeren
+              );
+            })}
+          </div>
+          {row.kind === "price" && <Assumptions row={row} />}
+          {row.note && <p className="text-muted-foreground">{row.note}</p>}
+        </>
+      )}
+      {choice === null ? (
+        <div className="flex flex-wrap justify-end gap-3">
+          <Button data-testid={"reject-" + row.id} variant="outline" onClick={() => choose(false)}>
+            Afwijzen
+          </Button>
+          {row.kind !== "outdated" && (
+            <Button data-testid={"accept-" + row.id} onClick={() => choose(true)}>
+              Wijziging bekijken
+            </Button>
+          )}
+        </div>
+      ) : (
+        <div data-testid="decision" className="space-y-3 rounded-xl border border-border p-3">
+          <h3 tabIndex={-1} ref={action} className="font-bold">
+            {choice ? "Dit voorstel toepassen op dit artikel?" : "Dit voorstel afwijzen?"}
+          </h3>
+          {choice && (
+            <p>
+              Ook een zichtbaar artikel kan direct wijzigen. Controleer de huidige en voorgestelde
+              waarde hierboven.
+            </p>
+          )}
+          <label className="block">
+            Feedback (optioneel)
+            <textarea
+              maxLength={500}
+              value={feedback}
+              rows={2}
+              disabled={busy}
+              onChange={(e) => edit(e.target.value)}
+              className="mt-1 block w-full rounded-lg border border-border bg-background p-2"
+            />
+          </label>
+          {error && (
+            <p data-testid="decision-error" role="alert">
+              {error}
+              {uncertain && (
+                <Button variant="link" onClick={() => done("")}>
+                  Opnieuw laden
                 </Button>
-                <Button onClick={() => decide(s, true)}>Accepteren</Button>
-              </div>
-            </Card>
-          ))}
+              )}
+            </p>
+          )}
+          <div className="flex flex-wrap justify-end gap-3">
+            <Button
+              data-testid="decision-back"
+              disabled={busy}
+              variant="outline"
+              onClick={() => {
+                choose(null);
+                if (uncertain) done("");
+                setError("");
+                heading.current?.focus();
+              }}
+            >
+              Terug
+            </Button>
+            <Button data-testid="decision-confirm" disabled={busy || uncertain} onClick={send}>
+              {busy ? "Controleren…" : choice ? "Ja, toepassen" : "Ja, afwijzen"}
+            </Button>
+          </div>
         </div>
       )}
-    </div>
+    </article>
+  );
+}
+function Assumptions({ row }: { row: Extract<SellerDraft, { kind: "price" }> }) {
+  const c = row.scenario;
+  return (
+    <details>
+      <summary
+        data-testid={"assumptions-" + row.id}
+        className="cursor-pointer font-bold text-brand underline"
+      >
+        Kosten en aannames per verkoopeenheid
+      </summary>
+      <dl className="my-3 divide-y divide-border">
+        {[
+          ["Inkoop", formatEur(c.purchaseCents)],
+          ["Verzending en verpakking", formatEur(c.shippingCents)],
+          ["Opslag", formatEur(c.storageCents)],
+          ["Verwachte retourkosten", formatEur(c.returnsCents)],
+          ["Overige kosten", formatEur(c.otherCents)],
+          ["Btw", percent(c.vatBps)],
+          [
+            c.feeBase === "gross"
+              ? "Commissie over prijs incl. btw"
+              : "Commissie over prijs excl. btw",
+            percent(c.feeBps),
+          ],
+          ["Gewenste marge", percent(c.targetBps)],
+        ].map(([label, v]) => (
+          <div key={label} className="flex flex-wrap justify-between gap-2 py-2">
+            <dt>{label}</dt>
+            <dd className="font-semibold">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <p>
+        De marge is berekend op de prijs excl. btw. Netto-omzet en marge zijn naar beneden afgerond,
+        commissie naar boven. De uitbetaling wordt apart berekend.
+      </p>
+    </details>
   );
 }

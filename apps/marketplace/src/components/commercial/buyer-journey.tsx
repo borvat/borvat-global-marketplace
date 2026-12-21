@@ -126,7 +126,7 @@ function ShopRoute({ path }: { path: string }) {
   if (path === "/afrekenen") return <CheckoutView />;
   if (path.startsWith("/bestelling/"))
     return CONNECTED_TEST_COMMERCE ? (
-      <ServerOrders orderId={path.slice(12)} />
+      <ServerOrders key={path} orderId={path.slice(12)} />
     ) : (
       <ConfirmationView />
     );
@@ -303,7 +303,7 @@ function BuyerJourneyView({
         >
           {CONNECTED_TEST_COMMERCE ? (
             <>
-              {snapshot.restored ? (
+              {snapshot.serverSessionReady || snapshot.restored ? (
                 <ServerWorkspace />
               ) : (
                 <main className="bv-shell" role="main">

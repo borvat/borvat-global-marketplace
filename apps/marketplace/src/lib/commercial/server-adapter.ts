@@ -88,6 +88,13 @@ export type SettledReturn = {
   amountCents: number;
 };
 type Reference = Record<string, string | number>;
+export type HandInEvidence = {
+  round: number;
+  at: number;
+  reportedAt?: number;
+  source?: "carrier";
+  review?: true;
+};
 export type EarlierReturn = {
   return: Reference;
   credit: Reference;
@@ -175,7 +182,11 @@ export type ServerOrder = {
   }[];
   portions: {
     testDocuments?: DocumentView;
-    testReturnScan?: { round: number; at: number | null };
+    testReturnScan?: Omit<HandInEvidence, "at"> & {
+      at: number | null;
+      blocked?: "review" | "possession" | "carrier";
+    };
+    priorHandIns?: HandInEvidence[];
     sellerId: string;
     company: string;
     state: string;
@@ -466,12 +477,20 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
       }
     }
   };
+  let refreshRevision = 0;
   const refresh = async () => {
+    const revision = ++refreshRevision;
     try {
       const session = await commerceApi<{ role: "guest" | "seller" | "admin" }>("session", {});
+      if (revision !== refreshRevision) return;
       const operator = session.role === "guest" ? undefined : session.role;
+      if (!snapshot.serverSessionReady || snapshot.operator !== operator) {
+        snapshot = { ...snapshot, serverSessionReady: true, operator };
+        emit();
+      }
       if (!checkoutBusy && !operator) await recoverInterrupted();
       const catalog = await commerceApi<GroupedCatalog>("catalog?view=grouped");
+      if (revision !== refreshRevision) return;
       const updated = {
         ...snapshot,
         ...readGroupedCatalog(catalog),
@@ -484,6 +503,7 @@ export function createServerCommerceAdapter(): CommercialDemoAdapter {
         ? { ...updated, recallSummary: undefined, recallUnavailable: undefined }
         : suppressRecalled(updated, snapshot.recallSummary?.products ?? []);
     } catch (error) {
+      if (revision !== refreshRevision) return;
       snapshot = {
         ...snapshot,
         restored: true,

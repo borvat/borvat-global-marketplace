@@ -1,11 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { sample } from "./_settlement-support.mjs";
+import { start } from "./_lab-support.mjs";
+import { checkout } from "./_payments-support.mjs";
+import { sellerOverview, settlementOrder } from "../../packages/commerce-server/seller-settlement.mjs";
 import {
   simulateParcel,
   simulateLateHandover,
 } from "../../packages/commerce-server/test-shipments.mjs";
-import { refundCredit } from "../../packages/commerce-server/refunds.mjs";
+import { refundCredit, testCapture } from "../../packages/commerce-server/refunds.mjs";
 import { withdraw } from "../../packages/commerce-server/withdrawal.mjs";
 import {
   writeReview,
@@ -402,4 +405,203 @@ test("Admin rehearsal summarises shops without combining their money. An unavail
   const broken = read();
   assert.equal(broken.rows[0].statement, null);
   assert.equal(broken.rows[1].statement.upcomingCents, 0);
+});
+
+async function joinedOrder(t) {
+  const { s, a, b, buyer, admin, provider } = start(t, 2001, 8);
+  s.checkoutPolicy = "combined";
+  let now = Date.parse("2026-12-01T11:00:00Z");
+  s.now = () => now;
+  const quote = await s.quote(buyer, {
+    country: "NL",
+    lines: [
+      { offerId: "a2", quantity: 2 },
+      { offerId: "b2", quantity: 1 },
+    ],
+  });
+  assert.equal(quote.shippingCents, 0);
+  const { id } = s.place(buyer, {
+    checkout,
+    quoteId: quote.id,
+    idempotencyKey: "joined-weekly-portion-acceptance",
+  });
+  await s.reserveOrder(buyer, id);
+  await testCapture(s, admin, id, provider);
+  for (const [owner, seller] of [
+    [a, "seller-a"],
+    [b, "seller-b"],
+  ])
+    for (const operation of ["pick", "pack", "ship", "invoice", "receipt"])
+      await s.executePortion(owner, id, seller, operation, {}, operation);
+  for (const [seller, date] of [
+    ["seller-a", "2026-12-06T17:00:00Z"],
+    ["seller-b", "2026-12-07T09:00:00Z"],
+  ]) {
+    now = Date.parse(date);
+    const parcel = s
+      .order(admin, id)
+      .portions.find((p) => p.sellerId === seller).shipment;
+    for (const [index, stage] of [
+      "collected",
+      "transit",
+      "out",
+      "delivered",
+    ].entries())
+      simulateParcel(s, admin, id, {
+        sellerId: seller,
+        parcel: parcel.id,
+        version: parcel.version + index,
+        stage,
+      });
+  }
+  return {
+    s,
+    a,
+    b,
+    buyer,
+    admin,
+    id,
+    now,
+    set: (ms) => {
+      now = ms;
+    },
+  };
+}
+test("a joined zero-freight checkout assigns each seller its own week and gross", async (t) => {
+  const { s, a, b, buyer, id, now } = await joinedOrder(t);
+  const first = sellerOverview(s, a).summary;
+  const second = sellerOverview(s, b).summary;
+  assert.deepEqual(
+    first.weeks.map((w) => [w.due, w.grossCents]),
+    [["2026-12-16", 4002]],
+  );
+  assert.deepEqual(
+    second.weeks.map((w) => [w.due, w.grossCents]),
+    [["2026-12-23", 2001]],
+  );
+  assert.equal(first.deliveries.length, 1);
+  assert.equal(second.deliveries.length, 1);
+  const frozen = JSON.parse(
+    s.db.prepare("SELECT body FROM orders WHERE id=?").get(id).body,
+  );
+  assert.throws(
+    () =>
+      settlementOrder(
+        s.order(a, id),
+        { ...frozen, shippingCents: 495 },
+        { seller: "seller-a", company: "test-a" },
+        new Map(),
+        now,
+      ),
+    /SETTLEMENT_REVIEW_REQUIRED/,
+  );
+  s.requestReturn(buyer, id, "a2", 1);
+  const onHold = sellerOverview(s, a).summary;
+  assert.ok(onHold.heldCents > 0);
+  assert.deepEqual(sellerOverview(s, b).summary, second);
+});
+
+test("the operator can reconcile both independently delivered portions of one checkout without total or contact fields", async (t) => {
+  const { s, a, b, buyer, admin, id, set } = await joinedOrder(t);
+  set(Date.parse("2026-12-15T11:00Z"));
+  const check = () => {
+    const adminReport = merchantReview(s, admin);
+    assert.doesNotMatch(
+      JSON.stringify(adminReport),
+      /email|phone|firstName|checkout|address|@|payment_entry|totalCents|orderOwner/i,
+    );
+    assert.equal(adminReport.rows.length, 2);
+    for (const [key, owner] of [
+      ["seller-a", a],
+      ["seller-b", b],
+    ]) {
+      const row = adminReport.rows.find((r) => r.seller === key);
+      const summary = sellerOverview(s, owner).summary;
+      assert.ok(row.statement, "unavailable " + key);
+      for (const k of [
+        "next",
+        "upcomingCents",
+        "heldCents",
+        "awaitingCents",
+        "shortfallCents",
+        "pending",
+      ])
+        assert.equal(row.statement[k], summary[k], key + " " + k);
+    }
+    return adminReport.rows.map((row) => row.statement);
+  };
+  const rows = check();
+  assert.deepEqual(
+    rows.map((row) => row.upcomingCents),
+    [3602, 0],
+  );
+  s.requestReturn(buyer, id, "a2", 1);
+  const [first, second] = check();
+  assert.equal(first.heldCents, 1001);
+  assert.equal(first.upcomingCents, 2601);
+  assert.equal(first.claims.length, 1);
+  assert.deepEqual(second, rows[1]);
+  assert.throws(() => merchantReview(s, buyer), /FORBIDDEN/);
+  assert.throws(() => merchantReview(s, a), /FORBIDDEN/);
+});
+test("round one at shop A and round one at shop B never accept the same hand-in proof", async (t) => {
+  const { s, a, b, buyer, admin, id, set, now } = await joinedOrder(t);
+  s.requestReturn(buyer, id, "a2", 1);
+  s.requestReturn(buyer, id, "b2", 1);
+  const first = sellerOverview(s, a).summary.claims[0],
+    second = sellerOverview(s, b).summary.claims[0];
+  set(now + 21 * 86400000);
+  const proof = { proofs: new Map([[first.id, "transit"]]) };
+  assert.equal(sellerOverview(s, a, proof).summary.heldCents, 1001);
+  assert.equal(sellerOverview(s, b, proof).summary.heldCents, 0);
+  assert.notEqual(first.id, second.id);
+  assert.doesNotMatch(first.id, /seller-b|test-b/);
+  const other = { proofs: new Map([[second.id, "review"]]) };
+  assert.equal(sellerOverview(s, a, other).summary.blocked, false);
+  assert.equal(sellerOverview(s, b, other).summary.blocked, true);
+  assert.deepEqual(
+    merchantReview(s, admin, proof).rows.map((r) => r.statement.heldCents),
+    [1001, 0],
+  );
+});
+
+test("a malformed seller B parcel in a combined order cannot invalidate shop A's operator row", async (t) => {
+  const { s, a, b, buyer, admin, id } = await joinedOrder(t);
+  const before = merchantReview(s, admin).rows;
+  assert.ok(before.every((row) => row.statement));
+  const aOnly = s.reviewPortion(admin, id, "seller-a");
+  assert.equal(aOnly.portions.length, 1);
+  assert.ok(aOnly.lines.every((row) => row.sellerId === "seller-a"));
+  assert.ok(!Object.hasOwn(aOnly, "checkout"));
+  for (const actor of [a, b, buyer])
+    assert.throws(() => s.reviewPortion(actor, id, "seller-b"), /FORBIDDEN/);
+  assert.throws(() => s.reviewPortion(admin, id, "seller-c"), /NOT_FOUND/);
+  s.db
+    .prepare(
+      "UPDATE portions SET refs='not-json' WHERE order_id=? AND seller=?",
+    )
+    .run(id, "seller-b");
+  const after = merchantReview(s, admin).rows;
+  assert.deepEqual(after[0], before[0]);
+  assert.equal(after[1].statement, null);
+  assert.ok(sellerOverview(s, a).summary);
+});
+
+test("an older ambiguous handover or override for a shared order blocks comparison instead of assigning it to either shop", async (t) => {
+  const { s, a, b, buyer, admin, id } = await joinedOrder(t);
+  s.requestReturn(buyer, id, "a2", 1);
+  s.requestReturn(buyer, id, "b2", 1);
+  for (const proof of ["review", "transit"]) {
+    const options = { proofs: new Map([[id + "-R1", proof]]) };
+    for (const user of [a, b])
+      assert.throws(
+        () => sellerOverview(s, user, options),
+        /SETTLEMENT_REVIEW_REQUIRED/,
+      );
+    assert.deepEqual(
+      merchantReview(s, admin, options).rows.map((r) => r.statement),
+      [null, null],
+    );
+  }
+  assert.ok(merchantReview(s, admin).rows.every((row) => row.statement));
 });

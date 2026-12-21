@@ -87,9 +87,11 @@ def finish(request, response):
     difference = _counter(frappe.db) - count - 1
     message = frappe.local.response.get("message")
     orders = message.get("orders") if isinstance(message, dict) else None
+    grouped = getattr(frappe.local, "borvat_grouped_reads", None)
     _emit(probe, {
         "seq": token, "endNs": time.monotonic_ns(),
         "status": response.status_code if response is not None else None,
         "questions": difference if difference >= 0 and frappe.db._conn is connection else None,
         "orders": len(orders) if isinstance(orders, list) else None,
+        **({"grouped": grouped} if grouped is not None else {}),
     })

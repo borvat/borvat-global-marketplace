@@ -1,150 +1,173 @@
+import { recordProposal } from "../record-proposal";
 import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { supabaseForUser, ok, err } from "../supabase";
 import { requireRole, logAudit } from "../context";
+import { priceScenario } from "../../../../../../packages/markets/price-scenario.mjs";
 
-/**
- * Price recommendation with mandatory cost inputs.
- * Returns `missing_cost_data` when critical inputs are absent instead of a misleading price.
- * The output is ALWAYS a suggestion (draft) — never auto-applied.
- */
+const cents = z.number().int().min(0).max(99999999);
+const time = z.string().datetime({ offset: true });
+const pct = (max: number) =>
+  z
+    .number()
+    .min(0)
+    .max(max)
+    .refine((n) => /^\d+(?:\.\d{1,2})?$/.test(String(n)));
+const bps = (n: number) => Math.round(n * 100); // already restricted to two places
+const costFields = {
+  purchase_cost_cents: cents.describe("Inkoop per verkoopeenheid, in eurocenten"),
+  shipping_cost_cents: cents.describe("Verzending en verpakking per verkoopeenheid"),
+  storage_cost_cents: cents.describe("Opslag per verkoopeenheid"),
+  return_allowance_cents: cents.describe("Verwachte nettokosten van retouren per verkoopeenheid"),
+  other_cost_cents: cents.describe("Overige kosten, inclusief reclame en vaste toeslagen"),
+  marketplace_fee_pct: pct(50).describe("Procentuele commissie"),
+  fee_base: z
+    .enum(["gross", "net"])
+    .describe("Commissie over verkoop incl. (gross) of excl. (net) btw"),
+  vat_pct: pct(30).describe("Btw op de verkoopprijs"),
+  minimum_margin_pct: pct(90).describe(
+    "Gewenste bijdrage als percentage van de verkoopprijs excl. btw",
+  ),
+};
+const required = z.object(costFields);
+const fields = {
+  product_id: z.string().uuid(),
+  ...required.partial().shape,
+  save_suggestion: z
+    .boolean()
+    .optional()
+    .describe("Alleen na toestemming van de verkoper voor dit voorstel en de opslag van kosten"),
+  expected_price_cents: cents.optional().describe("Voor opslag de eerder getoonde prijs"),
+  expected_updated_at: time
+    .optional()
+    .describe("Voor opslag de eerder getoonde versie uit listing_updated_at"),
+};
+const responseError = "Controleer je openstaande voorstellen voordat je opnieuw probeert.";
+
 export default defineTool({
   name: "recommend_price",
-  title: "Prijs-aanbeveling (verkoper)",
+  title: "Prijs en verwachte marge per verkoopeenheid",
   description:
-    "Analyseert markt + kosten en stelt een prijs voor. Vereist purchase_cost_cents en minimum_margin_pct. Geeft `missing_cost_data` terug als kosten ontbreken. Wordt NIET toegepast — alleen als suggestie opgeslagen.",
-  inputSchema: {
-    product_id: z.string().uuid(),
-    purchase_cost_cents: z
-      .number()
-      .int()
-      .min(0)
-      .optional()
-      .describe("Inkoopprijs per stuk in centen"),
-    shipping_cost_cents: z
-      .number()
-      .int()
-      .min(0)
-      .optional()
-      .describe("Verzendkosten per stuk in centen"),
-    marketplace_fee_pct: z.number().min(0).max(50).optional().describe("Marketplace commissie (%)"),
-    vat_pct: z.number().min(0).max(30).optional().describe("BTW-percentage; default 21 (NL)"),
-    minimum_margin_pct: z.number().min(0).max(90).optional().describe("Gewenste netto marge (%)"),
-    reasoning: z.string().max(500).optional(),
-  },
+    "Voor één eigen product in EUR. Vul alle kosten per volledige verkoopeenheid in eurocenten in, na aftrek van verrekenbare btw. Vraag ontbrekende kosten en tarieven aan de verkoper, ook voor nul. Standaard alleen berekenen. Vraag aparte toestemming voor het bewaren van een voorstel met de kosten. Een prijs wijzigen kan alleen via het dashboard.",
+  inputSchema: fields,
   annotations: { readOnlyHint: false, idempotentHint: false, openWorldHint: false },
   handler: async (input, ctx) => {
-    const role = await requireRole(ctx, "seller", "admin");
-    if (!role) return err("Alleen verkopers");
-
-    // Enforce required cost inputs — refuse to guess.
-    const missing: string[] = [];
-    if (input.purchase_cost_cents === undefined) missing.push("purchase_cost_cents");
-    if (input.minimum_margin_pct === undefined) missing.push("minimum_margin_pct");
-    if (missing.length > 0) {
-      await logAudit(ctx, "recommend_price", "denied", { role, input: { missing } });
-      return {
-        content: [
-          {
-            type: "text" as const,
-            text: `Kan geen prijs voorstellen: ${missing.join(", ")} ontbreekt. Zonder deze data zou het voorstel misleidend zijn.`,
-          },
-        ],
-        structuredContent: { missing_cost_data: missing },
-        isError: true,
-      };
-    }
-
-    const sb = supabaseForUser(ctx);
-    const { data: product } = await sb
-      .from("products")
-      .select("id,price_cents,category_id,seller_id,updated_at")
-      .eq("id", input.product_id)
-      .eq("seller_id", ctx.getUserId())
-      .maybeSingle();
-    if (!product) return err("Product niet gevonden of niet van jou");
-
-    // Market benchmark from category peers (bounded by RLS: only published, active).
-    let marketAvg: number | null = null;
-    if (product.category_id) {
-      const { data: peers } = await sb
-        .from("products")
-        .select("price_cents")
-        .eq("category_id", product.category_id)
-        .eq("is_active", true)
-        .neq("id", product.id)
-        .limit(50);
-      if (peers && peers.length > 0) {
-        marketAvg = Math.round(peers.reduce((s, p) => s + p.price_cents, 0) / peers.length);
+    if (!ctx.isAuthenticated()) return err("Niet ingelogd");
+    try {
+      const role = await requireRole(ctx, "seller", "admin");
+      const owner = ctx.getUserId();
+      if (!role || !owner || !z.uuid().safeParse(owner).success || !ctx.getToken()?.trim())
+        return err("Alleen verkopers");
+      const parsed = z.object(fields).strict().safeParse(input);
+      if (!parsed.success)
+        return err(
+          "Controleer de bedragen, grondslag en percentages. Gebruik maximaal twee decimalen voor percentages.",
+        );
+      const form = parsed.data;
+      const costs = required.safeParse(form);
+      if (!costs.success) {
+        const missing = Object.keys(costFields).filter(
+          (k) => form[k as keyof typeof costFields] === undefined,
+        );
+        await logAudit(ctx, "recommend_price", "denied", { role, input: { missing } });
+        return {
+          content: [
+            {
+              type: "text" as const,
+              text:
+                "Vraag deze gegevens aan de verkoper, ook als het antwoord nul is. " +
+                missing.join(", "),
+            },
+          ],
+          structuredContent: { missing_cost_data: missing },
+          isError: true,
+        };
       }
-    }
-
-    // Cost stack (all values in cents; percentages as fractions)
-    const cost = input.purchase_cost_cents!;
-    const shipping = input.shipping_cost_cents ?? 0;
-    const feePct = (input.marketplace_fee_pct ?? 0) / 100;
-    const vatPct = (input.vat_pct ?? 21) / 100;
-    const marginPct = input.minimum_margin_pct! / 100;
-
-    // Cost-plus floor: price such that (price - vat - fee - cost - shipping) / price >= marginPct
-    // Solving: price * (1 - vatPct/(1+vatPct) - feePct - marginPct) >= cost + shipping
-    // Simplified: net_ex_vat = price / (1+vatPct); target: net_ex_vat*(1-feePct) - (cost+shipping) >= net_ex_vat * marginPct
-    // => net_ex_vat >= (cost+shipping) / (1 - feePct - marginPct)
-    const denom = 1 - feePct - marginPct;
-    if (denom <= 0) {
-      return {
-        content: [
-          {
-            type: "text" as const,
-            text: "Marge + marketplace-fee ≥ 100%. Onmogelijk om winst te maken met deze inputs.",
-          },
-        ],
-        isError: true,
+      const c = costs.data;
+      const scenario = {
+        purchaseCents: c.purchase_cost_cents,
+        shippingCents: c.shipping_cost_cents,
+        storageCents: c.storage_cost_cents,
+        returnsCents: c.return_allowance_cents,
+        otherCents: c.other_cost_cents,
+        feeBase: c.fee_base,
+        feeBps: bps(c.marketplace_fee_pct),
+        vatBps: bps(c.vat_pct),
+        targetBps: bps(c.minimum_margin_pct),
       };
-    }
-    const netExVatFloor = (cost + shipping) / denom;
-    const priceFloor = Math.ceil(netExVatFloor * (1 + vatPct));
-
-    // Final suggested price: max(floor, market_avg) if market data exists — never below floor.
-    const suggestedPrice =
-      marketAvg && marketAvg > priceFloor
-        ? Math.round((priceFloor + marketAvg) / 2) // meet halfway with the market
-        : priceFloor;
-
-    const reasoning =
-      `Kostenstack: inkoop €${(cost / 100).toFixed(2)} + verzending €${(shipping / 100).toFixed(2)}, ` +
-      `${input.marketplace_fee_pct ?? 0}% fee, ${input.vat_pct ?? 21}% BTW, ` +
-      `${input.minimum_margin_pct}% marge → floor €${(priceFloor / 100).toFixed(2)}` +
-      (marketAvg ? `; markt-gem €${(marketAvg / 100).toFixed(2)}` : "") +
-      (input.reasoning ? `. ${input.reasoning}` : "");
-
-    const { data, error } = await sb
-      .from("product_suggestions")
-      .insert({
-        seller_id: ctx.getUserId(),
-        product_id: input.product_id,
-        suggestion_type: "price",
-        current_value: {
-          price_cents: product.price_cents,
-          market_avg_cents: marketAvg,
-          cost_stack: { cost, shipping, feePct, vatPct, marginPct },
+      const db = supabaseForUser(ctx);
+      const { data: product, error } = await db
+        .from("products")
+        .select("id,price_cents,seller_id,updated_at")
+        .eq("id", form.product_id)
+        .eq("seller_id", owner)
+        .maybeSingle();
+      if (
+        error ||
+        !product ||
+        product.id !== form.product_id ||
+        product.seller_id !== owner ||
+        !time.safeParse(product.updated_at).success ||
+        !cents.min(1).safeParse(product.price_cents).success
+      )
+        return err("Je product of de huidige prijs kon niet worden gecontroleerd.");
+      if (
+        form.save_suggestion &&
+        (form.expected_price_cents !== product.price_cents ||
+          form.expected_updated_at !== product.updated_at)
+      )
+        return err("Bereken opnieuw en bevestig het voorstel voor de huidige productversie.");
+      const { current, minimum, reason } = priceScenario(scenario, product.price_cents);
+      if (!minimum)
+        return err(
+          reason === "noCostBasis"
+            ? "Zonder kosten is er geen bruikbare richtprijs."
+            : "Het doel is met deze kosten en percentages niet haalbaar binnen de toegestane prijzen.",
+        );
+      const choice = current.meets ? current : minimum;
+      let id: string | undefined;
+      if (form.save_suggestion && !current.meets) {
+        const row = await recordProposal(db, {
+          p_product_id: product.id,
+          p_kind: "price",
+          p_before: { price_cents: current.priceCents, scenario, model: "pack-eur-v1" },
+          p_after: { price_cents: choice.priceCents, price_floor_cents: minimum.priceCents },
+          p_note:
+            "Schatting per verkoopeenheid op basis van de opgegeven kosten en het margedoel. Controleer alle bedragen.",
+          p_expected_version: product.updated_at,
+        });
+        id = row.id;
+      }
+      await logAudit(ctx, "recommend_price", "success", { role, output: { saved: !!id } });
+      const info = current.meets
+        ? "De huidige prijs haalt je doel. Er is geen wijziging voorgesteld."
+        : id
+          ? "Het voorstel staat klaar ter beoordeling. Je prijs is ongewijzigd."
+          : "Alleen een berekening. Vraag bevestiging voordat je een voorstel met kosten bewaart.";
+      return ok(
+        info +
+          " Verkoop excl. btw naar beneden afgerond, commissie naar boven. Controleer de marge bij elke andere prijs. Dit is geen uitbetaling.",
+        {
+          product_id: form.product_id,
+          listing_updated_at: product.updated_at,
+          currency: "EUR",
+          current_price_cents: current.priceCents,
+          current_profit_cents: current.profitCents,
+          current_margin_pct: current.marginBps === null ? null : current.marginBps / 100,
+          price_floor_cents: minimum.priceCents,
+          suggested_price_cents: choice.priceCents,
+          estimated_profit_cents: choice.profitCents,
+          estimated_fee_cents: choice.feeCents,
+          estimated_vat_cents: choice.vatCents,
+          estimated_margin_pct: choice.marginBps === null ? null : choice.marginBps / 100,
+          assumptions: c,
+          saved: !!id,
+          ...(id ? { suggestion_id: id } : {}),
         },
-        suggested_value: { price_cents: suggestedPrice, price_floor_cents: priceFloor },
-        reasoning,
-        product_updated_at_at_suggestion: product.updated_at,
-      })
-      .select()
-      .single();
-    if (error) return err(error.message);
-    await logAudit(ctx, "recommend_price", "success", { role });
-    return ok(
-      `Prijsvoorstel €${(suggestedPrice / 100).toFixed(2)} (floor €${(priceFloor / 100).toFixed(2)}). Wacht op goedkeuring.`,
-      {
-        suggestion_id: data.id,
-        suggested_price_cents: suggestedPrice,
-        price_floor_cents: priceFloor,
-        market_avg_cents: marketAvg,
-      },
-    );
+      );
+    } catch {
+      await logAudit(ctx, "recommend_price", "error", { error: "PRICE_UNAVAILABLE" });
+      return err("Berekening niet beschikbaar. " + responseError);
+    }
   },
 });

@@ -31,10 +31,12 @@ import {
   applicationTables,
   enrollmentRequired,
 } from "./seller-applications.mjs";
+import { returnScanTables, readReturnScan } from "./test-return-scans.mjs";
 import { feeTerms, sellerStatement } from "./seller-statement.mjs";
 import { matchesCredit, CREDIT_RULE } from "../markets/test-credit.mjs";
 import {
   actionScope,
+  assignedIssuer,
   buyerOptions,
   changed,
   isSeriesAction,
@@ -62,6 +64,18 @@ import {
   PROVIDER_STATUSES,
 } from "./payment-provider.mjs";
 
+import {
+  inventoryTables,
+  inventoryRows,
+  requireInventory,
+  usesInventory,
+  stopReason,
+  stockState,
+  reserveInventory,
+  commitInventory,
+  releaseInventory,
+  requireCommitted,
+} from "./order-inventory.mjs";
 import { CommerceError, fail } from "./commerce-errors.mjs";
 import {
   safetyTables,
@@ -230,10 +244,11 @@ export class CommerceStore {
       ${questionTables}
       ${priceTables}
       ${shipmentTables}
+      ${returnScanTables}
       ${this.testMailbox ? withdrawalTables : ""}
       ${orderIndexes}
       CREATE TABLE IF NOT EXISTS order_lifecycle(order_id TEXT PRIMARY KEY REFERENCES orders(id),cancel_requested INTEGER NOT NULL DEFAULT 0,expires INTEGER NOT NULL,reason TEXT);
-      CREATE TABLE IF NOT EXISTS inventory_order_reservations(order_id TEXT NOT NULL REFERENCES orders(id),offer_id TEXT NOT NULL,reservation_id TEXT NOT NULL UNIQUE,status TEXT NOT NULL CHECK(status IN ('active','committed','released','expired')),quantity INTEGER NOT NULL,price_cents INTEGER NOT NULL,expires_at TEXT,updated INTEGER NOT NULL,PRIMARY KEY(order_id,offer_id));
+      ${inventoryTables}
       INSERT OR IGNORE INTO order_lifecycle(order_id,expires) SELECT id,created+900000 FROM orders;
       CREATE TABLE IF NOT EXISTS audit(seq INTEGER PRIMARY KEY AUTOINCREMENT,actor TEXT NOT NULL,action TEXT NOT NULL,resource TEXT NOT NULL,at INTEGER NOT NULL,change TEXT NOT NULL);
     `);
@@ -854,6 +869,7 @@ export class CommerceStore {
       this.db
         .prepare("INSERT INTO order_lifecycle(order_id,expires) VALUES (?,?)")
         .run(orderId, this.now() + 900000);
+      requireInventory(this, orderId);
       this.audit(p.user ?? p.owner, "order-created", orderId, {
         quote: quoteId,
       });
@@ -909,7 +925,29 @@ export class CommerceStore {
     return this.order(token, orderId);
   }
   order(token, orderId) {
-    const p = this.require(token);
+    return this.#readOrder(token, orderId);
+  }
+  // Internal reconciliation only. A multi-shop checkout must be narrowed
+  // before parsing references or attributing return and shipment evidence.
+  reviewPortion(token, orderId, sellerId) {
+    const order = this.#readOrder(token, orderId, id(sellerId));
+    if (order.portions.length !== 1 || !order.lines.length)
+      fail("NOT_FOUND", 404);
+    return {
+      id: order.id,
+      createdAt: order.createdAt,
+      lines: order.lines,
+      portions: order.portions,
+      cancellationRequested: order.cancellationRequested,
+      payment: { mode: order.payment.mode, status: order.payment.status },
+      cases: order.cases.map(({ state }) => ({ state })),
+    };
+  }
+  #readOrder(token, orderId, reviewedSeller) {
+    const p = this.require(
+      token,
+      reviewedSeller !== undefined ? "admin" : undefined,
+    );
     const row = this.db
       .prepare("SELECT * FROM orders WHERE id=?")
       .get(id(orderId));
@@ -920,11 +958,13 @@ export class CommerceStore {
       row.owner === p.owner ||
       (p.role === "seller" && body.lines.some((l) => l.sellerId === p.seller));
     if (!allowed) fail("NOT_FOUND", 404);
-    const sellerView = p.role === "seller";
+    const sellerView = p.role === "seller" || reviewedSeller !== undefined;
+    const sellerScope = sellerView ? (reviewedSeller ?? p.seller) : null;
     const notices = new Map(
       this.db
         .prepare("SELECT * FROM return_notices WHERE order_id=?")
         .all(orderId)
+        .filter((row) => !sellerView || row.seller === sellerScope)
         .map((row) => [
           row.seller,
           {
@@ -941,7 +981,7 @@ export class CommerceStore {
     const portions = this.db
       .prepare("SELECT * FROM portions WHERE order_id=?")
       .all(orderId)
-      .filter((x) => !sellerView || x.seller === p.seller)
+      .filter((x) => !sellerView || x.seller === sellerScope)
       .map((x) => ({
         sellerId: x.seller,
         company: x.company,
@@ -952,7 +992,7 @@ export class CommerceStore {
           : {}),
       }));
     const lines = body.lines.filter(
-      (l) => !sellerView || l.sellerId === p.seller,
+      (l) => !sellerView || l.sellerId === sellerScope,
     );
     const subtotal = lines.reduce(
       (s, l) => s + l.quantity * l.unitPriceCents,
@@ -973,6 +1013,7 @@ export class CommerceStore {
       .get(orderId);
     const tracked = portions.map((part) => ({
       ...part,
+      ...withdrawalsFor(this, orderId, part, lines, p, payment),
       ...shipmentView(
         this,
         orderId,
@@ -988,7 +1029,7 @@ export class CommerceStore {
             feedback: buyerFeedback(this.db, orderId, lines, tracked, payment),
           }
         : {}),
-      cases: casesForOrder(this.db, orderId, sellerView ? p.seller : null, p),
+      cases: casesForOrder(this.db, orderId, sellerScope, p),
       productNotices: orderNotices(this.db, orderId, lines, sellerView),
       cancellationRequested: !!lifecycle.cancel_requested,
       reservationExpiresAt: new Date(lifecycle.expires).toISOString(),
@@ -996,8 +1037,7 @@ export class CommerceStore {
       lines,
       portions: tracked.map((part) => ({
         ...part,
-        ...withdrawalsFor(this, orderId, part, lines, p, payment),
-        ...(this.testReturnScans?.view(orderId, part) ?? {}),
+        ...readReturnScan(this, orderId, part, lines),
         ...(this.testInvoicing && {
           testDocuments: this.testInvoicing.documents(orderId, part),
         }),
@@ -1083,128 +1123,20 @@ export class CommerceStore {
     return orderWindow(this, token).orders;
   }
   inventoryRows(orderId) {
-    return this.db
-      .prepare(
-        "SELECT * FROM inventory_order_reservations WHERE order_id=? ORDER BY offer_id",
-      )
-      .all(orderId);
+    return inventoryRows(this, orderId);
   }
-  saveInventoryRow(orderId, reservation) {
-    this.db
-      .prepare(
-        `INSERT INTO inventory_order_reservations VALUES (?,?,?,?,?,?,?,?)
-         ON CONFLICT(order_id,offer_id) DO UPDATE SET
-           reservation_id=excluded.reservation_id,status=excluded.status,
-           quantity=excluded.quantity,price_cents=excluded.price_cents,
-           expires_at=excluded.expires_at,updated=excluded.updated`,
-      )
-      .run(
+  async #confirmInventory(orderId) {
+    try {
+      await commitInventory(this, orderId);
+    } catch (error) {
+      // Cancel the whole unpaid checkout using the frozen order, even if a
+      // seller's session expired while a remote commit was outstanding.
+      await this.#cancelReservations(
         orderId,
-        reservation.offerId,
-        reservation.id,
-        reservation.status,
-        reservation.quantity,
-        reservation.priceCents,
-        reservation.expiresAt ?? null,
-        this.now(),
+        "inventory-not-confirmed",
+        "reservation-worker",
       );
-  }
-  /** Reserve unified-inventory stock for every line, server-side only.
-   * Idempotent per order+offer; a partial failure releases every hold
-   * taken for this order before the error surfaces, so no unit leaks. */
-  async reserveInventory(orderId, body) {
-    if (!this.inventoryReservations) return;
-    const lines = new Map();
-    for (const line of body.lines) {
-      const prior = lines.get(line.offerId);
-      if (prior && prior.unitPriceCents !== line.unitPriceCents)
-        fail("QUOTE_CHANGED", 409);
-      lines.set(line.offerId, {
-        offerId: line.offerId,
-        quantity: (prior?.quantity ?? 0) + line.quantity,
-        unitPriceCents: line.unitPriceCents,
-      });
-    }
-    const life = this.db
-      .prepare("SELECT expires FROM order_lifecycle WHERE order_id=?")
-      .get(orderId);
-    const ttlSeconds = Math.min(
-      900,
-      Math.max(60, Math.ceil((life.expires - this.now()) / 1000)),
-    );
-    try {
-      for (const line of lines.values()) {
-        const existing = this.db
-          .prepare(
-            "SELECT * FROM inventory_order_reservations WHERE order_id=? AND offer_id=?",
-          )
-          .get(orderId, line.offerId);
-        if (
-          existing &&
-          ["active", "committed"].includes(existing.status) &&
-          existing.quantity === line.quantity &&
-          existing.price_cents === line.unitPriceCents
-        )
-          continue;
-        const reservation = await this.inventoryReservations.reserve({
-          orderId,
-          buyerId: null,
-          offerId: line.offerId,
-          quantity: line.quantity,
-          expectedPriceCents: line.unitPriceCents,
-          ttlSeconds,
-        });
-        this.saveInventoryRow(orderId, reservation);
-        if (reservation.status !== "active")
-          throw new Error("inventory_reservation_" + reservation.status);
-      }
-    } catch (error) {
-      await this.releaseInventory(orderId).catch(() => {});
-      if (
-        /out_of_stock|price_changed|offer_unpublished|inventory_snapshot_missing/.test(
-          error.message,
-        )
-      )
-        fail("INSUFFICIENT_STOCK", 409);
-      if (error instanceof CommerceError) throw error;
-      fail("RESERVATION_NOT_CONFIRMED", 503);
-    }
-  }
-  /** Commit holds once every portion is confirmed reserved. An expired
-   * hold can never commit: release everything and reject the order. */
-  async commitInventory(orderId) {
-    if (!this.inventoryReservations) return;
-    try {
-      for (const row of this.inventoryRows(orderId)) {
-        if (row.status === "committed") continue;
-        if (row.status !== "active")
-          throw new Error("inventory_reservation_" + row.status);
-        const reservation = await this.inventoryReservations.commit(
-          row.reservation_id,
-        );
-        this.saveInventoryRow(orderId, reservation);
-        if (reservation.status !== "committed")
-          throw new Error("inventory_reservation_" + reservation.status);
-      }
-    } catch (error) {
-      await this.releaseInventory(orderId).catch(() => {});
-      if (/expired/.test(error.message)) fail("RESERVATION_EXPIRED", 409);
-      if (error instanceof CommerceError) throw error;
-      fail("RESERVATION_NOT_CONFIRMED", 503);
-    }
-  }
-  /** Release active holds and restock committed ones (unpaid cancel,
-   * payment failure, expiry, or a rejected portion). Retry-safe: rows
-   * already released/expired are skipped, failures stay recorded. */
-  async releaseInventory(orderId, offerIds = null) {
-    if (!this.inventoryReservations) return;
-    for (const row of this.inventoryRows(orderId)) {
-      if (offerIds && !offerIds.includes(row.offer_id)) continue;
-      if (!["active", "committed"].includes(row.status)) continue;
-      const reservation = await this.inventoryReservations.release(
-        row.reservation_id,
-      );
-      this.saveInventoryRow(orderId, reservation);
+      throw error;
     }
   }
   async reserveOrder(token, orderId) {
@@ -1226,14 +1158,36 @@ export class CommerceStore {
       return this.cancelUnpaid(token, orderId, "retry-cancellation");
     if (order.productNotices.length && order.payment.status === "not_started")
       return this.cancelUnpaid(token, orderId, "product-recalled");
+    const guarded = usesInventory(this, orderId);
+    if (guarded) {
+      const reason = stopReason(this, orderId);
+      if (reason) return this.cancelUnpaid(token, orderId, reason);
+      if (order.payment.status !== "not_started") return order;
+    }
     const body = JSON.parse(
       this.db.prepare("SELECT body FROM orders WHERE id=?").get(orderId).body,
     );
     // Unified-inventory hold first: if stock cannot be held, no native
     // reservation is attempted and the order stays unpaid/pending.
-    await this.reserveInventory(orderId, body);
+    try {
+      await reserveInventory(this, orderId);
+    } catch (error) {
+      if (error.message === "RESERVATION_EXPIRED")
+        await this.#cancelReservations(
+          orderId,
+          "reservation-expired",
+          "reservation-worker",
+        );
+      throw error;
+    }
     for (const portion of order.portions) {
       if (portion.state !== "pending_reservation") continue;
+      if (guarded) {
+        const reason = stopReason(this, orderId);
+        if (reason) return this.cancelUnpaid(token, orderId, reason);
+        if (stockState(this, orderId).status !== "not_started")
+          return this.order(token, orderId);
+      }
       const receiver = this.receivers[portion.company];
       if (!receiver) continue;
       const intent = this.journal.enqueue(this.worker, {
@@ -1290,6 +1244,10 @@ export class CommerceStore {
     const portions = this.db
       .prepare("SELECT * FROM portions WHERE order_id=?")
       .all(orderId);
+    if (guarded) {
+      const reason = stopReason(this, orderId);
+      if (reason) return this.cancelUnpaid(token, orderId, reason);
+    }
     if (portions.some((p) => p.state === "reservation_rejected")) {
       // Across independent companies, compensate confirmed holds before allowing payment.
       for (const portion of portions.filter((p) => p.state === "reserved")) {
@@ -1336,11 +1294,6 @@ export class CommerceStore {
       }
     }
     if (
-      portions.some((p) => p.state === "reservation_rejected") &&
-      !portions.some((p) => p.state === "reserved")
-    )
-      await this.releaseInventory(orderId);
-    if (
       this.db
         .prepare(
           "SELECT cancel_requested FROM order_lifecycle WHERE order_id=?",
@@ -1355,15 +1308,10 @@ export class CommerceStore {
       // Order confirmed: commit the inventory holds. If a hold expired,
       // cancel the unpaid order (releasing native + inventory) instead
       // of letting payment proceed without stock.
-      try {
-        await this.commitInventory(orderId);
-      } catch (error) {
-        await this.cancelUnpaid(
-          token,
-          orderId,
-          "inventory-reservation-expired",
-        ).catch(() => {});
-        throw error;
+      await this.#confirmInventory(orderId);
+      if (guarded) {
+        const reason = stopReason(this, orderId);
+        if (reason) return this.cancelUnpaid(token, orderId, reason);
       }
     }
     return this.order(token, orderId);
@@ -1379,6 +1327,14 @@ export class CommerceStore {
       fail("FORBIDDEN", 403);
     if (typeof reason !== "string" || !reason.trim() || reason.length > 200)
       fail("INVALID_REASON");
+    await this.#cancelReservations(
+      orderId,
+      reason,
+      principal.user ?? principal.owner,
+    );
+    return this.order(token, orderId);
+  }
+  #requestCancellation(orderId, reason, actor) {
     this.tx(() => {
       const payment = this.db
         .prepare("SELECT status FROM payments WHERE order_id=?")
@@ -1391,13 +1347,13 @@ export class CommerceStore {
         )
         .run(reason.trim(), orderId);
       if (changed.changes)
-        this.audit(
-          principal.user ?? principal.owner,
-          "cancellation-requested",
-          orderId,
-          { reason: reason.trim() },
-        );
+        this.audit(actor, "cancellation-requested", orderId, {
+          reason: reason.trim(),
+        });
     });
+  }
+  async #cancelReservations(orderId, reason, actor) {
+    this.#requestCancellation(orderId, reason, actor);
     const body = JSON.parse(
       this.db.prepare("SELECT body FROM orders WHERE id=?").get(orderId).body,
     );
@@ -1497,29 +1453,49 @@ export class CommerceStore {
     // Unpaid cancellation / payment failure / expiry all funnel here:
     // release active holds and restock committed ones. A failure throws
     // so the caller can retry; recorded rows make the retry converge.
-    await this.releaseInventory(orderId);
-    return this.order(token, orderId);
+    await releaseInventory(this, orderId);
   }
   async expireUnpaid(token) {
     this.require(token, "admin");
     const rows = this.db
       .prepare(
-        "SELECT l.order_id FROM order_lifecycle l JOIN payments p ON p.order_id=l.order_id WHERE l.expires<=? AND p.status IN ('not_started','failed','cancelled') AND (EXISTS(SELECT 1 FROM portions s WHERE s.order_id=l.order_id AND s.state IN ('reserved','pending_reservation')) OR EXISTS(SELECT 1 FROM inventory_order_reservations i WHERE i.order_id=l.order_id AND i.status IN ('active','committed'))) ORDER BY l.expires LIMIT 100",
+        `SELECT l.order_id FROM order_lifecycle l JOIN payments p ON p.order_id=l.order_id
+         WHERE (l.expires<=? OR l.cancel_requested=1 OR p.status IN ('failed','cancelled'))
+           AND p.status IN ('not_started','failed','cancelled')
+           AND (EXISTS(SELECT 1 FROM portions s WHERE s.order_id=l.order_id AND s.state IN ('reserved','pending_reservation'))
+           OR EXISTS(SELECT 1 FROM inventory_order_reservations i WHERE i.order_id=l.order_id AND i.status IN ('active','committed'))
+           OR EXISTS(SELECT 1 FROM inventory_operations o WHERE o.order_id=l.order_id)
+           OR EXISTS(SELECT 1 FROM inventory_close_receipts c WHERE c.order_id=l.order_id AND c.confirmed=0))
+         ORDER BY l.expires LIMIT 100`,
       )
       .all(this.now());
-    const results = [];
+    const results = [],
+      releaseErrors = [];
     for (const row of rows) {
-      const order = await this.cancelUnpaid(
-        token,
-        row.order_id,
-        "reservation-expired",
-      );
-      results.push({
-        order: order.id,
-        states: order.portions.map((p) => p.state),
-      });
+      try {
+        const order = await this.cancelUnpaid(
+          token,
+          row.order_id,
+          stopReason(this, row.order_id) ?? "reservation-expired",
+        );
+        results.push({
+          order: order.id,
+          states: order.portions.map((p) => p.state),
+        });
+      } catch (error) {
+        if (
+          !(error instanceof CommerceError) ||
+          error.message !== "RESERVATION_NOT_CONFIRMED"
+        )
+          throw error;
+        releaseErrors.push({ order: row.order_id, code: error.message });
+      }
     }
-    return { mode: "manual-test-sweep; not a hosted scheduler", results };
+    return {
+      mode: "manual-test-sweep; not a hosted scheduler",
+      results,
+      releaseErrors,
+    };
   }
   async executePortion(
     token,
@@ -1745,12 +1721,16 @@ export class CommerceStore {
       if (!verified) fail("SHIPPING_ACCOUNTING_BINDING_REQUIRED", 409);
       commandPayload.deliveryCharge = verified;
     }
-    if (this.testInvoicing && (action === "invoice" || action === "credit")) {
-      commandPayload.invoiceSource = this.testInvoicing.intent(
-        orderId,
-        sellerId,
-        portion.company,
-      );
+    const documentAction = ["invoice", "credit", "receipt", "refund"].includes(
+      action,
+    );
+    const issuer = (part, references) =>
+      assignedIssuer(this, orderId, sellerId, part.company, references, part.state);
+    const acceptedIssuer = documentAction
+      ? issuer(portion, parse(portion.refs))
+      : null;
+    if (acceptedIssuer && (action === "invoice" || action === "credit")) {
+      commandPayload.invoiceSource = acceptedIssuer;
     }
     // Freeze original dependencies on replay; only external command metadata can advance asynchronously.
     const frozen = oldCommand
@@ -1762,8 +1742,20 @@ export class CommerceStore {
         canonical({ ...commandPayload, references: {} })
     )
       fail("IDEMPOTENCY_CONFLICT", 409);
-    if (action === "reserve" && !oldCommand)
-      await this.reserveInventory(orderId, body);
+    const stockAction =
+      ["reserve", "cancel"].includes(action) && usesInventory(this, orderId);
+    if (stockAction && action === "reserve" && !oldCommand) {
+      const checkOpen = () => {
+        const reason = stopReason(this, orderId);
+        if (reason === "reservation-expired") fail("RESERVATION_EXPIRED", 409);
+        if (reason) fail("ORDER_CANCELLATION_PENDING", 409);
+        if (stockState(this, orderId).status !== "not_started")
+          fail("PAYMENT_RECONCILIATION_REQUIRED", 409);
+      };
+      checkOpen();
+      await reserveInventory(this, orderId);
+      checkOpen();
+    }
     // The first pick keeps its original identity, so concurrent single and
     // split attempts cannot independently commit a different warehouse mode.
     let intent;
@@ -1780,6 +1772,10 @@ export class CommerceStore {
         fail("IDEMPOTENCY_CONFLICT", 409);
       throw e;
     }
+    // The verified seller action is now durable. Do not let a buyer start
+    // payment while a seller's cancellation is waiting for its receipt.
+    if (stockAction && action === "cancel" && verifyId === undefined)
+      this.#requestCancellation(orderId, "seller-cancellation", p.user);
     const result = await this.journal.run(
       this.worker,
       portion.company,
@@ -1803,17 +1799,21 @@ export class CommerceStore {
         .prepare("SELECT * FROM portions WHERE order_id=? AND seller=?")
         .get(orderId, sellerId);
       const currentRefs = parse(current.refs);
+      // Re-read inside the application transaction. A completed native
+      // command is recoverable independently of the local state change.
+      if (
+        documentAction &&
+        (current.company !== portion.company ||
+          canonical(issuer(current, currentRefs)) !== canonical(acceptedIssuer))
+      )
+        fail("INVOICE_ROUTE_REQUIRED", 409);
       if (result.state === "completed") {
         const native = result.result.native;
         if (!native || typeof native !== "object")
           fail("NATIVE_EVIDENCE_MISSING", 502);
         if (frozen.invoiceSource) {
-          this.testInvoicing?.verify(frozen.invoiceSource, native.testIssuer);
-          if (
-            !this.testInvoicing ||
-            !result.result.references.includes(native.reference)
-          )
-            fail("INVOICE_ROUTE_REQUIRED", 409);
+          if (!this.testInvoicing) fail("INVOICE_ROUTE_REQUIRED", 409);
+          this.testInvoicing.confirm(action, intent.id, frozen, result.result);
         }
         if (batch && !result.result.references.includes(native.reference))
           fail("DISPATCH_EVIDENCE_INVALID", 502);
@@ -1917,17 +1917,26 @@ export class CommerceStore {
         }
       }
     });
-    if (action === "cancel" && result.state === "completed")
-      await this.releaseInventory(
-        orderId,
-        saleLines.map((line) => line.offerId),
-      );
-    if (action === "reserve" && result.state === "completed") {
+    if (stockAction && action === "reserve" && result.state === "rejected") {
+      this.db
+        .prepare(
+          "UPDATE portions SET state='reservation_rejected' WHERE order_id=? AND seller=? AND state='pending_reservation'",
+        )
+        .run(orderId, sellerId);
+    }
+    if (stockAction && action === "reserve" && result.state === "completed") {
       const states = this.db
         .prepare("SELECT state FROM portions WHERE order_id=?")
         .all(orderId);
       if (states.length && states.every((p) => p.state === "reserved"))
-        await this.commitInventory(orderId);
+        await this.#confirmInventory(orderId);
+    }
+    if (stockAction) {
+      // Only a recorded terminal state can trigger all-shop compensation.
+      // A caller cannot supply an arbitrary company or cancellation scope.
+      const reason = stopReason(this, orderId);
+      if (reason)
+        await this.#cancelReservations(orderId, reason, "reservation-worker");
     }
     return { command: result, order: this.order(token, orderId) };
   }
@@ -2003,6 +2012,14 @@ export class CommerceStore {
       .all(orderId);
     if (status === "succeeded" && parts.some((x) => x.state !== "reserved"))
       fail("RESERVATION_NOT_CONFIRMED", 409);
+    if (
+      ["pending", "succeeded"].includes(status) &&
+      usesInventory(this, orderId)
+    ) {
+      if (!parts.length || parts.some((x) => x.state !== "reserved"))
+        fail("RESERVATION_NOT_CONFIRMED", 409);
+      requireCommitted(this, orderId);
+    }
     if (
       status === "succeeded" &&
       this.db
@@ -2106,6 +2123,7 @@ export class CommerceStore {
       if (x.life.expires <= this.now()) fail("RESERVATION_EXPIRED", 409);
       if (x.parts.some((part) => part.state !== "reserved"))
         fail("RESERVATION_NOT_CONFIRMED", 409);
+      requireCommitted(this, orderId);
     };
     const before = read();
     if (before.payment.status === "pending" && before.payment.reference) {

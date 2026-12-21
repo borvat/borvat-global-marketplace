@@ -1,0 +1,111 @@
+import type { ShippingStep } from "@/lib/shipping/store-check";
+import type { Words } from "./formats";
+
+// A diagnostic for one article. Never make a quote or promise based on it.
+export const shippingStep: Record<ShippingStep, Words> = {
+  profile: [
+    "Geen actief verzendprofiel",
+    "Kein aktives Versandprofil",
+    "Aucun profil d’envoi actif",
+    "No active shipping profile",
+    "لا يوجد ملف شحن نشط",
+  ],
+  package: [
+    "Pakketgegevens ontbreken",
+    "Paketangaben fehlen",
+    "Données du colis manquantes",
+    "Package details missing",
+    "بيانات الطرد ناقصة",
+  ],
+  multi: [
+    "Controleer de verpakkingsverdeling",
+    "Paketaufteilung prüfen",
+    "Vérifier la répartition des colis",
+    "Review the pack and parcel split",
+    "راجع توزيع العبوات والطرود",
+  ],
+  special: [
+    "Controleer de speciale afhandeling",
+    "Sonderabwicklung prüfen",
+    "Vérifier le traitement spécial",
+    "Review special handling",
+    "راجع متطلبات المناولة الخاصة",
+  ],
+  origin: [
+    "Geen actief verzendpunt",
+    "Kein aktiver Versandort",
+    "Aucun lieu d’expédition actif",
+    "No active shipping location",
+    "لا توجد نقطة شحن نشطة",
+  ],
+  selection: [
+    "Controleer de beschikbare opties",
+    "Verfügbare Optionen prüfen",
+    "Vérifier les options disponibles",
+    "Review the available options",
+    "راجع خيارات الشحن المتاحة",
+  ],
+  promise: [
+    "Controleer de verwerkingsafspraak",
+    "Bearbeitungsprofil prüfen",
+    "Vérifier le profil de préparation",
+    "Check the handling profile",
+    "راجع إعداد تجهيز الطلب",
+  ],
+  schedule: [
+    "Controleer het weekschema en de tijdzone",
+    "Wochenplan und Zeitzone prüfen",
+    "Vérifier les horaires et le fuseau",
+    "Check weekly hours and time zone",
+    "راجع الجدول الأسبوعي والمنطقة الزمنية",
+  ],
+  lane: [
+    "Geen tariefroute gevonden. Vraag een offerte aan.",
+    "Kein Versandtarif für diese Strecke. Angebot anfragen.",
+    "Aucun tarif pour ce trajet. Demander un devis.",
+    "No rate for this route. Request a quote.",
+    "لا تعرفة لهذا المسار. اطلب عرض سعر.",
+  ],
+  volume: [
+    "Controleer het volumegewicht",
+    "Volumengewicht prüfen",
+    "Vérifier le poids volumétrique",
+    "Check volumetric weight",
+    "راجع الوزن الحجمي",
+  ],
+  rule: [
+    "Controleer gewicht en afmetingen bij het tarief",
+    "Tarif für Gewicht und Maße prüfen",
+    "Vérifier le tarif selon le poids et les dimensions",
+    "Check the tariff against weight and dimensions",
+    "طابق الوزن والأبعاد مع التعرفة",
+  ],
+  binding: [
+    "Transitschema niet gekoppeld of ongeldig",
+    "Transportplan fehlt oder passt nicht",
+    "Plan de transport absent ou incompatible",
+    "Transit plan missing or incompatible",
+    "جدول النقل مفقود أو غير متوافق",
+  ],
+  weekdays: [
+    "Controleer overdracht en bezorgdagen",
+    "Übergabe- und Liefertage prüfen",
+    "Vérifier les jours de remise et de livraison",
+    "Check handover and delivery days",
+    "راجع أيام التسليم للناقل والتوصيل",
+  ],
+  calendar: [
+    "Controleer de drie verzendkalenders",
+    "Drei Versandkalender prüfen",
+    "Vérifier les trois calendriers",
+    "Check all three shipping calendars",
+    "راجع تقاويم الشحن الثلاثة",
+  ],
+  configured: [
+    "Instellingen gevonden",
+    "Einstellungen vorhanden",
+    "Paramètres disponibles",
+    "Settings found",
+    "الإعدادات موجودة",
+  ],
+};

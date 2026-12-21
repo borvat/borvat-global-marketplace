@@ -14,7 +14,11 @@ import { createHash } from "node:crypto";
 import { yearJson } from "../src/lib/commercial/year-review";
 import { basketOption, checkedSwitch } from "../src/lib/commercial/basket-check";
 import type { ServerOrder } from "../src/lib/commercial/server-adapter";
-import { orderSummary, currentPurchaseOffer } from "../src/lib/commercial/order-summary";
+import {
+  orderSummary,
+  currentPurchaseOffer,
+  verifiedReturns,
+} from "../src/lib/commercial/order-summary";
 import { localOrderPage, initialOrders } from "../src/lib/commercial/order-feed";
 import assert from "node:assert/strict";
 import {
@@ -2038,6 +2042,73 @@ test("a statement keeps accounting separate from provider confirmation and hides
   part.settledReturns![0].amountCents = 9999;
   assert.equal(orderSummary(order), null);
 });
+test("a buyer receipt with contradictory refund components or a duplicate seller round is withheld", () => {
+  const wrongBreakdown = seriesReceipt();
+  wrongBreakdown.portions[0].settledReturns![0].shippingCents = 1;
+  assert.equal(orderSummary(wrongBreakdown), null);
+
+  const repeated = seriesReceipt();
+  const first = repeated.portions[0].settledReturns![0];
+  repeated.portions[0].settledReturns = [first, { ...first }];
+  assert.equal(orderSummary(repeated), null);
+
+  const signedButWrong = seriesReceipt();
+  signedButWrong.portions[0].settledReturns![0].itemsCents += 1;
+  signedButWrong.portions[0].settledReturns![0].shippingCents = -1;
+  assert.equal(orderSummary(signedButWrong), null);
+
+  const legacyMismatch = seriesReceipt();
+  const legacy = legacyMismatch.portions[0];
+  delete legacy.settledReturns;
+  delete legacy.priorReturns;
+  legacy.refund!.amountCents -= 1;
+  assert.equal(orderSummary(legacyMismatch), null);
+});
+test("verified refunds respect the paid order total without treating a seller subtotal as that total", () => {
+  const full = seriesReceipt();
+  const first = full.portions[0].settledReturns![0];
+  const oversized = { ...first, itemsCents: 3200, shippingCents: 700, amountCents: 3900 };
+  full.portions[0].settledReturns = [oversized];
+  assert.equal(verifiedReturns(full), null);
+  assert.equal(orderSummary(full), null);
+
+  const sellerPreview = { ...full, shippingCents: null, totalCents: full.subtotalCents };
+  full.portions[0].settledReturns = [
+    { ...first, itemsCents: 2995, shippingCents: 495, amountCents: 3490 },
+  ];
+  assert.equal(verifiedReturns(sellerPreview)?.[0].amountCents, 3490);
+  assert.equal(orderSummary(sellerPreview), null);
+});
+
+test("multiple sellers may both have round one, even when their display names match", () => {
+  const order = seriesReceipt();
+  const first = order.portions[0];
+  first.settledReturns = [first.settledReturns![0]];
+  const secondId = "another-shop";
+  order.lines.push({
+    ...order.lines[0],
+    sellerId: secondId,
+    offerId: "another-offer",
+    unitPriceCents: 500,
+  });
+  order.portions.push({
+    ...first,
+    sellerId: secondId,
+    company: "another-company",
+    settledReturns: [{ ...first.settledReturns[0], itemsCents: 500, amountCents: 500 }],
+  });
+  order.subtotalCents += 500;
+  order.totalCents += 500;
+  const receipt = orderSummary(order)!;
+  assert.equal(receipt.refundedCents, 1998);
+  assert.deepEqual(
+    receipt.refunds.map(({ seller, round }) => [seller, round]),
+    [
+      ["Shop", 1],
+      ["Shop", 1],
+    ],
+  );
+});
 test("a previously issued single simulator refund remains printable without a round history", () => {
   const order = seriesReceipt();
   const part = order.portions[0];
@@ -2504,4 +2575,56 @@ test("The questions link preserves the destination and language but never carrie
   for (const to of ["/discover", "/cart", "/product/prd_001", "/workbench"]) {
     assert.equal(buyerHref(to, url), to + "?country=BE&lang=fr");
   }
+});
+
+test("receipt rejects a duplicate shop, an unpaid SKU and cross-subsidised refunds", () => {
+  const cases: ((order: ServerOrder) => void)[] = [
+    (o) => o.portions.push({ ...o.portions[0], settledReturns: [] }),
+    (o) => {
+      o.portions[0].sellerId = "another-shop";
+    },
+    (o) => {
+      o.portions[0].settledReturns![0].skuId = "not-ordered";
+    },
+    (o) => {
+      o.portions[0].settledReturns![0].units = 3;
+    },
+    (o) => {
+      o.portions[0].settledReturns![0].itemsCents += 1;
+      o.portions[0].settledReturns![0].amountCents += 1;
+    },
+    (o) => {
+      o.totalCents += 1;
+    },
+    (o) => {
+      o.lines[0].unitPriceCents -= 1;
+    },
+    (o) => {
+      o.portions[0].settledReturns![1].shippingCents = 796;
+      o.portions[0].settledReturns![1].itemsCents = 1196;
+    },
+    (o) => {
+      o.portions[0].settledReturns![1].source = "unknown" as never;
+    },
+  ];
+  for (const [i, change] of cases.entries()) {
+    const order = seriesReceipt();
+    change(order);
+    assert.equal(verifiedReturns(order), null, "inconsistent receipt " + i);
+    assert.equal(orderSummary(order), null);
+  }
+  const split = seriesReceipt();
+  split.lines.push({ ...split.lines[0], sellerId: "shop2", offerId: "pot2" });
+  split.portions.push({
+    ...split.portions[0],
+    sellerId: "shop2",
+    company: "other",
+    settledReturns: [],
+  });
+  split.subtotalCents += 2995;
+  split.totalCents += 2995;
+  assert.ok(orderSummary(split));
+  split.portions[0].settledReturns![1].itemsCents += 1;
+  split.portions[0].settledReturns![1].amountCents += 1;
+  assert.equal(orderSummary(split), null);
 });

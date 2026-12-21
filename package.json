@@ -9,6 +9,7 @@
     "commerce:build:review-shop": "npm run --silent commerce:build:connected-test && npm run --silent commerce:package:lab && npm run --silent commerce:build:shopping -- --chat --desktop && python3 -B scripts/commerce-integration/package-shopping.py && python3 -B scripts/commerce-integration/package-desktop.py",
     "commerce:build:review-desks": "npm run --silent commerce:build:merchants && npm run --silent commerce:build:receipts && npm run --silent commerce:build:conversations && npm run --silent commerce:build:visibility && npm run --silent commerce:package:login",
     "commerce:package:review": "npm run --silent commerce:build:review-shop && npm run --silent commerce:build:review-desks && python3 -B scripts/commerce-integration/package-shopping-review.py",
+    "commerce:package:journeys": "npm run --silent commerce:build:review-shop && npm run --silent commerce:build:review-desks && node --import ./scripts/foundation/no-external-network.mjs apps/seller-center/scripts/build.mjs && python3 -B scripts/commerce-integration/package-shopping-review.py --journeys",
     "commerce:test:review": "node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/shopping-review-browser.mjs",
     "commerce:build:visibility": "node --import ./scripts/foundation/no-external-network.mjs apps/marketplace/scripts/build-discovery.mjs",
     "commerce:test:visibility": "cd apps/marketplace && node --import ../../scripts/foundation/no-external-network.mjs --import tsx --test scripts/discovery-review.test.ts",

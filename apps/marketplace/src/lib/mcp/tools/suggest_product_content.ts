@@ -1,55 +1,96 @@
 import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
-import { supabaseForUser, ok, err } from "../supabase";
-import { requireRole, logAudit } from "../context";
+import { sellerAction } from "../seller-access";
+import { validCopy } from "../../catalog/seller-fields";
+import { recordProposal } from "../record-proposal";
 
+const fields = {
+  product_id: z.uuid(),
+  suggestion_type: z.enum(["title", "description"]),
+  suggested_value: z.string().trim().min(3).max(4000),
+  reasoning: z.string().trim().min(1).max(500).optional(),
+  save_suggestion: z
+    .boolean()
+    .optional()
+    .describe("Alleen met toestemming van de verkoper voor dit voorstel."),
+  expected_updated_at: z.iso
+    .datetime({ offset: true })
+    .optional()
+    .describe("Neem bij opslag exact listing_updated_at uit de vergelijking over."),
+};
+const snapshot = z.object({
+  id: z.uuid(),
+  seller_id: z.uuid(),
+  title: z.string(),
+  description: z.string().nullable(),
+  updated_at: z.iso.datetime({ offset: true }),
+});
 export default defineTool({
   name: "suggest_product_content",
-  title: "Content-suggestie (verkoper)",
+  title: "Een tekstwijziging vergelijken",
   description:
-    "Maakt een suggestie (draft) voor betere titel of beschrijving voor een van jouw producten. Wordt NIET automatisch toegepast — de verkoper moet accepteren via het dashboard.",
-  inputSchema: {
-    product_id: z.string().uuid(),
-    suggestion_type: z.enum(["title", "description"]),
-    suggested_value: z.string().min(3).max(4000),
-    reasoning: z.string().max(500).optional(),
-  },
+    "Toon de huidige en voorgestelde tekst. Met aparte toestemming en dezelfde productversie kun je een voorstel bewaren voor beoordeling. Alleen de verkoper kan de tekst via het dashboard toepassen.",
+  inputSchema: fields,
   annotations: {
     readOnlyHint: false,
     destructiveHint: false,
     idempotentHint: false,
     openWorldHint: false,
   },
-  handler: async (input, ctx) => {
-    const role = await requireRole(ctx, "seller", "admin");
-    if (!role) return err("Alleen verkopers");
-    const sb = supabaseForUser(ctx);
-    const { data: product } = await sb
-      .from("products")
-      .select("id,title,description,seller_id,updated_at")
-      .eq("id", input.product_id)
-      .eq("seller_id", ctx.getUserId())
-      .maybeSingle();
-    if (!product) return err("Product niet gevonden of niet van jou");
-
-    const current = input.suggestion_type === "title" ? product.title : product.description;
-    const { data, error } = await sb
-      .from("product_suggestions")
-      .insert({
-        seller_id: ctx.getUserId(),
-        product_id: input.product_id,
-        suggestion_type: input.suggestion_type,
-        current_value: { value: current },
-        suggested_value: { value: input.suggested_value },
-        reasoning: input.reasoning ?? null,
-        product_updated_at_at_suggestion: product.updated_at,
-      })
-      .select()
-      .single();
-    if (error) return err(error.message);
-    await logAudit(ctx, "suggest_product_content", "success", { role, output: { id: data.id } });
-    return ok("Suggestie opgeslagen — de verkoper beslist via het dashboard.", {
-      suggestion_id: data.id,
-    });
-  },
+  handler: (input, ctx) =>
+    sellerAction(
+      ctx,
+      "suggest_product_content",
+      async ({ db, owner }) => {
+        const d = z.strictObject(fields).parse(input);
+        if (
+          !validCopy(d.suggested_value, d.suggestion_type) ||
+          (d.reasoning && !validCopy(d.reasoning, "note"))
+        )
+          throw Error("unsafe");
+        const { data, error } = await db
+          .from("products")
+          .select("id,seller_id,title,description,updated_at")
+          .eq("seller_id", owner)
+          .eq("id", d.product_id)
+          .maybeSingle();
+        if (error) throw Error("unconfirmed");
+        const row = snapshot.parse(data);
+        if (row.id !== d.product_id || row.seller_id !== owner) throw Error("scope");
+        const before = row[d.suggestion_type];
+        if (
+          before === d.suggested_value ||
+          (before !== null && !validCopy(before, d.suggestion_type))
+        )
+          throw Error("review");
+        const preview = {
+          product_id: d.product_id,
+          listing_updated_at: row.updated_at,
+          suggestion_type: d.suggestion_type,
+          current_value: before,
+          suggested_value: d.suggested_value,
+        };
+        if (!d.save_suggestion)
+          return {
+            text: "Vergelijking. Er is niets opgeslagen. Vraag toestemming voor het bewaren van dit voorstel.",
+            content: { ...preview, saved: false },
+            totals: { saved: false },
+          };
+        if (d.expected_updated_at !== row.updated_at) throw Error("changed");
+        const receipt = await recordProposal(db, {
+          p_product_id: d.product_id,
+          p_expected_version: row.updated_at,
+          p_kind: d.suggestion_type,
+          p_before: { value: before },
+          p_after: { value: d.suggested_value },
+          p_note: d.reasoning ?? null,
+        });
+        return {
+          text: "Dit voorstel staat klaar ter beoordeling in het verkoopcentrum. De producttekst is ongewijzigd.",
+          content: { ...preview, saved: true, suggestion_id: receipt.id },
+          totals: { saved: true },
+        };
+      },
+      "Controleer de tekst, productversie en openstaande voorstellen in het verkoopcentrum. Opslag is niet bevestigd.",
+    ),
 });

@@ -37,6 +37,22 @@ export const carrierTables = `
    verdict TEXT NOT NULL CHECK(verdict IN ('approve','keep')),
    actor TEXT NOT NULL REFERENCES users(id), decided INTEGER NOT NULL);
  ${protectEvidence}
+ -- SQLite REPLACE can silently delete a conflicting row without firing the
+ -- DELETE trigger. Reject collisions on every unique key before insertion.
+ CREATE TRIGGER IF NOT EXISTS test_carrier_scans_no_replace
+ BEFORE INSERT ON test_carrier_scans
+ WHEN EXISTS(SELECT 1 FROM test_carrier_scans WHERE seq=NEW.seq
+   OR (seller=NEW.seller AND event=NEW.event)
+   OR (NEW.corrects IS NULL AND corrects IS NULL AND parcel=NEW.parcel AND (kind='ready')=(NEW.kind='ready')))
+ BEGIN SELECT RAISE(ABORT,'CARRIER_APPEND_ONLY'); END;
+ CREATE TRIGGER IF NOT EXISTS test_carrier_applied_no_replace
+ BEFORE INSERT ON test_carrier_applied
+ WHEN EXISTS(SELECT 1 FROM test_carrier_applied WHERE scan=NEW.scan OR (parcel=NEW.parcel AND version=NEW.version))
+ BEGIN SELECT RAISE(ABORT,'CARRIER_APPEND_ONLY'); END;
+ CREATE TRIGGER IF NOT EXISTS test_carrier_decisions_no_replace
+ BEFORE INSERT ON test_carrier_decisions
+ WHEN EXISTS(SELECT 1 FROM test_carrier_decisions WHERE scan=NEW.scan)
+ BEGIN SELECT RAISE(ABORT,'CARRIER_APPEND_ONLY'); END;
 `;
 
 // The log version spans parcels. Only a separate, accepted decision can
@@ -64,14 +80,30 @@ export const parcelHistory = `(
   )
 )`;
 
+const scanState = `SELECT s.order_id,s.parcel,s.company,s.corrects,s.reported,a.scan,d.verdict
+    FROM test_carrier_scans s LEFT JOIN test_carrier_applied a ON a.scan=s.seq
+    LEFT JOIN test_carrier_decisions d ON d.scan=s.seq`;
 export function carrierState(db, order, seller) {
+  return stateForRows(
+    db
+      .prepare(`${scanState} WHERE s.order_id=? AND s.seller=? ORDER BY s.seq`)
+      .all(order, seller),
+  );
+}
+export function batchCarrierStates(db, seller, batch) {
   const rows = db
     .prepare(
-      `SELECT s.parcel,s.company,s.corrects,s.reported,a.scan,d.verdict
-    FROM test_carrier_scans s LEFT JOIN test_carrier_applied a ON a.scan=s.seq
-    LEFT JOIN test_carrier_decisions d ON d.scan=s.seq WHERE s.order_id=? AND s.seller=?`,
+      `${scanState}
+   WHERE s.seller=? AND s.order_id IN (SELECT value FROM json_each(?))
+   ORDER BY s.order_id,s.seq`,
     )
-    .all(order, seller);
+    .all(seller, batch);
+  const states = new Map();
+  for (const [id, items] of Map.groupBy(rows, (row) => row.order_id))
+    states.set(id, stateForRows(items));
+  return states;
+}
+function stateForRows(rows) {
   const state = new Map();
   for (const row of rows) {
     const current = state.get(row.parcel) ?? { company: row.company };

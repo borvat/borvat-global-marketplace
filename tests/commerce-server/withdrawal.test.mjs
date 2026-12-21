@@ -289,6 +289,56 @@ test("only the owner can post or keep the receipt, one merchant can only acknowl
   assert.equal(inbox(buyer), 1);
   assert.equal(count(), before);
 });
+test("a guest can declare withdrawal of all bought items from seller A without changing seller B or starting a refund", async (t) => {
+  const { id, s, a, b, buyer, part, inbox, post, count, read } =
+    await fixture(t, true);
+  const aBefore = part();
+  const bBefore = part(b, other);
+  const orderBefore = s.order(buyer, id);
+  const stockBefore = await read();
+  const commandsBefore = count();
+  const request = {
+    sellerId,
+    revision: aBefore.withdrawals.revision,
+    items: aBefore.withdrawals.remaining,
+    language: "nl",
+  };
+  assert.deepEqual(request.items, [a1, { ...a2, units: 4 }]);
+  const first = await post(buyer, "withdraw", request);
+  assert.equal(first.status, 200);
+  assert.deepEqual(await post(buyer, "withdraw", request), first);
+  assert.deepEqual(part().withdrawals.remaining, []);
+  assert.equal(inbox(a), 1);
+  assert.equal(inbox(b), 0);
+  assert.deepEqual(part(b, other), bBefore);
+  assert.deepEqual(s.order(buyer, id).payment, orderBefore.payment);
+  assert.equal(part().state, aBefore.state);
+  assert.equal(part().returnNotice, aBefore.returnNotice);
+  assert.equal(count(), commandsBefore);
+  assert.deepEqual(await read(), stockBefore);
+  const receipt = await post(buyer, "withdrawal-receipt", { id: first.data.id });
+  assert.equal(receipt.status, 200);
+  const mail = parseMail(receipt.data.message);
+  assert.ok(mail.text.includes(first.data.receivedAt));
+  assert.ok(mail.text.includes(id));
+  // Check the rendered seller and exact item rows, not a two-character
+  // substring that can also occur in a random confirmation or order UUID.
+  assert.match(mail.text, /^Verkoper  Demo a\r?$/m);
+  assert.match(mail.html, /<bdi>Demo a<\/bdi>/);
+  assert.doesNotMatch(mail.text + mail.html, /\b(?:Demo b|seller-b)\b/i);
+  const items = [
+    ["pot-single", "2"],
+    ["pot-pack", "4"],
+  ];
+  const plainRows = mail.text.split(/\r?\n/u)
+    .filter((line) => line.startsWith("Test pot · "))
+    .map((line) => line.split(" · ").slice(-2));
+  const htmlRows = [...mail.html.matchAll(/<small dir="ltr">([^<]+)<\/small><\/td><td[^>]*>(\d+)<\/td>/gu)]
+    .map(([, sku, units]) => [sku, units]);
+  assert.deepEqual(plainRows, items);
+  assert.deepEqual(htmlRows, items);
+});
+
 test("unsupported, unpaid, unauthorised quantity and conflicting submissions fail without a partial record", async (t) => {
   const { s, buyer, send, pay, id, part, inbox } = await fixture(
     t,

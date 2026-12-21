@@ -8,7 +8,6 @@ import {
 import { rateForLines, type ShippingMethodId } from "../../../lib/commercial/shop-pricing";
 import { deliveryProfile } from "../../../../../../packages/markets/delivery-rates.mjs";
 import { useShop } from "./shop-context";
-import { useBundleTiers } from "../../bundles/use-bundle-tiers";
 
 type Result = { agreement: PriceAgreement; quote?: ServerQuote; error?: string };
 /** A new destination, method, cart or refreshed catalogue invalidates the displayed quote immediately.
@@ -21,9 +20,8 @@ export function useCheckoutQuote(method: ShippingMethodId) {
   } = useShop();
   const [result, setResult] = useState<Result | null>(null);
   const [revision, setRevision] = useState(0);
-  const bundles = useBundleTiers(snapshot.cart.map((line) => line.offerId));
   const selection = useMemo(() => {
-    const lines = cartLines(snapshot, country, checkoutSeller, bundles);
+    const lines = cartLines(snapshot, country, checkoutSeller);
     const split =
       snapshot.checkoutPolicy === "separate" &&
       new Set(lines.map((l) => l.offer?.sellerId)).size > 1;
@@ -35,25 +33,37 @@ export function useCheckoutQuote(method: ShippingMethodId) {
         ? priceAgreement(lines, service, country, snapshot.checkoutPolicy)
         : null;
     return { lines, split, blocked, agreement, service, rate };
-  }, [snapshot, country, checkoutSeller, method, adapter, bundles]);
+  }, [snapshot, country, checkoutSeller, method, adapter]);
   const { agreement } = selection;
   useEffect(() => {
     if (!agreement || !adapter.previewQuote) return;
     let active = true;
-    let timeout: ReturnType<typeof setTimeout>;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    let deadline: number | undefined;
     const expired = () =>
       setResult({ agreement, error: "Je prijsopgave is verlopen. Controleer je mandje opnieuw." });
+    const checkDeadline = () => {
+      if (!active || deadline === undefined) return;
+      clearTimeout(timeout);
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) {
+        deadline = undefined;
+        expired();
+      } else {
+        timeout = setTimeout(checkDeadline, Math.min(remaining, 300_000));
+      }
+    };
+    // Background tabs and restored pages may resume before their timers.
+    document.addEventListener("visibilitychange", checkDeadline);
+    window.addEventListener("focus", checkDeadline);
+    window.addEventListener("pageshow", checkDeadline);
     void adapter
       .previewQuote(agreement)
       .then((quote) => {
         if (!active) return;
-        const remaining = quote.expiresAt - Date.now();
-        if (remaining <= 0) {
-          expired();
-          return;
-        }
-        setResult({ agreement, quote });
-        timeout = setTimeout(expired, Math.min(remaining, 300_000));
+        deadline = quote.expiresAt;
+        if (deadline > Date.now()) setResult({ agreement, quote });
+        checkDeadline();
       })
       .catch((error: unknown) => {
         if (active)
@@ -68,6 +78,9 @@ export function useCheckoutQuote(method: ShippingMethodId) {
     return () => {
       active = false;
       clearTimeout(timeout);
+      document.removeEventListener("visibilitychange", checkDeadline);
+      window.removeEventListener("focus", checkDeadline);
+      window.removeEventListener("pageshow", checkDeadline);
     };
   }, [adapter, agreement, revision]);
   const current = result && result.agreement === agreement ? result : null;

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isHeld } from "../../../../../packages/markets/hold-impact.mjs";
 import {
   deliveryWeek,
   holdDeadline,
@@ -129,8 +130,8 @@ export function readDesk(data: unknown, seller: string): DeskData {
     if (!ok) throw Error("INVALID_MERCHANT_DESK");
   };
   guard(s.seller === seller && s.next === nextWednesday(s.asOf) && s.date === shopDay(s.asOf));
-  const parcels = new Set<string>(),
-    orders = new Set<string>();
+  const parcels = new Set<string>();
+  const orders = new Map<string, { gross: number; fee: number; awaiting: boolean }>();
   const weeks = new Map<
     string,
     {
@@ -155,7 +156,7 @@ export function readDesk(data: unknown, seller: string): DeskData {
     waiting = 0,
     awaiting = 0;
   for (const p of s.deliveries) {
-    guard(!parcels.has(p.parcel) && p.grossCents >= p.feeCents);
+    guard(!parcels.has(p.parcel) && p.grossCents > 0 && p.grossCents >= p.feeCents);
     const physical = p.method === "home" || p.method === "collection";
     if (p.method) guard(physical === (p.receivedAt !== null));
     if (p.correctedFrom !== undefined) guard(physical && p.correctedFrom <= s.asOf);
@@ -167,7 +168,12 @@ export function readDesk(data: unknown, seller: string): DeskData {
         (p.receivedAt !== null && p.reportedAt >= p.receivedAt && p.reportedAt <= s.asOf),
     );
     parcels.add(p.parcel);
-    orders.add(p.order);
+    const balance = orders.get(p.order) ?? { gross: 0, fee: 0, awaiting: false };
+    balance.gross += p.grossCents;
+    balance.fee += p.feeCents;
+    balance.awaiting ||= p.receivedAt === null;
+    guard(Number.isSafeInteger(balance.gross) && Number.isSafeInteger(balance.fee));
+    orders.set(p.order, balance);
     guard(!states.has(p.order) || states.get(p.order) === p.state);
     states.set(p.order, p.state);
     if (p.state === "unreceivedRefund") {
@@ -211,7 +217,9 @@ export function readDesk(data: unknown, seller: string): DeskData {
   guard(checked.tasks.every((t) => orders.has(t.order)));
   const seen = new Set<string>();
   for (const c of s.claims) {
-    guard(orders.has(c.order) && !seen.has(c.id));
+    const balance = orders.get(c.order);
+    if (!balance) throw Error("INVALID_MERCHANT_DESK");
+    guard(!seen.has(c.id));
     seen.add(c.id);
     guard(
       c.openedAt === null
@@ -220,6 +228,13 @@ export function readDesk(data: unknown, seller: string): DeskData {
         : c.openedAt <= s.asOf && holdDeadline(c.openedAt) === c.deadline,
     );
     guard(c.amountCents > 0 && (c.status === "credited" || c.feeRestoredCents === undefined));
+    // The total for the shop can still add up when a single order has
+    // been overdrawn. An expired hold uses no part of its original sale.
+    if (c.status !== "released") {
+      balance.gross -= c.amountCents;
+      balance.fee -= c.feeRestoredCents ?? 0;
+      guard(balance.gross >= 0 && balance.fee >= 0);
+    }
     if (c.status === "unreceivedRefund") {
       guard(voids.has(c.order));
       voids.set(c.order, (voids.get(c.order) ?? 0) - c.amountCents);
@@ -228,6 +243,7 @@ export function readDesk(data: unknown, seller: string): DeskData {
     } else if (c.status === "credited") {
       guard(
         states.get(c.order) === "matched" &&
+          !balance.awaiting &&
           c.feeRestoredCents !== undefined &&
           c.feeRestoredCents <= c.amountCents,
       );
@@ -242,7 +258,7 @@ export function readDesk(data: unknown, seller: string): DeskData {
     }
   }
   for (const p of s.transfers) {
-    guard(!seen.has(p.reference) && p.at <= s.asOf);
+    guard(!seen.has(p.reference) && p.at <= s.asOf && p.amountCents > 0);
     seen.add(p.reference);
     paid += p.amountCents;
   }
@@ -257,8 +273,9 @@ export function readDesk(data: unknown, seller: string): DeskData {
   );
   let next = 0,
     later = 0,
-    debits = paid + held + credit - reversed,
+    debits = paid + held + (credit - reversed),
     previous = "";
+  guard(Number.isSafeInteger(debits));
   for (const w of s.weeks) {
     const b = weeks.get(w.due);
     if (!b) throw Error("INVALID_MERCHANT_DESK");
@@ -292,9 +309,7 @@ export function readDesk(data: unknown, seller: string): DeskData {
   return checked;
 }
 
-export function isHeld(status: SettlementSummary["claims"][number]["status"]) {
-  return ["open", "transit", "dispute", "received", "review"].includes(status);
-}
+export { isHeld };
 
 // Machine-readable audit trail in cents. No customer data or free-form cells.
 export function merchantCSV(s: SettlementSummary) {

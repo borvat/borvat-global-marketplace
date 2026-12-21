@@ -27,7 +27,7 @@ import { countryNames, useShopCopy, useShopMoney, useShopText } from "./i18n";
 import { ProductImage } from "./shop-parts";
 import { LocalLink } from "./local-link";
 import { ShopDialog } from "./shop-header";
-import { useInventorySnapshots } from "../../inventory/use-inventory";
+import { rehearsalInventory } from "../../../lib/commercial/rehearsal-inventory";
 
 type SearchRequest = ShoppingInput<"search_borvat">;
 type Details = NonNullable<ReturnType<ShoppingDesk["product"]>["selected"]>;
@@ -382,11 +382,7 @@ export function AssistantView() {
   const [code, setCode] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const [dirty, setDirty] = useState(false);
-  const [inventoryRetry, setInventoryRetry] = useState(0);
-  const inventory = useInventorySnapshots(
-    catalog.offers.map((offer) => offer.id),
-    inventoryRetry,
-  );
+  const inventory = useMemo(() => rehearsalInventory(catalog.offers), [catalog.offers]);
   const desk = useMemo(
     () =>
       inventory.status === "loaded"
@@ -425,7 +421,7 @@ export function AssistantView() {
             : copy("Het aanbod kon niet worden gecontroleerd. Probeer het opnieuw.")}
         </p>
         {inventory.status === "unavailable" && (
-          <button className="brv-cta-quiet" onClick={() => setInventoryRetry((n) => n + 1)}>
+          <button className="brv-cta-quiet" onClick={retry}>
             {t.retry}
           </button>
         )}

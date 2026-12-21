@@ -1,4 +1,5 @@
 import { PayoutPractice } from "./operations/merchant/example/practice";
+import { LegalGuaranteeNotice } from "../legal-guarantee-notice";
 import { OperatorReview, ReturnHandIn, type ShopReview } from "./operations/merchant/operator";
 import { ReceiptReviews } from "./operations/merchant/receipt-review";
 import { ProductWorkspace, Picking } from "./operations/merchant/stock";
@@ -12,11 +13,13 @@ import { MerchantSupport } from "./operations/merchant/support";
 import { QuestionInbox } from "./shop/questions";
 import { useMerchant } from "./operations/merchant/format";
 import { useDeskRefresh } from "./operations/merchant/use-desk-refresh";
+import { fetchStatement } from "./operations/merchant/statement-reader";
+import { isPagedStatement } from "../../lib/commercial/statement-pages";
 import { readDesk, type DeskData, type ShopSection } from "../../lib/commercial/merchant-desk";
 import { BalancePanel, type BalanceView } from "./operations/balance-panel";
 import { CommandPanel, type CommandQueue } from "./operations/command-panel";
 import { EarlierReturns } from "./operations/earlier-returns";
-import { confirmedReturns } from "../../lib/commercial/order-summary";
+import { verifiedReturns } from "../../lib/commercial/order-summary";
 import { DayPanel, type DayView } from "./operations/day-panel";
 import { DeliveryReview } from "./operations/delivery-review";
 import type { OperatorDelivery } from "../../lib/commercial/local-delivery";
@@ -60,6 +63,7 @@ import { PaymentReviewPanel, type ReviewQueue } from "./operations/payment-revie
 import { ApplicationPanel, type Application } from "./operations/application-panel";
 import { YearPanel, type YearCard } from "./operations/year-panel";
 import { SellerReport } from "./operations/seller-report";
+import { SellerWeeklyPreview } from "./operations/seller-weekly-preview";
 import { SellerCalculation } from "./operations/seller-calculation";
 import { ServerStep } from "./operations/server-step";
 import { OperationsHeader } from "./workspace";
@@ -98,12 +102,13 @@ function OrderCard({
   );
   const rejected = order.portions.some((p) => p.state === "reservation_rejected");
   const waiting = order.portions.some((p) => p.state === "pending_reservation");
-  const records = confirmedReturns(order);
-  const review = order.portions.some((p) => p.returnReview);
+  const records = verifiedReturns(order);
+  const review = records === null;
   const recorded =
-    records.some((r) => r.source === "accounting") ||
-    order.portions.some((p) => p.state === "refund_recorded" && !p.refund);
-  const returnedAmount = !review ? records.reduce((sum, r) => sum + r.amountCents, 0) : 0;
+    records !== null &&
+    (records.some((r) => r.source === "accounting") ||
+      order.portions.some((p) => p.state === "refund_recorded" && !p.refund));
+  const returnedAmount = records?.reduce((sum, r) => sum + r.amountCents, 0) ?? 0;
   const refunded = recorded || returnedAmount > 0;
   const partial =
     returnedAmount > 0 && returnedAmount < order.totalCents && operator?.role !== "seller";
@@ -398,7 +403,15 @@ function OrderCard({
             )}
             {operator && operator.role !== "guest" && (
               <ServerStep
-                key={(p.returnRound ?? 1) + "-" + (p.returnNotice?.offerId ?? "")}
+                key={JSON.stringify([
+                  order.id,
+                  p.sellerId,
+                  p.returnRound ?? 1,
+                  p.returnNotice?.offerId,
+                  p.returnNotice?.requestedAt,
+                  p.returnNotice?.units,
+                  p.testReturnScan?.at,
+                ])}
                 order={order}
                 portion={p}
                 run={run}
@@ -471,15 +484,18 @@ function OrderCard({
 export function ServerOrders({ orderId }: { orderId?: string | null }) {
   const {
     adapter,
+    route,
     answers: { counts, refresh },
   } = useShop();
   const copy = useShopCopy();
   const [orders, setOrders] = useState<ServerOrder[]>([]),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true),
+    [readUnavailable, setReadUnavailable] = useState(false),
     [busy, setBusy] = useState(false);
   const [windowPage, setWindowPage] = useState<OrderPage | null>(null);
   const inbox = useRef<HTMLFieldSetElement>(null);
+  const retryQuery = useRef<OrderQuery | null>(null);
   const focusReply = useRef(false);
   const showAll = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -502,8 +518,17 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
     [orderId],
   );
   const reload = useCallback(
-    async (query: OrderQuery = windowPage ?? initialOrders) => {
-      const result = await read(query);
+    async (requested?: OrderQuery) => {
+      // A refused read must not silently revert the buyer's search to the
+      // previous successful page; an explicit new filter still takes priority.
+      const query = requested ?? retryQuery.current ?? windowPage ?? initialOrders;
+      const result = await read(query).catch((cause) => {
+        retryQuery.current = query;
+        setReadUnavailable(true);
+        throw cause;
+      });
+      retryQuery.current = null;
+      setReadUnavailable(false);
       setOrders(result.orders);
       setWindowPage(result.orderPage);
       void refresh();
@@ -515,9 +540,11 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
   );
   useEffect(() => {
     let active = true;
+    retryQuery.current = null;
     setOrders([]);
     setWindowPage(null);
     setLoading(true);
+    setReadUnavailable(false);
     setError("");
     void read(initialOrders)
       .then((result) => {
@@ -530,8 +557,8 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
           if (withdrawn.length) void adapter.refreshRecalls?.(withdrawn);
         }
       })
-      .catch((e) => {
-        if (active) setError(e.message);
+      .catch(() => {
+        if (active) setReadUnavailable(true);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -610,10 +637,24 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
         {copy("Status vernieuwen")}
       </button>
       {loading && <p role="status">{copy("Laden…")}</p>}
-      {error && (
-        <p role="alert" className="rounded-lg border border-destructive p-3">
-          {copy(error)}
+      {readUnavailable ? (
+        <p
+          role="alert"
+          data-testid="buyer-order-read-unavailable"
+          className="rounded-lg border border-destructive p-3"
+        >
+          {copy(
+            orderId
+              ? "De bestelling kon niet worden geladen. Vernieuw de status."
+              : "De bestellingen konden niet worden geladen. Vernieuw de status.",
+          )}
         </p>
+      ) : (
+        error && (
+          <p role="alert" className="rounded-lg border border-destructive p-3">
+            {copy(error)}
+          </p>
+        )
       )}
       {windowPage && (!!windowPage.total || !!windowPage.number || windowPage.queue !== "all") && (
         <OrderFilters
@@ -624,24 +665,35 @@ export function ServerOrders({ orderId }: { orderId?: string | null }) {
         />
       )}
       {!loading &&
+        !busy &&
         !error &&
+        !readUnavailable &&
         orders.length === 0 &&
         (!windowPage || (!windowPage.number && windowPage.queue === "all")) && (
-          <p className="rounded-xl border border-dashed p-8">
-            {copy("Nog geen bestellingen voor deze sessie.")}
-          </p>
+          <div className="space-y-2 rounded-xl border border-dashed p-8">
+            <p>{copy("Nog geen bestellingen voor deze sessie.")}</p>
+            <p className="text-sm text-muted-foreground" data-testid="guest-session-limit">
+              {copy(
+                "Open de testbestelling in de browser waarin je ze hebt geplaatst. Herstel op een ander apparaat is niet beschikbaar in deze test.",
+              )}
+            </p>
+          </div>
         )}
-      {orders.map((order) => (
-        <OrderCard
-          key={order.id}
-          order={order}
-          run={run}
-          reload={reload}
-          focusReplies={windowPage?.queue === "reply"}
-        />
-      ))}
-      {orderId && orders.length === 1 && orders[0].id === orderId && (
-        <OrderTools order={orders[0]} />
+      {!readUnavailable &&
+        orders.map((order) => (
+          <OrderCard
+            key={order.id}
+            order={order}
+            run={run}
+            reload={reload}
+            focusReplies={windowPage?.queue === "reply"}
+          />
+        ))}
+      {!readUnavailable && orderId && orders.length === 1 && orders[0].id === orderId && (
+        <>
+          <OrderTools order={orders[0]} />
+          <LegalGuaranteeNotice country={orders[0].country} language={route.language} />
+        </>
       )}
     </fieldset>
   );
@@ -695,6 +747,7 @@ function ActiveWorkspace() {
   const [stock, setStock] = useState<StockData | null>(null);
   const [section, setSection] = useState<ShopSection>("overview");
   const [deskMissing, setDeskMissing] = useState(false);
+  const [weeklyPreview, setWeeklyPreview] = useState(false);
   const visible = (item: ShopSection) => !desk || section === item;
   const copy = useShopCopy(),
     date = useShopDate();
@@ -732,7 +785,10 @@ function ActiveWorkspace() {
     >([]);
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
-  useDeskRefresh(desk, section, busy, setDesk, setDeskMissing, offers, setStock);
+  const [readingStatement, setReadingStatement] = useState(false);
+  const refreshing = useDeskRefresh(desk, section, busy, setDesk, setDeskMissing, offers, setStock);
+  const checking = refreshing || readingStatement;
+  const complete = !deskMissing && !checking;
   const commandPage = useRef(1);
   const currentOrders = useRef<OrderQuery>(initialOrders);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -746,6 +802,7 @@ function ActiveWorkspace() {
     ) => {
       const s = await commerceApi<Session>("session");
       if (s.role === "guest") {
+        setWeeklyPreview(false);
         setDesk(null);
         setStock(null);
         setDeskMissing(false);
@@ -774,6 +831,8 @@ function ActiveWorkspace() {
           offers: OperatorOffer[];
           priceSheets?: PriceSheet[];
           merchantDesk?: boolean;
+          statementPages?: boolean;
+          weeklyPreview?: boolean;
           matches?: MatchCard[];
           annual?: YearCard[];
           applications?: Application[];
@@ -808,7 +867,12 @@ function ActiveWorkspace() {
       const active = !!(s.role === "seller" && s.seller && inventory.merchantDesk);
       if (active && s.seller) {
         try {
-          data = readDesk(await commerceApi<unknown>("merchant-desk"), s.seller);
+          if (inventory.statementPages === true) {
+            setReadingStatement(true);
+            data = await fetchStatement(s.seller);
+          } else {
+            data = readDesk(await commerceApi<unknown>("merchant-desk"), s.seller);
+          }
         } catch {
           // Keep order, support and catalogue work available without showing stale money.
           data = null;
@@ -828,7 +892,20 @@ function ActiveWorkspace() {
         }
       }
       setStock(supply);
-      setDesk(data);
+      setReadingStatement(false);
+      // Preserve navigation for the same shop on a failed manual reload.
+      // A stale amount stays hidden until a complete revision is verified.
+      setDesk(
+        (old) =>
+          data ??
+          (active &&
+          inventory.statementPages === true &&
+          old?.summary.seller === s.seller &&
+          isPagedStatement(old)
+            ? old
+            : null),
+      );
+      setWeeklyPreview(s.role === "seller" && inventory.weeklyPreview === true);
       setDeskMissing(active && !data);
       setSession(s);
       const page = admin?.orderPage ?? list?.orderPage ?? null;
@@ -859,7 +936,8 @@ function ActiveWorkspace() {
     setError("");
     try {
       await fn();
-      await adapter.refresh?.();
+      // Merchant controls depend on their own response, not the buyer catalogue.
+      void adapter.refresh?.();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Actie mislukt");
     } finally {
@@ -935,6 +1013,7 @@ function ActiveWorkspace() {
                       setDesk(null);
                       setStock(null);
                       setDeskMissing(false);
+                      setWeeklyPreview(false);
                       setSection("overview");
                       currentOrders.current = initialOrders;
                       setWindowPage(null);
@@ -956,6 +1035,16 @@ function ActiveWorkspace() {
               </div>
             )}
           </header>
+          {checking && (
+            <p
+              role="status"
+              className="md-paper flex items-center gap-2"
+              data-testid="statement-checking"
+            >
+              <RefreshCw aria-hidden size={18} />
+              {word("checkingStatement")}
+            </p>
+          )}
           {error && (
             <p role="alert" className="rounded-lg border border-destructive p-4 text-sm">
               {copy(error)}
@@ -1015,17 +1104,30 @@ function ActiveWorkspace() {
                 </div>
               )}
               <MerchantSupport
-                key={session.role + "/" + (session.seller ?? "")}
+                key={"private-support/" + session.role + "/" + (session.seller ?? "")}
                 role={session.role}
               />
               <QuestionInbox
                 key={"questions/" + session.role + "/" + (session.seller ?? "")}
                 role={session.role}
               />
-              {deskMissing && (
-                <p role="alert" className="rounded-lg border border-destructive p-4">
-                  {word("unavailable")}
-                </p>
+              {deskMissing && !checking && (
+                <div
+                  role="alert"
+                  data-testid="statement-unavailable"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive p-4"
+                >
+                  <p>{word("unavailable")}</p>
+                  <button
+                    type="button"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground"
+                    data-testid="statement-retry"
+                    onClick={() => void run(reload)}
+                  >
+                    <RefreshCw size={17} aria-hidden />
+                    {copy("Vernieuwen")}
+                  </button>
+                </div>
               )}
               {desk && (
                 <MerchantNav
@@ -1050,28 +1152,34 @@ function ActiveWorkspace() {
                   ]}
                 />
               )}
-              {desk && !deskMissing && section === "overview" && (
+              {desk && complete && section === "overview" && (
                 <MerchantToday
-                  key={desk.summary.seller}
+                  key={"today/" + desk.summary.seller}
                   data={desk}
                   showOrder={showOrder}
                   details={() => setSection("payments")}
                 />
               )}
-              {desk && section === "simulator" && <PayoutPractice key={desk.summary.seller} />}
+              {desk && section === "simulator" && (
+                <PayoutPractice key={"simulator/" + desk.summary.seller} />
+              )}
               {desk && section === "picking" && (
                 <Picking stock={stock} offers={offers} showOrder={showOrder} />
               )}
               {desk && section === "invoices" && (
                 <ConnectedInvoices
-                  key={desk.summary.seller + "/" + desk.summary.asOf}
+                  key={"invoices/" + desk.summary.seller + "/" + desk.summary.asOf}
                   seller={desk.summary.seller}
                   company={desk.summary.company}
                   showOrder={showOrder}
                 />
               )}
-              {desk && !deskMissing && section === "payments" && (
-                <MerchantFinance key={desk.summary.seller} s={desk.summary} showOrder={showOrder} />
+              {desk && complete && section === "payments" && (
+                <MerchantFinance
+                  key={"payments/" + desk.summary.seller}
+                  s={desk.summary}
+                  showOrder={showOrder}
+                />
               )}
               {session.role === "admin" &&
                 queue?.testMerchantReview &&
@@ -1202,9 +1310,19 @@ function ActiveWorkspace() {
                   rows={annual}
                 />
               )}
+              {weeklyPreview &&
+                session.role === "seller" &&
+                session.seller &&
+                visible("payments") && (
+                  <SellerWeeklyPreview
+                    key={"weekly-preview/" + session.seller}
+                    seller={session.seller}
+                    version={orders}
+                  />
+                )}
               {visible("payments") && (
                 <SellerReport
-                  key={session.role + "/" + (session.seller ?? "")}
+                  key={"report/" + session.role + "/" + (session.seller ?? "")}
                   admin={session.role === "admin"}
                   shops={
                     session.role === "admin"
@@ -1236,7 +1354,7 @@ function ActiveWorkspace() {
               )}
               {visible("products") && (
                 <ProductWorkspace
-                  key={session.seller}
+                  key={"products/" + session.seller}
                   active={!!desk}
                   offers={offers}
                   stock={stock}
@@ -1297,7 +1415,7 @@ function ActiveWorkspace() {
                       {copy("Nog geen orders binnen je bevoegdheid.")}
                     </p>
                   )}
-                  {desk && !deskMissing && windowPage?.number && orders.length === 1 && (
+                  {desk && complete && windowPage?.number && orders.length === 1 && (
                     <ReceiptTrace s={desk.summary} order={orders[0].id} />
                   )}
                   {orders.map((order) => (

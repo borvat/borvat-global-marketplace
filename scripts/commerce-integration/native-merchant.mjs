@@ -13,6 +13,7 @@ import {
   testCapture,
   refundCredit,
 } from "../../packages/commerce-server/refunds.mjs";
+import { nativeTestDocuments } from "../../packages/commerce-server/test-native-documents.mjs";
 import { installInvoiceRoutes } from "../../packages/commerce-server/test-invoicing.mjs";
 import {
   reviewInvoiceWeeks,
@@ -117,11 +118,12 @@ export async function nativeMerchantChecks({ receivers, report, save }) {
     { id: a, company: "TEST-A", name: "Test A" },
     { id: b, company: "TEST-B", name: "Test B" },
   ];
+  const verifiedReceivers = nativeTestDocuments(receivers);
   const open = () => {
     store = new CommerceStore({
       path: join(dir, "shop.sqlite"),
       now: () => clock,
-      receivers,
+      receivers: verifiedReceivers,
       checkoutPolicy: "separate",
       testMailbox: { capture: "local-only", label: (v) => v },
       testFees: new Map(

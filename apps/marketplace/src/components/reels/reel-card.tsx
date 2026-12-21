@@ -1,198 +1,149 @@
+import { useStoreMarket } from "@/hooks/use-store-market";
+import { videoLabels } from "@/lib/catalog/store-videos";
 import { Link } from "@tanstack/react-router";
-import { useState, useSyncExternalStore } from "react";
-import { useIsolatedCommerceAdapter } from "@/components/commercial/use-isolated-commerce";
-import {
-  assertOfferSellable,
-  buildTrackingEvent,
-  type ApprovedOfferSnapshot,
-  type ProductReel,
-} from "@/lib/reels/domain";
-import { recordReelEvent } from "@/lib/reels/repository";
+import { useContext, useState, useSyncExternalStore } from "react";
+import { ApplicationContext } from "@/components/commercial/application-context";
+import type { CommercialDemoAdapter } from "@/lib/commercial/demo-adapter";
+import { assertOfferSellable, type ProductReel } from "@/lib/reels/domain";
+import { eligibleReel } from "@/lib/reels/availability";
+import type { InventoryResolution } from "@/lib/inventory/domain";
 import { shoppableReelState } from "@/lib/reels/shoppable";
 import { TrustBadge } from "@/components/trust/trust-badge";
-import { applyInventorySnapshots } from "@/lib/inventory/domain";
-import { useInventorySnapshots } from "@/components/inventory/use-inventory";
+import { storeMoney } from "@/lib/catalog/store-market";
+import { formatEur } from "@/lib/format";
 
-function sessionId(): string {
-  const key = "borvat-reel-session";
-  const existing = window.sessionStorage.getItem(key);
-  if (existing) return existing;
-  const created = crypto.randomUUID();
-  window.sessionStorage.setItem(key, created);
-  return created;
+type Props = { reel: ProductReel; inventory?: InventoryResolution };
+export function ReelCard({ reel, inventory }: Props) {
+  const market = useStoreMarket(),
+    ui = videoLabels[market.language];
+
+  const demo = useContext(ApplicationContext);
+  if (demo) return <IsolatedCard key={reel.id} reel={reel} adapter={demo} />;
+  if (!inventory || !reel.mediaUrl || !eligibleReel(reel, inventory)) return null;
+  return (
+    <article className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card">
+      <video
+        controls
+        playsInline
+        preload="none"
+        aria-label={reel.title}
+        src={reel.mediaUrl}
+        poster={reel.posterUrl ?? undefined}
+        className="aspect-[9/16] max-h-[60vh] w-full bg-black object-contain"
+      />
+      <div className="flex flex-1 flex-col items-start gap-3 p-4">
+        <h2 className="break-words text-lg font-bold" dir="auto">
+          {reel.title}
+        </h2>
+        <p className="break-words text-sm" dir="auto">
+          {reel.caption}
+        </p>
+        <p className="font-semibold">
+          <bdi>{reel.variantName}</bdi> · {reel.packQuantity}× ·{" "}
+          {storeMoney(reel.priceCentsSnapshot, market)}
+        </p>
+        <TrustBadge commerceSellerId={reel.commerceSellerId} sellerId={reel.sellerId} compact />
+        <Link
+          to="/product/$id"
+          params={{ id: reel.productId }}
+          search={{ offer: reel.offerId, reel: reel.id }}
+          className="mt-auto block w-full rounded-xl bg-brand px-4 py-3 text-center font-bold text-brand-foreground"
+        >
+          {ui.offer}
+        </Link>
+      </div>
+    </article>
+  );
 }
 
-export function ReelCard({ reel }: { reel: ProductReel }) {
-  const adapter = useIsolatedCommerceAdapter();
+/** The local adapter owns its entire catalogue. Never request media, badges,
+ * tracking or availability from a remote service in a rehearsal. */
+function IsolatedCard({ reel, adapter }: { reel: ProductReel; adapter: CommercialDemoAdapter }) {
   const snapshot = useSyncExternalStore(
     adapter.subscribe,
     adapter.getSnapshot,
     adapter.getServerSnapshot,
   );
-  const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
-  const [message, setMessage] = useState("");
-  const inCart = selectedOfferId
-    ? (snapshot.cart.find((line) => line.offerId === selectedOfferId)?.quantity ?? 0)
-    : 0;
-  const inventory = useInventorySnapshots([reel.offerId]);
-  const shop = shoppableReelState({
-    reel,
-    offers: applyInventorySnapshots(snapshot.offers, inventory),
-    selectedOfferId,
-    quantityInCart: inCart,
-  });
-  const product = snapshot.products.find((item) => item.id === reel.productId);
-  if (!shop.visible) return null;
-  const { offers, selected } = shop;
-
-  const track = (type: "product_click" | "add_to_cart") => {
-    void recordReelEvent(
-      buildTrackingEvent({
-        reelId: reel.id,
-        productId: reel.productId,
-        offerId: reel.offerId,
-        sellerId: reel.sellerId,
-        type,
-        sessionId: sessionId(),
-      }),
-    ).catch(() => undefined);
-  };
-
-  const addToCart = async () => {
-    setMessage("");
-    if (!selected || !shop.canAdd) {
-      setMessage(
-        shop.reason === "variant_required"
-          ? "Kies eerst een variant."
-          : shop.reason === "out_of_stock"
-            ? "Uitverkocht."
-            : shop.reason === "price_changed"
-              ? "De prijs is gewijzigd. Bekijk het product opnieuw."
-              : "Dit aanbod is niet meer beschikbaar.",
-      );
+  const [id, choose] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
+  const count = (view: typeof snapshot) =>
+    view.cart.find((line) => line.offerId === reel.offerId)?.quantity ?? 0;
+  const read = (view: typeof snapshot) =>
+    shoppableReelState({
+      reel,
+      offers: view.offers,
+      selectedOfferId: id,
+      quantityInCart: count(view),
+    });
+  const current = read(snapshot);
+  if (!current.visible) return null;
+  function add() {
+    const view = adapter.getSnapshot();
+    const next = read(view);
+    if (!next.visible || !next.canAdd || !next.selected) {
+      setNotice("Dit aanbod is gewijzigd. Controleer het opnieuw.");
       return;
     }
+    const item = next.selected;
     try {
-      const offer: ApprovedOfferSnapshot = {
-        id: selected.productId,
-        sellerId: reel.sellerId,
-        commerceSellerId: selected.sellerId,
-        offerId: selected.id,
-        skuId: selected.skuId,
-        variantName: selected.variant,
-        packQuantity: selected.packQuantity,
-        offerState: selected.state,
-        title: reel.title,
-        priceCents: selected.priceCents,
-        stock: selected.availabilityExample,
-        isActive: selected.state === "published",
-      };
-      // MVP: only the reel's linked offer is purchasable here, matching the
-      // attribution rule. Other options remain on the product page.
-      assertOfferSellable(reel, offer, inCart);
-      // Adding to cart does not reserve stock. Reservation happens only on
-      // the order server when the order is placed, so the last unit cannot
-      // be held or sold twice from browser clients.
-      adapter.setQuantity(selected.id, inCart + 1);
-      track("add_to_cart");
-      setMessage("Toegevoegd aan je mandje.");
-    } catch (cause) {
-      setMessage(cause instanceof Error ? cause.message : "Toevoegen is niet gelukt.");
+      assertOfferSellable(
+        reel,
+        {
+          id: item.productId,
+          sellerId: reel.sellerId,
+          commerceSellerId: item.sellerId,
+          offerId: item.id,
+          skuId: item.skuId,
+          variantName: item.variant,
+          packQuantity: item.packQuantity,
+          offerState: item.state,
+          title: reel.title,
+          priceCents: item.priceCents,
+          stock: item.availabilityExample,
+          isActive: item.state === "published",
+        },
+        count(view),
+      );
+      adapter.setQuantity(item.id, count(view) + 1);
+      setNotice("Toegevoegd aan je testmandje.");
+    } catch {
+      setNotice("Controleer het aanbod opnieuw.");
     }
-  };
-
+  }
   return (
-    <article className="relative mx-auto aspect-[9/16] w-full max-w-md overflow-hidden rounded-2xl bg-black text-white">
-      {reel.mediaUrl ? (
-        <video
-          className="h-full w-full object-cover"
-          src={reel.mediaUrl}
-          poster={reel.posterUrl ?? undefined}
-          controls
-          playsInline
-          preload="metadata"
-        />
-      ) : (
-        <div className="flex h-full items-center justify-center p-6 text-center">{reel.title}</div>
-      )}
-      <div className="absolute inset-x-0 bottom-0 space-y-3 bg-gradient-to-t from-black/85 to-transparent p-4 pt-16">
-        <div>
-          <h2 className="font-bold">{reel.title}</h2>
-          <p className="text-sm text-white/85">{reel.caption}</p>
-        </div>
-        <section
-          aria-label="Product"
-          className="space-y-3 rounded-2xl bg-black/55 p-3 backdrop-blur"
+    <article className="space-y-3 rounded-2xl border p-4">
+      <h2 className="text-xl font-bold">{reel.title}</h2>
+      <p>{reel.caption}</p>
+      {current.offers.map((item) => (
+        <button
+          type="button"
+          className="rounded-xl border p-3"
+          key={item.id}
+          aria-pressed={id === item.id}
+          disabled={item.availabilityExample < 1}
+          onClick={() => choose(item.id)}
         >
-          <div className="flex items-center gap-3">
-            {reel.posterUrl ? (
-              <img src={reel.posterUrl} alt="" className="h-14 w-14 rounded-xl object-cover" />
-            ) : (
-              <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-white/15 text-xs">
-                BORVAT
-              </div>
-            )}
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-bold">{product?.title ?? reel.title}</p>
-              <p className="text-sm text-white/80">
-                {selected
-                  ? `€${(selected.priceCents / 100).toFixed(2)} · ${
-                      shop.remainingStock > 0 ? `${shop.remainingStock} op voorraad` : "Uitverkocht"
-                    } · ${selected.sellerName}`
-                  : "Kies een variant voor prijs en voorraad"}
-              </p>
-              {inCart > 0 && <p className="text-xs text-white/70">{inCart} in je mandje</p>}
-              <TrustBadge commerceSellerId={reel.commerceSellerId} compact />
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Variant">
-            {offers.map((offer) => (
-              <button
-                key={offer.id}
-                type="button"
-                role="radio"
-                aria-checked={selected?.id === offer.id}
-                disabled={offer.availabilityExample < 1}
-                onClick={() => setSelectedOfferId(offer.id)}
-                className={`rounded-full border px-3 py-2 text-sm disabled:opacity-40 ${
-                  selected?.id === offer.id
-                    ? "border-white bg-white font-bold text-black"
-                    : "border-white/60 text-white"
-                }`}
-              >
-                {offer.variant} · {offer.packQuantity}× · €{(offer.priceCents / 100).toFixed(2)}
-                {offer.availabilityExample < 1 ? " · uitverkocht" : ""}
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            onClick={() => void addToCart()}
-            disabled={!shop.canAdd}
-            className="block w-full rounded-xl bg-white px-4 py-3 text-center font-bold text-black disabled:opacity-50"
-          >
-            {shop.reason === "variant_required"
-              ? "Kies eerst een variant"
-              : shop.reason === "out_of_stock"
-                ? "Uitverkocht"
-                : "In winkelmand"}
-          </button>
-          <Link
-            to="/product/$id"
-            params={{ id: reel.productId }}
-            search={{ offer: reel.offerId } as never}
-            onClick={() => track("product_click")}
-            className="block rounded-xl border border-white/70 px-4 py-3 text-center font-bold text-white"
-          >
-            شوف المنتج على بورفات
-          </Link>
-        </section>
-        {message && (
-          <p role="status" className="text-sm">
-            {message}
-          </p>
-        )}
-      </div>
+          {item.sellerName} · {item.variant} · {item.packQuantity}× · {formatEur(item.priceCents)}
+        </button>
+      ))}
+      <button
+        type="button"
+        onClick={add}
+        className="block rounded-xl bg-brand p-3 text-brand-foreground"
+        disabled={!current.canAdd}
+      >
+        {current.reason === "variant_required"
+          ? "Kies eerst een variant"
+          : current.reason === "price_changed"
+            ? "Prijs gewijzigd"
+            : current.reason === "out_of_stock"
+              ? "Uitverkocht"
+              : "In winkelmand"}
+      </button>
+      <Link to="/product/$id" params={{ id: reel.productId }} search={{ offer: reel.offerId }}>
+        Bekijk het product
+      </Link>
+      <p role="status">{notice}</p>
     </article>
   );
 }

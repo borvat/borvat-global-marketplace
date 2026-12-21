@@ -74,6 +74,9 @@ export async function withdrawalJourney({
   await tid(buyer, "fill-example").click();
   await tid(buyer, "quote-ready").waitFor();
   assert.equal(await cents(buyer, "checkout-total"), 6085);
+  const disclosure = tid(buyer, "checkout-withdrawal-info");
+  assert.match(await disclosure.innerText(), /Se rétracter du contrat/);
+  assert.match(await disclosure.innerText(), /confirmation au format e-mail/);
   await tid(buyer, "checkout-acceptTest").check();
   await tid(buyer, "place-order-button").click();
   const id = await tid(buyer, "server-order-id").innerText();
@@ -81,6 +84,17 @@ export async function withdrawalJourney({
   const panel = (p) => tid(card(p), "withdrawals-demo-b");
   const open = (p) => tid(card(p), "withdraw-demo-b");
   const receipt = (p, n = 1) => tid(panel(p), "withdrawal-" + n);
+  const otherBrowser = await tab(390);
+  await otherBrowser.goto(origin + "/?country=BE&lang=fr");
+  await tid(otherBrowser, "footer-withdrawal").click();
+  const limit = tid(otherBrowser, "guest-session-limit");
+  await limit.waitFor();
+  assert.match(await limit.innerText(), /autre appareil/);
+  assert.equal(await tid(otherBrowser, "server-order").count(), 0);
+  assert.equal(await tid(otherBrowser, "server-login").count(), 0);
+  await shot(otherBrowser, "fr-BE-withdraw-other-browser-390");
+  await otherBrowser.close();
+  pass("A new guest browser reaches a clear test-session limit, with no order details and no sign-in requirement.");
   const unpaid = await stock();
   assert.deepEqual(unpaid, [before[0] - 2, before[1] - 1]);
   assert.equal(await open(buyer).count(), 0);
@@ -90,7 +104,14 @@ export async function withdrawalJourney({
     .locator('[data-testid="server-payment"][data-status="succeeded"]')
     .waitFor();
   watch(buyer);
-  await tid(buyer, "buyer-refresh").click();
+  // A guest can return from the storefront, without opening sign-in first.
+  await buyer.goto(origin + "/?country=BE&lang=fr");
+  const entry = tid(buyer, "footer-withdrawal");
+  assert.equal(await entry.innerText(), "Se rétracter du contrat");
+  await entry.click();
+  await buyer.waitForURL(/\/requests\?[^#]*country=BE/);
+  await card(buyer).waitFor();
+  assert.equal(await tid(buyer, "server-login").count(), 0);
   await open(buyer).locator("summary").click();
   assert.ok(await tid(buyer, "withdraw-next").isDisabled());
   await tid(buyer, "withdraw-everything").click();

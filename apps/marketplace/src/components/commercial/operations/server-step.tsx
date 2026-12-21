@@ -1,3 +1,4 @@
+import { ReturnCount } from "./merchant/return-count";
 import { ParcelName, PlanChoice } from "./parcel-plan";
 import { useState } from "react";
 import { commerceApi, type ServerOrder } from "../../../lib/commercial/server-adapter";
@@ -20,7 +21,7 @@ const labels: Record<string, string> = {
   pack: "Verpakken",
   ship: "Leverbon boeken",
   invoice: "Factuur boeken",
-  return: "Gedeeltelijke retour ontvangen",
+  return: "Ontvangst retour boeken",
   credit: "Creditnota boeken",
   receipt: "Testontvangst in Accounting boeken",
   refund: "Testterugbetaling in Accounting boeken",
@@ -42,7 +43,10 @@ export function ServerStep({
   const copy = useShopCopy();
   const lines = order.lines.filter((line) => line.sellerId === portion.sellerId);
   const [selected, setSelected] = useState(portion.returnNotice?.offerId ?? lines[0]?.offerId),
-    [quantity, setQuantity] = useState(portion.returnNotice?.units ?? 1);
+    [entered, setQuantity] = useState(portion.returnNotice?.units ?? 1),
+    [count, setCount] = useState("");
+  const check = portion.testReturnScan && portion.returnNotice;
+  const quantity = check ? (/^[1-9][0-9]*$/.test(count) ? Number(count) : 0) : entered;
   const item = lines.find((line) => line.offerId === selected);
   const priorUnits = (portion.priorReturns ?? []).reduce(
     (sum, entry) => sum + (entry.return.lineId === item?.skuId ? Number(entry.return.quantity) : 0),
@@ -120,7 +124,21 @@ export function ServerStep({
       {action === "pick" && portion.parcelLimit && (
         <PlanChoice portion={portion} lines={lines} selected={parcels} change={selectCount} />
       )}
-      {action === "return" && (
+      {action === "return" && check && item && (
+        <ReturnCount
+          seller={portion.sellerId}
+          title={copy(item.title)}
+          sku={item.skuId}
+          expected={check.units}
+          value={count}
+          change={setCount}
+          valid={!!valid}
+        />
+      )}
+      {action === "return" && check && !item && (
+        <p role="alert">{copy("Controleer het artikel en aantal op de retourmelding.")}</p>
+      )}
+      {action === "return" && !check && (
         <>
           <label className="block text-sm">
             {copy("Artikel voor retour")}

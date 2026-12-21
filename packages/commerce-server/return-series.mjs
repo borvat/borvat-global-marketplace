@@ -12,6 +12,29 @@ export const changed = () => fail("RETURN_ROUND_CHANGED", 409);
 export const roundOf = (part) => (part.priorReturns?.length ?? 0) + 1;
 export const isSeriesAction = (action) =>
   ["return", "inspect", "credit", "refund"].includes(action);
+// An installed test mandate can never fall through to the older warehouse
+// contract, even if a worker reopens the lab without the invoice reader.
+// Check before every dependent operation and again before applying a reply.
+export function assignedIssuer(store, order, seller, company, refs, state) {
+  const profile = store.testInvoicing;
+  if (profile?.scope === "isolated-invoice-route-v1") {
+    const source = profile.intent(order, seller, company);
+    profile.applied(source, refs, state);
+    return source;
+  }
+  if (
+    profile ||
+    refs.invoice?.testIssuer ||
+    refs.credit?.testIssuer ||
+    store.db
+      .prepare(
+        "SELECT 1 FROM sqlite_schema WHERE type='table' AND name IN ('test_invoice_bindings','test_invoice_choices') LIMIT 1",
+      )
+      .get()
+  )
+    fail("INVOICE_ROUTE_REQUIRED", 409);
+  return null;
+}
 export function readReferences(raw) {
   const { priorReturns, ...references } = raw;
   if (
@@ -335,4 +358,34 @@ export function actionScope(raw, action, round, receiver, key) {
           }
         : {},
   };
+}
+
+// Each return round consumes a distinct prefix of physical SKU units. A
+// withdrawal and a parcel notice can concern the same units. Only reserve
+// the union. An explicit warehouse arrival always outranks a timer.
+export function firstNotices(part, offerId, prior, units, notice) {
+  // A buyer can withdraw first and register a parcel afterwards. Overlapping
+  // units keep their original clock. Only additional units start a new one.
+  const chunks = [];
+  let position = 0,
+    left = units;
+  const allocate = (count, at) => {
+    if (!count) return;
+    const previous = chunks.at(-1);
+    if (previous?.at === at) previous.units += count;
+    else chunks.push({ units: count, at });
+    left -= count;
+  };
+  for (const entry of part.withdrawals?.entries ?? []) {
+    const n = entry.items.find((i) => i.offerId === offerId)?.units ?? 0;
+    const overlap = Math.max(
+      0,
+      Math.min(prior + units, position + n) - Math.max(prior, position),
+    );
+    allocate(overlap, Math.min(notice, Date.parse(entry.receivedAt)));
+    position += n;
+    if (!left) break;
+  }
+  allocate(left, notice);
+  return chunks;
 }

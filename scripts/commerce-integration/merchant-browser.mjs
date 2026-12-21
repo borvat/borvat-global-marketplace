@@ -169,6 +169,8 @@ export async function merchantJourney({
   await shot(page, "nl-NL-practice");
   await el("payout-open").click();
   await el("merchant-finance").waitFor();
+  assert.match(await el("impact-next").innerText(), /50,00/);
+  assert.equal(await el("impact-later").count(), 0);
   await el("week-2026-12-23").locator("summary").click();
   await el("week-2026-12-23").locator(".md-entries button").first().click();
   assert.equal(await el("trace-due").getAttribute("dateTime"), "2026-12-23");
@@ -177,6 +179,43 @@ export async function merchantJourney({
   await el("practice-list").click();
   await el("practice-back").click();
   assert.equal(await el("split-count").inputValue(), "5");
+  await el("split-count").fill("15");
+  await el("payout-open").click();
+  assert.match(await el("impact-next").innerText(), /25,00/);
+  assert.match(await el("impact-later").innerText(), /25,00/);
+  assert.equal(await el("impact-uncovered").count(), 0);
+  await el("hold-impact").scrollIntoViewIfNeeded();
+  await shot(page, "nl-practice-split-impact");
+  await el("practice-back").click();
+  await el("old-amount").fill("120,00");
+  await el("payout-open").click();
+  assert.match(await el("impact-next").innerText(), /25,00/);
+  assert.match(await el("impact-later").innerText(), /75,00/);
+  assert.match(await el("impact-uncovered").innerText(), /20,00/);
+  await el("hold-impact").scrollIntoViewIfNeeded();
+  await shot(page, "nl-practice-uncovered");
+  await el("practice-back").click();
+  await el("scenario").selectOption("day20");
+  await el("payout-open").click();
+  assert.match(await el("payout-next").innerText(), /100,00/);
+  assert.equal(await el("hold-impact").count(), 0);
+  assert.equal(await el("week-2026-12-02").locator("time").count(), 0);
+  for (const due of ["2026-12-16", "2026-12-23"])
+    assert.equal(
+      await el("week-" + due)
+        .locator("time")
+        .getAttribute("dateTime"),
+      "2026-12-30",
+    );
+  await el("desk-weeks").scrollIntoViewIfNeeded();
+  await shot(page, "nl-practice-carried");
+  await el("practice-back").click();
+  pass(
+    "Release on day twenty preserves both original due dates and includes only the uncovered earnings on 30 December. A fully paid week has no new payout date.",
+  );
+  pass(
+    "Deferring 15 of 20 receipts splits an older EUR 50 hold equally between the two Wednesdays. A EUR 120 hold leaves only EUR 20 uncovered.",
+  );
   await nav("overview");
   await el("merchant-today").waitFor();
   const afterPractice = (await desk(page)).data.summary;

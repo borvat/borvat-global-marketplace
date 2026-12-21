@@ -1,0 +1,69 @@
+import { useStoreMarket } from "@/hooks/use-store-market";
+import { videoLabels } from "@/lib/catalog/store-videos";
+import { Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { linkedOffer, type ProductSearch, type ProductQuote } from "@/lib/catalog/buyer-cart";
+import type { ProductReel } from "@/lib/reels/domain";
+import { listPublishedReelsForProduct } from "@/lib/reels/repository";
+import { useReelOffers } from "./use-reel-offers";
+
+/** The generic product basket cannot represent offer, SKU or pack.
+ * The buyer must explicitly leave this view to look at the base product. */
+export function ProductVideoSelection({
+  product,
+  selection,
+}: {
+  product: ProductQuote;
+  selection: ProductSearch;
+}) {
+  const market = useStoreMarket(),
+    ui = videoLabels[market.language];
+
+  const { offer, reel, blocked } = selection;
+  const [clips, setClips] = useState<ProductReel[] | null>(null);
+  useEffect(() => {
+    let active = true;
+    if (!offer || blocked) return;
+    void listPublishedReelsForProduct(product.id, { offer, reel })
+      .then((list) => {
+        if (active) setClips(list);
+      })
+      .catch(() => {
+        if (active) setClips([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [product.id, offer, reel, blocked]);
+  const { visible, resolution } = useReelOffers(clips ?? []);
+  const selected = linkedOffer(selection, product, visible);
+  const loading =
+    !blocked && offer && (!clips || (clips.length > 0 && resolution.status === "loading"));
+  return (
+    <section className="my-4 space-y-3 rounded-xl border p-4" data-testid="linked-product">
+      <h2 className="font-bold">{ui.selection}</h2>
+      <div role="status">
+        {loading ? (
+          ui.checkingOffer
+        ) : selected ? (
+          <>
+            <p className="font-bold">
+              <bdi>{selected.variantName}</bdi> · {selected.packQuantity}×
+            </p>
+            <p>{ui.locked}</p>
+          </>
+        ) : (
+          <p>{ui.changed}</p>
+        )}
+      </div>
+      <Link
+        to="/product/$id"
+        params={{ id: product.id }}
+        search={{}}
+        className="inline-block font-bold text-brand underline"
+      >
+        {ui.base}
+      </Link>
+    </section>
+  );
+}

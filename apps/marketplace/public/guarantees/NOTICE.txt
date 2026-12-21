@@ -1,0 +1,22 @@
+European Commission · EU harmonised notice on the legal guarantee of conformity
+Source: https://commission.europa.eu/publications/practical-guidelines-and-high-resolution-vector-files-eu-notice-and-label-product-guarantees_en
+Publisher: European Commission, Directorate-General for Justice and Consumers
+Downloaded on 20 December 2026. Unmodified full-colour RGB files for online display.
+Guidance: https://commission.europa.eu/document/download/3e4dbee6-8184-4256-923d-c52551c7e9f0_en?filename=Practical%20guidelines%20Harmonised%20Label%26Notice%20product%20guarantees_ARES%2027042026.pdf
+PNG archive: https://commission.europa.eu/document/download/dbd46ba2-77d2-4a74-ad52-120bc7bf02ea_en?filename=PNG%20and%20JPG.zip
+Archive SHA-256: 93b4ac17c0904a5cddbef51c590a22e23ab817f3ed034e27f3290f7f5bb7178a
+
+The notice is separate from any voluntary producer durability guarantee.
+These official notices do not imply endorsement of BORVAT by the European Union.
+
+eu-nl.png — PNG/Legal guarantee_notice_NL.png
+SHA-256: 5b154e76ecd3b38c60f0f3d895336dee8a437f3a2f62a4f827af48d0d2502a7d
+QR: https://europa.eu/youreurope/citizens/consumers/shopping/guarantees-returns/index_nl.htm
+
+eu-de.png — PNG/Legal guarantee_notice_DE.png
+SHA-256: 1a9a521cca675709ddf0ec341d9d3d40b18dfb47756754b29cbfe38a5d6027b8
+QR: https://europa.eu/youreurope/citizens/consumers/shopping/guarantees-returns/index_de.htm
+
+eu-fr.png — PNG/Legal guarantee_notice_FR.png
+SHA-256: ab882f710545493e2fcbf47f3fe2a509b8b6c093c4a864c92ffc8d9b4ea2bdb1
+QR: https://europa.eu/youreurope/citizens/consumers/shopping/guarantees-returns/index_fr.htm

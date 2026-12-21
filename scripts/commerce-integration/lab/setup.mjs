@@ -24,6 +24,7 @@ export function setupLab(
     catalogCheck = false,
     shortfallCheck = false,
     merchantCheck = false,
+    statementCheck = false,
   } = {},
 ) {
   if (
@@ -64,7 +65,7 @@ export function setupLab(
   };
   try {
     writeFileSync(join(dir, ".borvat-synthetic-only"), "");
-    if (merchantCheck) catalog = merchantCatalog(catalog);
+    if (merchantCheck) catalog = merchantCatalog(catalog, statementCheck);
     const sellers = catalog.stores.map((s) => ({
       id: s.id,
       company: s.companyId,

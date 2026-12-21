@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { listingLabels } from "../src/lib/catalog/store-listing";
 import {
   attachPublicSellerNames,
   publicSellerName,
@@ -38,8 +39,17 @@ test("seller offers are attributed to the seller/store, never BORVAT", () => {
   assert.match(hook, /does not approve the seller/);
 
   const product = read("../src/routes/product.$id.tsx");
-  assert.match(product, /Verkocht door \$\{shopName\}/);
-  assert.match(product, /Verkoper op BORVAT/);
+  assert.match(
+    product,
+    /shopName\s*\?\s*ui\.soldBy\.replace\("\{seller\}",\s*\(\)\s*=>\s*shopName\)\s*:\s*ui\.genericSeller/,
+  );
+  assert.equal(listingLabels.nl.soldBy, "Verkocht door {seller}");
+  assert.equal(listingLabels.nl.genericSeller, "Verkoper op BORVAT");
+  for (const labels of Object.values(listingLabels)) {
+    assert.equal(labels.soldBy.match(/\{seller\}/g)?.length, 1);
+    assert.ok(!labels.soldBy.includes("BORVAT"));
+    assert.notEqual(labels.genericSeller.toUpperCase(), "BORVAT");
+  }
   assert.doesNotMatch(product, /full_name|\|\| "Borvat"/);
 });
 
@@ -74,6 +84,8 @@ test("catalog and product pages make no stale delivery, payment or discount clai
     "../src/routes/product.$id.tsx",
     "../src/routes/index.tsx",
     "../src/routes/__root.tsx",
+    "../src/routes/seller.$id.tsx",
+    "../src/components/trust/seller-trust-storefront.tsx",
     "../src/components/site-header.tsx",
   ]) {
     const source = read(path);
