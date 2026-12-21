@@ -1169,13 +1169,14 @@
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.dashboard.tsx",
       "before": "1eb9babd10949514027ee69ddbe99cb7e54223d0843b85693a750a72cee906c1",
-      "after": "f821a11ce91f375fdfa94c9f41de764dfd57b5b6bd188cb669a5160083d15768",
+      "after": "76fa63b47091c0c752c2c19edce826c3076983fecc87729930352952ac2d1980",
       "reason": "Show account workload counts and links to the shop, reports and separate assistance channels. Remove the unqualified total of all order lines.",
       "previousReviewedAfterHashes": [
         "2192be06f6ca534505466e9ec097ce1cfb96d9b7f3f577162fd39859e7883870",
-        "e15b0a1dab7d497a101e7f122101ab334e7fe06a6fda0cd885cb37c7e59f3d05"
+        "e15b0a1dab7d497a101e7f122101ab334e7fe06a6fda0cd885cb37c7e59f3d05",
+        "f821a11ce91f375fdfa94c9f41de764dfd57b5b6bd188cb669a5160083d15768"
       ],
-      "previousReviewedAfter": "e15b0a1dab7d497a101e7f122101ab334e7fe06a6fda0cd885cb37c7e59f3d05"
+      "previousReviewedAfter": "f821a11ce91f375fdfa94c9f41de764dfd57b5b6bd188cb669a5160083d15768"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.finances.tsx",
@@ -1348,12 +1349,13 @@
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.shipping.tsx",
       "before": "73a24acaa9f38561f6af4ab6cdd41c192ea338ff9a43ee24945174eabab79c32",
-      "after": "13619fb2246b42a9374c6716a19c3c21a3423882f2f88ffffe79d6ab2f5a7c19",
-      "reason": "Apply the existing formatter. The normalized TypeScript/JSX emission matches the reviewed 9b45477 source. Keep manager navigation and shared status helpers in one non-component module. Preserve component imports and labels.",
+      "after": "94e5b1b68d607a7c67eff2f268db4f3a03bd3264d27b7c2bac9eb535aa53420f",
+      "reason": "Replace fictitious shipment controls with an explicit store lookup and an isolated, separately assigned channel rehearsal. No label, date, charge or customer contact is supplied.",
       "previousReviewedAfterHashes": [
-        "20926a35cdb1b7a7df5391e8001e7795a4a430527fa2814a5e35acd2ea95e93f"
+        "20926a35cdb1b7a7df5391e8001e7795a4a430527fa2814a5e35acd2ea95e93f",
+        "13619fb2246b42a9374c6716a19c3c21a3423882f2f88ffffe79d6ab2f5a7c19"
       ],
-      "previousReviewedAfter": "20926a35cdb1b7a7df5391e8001e7795a4a430527fa2814a5e35acd2ea95e93f"
+      "previousReviewedAfter": "13619fb2246b42a9374c6716a19c3c21a3423882f2f88ffffe79d6ab2f5a7c19"
     },
     {
       "path": "apps/marketplace/src/routes/_authenticated/seller.store.tsx",
