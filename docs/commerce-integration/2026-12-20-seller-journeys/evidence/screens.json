@@ -1,0 +1,53 @@
+{
+  "scope": "Unedited browser captures from selected isolated checks. These are synthetic illustrations. Each belongs to its own command and fixture.",
+  "files": {
+    "today.jpg": {
+      "command": "wrap-a-work-walk-b-ch",
+      "capture": "nl-1440-first.jpg",
+      "bytes": 192072,
+      "sha256": "f91898bae550d0d2262f084a63bd6ce1d4b9d8db68f92d2397ad238401032684"
+    },
+    "shipping.jpg": {
+      "command": "shipping-view-b-ch",
+      "capture": "dispatch-borvat-de.jpg",
+      "bytes": 70242,
+      "sha256": "76eef8b2bf525243c11639143f967b3a0f7eab7cb7a6411b2e2372e0959d68d0"
+    },
+    "week.jpg": {
+      "command": "wallet-ui-b-ch",
+      "capture": "fr-320-week.jpg",
+      "bytes": 55167,
+      "sha256": "b339b8c218cde6e707eb50070997e5570f43bdc9fe0e34a19cbe1c3ce8779e78"
+    },
+    "reserve.jpg": {
+      "command": "wallet-ui-b-ch",
+      "capture": "ar-320-impact.jpg",
+      "bytes": 53833,
+      "sha256": "d511fe1587d0986cd890e3f8c2b43f85d760feb84af50c53e35e60fe1f5db3e9"
+    },
+    "handover.jpg": {
+      "command": "wrap-a-work-walk-b-ch",
+      "capture": "de-390-first.jpg",
+      "bytes": 68854,
+      "sha256": "dbdaf260a797163b44089fc53c2dd2ae43e4512287418c22a65cd4308a83e3fb"
+    },
+    "merchant.jpg": {
+      "command": "shipping-merchant-complete-ch",
+      "capture": "manager-summary-mobile.jpg",
+      "bytes": 54307,
+      "sha256": "89bdb508f8c94d4508ee9f20195fb39e3854f5f2ee2d428f031717fc7cd7dc17"
+    },
+    "stock.jpg": {
+      "command": "shipping-merchant-complete-ch",
+      "capture": "manager-inventory-mobile.jpg",
+      "bytes": 57332,
+      "sha256": "0c0029f418fa0490034d6b463404d37d5199d710aa2173b11a27271ca7bc3c44"
+    },
+    "search.jpg": {
+      "command": "shipping-merchant-complete-ch",
+      "capture": "product-overview.jpg",
+      "bytes": 117404,
+      "sha256": "1df2ff79f01baa161015d2deec79cf7eaff1bc79dfd6f3234b545adb67633285"
+    }
+  }
+}
