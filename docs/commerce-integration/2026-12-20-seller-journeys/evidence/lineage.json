@@ -1,0 +1,541 @@
+{
+  "control": "Git objects inspected before work, plus a separate head comparison on 21 December 2026 UTC. This file records history and selected deltas at the time of incorporation. It does not assert final byte identity or remote publication.",
+  "saved": "a6080c0b8dc862e728c7d49c2953e4c8fee41c83",
+  "start": "a340188f6dc388e544617d32ee021e04325f251e",
+  "default": "02243d583fb935555177d105e22ee45dc0b93a34",
+  "branchCount": 51,
+  "headsUnchangedAtRecheck": true,
+  "savedToStart": {
+    "commits": 41,
+    "paths": 123,
+    "manifestDeltas": [
+      "scripts/assign-product-images.ts",
+      "src/components/product-card.tsx",
+      "src/components/product-form.tsx",
+      "src/components/site-header.tsx",
+      "src/hooks/useSellerApplication.ts",
+      "src/hooks/useSellerData.ts",
+      "src/integrations/supabase/types.ts",
+      "src/lib/mcp/tools/analyze_catalog.ts",
+      "src/lib/mcp/tools/compare_products.ts",
+      "src/lib/mcp/tools/get_recommendations.ts",
+      "src/lib/mcp/tools/get_shop_information.ts",
+      "src/lib/mcp/tools/search_products.ts",
+      "src/routeTree.gen.ts",
+      "src/routes/__root.tsx",
+      "src/routes/_authenticated/seller.advertising.tsx",
+      "src/routes/_authenticated/seller.finances.tsx",
+      "src/routes/_authenticated/seller.onboarding.tsx",
+      "src/routes/_authenticated/seller.products.tsx",
+      "src/routes/_authenticated/wishlist.tsx",
+      "src/routes/c.$slug.tsx",
+      "src/routes/index.tsx",
+      "src/routes/product.$id.tsx",
+      "src/routes/search.tsx",
+      "src/routes/seller.$id.tsx",
+      "src/routes/store.$slug.tsx"
+    ]
+  },
+  "directMeaning": "direct refers to ancestry of the selected start. Otherwise exact counts compare files to an earlier assembly. PR 47 is relative to PR 46. Other bases are the merge bases of the source and the selected start.",
+  "pullRequests": [
+    {
+      "pr": 39,
+      "source": "a6080c0b8dc862e728c7d49c2953e4c8fee41c83",
+      "direct": true
+    },
+    {
+      "pr": 40,
+      "source": "187a06259ee65a6188610952319323e8c3efa56f",
+      "direct": true
+    },
+    {
+      "pr": 41,
+      "source": "a9f2f713ec3e05dfbccfe53c1014a461e169181d",
+      "base": "a6080c0b8dc862e728c7d49c2953e4c8fee41c83",
+      "direct": false,
+      "at": "0b4b69e229b8a373026336d8d957a01137be4465",
+      "files": 9,
+      "exact": 9,
+      "differences": []
+    },
+    {
+      "pr": 42,
+      "source": "1430887d52daaab0a8b488c409bdd50008f686b8",
+      "direct": true
+    },
+    {
+      "pr": 43,
+      "source": "236eed9496b2f941e525b5a5702db6dedcfa9699",
+      "direct": true
+    },
+    {
+      "pr": 44,
+      "source": "88341a488c90fa0594991f648359a2b4904505b7",
+      "base": "0c590d14204a1590e17ded9533a901c32b584c3d",
+      "direct": false,
+      "at": "0b4b69e229b8a373026336d8d957a01137be4465",
+      "files": 16,
+      "exact": 12,
+      "differences": [
+        "apps/marketplace/scripts/reels.test.ts",
+        "apps/marketplace/src/components/commercial/shop/product-view.tsx",
+        "apps/marketplace/src/components/reels/reel-card.tsx",
+        "apps/marketplace/src/lib/reels/repository.ts"
+      ]
+    },
+    {
+      "pr": 45,
+      "source": "3486540a37be7ea3461d18bec58b7ced17a4c3f9",
+      "base": "0c590d14204a1590e17ded9533a901c32b584c3d",
+      "direct": false,
+      "at": "0b4b69e229b8a373026336d8d957a01137be4465",
+      "files": 28,
+      "exact": 27,
+      "differences": [
+        "apps/marketplace/scripts/reels.test.ts"
+      ]
+    },
+    {
+      "pr": 46,
+      "source": "fcf3cfc7240c68cbe738148d2ee9765b37058620",
+      "base": "0c590d14204a1590e17ded9533a901c32b584c3d",
+      "direct": false,
+      "at": "0b4b69e229b8a373026336d8d957a01137be4465",
+      "files": 36,
+      "exact": 34,
+      "differences": [
+        "apps/marketplace/scripts/reels.test.ts",
+        "apps/marketplace/scripts/seller-profitability.test.ts"
+      ]
+    },
+    {
+      "pr": 47,
+      "source": "1037d4da398304de2be90d110c129432988214a4",
+      "base": "fcf3cfc7240c68cbe738148d2ee9765b37058620",
+      "direct": false,
+      "at": "0b4b69e229b8a373026336d8d957a01137be4465",
+      "files": 2,
+      "exact": 2,
+      "differences": []
+    },
+    {
+      "pr": 48,
+      "source": "d81e390aad860704fce44f7de66d998e46c85f2c",
+      "direct": true
+    },
+    {
+      "pr": 49,
+      "source": "0c9161845caaaf3673627140da0a3b96061b7e94",
+      "direct": true
+    },
+    {
+      "pr": 50,
+      "source": "a340188f6dc388e544617d32ee021e04325f251e",
+      "direct": true
+    },
+    {
+      "pr": 51,
+      "source": "fcf64a69e904886ca29a13d31adc04b1ebadf628",
+      "base": "a340188f6dc388e544617d32ee021e04325f251e",
+      "direct": false,
+      "at": "779cbbbe3fdf814e36334e4bc11b27506f7fdf22",
+      "files": 6,
+      "exact": 6,
+      "differences": []
+    },
+    {
+      "pr": 52,
+      "source": "c9c6d1b56ec11f94b11c71ffa12619b4906ed9db",
+      "base": "a340188f6dc388e544617d32ee021e04325f251e",
+      "direct": false,
+      "at": "779cbbbe3fdf814e36334e4bc11b27506f7fdf22",
+      "files": 3,
+      "exact": 1,
+      "differences": [
+        "apps/marketplace/scripts/shipping-section.test.ts",
+        "apps/marketplace/src/lib/shipping/domain.ts"
+      ]
+    },
+    {
+      "pr": 53,
+      "source": "ed8a7c96efab3ee089fd1f9352ca7911a4911925",
+      "base": "a340188f6dc388e544617d32ee021e04325f251e",
+      "direct": false,
+      "at": "779cbbbe3fdf814e36334e4bc11b27506f7fdf22",
+      "files": 4,
+      "exact": 4,
+      "differences": []
+    }
+  ],
+  "isolatedAssembly": "779cbbbe3fdf814e36334e4bc11b27506f7fdf22",
+  "reviewedContributions": {
+    "fcf64a6": {
+      "source": "fcf64a69e904886ca29a13d31adc04b1ebadf628",
+      "parent": "a340188f6dc388e544617d32ee021e04325f251e",
+      "blobs": {
+        "apps/marketplace/scripts/fairness-shadow-cycle.ts": {
+          "source": "bdeb07f0f8206f3793ef7939f01b139ec793879e",
+          "atReview": "bdeb07f0f8206f3793ef7939f01b139ec793879e"
+        },
+        "apps/marketplace/scripts/fairness-shadow-file-store.ts": {
+          "source": "756f9d0485c396d51e17353dd7299e71e7041bd4",
+          "atReview": "756f9d0485c396d51e17353dd7299e71e7041bd4"
+        },
+        "apps/marketplace/scripts/fairness-shadow.test.ts": {
+          "source": "25f1545e6a2dc2b46114a4f76e218bf0f9093968",
+          "atReview": "25f1545e6a2dc2b46114a4f76e218bf0f9093968"
+        },
+        "apps/marketplace/src/lib/fairness/shadow-persistence.ts": {
+          "source": "2452502fd8501603df3dc4f161b19adcdc17b670",
+          "atReview": "2452502fd8501603df3dc4f161b19adcdc17b670"
+        },
+        "apps/marketplace/src/lib/fairness/shadow.ts": {
+          "source": "5aac0b344972831f52135566a12bc35c3c1d666d",
+          "atReview": "5aac0b344972831f52135566a12bc35c3c1d666d"
+        },
+        "docs/fairness-nl-shadow-monitoring.md": {
+          "source": "913fd1dd13703ce6a5b86ac3f4470f9817363a2c",
+          "atReview": "913fd1dd13703ce6a5b86ac3f4470f9817363a2c"
+        }
+      },
+      "reviewedDifferences": []
+    },
+    "c9c6d1b": {
+      "source": "c9c6d1b56ec11f94b11c71ffa12619b4906ed9db",
+      "parent": "a340188f6dc388e544617d32ee021e04325f251e",
+      "blobs": {
+        "apps/marketplace/scripts/shipping-section.test.ts": {
+          "source": "9b5acc29703d1ce74e684d7e55653159b967f961",
+          "atReview": "ec349d21fec9bc810a23f6cdbf718abdccb5d771"
+        },
+        "apps/marketplace/src/lib/shipping/domain.ts": {
+          "source": "6082c1f8c36e8a9999a153b0b36482321cca2502",
+          "atReview": "f6a5239bf7b7849fa944d66faedf91f47c027853"
+        },
+        "docs/borvat-shipping-section.md": {
+          "source": "d7df4f6b188bd08d808e51ff33e5a868e9ee0711",
+          "atReview": "d7df4f6b188bd08d808e51ff33e5a868e9ee0711"
+        }
+      },
+      "reviewedDifferences": [
+        "apps/marketplace/scripts/shipping-section.test.ts",
+        "apps/marketplace/src/lib/shipping/domain.ts"
+      ]
+    },
+    "ed8a7c9": {
+      "source": "ed8a7c96efab3ee089fd1f9352ca7911a4911925",
+      "parent": "a340188f6dc388e544617d32ee021e04325f251e",
+      "blobs": {
+        "apps/marketplace/scripts/legal-guarantee.test.ts": {
+          "source": "00a571ca19d56ac28aaf08b1c0c2b68f31f743ab",
+          "atReview": "00a571ca19d56ac28aaf08b1c0c2b68f31f743ab"
+        },
+        "apps/marketplace/src/components/legal-guarantee-notice.tsx": {
+          "source": "54e73254b1aabd8426b93ff93da603e4dd12cbad",
+          "atReview": "54e73254b1aabd8426b93ff93da603e4dd12cbad"
+        },
+        "apps/marketplace/src/lib/catalog/legal-guarantee.ts": {
+          "source": "9cc61fea12378c9156ed7603e2723892239e7e7e",
+          "atReview": "9cc61fea12378c9156ed7603e2723892239e7e7e"
+        },
+        "apps/marketplace/src/routes/product.$id.tsx": {
+          "source": "342ff0f15bd02488188cb9ca2347dbb477b06111",
+          "atReview": "342ff0f15bd02488188cb9ca2347dbb477b06111"
+        }
+      },
+      "reviewedDifferences": []
+    },
+    "6689b69": {
+      "source": "6689b69ba04e3f0356770f8054342646109b1781",
+      "parent": "02243d583fb935555177d105e22ee45dc0b93a34",
+      "blobs": {
+        "apps/seller-center/.gitignore": {
+          "source": "1eae0cf6700cebfee743504d0bdeaf642a11f012",
+          "atReview": "1eae0cf6700cebfee743504d0bdeaf642a11f012"
+        },
+        "apps/seller-center/README.md": {
+          "source": "40220932e407641fc97d1e610ded44201a69f6b3",
+          "atReview": "40220932e407641fc97d1e610ded44201a69f6b3"
+        },
+        "apps/seller-center/THREE-JOURNEYS-GUIDE.md": {
+          "source": "36606bafc65a6b1394ff414a8bfb513f6866e868",
+          "atReview": "36606bafc65a6b1394ff414a8bfb513f6866e868"
+        },
+        "apps/seller-center/index.html": {
+          "source": "101ebb1a2f04f70331cd30e28e3ee9827ad3165e",
+          "atReview": "101ebb1a2f04f70331cd30e28e3ee9827ad3165e"
+        },
+        "apps/seller-center/package.json": {
+          "source": "d3c72ec311a062d671c106b4f0469324032af537",
+          "atReview": "d3c72ec311a062d671c106b4f0469324032af537"
+        },
+        "apps/seller-center/scripts/build.mjs": {
+          "source": "96293a66d5a1b484572cee3428879803e13b3b62",
+          "atReview": "96293a66d5a1b484572cee3428879803e13b3b62"
+        },
+        "apps/seller-center/scripts/serve.mjs": {
+          "source": "6f29b04a082bb50c3eb18a5845149e1dc0ab2806",
+          "atReview": "c270075f956a7ad18ec89105ac653ee91946e49d"
+        },
+        "apps/seller-center/src/app.js": {
+          "source": "83512157b38bb8dba8abd260272c876446d23ff6",
+          "atReview": "83512157b38bb8dba8abd260272c876446d23ff6"
+        },
+        "apps/seller-center/src/styles.css": {
+          "source": "bfd8a4c9b6e5e432b1d9de8b52886020d28f373e",
+          "atReview": "bfd8a4c9b6e5e432b1d9de8b52886020d28f373e"
+        },
+        "apps/seller-center/tests/seller-center.test.mjs": {
+          "source": "c5fd0b3235d604326d30a1deb16b4b82621b1c83",
+          "atReview": "c5fd0b3235d604326d30a1deb16b4b82621b1c83"
+        },
+        "docs/design/seller-center-pro-20261220/README.md": {
+          "source": "27de9cd1840abaed76315c85c88918157c2006ff",
+          "atReview": "27de9cd1840abaed76315c85c88918157c2006ff"
+        },
+        "docs/design/seller-center-pro-20261220/THREE-JOURNEYS-GUIDE.md": {
+          "source": "36606bafc65a6b1394ff414a8bfb513f6866e868",
+          "atReview": "36606bafc65a6b1394ff414a8bfb513f6866e868"
+        },
+        "docs/design/seller-center-pro-20261220/index.html": {
+          "source": "75309494516704f4817fe9b259c7d57d1dce2647",
+          "atReview": "75309494516704f4817fe9b259c7d57d1dce2647"
+        }
+      },
+      "reviewedDifferences": [
+        "apps/seller-center/scripts/serve.mjs"
+      ]
+    }
+  },
+  "selectiveRecovery": {
+    "source": "3870fab0a92750408705e2c44c4b3303e26e80d0",
+    "assembly": "b2dc84322c31b0fddb8c08f592e11b2710c3e661",
+    "files": {
+      "apps/marketplace/scripts/commerce-integration.test.ts": {
+        "source": "de8f3d05c44bf133458086a6e375583c3582457e",
+        "atReview": "4ae2793a8d0ade1f64c0c439b15c184e48318a61"
+      },
+      "apps/marketplace/scripts/seller-weekly-preview.test.ts": {
+        "source": "7b1ce7923248608255eddbecaf02dae628b5851a",
+        "atReview": "7b1ce7923248608255eddbecaf02dae628b5851a"
+      },
+      "apps/marketplace/scripts/shopping-flow.test.ts": {
+        "source": "4320916f2ff3487ddb23297ab05c36c8dedba45a",
+        "atReview": "75f812fa1d93ae47cfec0c715f149c0c2dc8d65a"
+      },
+      "apps/marketplace/src/components/commercial/buyer-journey.tsx": {
+        "source": "fd0c5fdb30982a1f6f7766af8e417479c6a3ca2c",
+        "atReview": "fd0c5fdb30982a1f6f7766af8e417479c6a3ca2c"
+      },
+      "apps/marketplace/src/components/commercial/operations/seller-weekly-preview.tsx": {
+        "source": "fdcbb20594403a7e4e1c44bb388abbc831402d08",
+        "atReview": "f2cdd3d6b25c0430f7b383c2bbbb8ec418248498"
+      },
+      "apps/marketplace/src/components/commercial/server-workspace.tsx": {
+        "source": "97da190895e50cf9f140c9be6ed744a45b4169cd",
+        "atReview": "ce9f9d8623db1b86008f09949186d57746cab2cf"
+      },
+      "apps/marketplace/src/components/commercial/shop/checkout-view.tsx": {
+        "source": "6158f99dadcf94aaa23f10b6db0c8618d0e66d3a",
+        "atReview": "1bd3d267c5d5a53abb78352244a4634e6e9d0886"
+      },
+      "apps/marketplace/src/components/commercial/shop/order-tools.tsx": {
+        "source": "d2f7aa43f9d823c215300ee6c16577a261506096",
+        "atReview": "e9ec899085e3b0753b9436426189f335bacbf7e0"
+      },
+      "apps/marketplace/src/components/commercial/shop/shop-header.tsx": {
+        "source": "e2a7c1c116e9b60cd27477977f3b9fb488c9c7f4",
+        "atReview": "e2a7c1c116e9b60cd27477977f3b9fb488c9c7f4"
+      },
+      "apps/marketplace/src/components/commercial/shop/storefront-copy.ts": {
+        "source": "061bfac6783009ca39c69cc38708ce76ec94ca8f",
+        "atReview": "061bfac6783009ca39c69cc38708ce76ec94ca8f"
+      },
+      "apps/marketplace/src/components/commercial/shop/use-checkout-quote.ts": {
+        "source": "67718f92dd3513186906c93d825c54431f2b9668",
+        "atReview": "67718f92dd3513186906c93d825c54431f2b9668"
+      },
+      "apps/marketplace/src/components/commercial/shop/withdrawal-copy.ts": {
+        "source": "3dd126d1a5d5d0d7fb4974e3a0b874d9b213eabc",
+        "atReview": "3dd126d1a5d5d0d7fb4974e3a0b874d9b213eabc"
+      },
+      "apps/marketplace/src/lib/commercial/demo-adapter.ts": {
+        "source": "b79450c0c290926cdedbb20c83e3615b3c4d997d",
+        "atReview": "b79450c0c290926cdedbb20c83e3615b3c4d997d"
+      },
+      "apps/marketplace/src/lib/commercial/order-summary.ts": {
+        "source": "dd56c612749dee4cd02144443d40ea9e1c64dbd2",
+        "atReview": "461af32f91f1552205bc6e37648be2caa28ee945"
+      },
+      "apps/marketplace/src/lib/commercial/server-adapter.ts": {
+        "source": "70d93bb89b94083159751d9adb8a831496c1b48a",
+        "atReview": "70d93bb89b94083159751d9adb8a831496c1b48a"
+      },
+      "packages/commerce-server/http.mjs": {
+        "source": "a0685ee30bdf1db4753832bcdf27d78d19670b4f",
+        "atReview": "f0b10df7050f1b854e7d9f1b2446d427d8eb835b"
+      },
+      "packages/commerce-server/seller-settlement.mjs": {
+        "source": "a07c2884ac6957acf120a3ee696ac236e159059c",
+        "atReview": "a07c2884ac6957acf120a3ee696ac236e159059c"
+      },
+      "scripts/commerce-integration/connected-browser.mjs": {
+        "source": "c39054c47068455390b9e11879044fd81392395c",
+        "atReview": "c39054c47068455390b9e11879044fd81392395c"
+      },
+      "scripts/commerce-integration/withdrawal-browser.mjs": {
+        "source": "44263752cdc05bdb9f33aecab27d0143d99d604e",
+        "atReview": "44263752cdc05bdb9f33aecab27d0143d99d604e"
+      },
+      "tests/commerce-server/seller-settlement.test.mjs": {
+        "source": "617d3a5d4b7a7aa3acfa9415376c22884db7ba58",
+        "atReview": "617d3a5d4b7a7aa3acfa9415376c22884db7ba58"
+      },
+      "tests/commerce-server/weekly-projection.test.mjs": {
+        "source": null,
+        "atReview": "b5e211d8af84038df5d67a71da0e6c49c921b838"
+      },
+      "tests/commerce-server/withdrawal.test.mjs": {
+        "source": "5cb13c59951ff882883d61e91cbd4a0ab7176514",
+        "atReview": "5cb13c59951ff882883d61e91cbd4a0ab7176514"
+      }
+    }
+  },
+  "marketplaceTypes": {
+    "tool": "TypeScript AST, version in the result. Compare named Tables, Views, Functions, Enums and CompositeTypes after printing individual declarations without comments. Top-level position is excluded.",
+    "prior": "a6080c0b8dc862e728c7d49c2953e4c8fee41c83",
+    "base": "a340188f6dc388e544617d32ee021e04325f251e",
+    "reviewAt": "9ed4e6921806d93749ec2bb38b0634d8fe76522c",
+    "results": {
+      "version": "5.9.3",
+      "base": {
+        "Tables": {
+          "added": [
+            "offer_inventory_alerts",
+            "offer_inventory_reservations",
+            "offer_inventory_snapshots",
+            "offer_quantity_tiers",
+            "product_reels",
+            "reel_approved_offers",
+            "reel_events",
+            "reel_generation_batches",
+            "reel_media_jobs",
+            "reel_order_attributions",
+            "reel_promotion_pauses",
+            "reel_sync_jobs",
+            "reel_upload_intents",
+            "seller_commerce_identities",
+            "seller_profitability_ledger",
+            "seller_profitability_settings",
+            "seller_reel_entitlements",
+            "seller_ad_campaigns",
+            "seller_ad_quality_metrics",
+            "sourcing_lots",
+            "sourcing_lot_costs",
+            "sourcing_lot_evidence",
+            "sourcing_seller_interests",
+            "seller_vip_plans",
+            "seller_trust_badges",
+            "seller_trust_evidence"
+          ],
+          "changed": [],
+          "missing": []
+        },
+        "Views": {
+          "added": [
+            "offer_inventory_public",
+            "offer_quantity_tiers_public",
+            "sourcing_lots_seller",
+            "seller_trust_badge_public"
+          ],
+          "changed": [],
+          "missing": []
+        },
+        "Functions": {
+          "added": [
+            "set_sourcing_seller_interest",
+            "transition_sourcing_lot",
+            "upsert_sourcing_lot",
+            "create_seller_ad_campaign_draft",
+            "rank_seller_ad_campaigns",
+            "transition_seller_ad_campaign",
+            "upsert_seller_ad_quality_metrics",
+            "assign_seller_vip_plan",
+            "claim_reel_media_job",
+            "claim_reel_media_job_lane",
+            "claim_reel_sync_job",
+            "commit_offer_inventory_reservation",
+            "complete_reel_media_job",
+            "complete_reel_sync_dry_run",
+            "complete_reel_upload_intent",
+            "create_reel_upload_intent",
+            "decide_product_reel",
+            "decide_seller_trust_badge",
+            "enqueue_reel_channel_sync",
+            "enqueue_vip_reel_generation",
+            "fail_reel_media_job",
+            "fail_reel_sync_job",
+            "reactivate_seller_trust_badge",
+            "record_inventory_alert",
+            "record_seller_profitability_entry",
+            "reels_is_admin",
+            "refresh_product_reel_offer_state",
+            "refresh_reel_promotion_for_offer",
+            "release_offer_inventory_reservation",
+            "reserve_offer_inventory",
+            "revoke_seller_trust_badge",
+            "deactivate_offer_quantity_tier",
+            "quote_bundle_cart",
+            "upsert_offer_quantity_tier",
+            "upsert_offer_inventory_snapshot",
+            "upsert_reel_approved_offer",
+            "verify_seller_trust_evidence"
+          ],
+          "changed": [],
+          "missing": []
+        },
+        "Enums": {
+          "added": [],
+          "changed": [],
+          "missing": []
+        },
+        "CompositeTypes": {
+          "added": [],
+          "changed": [],
+          "missing": []
+        }
+      },
+      "current": {
+        "Tables": {
+          "added": [],
+          "changed": [],
+          "missing": []
+        },
+        "Views": {
+          "added": [],
+          "changed": [
+            "sourcing_lots_seller"
+          ],
+          "missing": []
+        },
+        "Functions": {
+          "added": [
+            "seller_is_approved_for_publication"
+          ],
+          "changed": [],
+          "missing": []
+        },
+        "Enums": {
+          "added": [],
+          "changed": [],
+          "missing": []
+        },
+        "CompositeTypes": {
+          "added": [],
+          "changed": [],
+          "missing": []
+        }
+      }
+    }
+  }
+}

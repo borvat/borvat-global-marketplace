@@ -1,0 +1,28 @@
+# Reconstructing the starting point
+
+The owner asked to continue after work on other branches. The last [signed-off engineering context](../../engineering/BORVAT-Mandate-V1.1-AR.txt) applies to isolated work. The original clean checkout still points at `a6080c0`, the saved state of [draft 39](https://github.com/borvat/borvat-global-marketplace/pull/39). It is an ancestor of `a340188`, the head of [draft 50](https://github.com/borvat/borvat-global-marketplace/pull/50). The latter carries another 41 commits affecting 123 paths. The review therefore used a separate worktree from that draft, keeping the previous checkout and the developer branches intact. The default branch was `02243d5`. A separate read of all 51 branch heads on 21 December still matched the initial inventory.
+
+## How related contributions were handled
+
+The [lineage file](evidence/lineage.json) lists the full object IDs, merge bases, changed path counts and selected file blob comparisons. They are historical comparisons at incorporation. Subsequent commits on this branch evolve the contributions.
+
+| Source | Check | Treatment |
+| --- | --- | --- |
+| 39, 40, 42, 43, 48, 49 | Direct ancestors of 50 | Started with these changes already present. |
+| 41 | 9 of 9 changed files matched the assembly at `0b4b69e` | Kept the check of current asset readiness distinct from recovery of originals. |
+| 44 through 47 | Respectively 12 of 16, 27 of 28, 34 of 36 and 2 of 2 match at the same assembly. The last comparison isolates the correction on top of 46. | Successive changes overlap on a shop product view, clip card, repository and tests. The assembled reel test used Node assertions. The later profitability correction was already present. Applying each older diff again would undo later work. |
+| [51](https://github.com/borvat/borvat-global-marketplace/pull/51), [52](https://github.com/borvat/borvat-global-marketplace/pull/52), [53](https://github.com/borvat/borvat-global-marketplace/pull/53) | Six Dutch ranking study files, three shipping files and four guarantee files, each based directly on 50 | Applied their distinct paths at `779cbbb`. Two shipping files were reformatted there. Further scoped changes are separate, including proof validation and original Commission images. |
+| `design/seller-center-pro-20261220` | 13 paths, including the approved design and test registration wizard, on the older default branch | Brought the full addition into `779cbbb`. Changed only the local server there to serve allowed paths on loopback. Kept the [design](../../design/seller-center-pro-20261220) as a reference. Continued the [functional desk](../../../apps/seller-center) separately. |
+| `preview/39-verified-f09cac-20261217` | Reviewed its delta to 39. Compared 22 paths at `b2dc843`, including a new projection test. | Recovered scoped checkout, receipt, seller projection and withdrawal behaviour and strengthened the tenant checks. Omitted hosted preview activation, hosting configuration and unrelated changes. |
+
+The review contains no history rewrite or merge. Work on existing app code can be inspected with `git diff a340188...HEAD -- apps/marketplace`. Review a proposed reversal in a fresh worktree at the previous source point, verify the same fixtures, and keep each diagnostic database separate. The SQL files under `scripts/commerce-integration/*-lab` are disposable test inputs. Do not replay original migrations or downgrade an order journal in place.
+
+## Why the first source check failed
+
+The existing source manifest describes 499 recovered text files. Twenty-five original paths had changed since the saved state. A check of the unmodified integration head found an unexpected hash for `scripts/assign-product-images.ts` first. The revised command audits 38 unassigned catalogue images locally. It cannot issue administrative writes or manufacture asset parity. The TypeScript declaration comparison found 26 added tables, four added views and 37 added functions with no changed or missing pre-existing entries in the integrated generated type map. The later review reflected an existing publication check and the currency column of the sourcing view. A generated type grants no database access.
+
+Each affected original keeps its previous hashes, new hash and reason in the [bounded change record](../source-changes.json). The [recovery manifest](../../source-recovery/manifest.json) and strict controls are independent. At checkpoint `9ed4e69` there were 320 unchanged and 179 reviewed source paths, with one recorded relocation. Sixty-nine original media files remained unresolved. A pass in the current asset or reviewed-source check gives no assurance of byte parity, hosted authorization or readiness for real orders.
+
+## Reading the evidence
+
+[Commands](evidence/commands.json) identifies the working content immediately before each measured command. Dirty source observations are development trials. A clean replay has its own identity and time. The review includes failed controls, incomplete tests and corrections, with related follow-ups identified separately. A pass in one profile cannot overrule an independent failing control. Output fingerprints do not expose private runtime logs.
