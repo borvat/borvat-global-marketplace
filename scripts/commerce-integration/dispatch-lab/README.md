@@ -36,3 +36,7 @@ The runner requires `BORVAT_TEST_PG_BIN` and `BORVAT_TEST_TEMP`. It uses no exis
 ## Remaining release work
 
 Preserve the deployed access history before investigating a real incident. A separately authorized review must check all effective grants, views, function owners, inheritance, replication, logs, backups, audit and import tables and downstream copies. The exercise only addresses the listed direct grants. It does not assess other catalogue, warehouse, channel, identity or administrative reads. Review grants to actual integrations before changing any rights. Plan restoration, least privilege for workers, purpose limitation, retention, private roster governance, independent approval, legal review and a trial on a non-production environment under that authority. No conclusion about a live breach or approval to deploy follows.
+
+## Seller client
+
+Run `cd apps/marketplace` followed by `node --import ../../scripts/foundation/no-external-network.mjs --import tsx --test scripts/dispatch-lab.test.mjs` with the same two PostgreSQL paths. A synthetic identity and transport exercise real SDK serialization and the local function. The client validates exact shapes, one selected actor, company, assigned slot, ordered groups, overlap, full page sizes, normalized barcodes, server and elapsed display limits, and identity after each read. A changed revision or malformed row invalidates the response. A narrowed page is never used as an unfiltered count. Checks concern a snapshot of the local imports only.
