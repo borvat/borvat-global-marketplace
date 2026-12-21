@@ -195,6 +195,24 @@ export async function merchantJourney({
   await el("hold-impact").scrollIntoViewIfNeeded();
   await shot(page, "nl-practice-uncovered");
   await el("practice-back").click();
+  await el("scenario").selectOption("day20");
+  await el("payout-open").click();
+  assert.match(await el("payout-next").innerText(), /100,00/);
+  assert.equal(await el("hold-impact").count(), 0);
+  assert.equal(await el("week-2026-12-02").locator("time").count(), 0);
+  for (const due of ["2026-12-16", "2026-12-23"])
+    assert.equal(
+      await el("week-" + due)
+        .locator("time")
+        .getAttribute("dateTime"),
+      "2026-12-30",
+    );
+  await el("desk-weeks").scrollIntoViewIfNeeded();
+  await shot(page, "nl-practice-carried");
+  await el("practice-back").click();
+  pass(
+    "Release on day twenty preserves both original due dates and includes only the uncovered earnings on 30 December. A fully paid week has no new payout date.",
+  );
   pass(
     "Deferring 15 of 20 receipts splits an older EUR 50 hold equally between the two Wednesdays. A EUR 120 hold leaves only EUR 20 uncovered.",
   );

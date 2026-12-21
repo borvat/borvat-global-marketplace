@@ -120,8 +120,12 @@ export async function statementJourney({
     .split("\r\n")
     .map((l) => l.split(","));
   assert.equal(weekRows.length, 4);
-  assert.ok(weekRows.every((r) => r.length === 17));
-  assert.deepEqual(weekRows[1].slice(10), [
+  assert.ok(weekRows.every((r) => r.length === 18));
+  assert.deepEqual(
+    weekRows.map((r) => r[17]),
+    ["remaining_forecast_day", "", "2026-12-16", "2026-12-23"],
+  );
+  assert.deepEqual(weekRows[1].slice(10, 17), [
     "5000",
     "0",
     "5000",
@@ -130,7 +134,7 @@ export async function statementJourney({
     "0",
     "0",
   ]);
-  assert.deepEqual(weekRows[2].slice(6), [
+  assert.deepEqual(weekRows[2].slice(6, 17), [
     "2026-12-16",
     "next",
     "20",
@@ -143,7 +147,7 @@ export async function statementJourney({
     "0",
     "0",
   ]);
-  assert.deepEqual(weekRows[3].slice(6), [
+  assert.deepEqual(weekRows[3].slice(6, 17), [
     "2026-12-23",
     "later",
     "90",

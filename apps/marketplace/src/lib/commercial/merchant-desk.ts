@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isHeld } from "../../../../../packages/markets/hold-impact.mjs";
 import {
   deliveryWeek,
   holdDeadline,
@@ -308,9 +309,7 @@ export function readDesk(data: unknown, seller: string): DeskData {
   return checked;
 }
 
-export function isHeld(status: SettlementSummary["claims"][number]["status"]) {
-  return ["open", "transit", "dispute", "received", "review"].includes(status);
-}
+export { isHeld };
 
 // Machine-readable audit trail in cents. No customer data or free-form cells.
 export function merchantCSV(s: SettlementSummary) {

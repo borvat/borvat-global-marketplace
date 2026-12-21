@@ -3,7 +3,7 @@ import test from "node:test";
 import { defaults, payoutExample, type Exercise } from "../src/lib/commercial/payout-example";
 import { isHeld, readDesk, type SettlementSummary } from "../src/lib/commercial/merchant-desk";
 import { settlement } from "../../../packages/markets/settlement.mjs";
-import { explainHolds, weeklyCSV } from "../src/lib/commercial/hold-impact";
+import { explainHolds, weeklyCSV } from "../../../packages/markets/hold-impact.mjs";
 
 const example = (options: Partial<Exercise> = {}) =>
   payoutExample(0, { ...defaults(0), ...options }).data.summary;
@@ -86,13 +86,18 @@ test("weekly export reconciles once per window, with a separate uncovered balanc
     .trim()
     .split("\r\n")
     .map((r) => r.split(","));
-  assert.equal(header.length, 17);
+  assert.equal(header.length, 18);
+  assert.equal(header.at(-1), "remaining_forecast_day");
+  assert.deepEqual(
+    [prior, now, later, deficit].map((r) => r[17]),
+    ["", "", "", ""],
+  );
   for (const row of [prior, now, later, deficit]) {
     assert.equal(row.length, header.length);
     assert.deepEqual(row.slice(1, 4), [s.seller, s.company, new Date(s.asOf).toISOString()]);
   }
-  assert.deepEqual(prior.slice(10), ["12000", "0", "12000", "0", "0", "0", "0"]);
-  assert.deepEqual(now.slice(4), [
+  assert.deepEqual(prior.slice(10, 17), ["12000", "0", "12000", "0", "0", "0", "0"]);
+  assert.deepEqual(now.slice(4, 17), [
     "2026-11-30",
     "2026-12-06",
     "2026-12-16",
@@ -107,7 +112,7 @@ test("weekly export reconciles once per window, with a separate uncovered balanc
     "0",
     "0",
   ]);
-  assert.deepEqual(later.slice(6), [
+  assert.deepEqual(later.slice(6, 17), [
     "2026-12-23",
     "later",
     "15",
@@ -121,7 +126,7 @@ test("weekly export reconciles once per window, with a separate uncovered balanc
     "0",
   ]);
   assert.equal(deficit[0], "shortfall");
-  assert.deepEqual(deficit.slice(8), ["0", "0", "0", "0", "0", "0", "0", "0", "2000"]);
+  assert.deepEqual(deficit.slice(8, 17), ["0", "0", "0", "0", "0", "0", "0", "0", "2000"]);
   assert.equal(
     weeklyCSV(example({ status: "day20" }))!
       .trim()
@@ -143,4 +148,27 @@ test("no attribution or weekly export during review or for conflicting totals", 
   const changed = example();
   changed.weeks[0].offsetCents--;
   assert.equal(weeklyCSV(changed), null);
+});
+
+test("the shared test export accepts only typed numeric cells, strict dates and opaque identifiers", () => {
+  for (const corrupt of [
+    { seller: "=SUM(1)" },
+    { company: "nick,1" },
+    { simulation: false },
+    { currency: "CAD" },
+    { next: "@date" },
+    { asOf: -1 },
+    { asOf: NaN },
+  ])
+    assert.equal(weeklyCSV({ ...example(), ...corrupt } as SettlementSummary), null);
+  for (const [field, value] of [
+    ["from", "@x"],
+    ["through", "bad"],
+    ["parcels", "=SUM(1)"],
+    ["count", "1\nx"],
+  ] as const) {
+    const original = example();
+    Object.assign(original.weeks[0], { [field]: value });
+    assert.equal(weeklyCSV(original), null);
+  }
 });

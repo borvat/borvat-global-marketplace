@@ -12,6 +12,7 @@
     "test:server": "node scripts/server-browser.mjs",
     "test:journeys": "node scripts/journeys-browser.mjs",
     "test:pricing": "node scripts/pricing-browser.mjs",
+    "test:statement": "node scripts/statement-browser.mjs",
     "test:company": "node scripts/company-browser.mjs",
     "test:returns": "node scripts/return-browser.mjs",
     "test:focus": "node scripts/focus-browser.mjs",

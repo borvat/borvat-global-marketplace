@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { HoldCard, ReceiptCard } from "./settlement-facts.jsx";
+import { explainHolds } from "../../../packages/markets/hold-impact.mjs";
 import { Printer } from "lucide-react";
 import { previewInvoiceTiers } from "../../../packages/markets/invoice-tiers.mjs";
 import { shopInvoiceCsv } from "../../../packages/markets/company-invoices.mjs";
@@ -687,19 +689,15 @@ function SettlementExercise() {
       </div>
       {result.claims.length > 0 && <State name={result.claims[0].status} />}
       <small>
-        {t("expires")} · {t("simulation")}
+        {t("holdConditions")} · {t("simulation")}
       </small>
     </Card>
   );
 }
 
 function Statement() {
-  const { t, date, short, summary, open, shopInfo } = useDesk();
-  const claims = summary.claims;
-  const [bucket, setBucket] = useState("all");
-  const seen = summary.deliveries.filter(
-    (d) => bucket === "all" || bucket === d.due,
-  );
+  const { t, date, summary, shopInfo } = useDesk();
+  const effect = explainHolds(summary);
   return (
     <>
       <div className="columns">
@@ -721,7 +719,7 @@ function Statement() {
                 ["carry", summary.shortfallCents],
               ].map(([label, value]) => (
                 <Row key={label} label={t(label)}>
-                  <TextMoney n={value} />
+                  <TextMoney n={value || 0} />
                 </Row>
               ))}
               {summary.blocked ? (
@@ -729,7 +727,12 @@ function Statement() {
               ) : (
                 <>
                   <Row label={t("futureWeek")}>
-                    <TextMoney n={summary.laterCents} />
+                    <span
+                      data-testid="cash-later"
+                      data-cents={-summary.laterCents || 0}
+                    >
+                      <TextMoney n={-summary.laterCents || 0} />
+                    </span>
                   </Row>
                   <Row label={t("expected") + " · " + date(summary.next)} bold>
                     <span
@@ -744,89 +747,11 @@ function Statement() {
             </div>
             <p>{t("feesOnly")}</p>
           </Card>
-          <Card title={t("heldCents")} icon="returns">
-            <div className="links">
-              {claims.map((c) => (
-                <button
-                  type="button"
-                  key={c.id}
-                  onClick={() => open("ticket", { id: c.id })}
-                >
-                  <span className="line">
-                    <bdi>{c.id}</bdi>
-                    <small>
-                      <bdi>{c.order}</bdi>
-                    </small>
-                  </span>
-                  <State name={c.status} />
-                  <TextMoney n={c.amountCents} />
-                </button>
-              ))}
-            </div>
-          </Card>
+          <HoldCard effect={effect} />
         </div>
         <SettlementExercise />
       </div>
-      <Card title={t("receipts")} icon="shipping">
-        <NavChoices
-          name={t("week")}
-          selected={bucket}
-          change={setBucket}
-          items={[
-            ["all", t("all"), summary.deliveries.length],
-            ...summary.weeks.map((w) => [
-              w.due,
-              short(w.from) + " – " + short(w.through),
-              w.count,
-            ]),
-          ]}
-        />
-        <table className="responsive">
-          <thead>
-            <tr>
-              {[
-                "order",
-                "receipts",
-                "payout",
-                "gross",
-                "commission",
-                "net",
-              ].map((k) => (
-                <th key={k}>{t(k)}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {seen.map((row) => (
-              <tr key={row.parcel}>
-                <th scope="row">
-                  <Button
-                    variant="link"
-                    onClick={() => open("order", { id: row.order })}
-                  >
-                    {row.order}
-                  </Button>
-                </th>
-                <td data-label={t("receipts")}>
-                  {row.receivedAt ? short(row.receivedAt) : t("waitingProof")}
-                </td>
-                <td data-label={t("payout")}>
-                  {row.due ? date(row.due) : "—"}
-                </td>
-                <td data-label={t("gross")}>
-                  <TextMoney n={row.grossCents} />
-                </td>
-                <td data-label={t("commission")}>
-                  <TextMoney n={row.feeCents} />
-                </td>
-                <td data-label={t("net")}>
-                  <TextMoney n={row.grossCents - row.feeCents} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Card>
+      <ReceiptCard effect={effect} />
     </>
   );
 }

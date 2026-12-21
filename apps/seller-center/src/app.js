@@ -324,7 +324,7 @@ missing|Onderdelen ontbreken|Teile fehlen|Pièces manquantes|Parts missing|قط�
 mismatch|Ander product ontvangen|Anderer Artikel eingegangen|Autre article reçu|Different item received|صنف غير مطابق
 customerRequest|Op verzoek van de klant|Auf Kundenwunsch|À la demande du client|Buyer request|بطلب المشتري
 returnHold|Een melding reserveert het bedrag meteen. Bij overdracht, geschil of beoordeling blijft het gereserveerd.|Der Betrag wird sofort reserviert. Bei Übergabe, Streit oder Prüfung bleibt er reserviert.|Réservation immédiate du montant, maintenue en cas de dépôt, de litige ou d’examen.|Opening a return immediately reserves its value. Handover, dispute or review keeps the hold.|فتح المرتجع يحجز المبلغ فوراً. يبقى الحجز عند تسليم المرتجع للناقل أو وجود نزاع أو مراجعة.
-expires|Vrijgave zonder retour na 20 dagen|Ohne Rücksendung nach 20 Tagen frei|Libération sans retour après 20 jours|Release after 20 days without return|تحرير بعد ٢٠ يوم إذا ما انشحن
+expires|Mogelijke vrijgave na 20 kalenderdagen|Mögliche Freigabe nach 20 Kalendertagen|Libération possible après 20 jours calendaires|Possible release after 20 calendar days|موعد التحرير المحتمل بعد ٢٠ يوماً تقويمياً
 mixed|Per verpakking beoordelen|Jede Packung einzeln prüfen|Examiner chaque lot séparément|Check each pack separately|فحص كل عبوة على حدة
 opened|Geopend en compleet|Geöffnet und vollständig|Ouvert et complet|Opened and complete|مفتوحة وكاملة
 packChecks|Voorraadcontrole|Bestandsprüfung|Contrôle du stock|Stock check|فحص المخزون
@@ -409,6 +409,17 @@ payout|Uitbetaling|Auszahlung|Versement|Payout|الدفعة
 gross|Bruto|Brutto|Brut|Gross|الإجمالي
 commission|Commissie|Provision|Commission|Commission|العمولة
 commissions|Commissies|Provisionen|Commissions|Commissions|العمولات
+holdWhere|Hoe is de reservering verdeeld?|Wie verteilt sich der Einbehalt?|Comment la retenue est-elle répartie ?|How is the hold split?|كيف يتوزّع الحجز؟
+holdAlready|De reservering is al verwerkt. We beginnen met de oudste openstaande week.|Der Einbehalt ist bereits berücksichtigt. Die älteste offene Woche zählt zuerst.|La retenue est déjà prise en compte, à partir de la semaine impayée la plus ancienne.|Already included in the estimate, starting with the oldest unpaid week.|الحجز محسوب ضمن التقدير من أقدم أسبوع بقيت فيه مستحقات.
+holdUncovered|Nog niet gedekt|Noch nicht gedeckt|Part non couverte|Not yet covered|لا تغطيه المستحقات الحالية
+holdPast|Afgehandelde reserveringen|Abgeschlossene Einbehalte|Retenues clôturées|Past holds|الحجوزات المنتهية
+holdNone|Geen openstaande reserveringen|Keine offenen Einbehalte|Aucune retenue en cours|No active holds|لا توجد حجوزات مفتوحة
+scheduledWeek|Oorspronkelijke betaaldag|Ursprünglicher Termin|Date prévue initialement|Original due date|موعد الاستحقاق الأصلي
+dueAgain|Restant in de raming voor|Restbetrag in der Schätzung für|Solde inclus dans l’estimation du|Remainder in estimate for|المتبقي ضمن تقدير يوم
+weeklyFile|Alle weken als CSV|Alle Wochen als CSV|Toutes les semaines en CSV|All weeks CSV|تنزيل كل الأسابيع CSV
+weeklyHint|Kies een week voor de berekening. De CSV bevat alle weken in centen.|Woche für die Berechnung wählen. Die CSV enthält alle Wochen in Cent.|Sélectionnez une semaine pour voir le calcul. Le CSV reprend toutes les semaines en centimes.|Select a week to see the calculation. The CSV covers all weeks in cents.|اختر أسبوعاً لمراجعة الحساب. يشمل الملف كل الأسابيع بالسنت.
+priorNet|Eerdere betalingen en netto terugbetalingen|Frühere Zahlungen und Nettoerstattungen|Versements passés et remboursements nets|Prior transfers and net refunds|تحويلات سابقة وصافي المبالغ المستردّة
+holdConditions|Een reservering vervalt na 20 kalenderdagen zonder afgiftebewijs, ontvangen retour, geschil of controle.|Freigabe nach 20 Kalendertagen ohne Einlieferungsbeleg, Wareneingang, Streitfall oder laufende Prüfung.|Libération après 20 jours calendaires sans preuve de dépôt, retour reçu, litige ni vérification en cours.|Release after 20 calendar days without proof of hand-in, receipt, dispute or ongoing review.|يتحرّر الحجز بعد 20 يوماً تقويمياً إذا لم يصل المرتجع ولم يثبت التسليم للناقل، ولا يوجد نزاع أو مراجعة جارية.
 heldCents|Retourreserveringen|Retourenrücklage|Retenues pour retours|Return holds|حجز المرتجعات
 creditedCents|Terugbetalingen|Erstattungen|Remboursements|Refunds|المبالغ المستردّة
 restoredCents|Teruggeboekte commissie|Erstattete Provision|Commission restituée|Restored commission|عمولة مسترجعة

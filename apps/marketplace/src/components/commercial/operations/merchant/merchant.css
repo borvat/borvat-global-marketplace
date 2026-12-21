@@ -491,6 +491,9 @@
     display: grid;
     grid-template-columns: 1fr 1fr 18px;
   }
+  .md-weeks summary:has(.md-week-hold, .md-week-roll) > div:nth-child(n + 3) {
+    align-self: start;
+  }
   .md-weeks summary:has(div) svg {
     grid-column: 3;
     grid-row: 1/3;

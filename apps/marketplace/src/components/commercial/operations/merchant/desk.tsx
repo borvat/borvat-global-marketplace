@@ -34,7 +34,11 @@ import {
   type ShopSection,
 } from "../../../../lib/commercial/merchant-desk";
 import { useMerchant, type MerchantWord } from "./format";
-import { explainHolds, weeklyCSV, type HoldImpact } from "../../../../lib/commercial/hold-impact";
+import {
+  explainHolds,
+  weeklyCSV,
+  type HoldImpact,
+} from "../../../../../../../packages/markets/hold-impact.mjs";
 
 const icons = {
   dispatch: PackageOpen,
@@ -311,7 +315,7 @@ function download(s: SettlementSummary, weekly = false) {
 }
 function ReceiptWeeks({ s, showOrder, impact }: PanelProps & Allocation) {
   const { t, money, date } = useMerchant();
-  const offsets = new Map(impact?.weeks.map((w) => [w.due, w.heldCents]));
+  const offsets = new Map(impact?.weeks.map((w) => [w.due, w]));
   const later = s.deliveries.filter((r) => r.receivedAt === null && r.state !== "unreceivedRefund");
   const pending = s.deliveries.filter((r) => r.receivedAt !== null && r.state !== "matched");
   const grouped = new Map<string, SettlementSummary["deliveries"]>();
@@ -354,40 +358,48 @@ function ReceiptWeeks({ s, showOrder, impact }: PanelProps & Allocation) {
       <p className="md-muted">{t("explain")}</p>
       <TraceSearch s={s} showOrder={showOrder} />
       {!s.weeks.length && <p>{t("empty")}</p>}
-      {[...s.weeks].reverse().map((w) => (
-        <details key={w.due} data-testid={"week-" + w.due}>
-          <summary>
-            <div>
-              <small>{t("week")}</small>
-              <strong>
-                {date(w.from)} – {date(w.through)}
-              </strong>
-              <small>
-                {t("orders")} {w.count} · {t("parcels")} {w.parcels}
-              </small>
-            </div>
-            <div>
-              <small>{t("payoutDate")}</small>
-              <b>{date(w.due)}</b>
-            </div>
-            <div>
-              <small>{t("net")}</small>
-              <bdi>{money(w.grossCents - w.feeCents)}</bdi>
-              {!!offsets.get(w.due) && (
-                <small className="md-week-hold">
-                  {t("open")} <bdi>{money(offsets.get(w.due)!)}</bdi>
+      {[...s.weeks].reverse().map((w) => {
+        const { heldCents, forecastDay } = offsets.get(w.due) ?? {};
+        return (
+          <details key={w.due} data-testid={"week-" + w.due}>
+            <summary>
+              <div>
+                <small>{t("week")}</small>
+                <strong>
+                  {date(w.from)} – {date(w.through)}
+                </strong>
+                <small>
+                  {t("orders")} {w.count} · {t("parcels")} {w.parcels}
                 </small>
-              )}
-            </div>
-            <div>
-              <small>{t("left")}</small>
-              <bdi>{s.blocked ? t("review") : money(w.remainingCents)}</bdi>
-            </div>
-            <ChevronDown size={17} aria-hidden />
-          </summary>
-          <Deliveries rows={grouped.get(w.due) ?? []} showOrder={showOrder} />
-        </details>
-      ))}
+              </div>
+              <div>
+                <small>{t("payoutDate")}</small>
+                <b>{date(w.due)}</b>
+              </div>
+              <div>
+                <small>{t("net")}</small>
+                <bdi>{money(w.grossCents - w.feeCents)}</bdi>
+                {!!heldCents && (
+                  <small className="md-week-hold">
+                    {t("open")} <bdi>{money(heldCents)}</bdi>
+                  </small>
+                )}
+              </div>
+              <div>
+                <small>{t("left")}</small>
+                <bdi>{s.blocked ? t("review") : money(w.remainingCents)}</bdi>
+                {forecastDay && forecastDay !== w.due && (
+                  <small className="md-week-roll">
+                    {t("dueAgain")} <time dateTime={forecastDay}>{date(forecastDay)}</time>
+                  </small>
+                )}
+              </div>
+              <ChevronDown size={17} aria-hidden />
+            </summary>
+            <Deliveries rows={grouped.get(w.due) ?? []} showOrder={showOrder} />
+          </details>
+        );
+      })}
       {!!later.length && (
         <details data-testid="awaiting-delivery">
           <summary>

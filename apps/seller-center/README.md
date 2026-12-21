@@ -41,6 +41,14 @@ The estimate rounds net revenue down to cents and commission up to cents. It com
 
 At €24.95 with the explicit sample assumptions the illustrated contribution is €3.41. Copying €26.20 into the price field gives €4.33 on €21.65 net sales. Review and save are still required. Closing clears the cost assumptions. Only the reviewed offer terms enter the local journal. The separate authenticated assistant can save an optional, version-bound proposal with its assumptions only after an explicit request.
 
+## Reconcile a week
+
+Open Finance in a fresh Noord & Co session. The December 23 estimate is €300.12. It includes €34.46 still open from the originally scheduled December 16 and €265.66 due December 23. The €72.36 for December 30 stays in a separate window. The €105.35 reservation is already included. The estimate cannot issue a transfer.
+
+Select the week ending December 6. Four receipts total €155.35. Subtract €15.54 in illustrative commissions and €105.35 in holds. The remaining €34.46 appears with both the original Wednesday and its current estimated date. Choose all weeks to export the summary CSV for this shop. The other shop of the same company has a separate statement. Order counts are distinct within each week. A separate detail exercise is available in the team lab.
+
+The [shared calculation](../../packages/markets/hold-impact.mjs) compares the actual offsets to those needed for prior payments and net credits alone. Its scope is the same shop and company in one simulation. It does not allocate individual tickets to receipts. A released or credited ticket stays in history. The generated CSV contains no order, buyer or ticket identifiers. An exhausted week has no new forecast date.
+
 ## Workday and deadlines
 
 The first link opens a review of the most urgent group or request. Safety and privacy alerts stay above it. Later steps still need the same confirmation, scope and eligibility checks. A countdown follows pending handovers, including overdue ones. Pending replies have their own deadline. A completed queue has no countdown. Open cases on the return metric exclude credits and released holds. The full history includes them.
@@ -62,6 +70,7 @@ From this directory use `npm test`, `npm run lint` and `npm run build`. Rebuild 
 - `npm run test:journeys` uses the built file bytes on an intercepted local URL. Chromium writes sample print PDFs. Run `python3 -B scripts/check-print.py "$BROWSER_EVIDENCE_DIR"` with local Poppler, Pillow and zxing-cpp to read them independently.
 - `npm run test:files` exercises direct file loading in engines that allow it.
 - `npm run test:pricing` checks five languages, missing costs, rounding, different commission bases, keyboard focus, cancellation and retention of reviewed prices only.
+- `npm run test:statement` verifies the two due dates in the weekly report, holds and a 20-day transition across calendar boundaries.
 - `npm run test:company` checks the allowance across two shops, recovery, local CSV contents and five mobile navigation widths in all five languages.
 - `npm run test:focus` checks an earlier service brief, the next handover, a pending check and an unopened invoice in the task list.
 - `npm run test:deadlines` uses a paused browser clock before advancing to calendar and hold boundaries. It resumes the clock for accessibility measurement.

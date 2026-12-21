@@ -352,7 +352,7 @@ export const lexicon = {
     "قيمة ما استلمه العميل بعد العمولة",
   ],
   holdImpact: [
-    "Waar telt de reservering mee?",
+    "Hoe is de reservering verdeeld?",
     "Wo wird der Betrag einbehalten?",
     "Sur quels versements la retenue s’applique-t-elle ?",
     "Which payouts does the hold affect?",
@@ -518,6 +518,13 @@ export const lexicon = {
     "كيف حُسب المبلغ؟",
   ],
   asOf: ["Bijgewerkt", "Stand", "Actualisé le", "Updated", "آخر تحديث"],
+  dueAgain: [
+    "In raming voor",
+    "In der Schätzung für",
+    "Solde prévu le",
+    "In estimate for",
+    "ضمن تقدير يوم",
+  ],
   payoutDate: [
     "Geplande woensdag",
     "Geplanter Mittwoch",
