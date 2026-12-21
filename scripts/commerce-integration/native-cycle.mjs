@@ -164,6 +164,7 @@ const sourceFiles = [
   "packages/markets/test-credit.mjs",
   "packages/markets/settlement.mjs",
   "packages/commerce-server/test-invoicing.mjs",
+  "packages/commerce-server/test-native-documents.mjs",
   "packages/commerce-server/invoice-pages.mjs",
   "packages/markets/invoice-usage.mjs",
   "packages/commerce-server/seller-settlement.mjs",

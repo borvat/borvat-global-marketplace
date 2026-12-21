@@ -3,6 +3,7 @@
  * exactly one (seller, company, version, issuer) assignment on each portion. */
 import { CommerceError, fail } from "./commerce-errors.mjs";
 import { canonical, hash } from "./store.mjs";
+import { nativeDocumentProof } from "./test-native-documents.mjs";
 import { readReferences } from "./return-series.mjs";
 import { invoiceWeeks, unresolvedUsage } from "../markets/invoice-usage.mjs";
 import { registerPages } from "./invoice-pages.mjs";
@@ -171,7 +172,16 @@ export function installInvoiceRoutes(store) {
     verify(source, doc?.testIssuer);
     const prefix =
       source.route === "delegated" ? "TEST-ACCOUNTING" : "TEST-SELLER-ERP";
-    const reference = prefix + (action === "invoice" ? "-INV-" : "-CR-") + id;
+    const proof = nativeDocumentProof(
+      store.receivers,
+      action,
+      id,
+      payload,
+      result,
+    );
+    const reference =
+      proof?.reference ??
+      prefix + (action === "invoice" ? "-INV-" : "-CR-") + id;
     if (
       !["invoice", "credit"].includes(action) ||
       source.seller !== payload.sellerId ||
@@ -201,7 +211,9 @@ export function installInvoiceRoutes(store) {
       !Number.isSafeInteger(created) ||
       !Number.isSafeInteger(doc.testIssuedAt) ||
       doc.testIssuedAt < created ||
-      doc.testIssuedAt > asOf
+      // The issuer and the programmed handover calendar are separate.
+      // Weekly usage still compares the issue instant to its own cutoff.
+      doc.testIssuedAt > (proof?.observedAt ?? asOf)
     )
       invalid();
     if (!Array.isArray(payload.lines) || !payload.lines.length) invalid();
