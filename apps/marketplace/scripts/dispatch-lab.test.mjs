@@ -281,3 +281,26 @@ test("network time consumes the display interval, including a backwards change t
   await assert.rejects(a.read(), (e) => dispatchError(e) === "expired");
   assert.equal(a.error, null);
 });
+
+import { dispatchEnabled } from "../src/lib/shipping/dispatch-profile.ts";
+test("loopback, inert catalogue key and a dedicated trial switch are all required", () => {
+  const flags = {
+    VITE_BORVAT_DISPATCH: "rehearsal",
+    VITE_SUPABASE_URL: "https://catalogue.borvat.invalid",
+    VITE_SUPABASE_PUBLISHABLE_KEY: "local-browser-test-only",
+  };
+  const loop = "http://127.0.0.1:4175";
+  assert.equal(dispatchEnabled(flags, loop), true);
+  for (const key of Object.keys(flags)) {
+    assert.equal(dispatchEnabled({ ...flags, [key]: undefined }, loop), false);
+    assert.equal(dispatchEnabled({ ...flags, [key]: "live" }, loop), false);
+  }
+  for (const origin of [
+    "https://example.invalid",
+    "http://localhost:4175",
+    "http://127.0.0.1.example.invalid",
+    "http://127.0.0.1:4175@other.invalid",
+  ]) {
+    assert.equal(dispatchEnabled(flags, origin), false);
+  }
+});

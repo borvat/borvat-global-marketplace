@@ -40,3 +40,13 @@ Preserve the deployed access history before investigating a real incident. A sep
 ## Seller client
 
 Run `cd apps/marketplace` followed by `node --import ../../scripts/foundation/no-external-network.mjs --import tsx --test scripts/dispatch-lab.test.mjs` with the same two PostgreSQL paths. A synthetic identity and transport exercise real SDK serialization and the local function. The client validates exact shapes, one selected actor, company, assigned slot, ordered groups, overlap, full page sizes, normalized barcodes, server and elapsed display limits, and identity after each read. A changed revision or malformed row invalidates the response. A narrowed page is never used as an unfiltered count. Checks concern a snapshot of the local imports only.
+
+## Routed exercise
+
+Run `node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/build.mjs default --synthetic-site --dispatch-lab` followed by `node --import ./scripts/foundation/no-external-network.mjs scripts/commerce-integration/route-fixture/site-browser.mjs --dispatch-only` with the normal Playwright, axe, screenshot and private PostgreSQL paths. A normal synthetic build without the dedicated flag uses `--dispatch-default` for its browser control. No external service implements this fixture. Use a clean workspace without environment files.
+
+The channel button requires an explicit rehearsal build, the fixed inert SDK key and project address, and local loopback origin. Login, workspace, store and company are fictitious. The browser request for a channel uses the SDK against PostgreSQL via the local fetch double. The seller chooses a company and then an authorized slot. That choice cannot alter the BORVAT shop. Leaving the tab or reaching the earlier viewing deadline dismisses the result. Orders never appear in browser history or persistent storage through this reader.
+
+The negative browser cases intentionally require exactly one HTTP 409 after a changed row and one HTTP 403 after a membership withdrawal. Keep these records in `injectedRefusals` and any corresponding exact browser diagnostics in `refusalConsole`. All other console errors, policy blocks, off-origin traffic beyond the intercepted test host and application errors still fail the run.
+
+This candidate is not on the hosted allowlist. It must not be added to that list or activated without a separately reviewed authorization and release process. The legacy shipping demo route remains recoverable from `0588e75:apps/marketplace/src/routes/_authenticated/seller.shipping.tsx` (SHA-256 `13619fb2246b42a9374c6716a19c3c21a3423882f2f88ffffe79d6ab2f5a7c19`). Its fictitious origin, rate and calendar controls are not business settings.

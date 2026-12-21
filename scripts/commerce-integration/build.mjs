@@ -34,6 +34,10 @@ if (process.argv.includes("--synthetic-site")) {
   env.VITE_SUPABASE_PUBLISHABLE_KEY = "local-browser-test-only";
   if (process.argv.includes("--support-lab"))
     env.VITE_BORVAT_HELP = "rehearsal";
+  if (process.argv.includes("--dispatch-lab"))
+    env.VITE_BORVAT_DISPATCH = "rehearsal";
+} else if (process.argv.includes("--dispatch-lab")) {
+  throw Error("Dispatch fixtures require the synthetic SDK and a disposable database");
 } else if (process.argv.includes("--support-lab")) {
   throw Error("Support fixtures require the synthetic SDK and a disposable database");
 }

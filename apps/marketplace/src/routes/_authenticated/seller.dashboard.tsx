@@ -241,6 +241,7 @@ function Overview({ owner }: { owner: string }) {
               ["/seller/vip", "Videobundels"],
               ["/seller/advertising", "Advertenties"],
               ["/seller/sourcing", "Inkooppartijen"],
+              ["/seller/shipping", "Verzending controleren"],
             ] as const
           ).map(([to, text]) => (
             <Link

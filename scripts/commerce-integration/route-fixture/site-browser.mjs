@@ -51,6 +51,13 @@ const help = supportOnly ? await import("./support-browser.mjs") : null;
 const helpApi = help
   ? await help.bridge(process.argv.includes("--help-off"))
   : null;
+const dispatchMode =
+  process.argv.includes("--dispatch-only") ||
+  process.argv.includes("--dispatch-default");
+const shipping = dispatchMode ? await import("./dispatch-browser.mjs") : null;
+const shippingApi = shipping
+  ? await shipping.bridge(process.argv.includes("--dispatch-default"))
+  : null;
 const server = spawn(
   process.execPath,
   ["--import", guard, ".output/server/index.mjs"],
@@ -187,6 +194,7 @@ try {
   });
   page.on("console", (message) => {
     if (message.type() === "error") {
+      if (shippingApi?.verifiedNotification(message, report)) return;
       const loc = message.location();
       console.log(
         "CONSOLE",
@@ -264,6 +272,8 @@ try {
     const resource = url.pathname.split("/").pop();
     try {
       assert.equal(req.headers().apikey, "local-browser-test-only");
+      if (shippingApi?.matches(url))
+        return shippingApi.route(req, url, route, headers, merchant, report);
       const intercepted = helpApi?.route(
         req,
         url,
@@ -457,6 +467,17 @@ try {
       assert.match(await response.text(), /Pagina niet gevonden\./);
     }
     check("the public build still rejects every rehearsal-only page");
+  } else if (shipping && shippingApi) {
+    await shipping.checkShipping({
+      page,
+      s: merchant,
+      origin,
+      view,
+      check,
+      api: shippingApi,
+      report,
+    });
+    assert.ok(!shippingApi.state.error);
   } else if (helpApi && help) {
     await help.helpJourney({ page, api: helpApi, origin, view, check });
     assert.ok(!helpApi.state.error);
@@ -573,6 +594,7 @@ try {
   await exited;
   clearTimeout(timer);
   await profileApi?.close();
+  await shippingApi?.close();
   await helpApi?.close();
   await writeFile(join(output, "site.json"), JSON.stringify(report, null, 2));
 }

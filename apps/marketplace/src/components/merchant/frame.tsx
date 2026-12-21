@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   RefreshCw,
   Store,
+  Truck,
   Warehouse,
 } from "lucide-react";
 import { BorvatMark } from "../commercial/shop/brand";
@@ -22,6 +23,7 @@ const navigation = [
   ["manager", "Bedrijf", "/seller/manager", LayoutDashboard],
   ["catalog", "Catalogus", "/seller/catalog", Boxes],
   ["inventory", "Voorraad", "/seller/inventory", Warehouse],
+  ["shipping", "Verzending", "/seller/shipping", Truck],
   ["store", "Winkelprofiel", "/seller/store", Store],
   ["stores", "Alle winkels", "/seller/stores", Building2],
 ] as const;
