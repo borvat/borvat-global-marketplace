@@ -187,6 +187,7 @@ function claim(store, token, orderId, sellerId, provider, round) {
     sellerId,
     part.company,
     storedReferences(part),
+    part.state,
   );
   const { credit, invoice, return: received } = part.references;
   const lines = order.lines.filter((l) => l.sellerId === sellerId);

@@ -260,7 +260,20 @@ export function installInvoiceRoutes(store) {
     verify(source, event.payload.invoiceSource);
     confirm(action, id, event.payload, result, asOf);
   }
-  function applied(source, refs) {
+  function applied(source, refs, state) {
+    // Deleting an application row and its projected document together must
+    // not let an invoiced portion enqueue an unbound receipt or refund.
+    const invoiced = [
+      "invoiced",
+      "receipted",
+      "return_requested",
+      "returned",
+      "credited",
+      "refund_recorded",
+    ].includes(state);
+    const credited = state === "credited" || state === "refund_recorded";
+    if (invoiced !== Boolean(refs.invoice) || credited !== Boolean(refs.credit))
+      invalid();
     const entries = history.all(source.company, source.order, source.seller);
     const credits = [
       ...(refs.priorReturns ?? []).map((item) => item.credit),

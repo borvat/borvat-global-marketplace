@@ -2,6 +2,11 @@
 // commands are sent outside the existing local rehearsal.
 import test from "node:test";
 import assert from "node:assert/strict";
+import {
+  sellerOverview,
+  merchantReview,
+} from "../../packages/commerce-server/seller-settlement.mjs";
+import { register, assemble } from "./_statement-pages-support.mjs";
 import { start } from "./_lab-support.mjs";
 import {
   refundCredit,
@@ -366,5 +371,78 @@ for (const [label, update] of [
       await assert.rejects(act(id, "receipt"), /INVOICE_ROUTE_REQUIRED/);
       assert.equal(count(s, "receipt"), 0);
       assert.equal(book.list(a).usage.state, "review");
+    },
+  );
+
+test("dependent proof cannot disappear together with the original while the portion is still invoiced", async (t) => {
+  const { s, act, create, route } = setup(t);
+  route("delegated", 0);
+  const id = await create("missing-both");
+  await act(id, "invoice");
+  references(s, id, (r) => delete r.invoice);
+  s.db
+    .prepare("delete from audit where action='invoice' and resource=?")
+    .run(id);
+  await assert.rejects(act(id, "receipt"), /INVOICE_ROUTE_REQUIRED/);
+  assert.equal(count(s, "receipt"), 0);
+});
+
+for (const op of ["invoice", "credit"])
+  test(
+    "statement proof is required for " +
+      op +
+      " even when the applied amounts still add up",
+    async (t) => {
+      const f = setup(t);
+      const { s, act, create, a, b, buyer, admin, route, provider, book } = f;
+      route("delegated", 0);
+      const at = s.now();
+      s.now = () => at;
+      const id = await create("proof-and-payout");
+      await act(id, "invoice");
+      await act(id, "receipt");
+      if (op === "credit") {
+        s.requestReturn(buyer, id, "a1", 1);
+        s.seeReturn(a, id, "seller-a");
+        await act(id, "return", { lineId: "pot-single", quantity: 1 });
+        await act(id, "credit");
+        await refundCredit(s, admin, id, { sellerId: "seller-a" }, provider);
+        await act(id, "refund");
+      }
+      const { call, ok } = await register(f);
+      const read = () => sellerOverview(s, a);
+      const control = read();
+      assert.deepEqual((await assemble(ok)).data, control);
+      const other = sellerOverview(s, b);
+      const replace = s.db.prepare(
+        "update channel_commands set payload_hash=? where operation=? and company='test-a'",
+      );
+      const saved = s.db
+        .prepare(
+          "select payload_hash from channel_commands where operation=? and company='test-a'",
+        )
+        .get(op);
+      assert.equal(replace.run("other", op).changes, 1);
+      assert.throws(read, /INVOICE_ROUTE_REQUIRED|SETTLEMENT_REVIEW_REQUIRED/);
+      const result = await call({ action: "open" });
+      assert.equal(result.status, 409);
+      assert.doesNotMatch(
+        JSON.stringify(result.body),
+        /heldCents|upcomingCents|TEST-ACCOUNTING|seller-a/,
+      );
+      assert.deepEqual(sellerOverview(s, b), other);
+      const platform = merchantReview(s, admin);
+      assert.equal(
+        platform.rows.find((r) => r.seller === "seller-a").statement,
+        null,
+      );
+      assert.ok(platform.rows.find((r) => r.seller === "seller-b").statement);
+      assert.equal(
+        book.list(a).usage.state,
+        op === "invoice" ? "review" : "ready",
+      );
+      assert.equal(replace.run(saved.payload_hash, op).changes, 1);
+      assert.deepEqual(read(), control);
+      assert.deepEqual((await assemble(ok)).data, control);
     },
   );

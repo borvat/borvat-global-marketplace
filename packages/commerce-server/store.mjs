@@ -1724,11 +1724,11 @@ export class CommerceStore {
     const documentAction = ["invoice", "credit", "receipt", "refund"].includes(
       action,
     );
-    const issuer = (references) =>
-      documentAction
-        ? assignedIssuer(this, orderId, sellerId, portion.company, references)
-        : null;
-    const acceptedIssuer = documentAction ? issuer(parse(portion.refs)) : null;
+    const issuer = (part, references) =>
+      assignedIssuer(this, orderId, sellerId, part.company, references, part.state);
+    const acceptedIssuer = documentAction
+      ? issuer(portion, parse(portion.refs))
+      : null;
     if (acceptedIssuer && (action === "invoice" || action === "credit")) {
       commandPayload.invoiceSource = acceptedIssuer;
     }
@@ -1804,7 +1804,7 @@ export class CommerceStore {
       if (
         documentAction &&
         (current.company !== portion.company ||
-          canonical(issuer(currentRefs)) !== canonical(acceptedIssuer))
+          canonical(issuer(current, currentRefs)) !== canonical(acceptedIssuer))
       )
         fail("INVOICE_ROUTE_REQUIRED", 409);
       if (result.state === "completed") {

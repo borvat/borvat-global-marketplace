@@ -7,7 +7,11 @@ import { statementPages } from "./statement-pages.mjs";
 import { settlement } from "../markets/settlement.mjs";
 import { testCredit } from "../markets/test-credit.mjs";
 import { feeShares } from "./seller-statement.mjs";
-import { firstNotices } from "./return-series.mjs";
+import {
+  assignedIssuer,
+  firstNotices,
+  storedReferences,
+} from "./return-series.mjs";
 import { reconciliationWithdrawals } from "./withdrawal.mjs";
 import { readReturnScan } from "./test-return-scans.mjs";
 import { fail } from "./commerce-errors.mjs";
@@ -237,9 +241,18 @@ export function settlementOrder(order, body, shop, proofs, asOf) {
       lines.length === order.lines.length &&
       lines.every((l, i) => {
         const row = order.lines[i];
-        return l.company === company &&
-          ["sellerId", "company", "offerId", "skuId", "quantity", "unitPriceCents", "packQuantity"]
-            .every((key) => l[key] === row[key]);
+        return (
+          l.company === company &&
+          [
+            "sellerId",
+            "company",
+            "offerId",
+            "skuId",
+            "quantity",
+            "unitPriceCents",
+            "packQuantity",
+          ].every((key) => l[key] === row[key])
+        );
       }),
   );
   const shippingCents = joined ? 0 : body.shippingCents;
@@ -491,6 +504,17 @@ function shopStatement(
         part.company === shop.company,
     );
     if (part.references.invoice?.testIssuer) ensure(store.testInvoicing);
+    // The commission and refund projections depend on the applied evidence,
+    // even when an edited reference happens to leave the arithmetic intact.
+    if (store.testInvoicing)
+      assignedIssuer(
+        store,
+        row.id,
+        shop.seller,
+        shop.company,
+        storedReferences(part),
+        part.state,
+      );
     if (
       order.cancellationRequested ||
       ["reservation_rejected", "cancelled"].includes(part.state)

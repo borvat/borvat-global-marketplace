@@ -15,11 +15,11 @@ export const isSeriesAction = (action) =>
 // An installed test mandate can never fall through to the older warehouse
 // contract, even if a worker reopens the lab without the invoice reader.
 // Check before every dependent operation and again before applying a reply.
-export function assignedIssuer(store, order, seller, company, refs) {
+export function assignedIssuer(store, order, seller, company, refs, state) {
   const profile = store.testInvoicing;
   if (profile?.scope === "isolated-invoice-route-v1") {
     const source = profile.intent(order, seller, company);
-    profile.applied(source, refs);
+    profile.applied(source, refs, state);
     return source;
   }
   if (
