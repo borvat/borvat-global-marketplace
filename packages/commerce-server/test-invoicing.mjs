@@ -79,6 +79,20 @@ function issuerTimeline(db) {
   };
 }
 
+// Private capability for the separate local company exercise. It cannot
+// be supplied by an HTTP client or copied to a different store.
+const originalReaders = new WeakMap();
+export function testCompanyOriginals(store, token, company, seller, asOf) {
+  const read = originalReaders.get(store);
+  if (
+    !read ||
+    !store.db.isTransaction ||
+    !Number.isSafeInteger(asOf) ||
+    asOf !== store.now()
+  )
+    invalid();
+  return read(token, company, seller, asOf);
+}
 export function installInvoiceRoutes(store) {
   if (
     store.checkoutPolicy !== "separate" ||
@@ -367,12 +381,14 @@ export function installInvoiceRoutes(store) {
   // Show a calculation only when the applied original, issuer assignment,
   // command journal and audit agree. Never derive issue time from an order
   // date, payment, warehouse action, acknowledgement or download.
-  function usage(row, register, asOf) {
+  function usage(row, register, asOf, originals) {
     const issued = [],
       verifiedOrders = new Set();
     const expected = new Map(
       register
-        .filter((item) => item.route === "delegated" && item.invoice)
+        .filter(
+          (item) => (originals || item.route === "delegated") && item.invoice,
+        )
         .map((item) => [item.order, item]),
     );
     const entries = db
@@ -387,9 +403,9 @@ export function installInvoiceRoutes(store) {
       AND p.order_id=json_extract(c.envelope,'$.payload.orderId') AND p.seller=json_extract(c.envelope,'$.payload.sellerId')
       JOIN test_invoice_bindings b ON b.order_id=p.order_id AND b.seller=p.seller AND b.company=p.company
       WHERE c.company=? AND p.seller=? AND c.source='borvat-test' AND c.operation='invoice'
-      AND b.route='delegated' AND c.state<>'rejected'`,
+      AND (?=1 OR b.route='delegated') AND c.state<>'rejected'`,
       )
-      .iterate(row.company, row.id);
+      .iterate(row.company, row.id, originals ? 1 : 0);
     for (const command of entries) {
       const order = command.order_id;
       const item = expected.get(order);
@@ -407,7 +423,7 @@ export function installInvoiceRoutes(store) {
           seller: row.id,
           company: row.company,
           order,
-          route: "delegated",
+          route: item.route,
           version: command.version,
         };
         recorded(command, source, "invoice", doc, 1, asOf);
@@ -417,7 +433,14 @@ export function installInvoiceRoutes(store) {
         throw error;
       }
       verifiedOrders.add(order);
-      issued.push({ order, id: doc.reference, issuedAt: doc.testIssuedAt });
+      const original = { order, id: doc.reference, issuedAt: doc.testIssuedAt };
+      if (item.route === "delegated") issued.push(original);
+      if (originals)
+        originals.push({
+          ...original,
+          createdAt: item.created,
+          mode: item.route === "delegated" ? "delegated" : "own",
+        });
     }
     if (verifiedOrders.size !== expected.size) return unresolvedUsage();
     const preview = invoiceWeeks({
@@ -434,7 +457,7 @@ export function installInvoiceRoutes(store) {
         expected.get(order).issuedAt = issuedAt;
     return preview;
   }
-  function load(row, asOf) {
+  function load(row, asOf, originals) {
     const history = timeline(row),
       seen = new Set();
     const orders = db
@@ -475,10 +498,10 @@ export function installInvoiceRoutes(store) {
       company: row.company,
       ...history.current,
       orders: register,
-      usage: usage(row, register, asOf),
+      usage: usage(row, register, asOf, originals),
     };
   }
-  return {
+  const profile = {
     scope: "isolated-invoice-route-v1",
     settings: (token) => store.tx(() => current(shop(token))),
     list: (token) => store.tx(() => load(shop(token), store.now())),
@@ -489,4 +512,28 @@ export function installInvoiceRoutes(store) {
     confirm,
     documents,
   };
+  originalReaders.set(store, (token, company, seller, asOf) => {
+    const row = shop(token);
+    if (
+      store.testInvoicing !== profile ||
+      store.db !== db ||
+      row.id !== seller ||
+      row.company !== company
+    )
+      invalid();
+    const originals = [];
+    const result = load(row, asOf, originals);
+    // Each disposable shard retains its one-shop-per-company invariant.
+    // Count directly from the journal as well, so a detached command or a
+    // missing join cannot become an apparent zero in a company comparison.
+    const all = db
+      .prepare(
+        `select count(*) n from channel_commands
+      where company=? and source='borvat-test' and operation='invoice' and state<>'rejected'`,
+      )
+      .get(company);
+    if (result.usage.state !== "ready" || all.n !== originals.length) invalid();
+    return { company, store: seller, asOf, originals };
+  });
+  return profile;
 }
