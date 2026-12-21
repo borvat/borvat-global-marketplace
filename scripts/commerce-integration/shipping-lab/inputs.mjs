@@ -166,3 +166,18 @@ create table public.categories(id uuid primary key);
 create table public.warehouses(id uuid primary key, company_id uuid);
 create table public.warehouse_locations(id uuid primary key, warehouse_id uuid);
 `;
+
+const reviewedDigest =
+  "434d675774b82798abb6e91f4a8af9a16f834a6ef31c3dd78f301ff376cd7bd6";
+export function candidate() {
+  const sql = readFileSync(
+    new URL("./shipping-check-v1.sql", import.meta.url),
+    "utf8",
+  );
+  assert.equal(
+    hash(sql),
+    reviewedDigest,
+    "Review the isolated projection before changing the digest",
+  );
+  return sql;
+}

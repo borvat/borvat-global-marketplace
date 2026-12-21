@@ -12,7 +12,7 @@ import {
   second,
   foreign,
 } from "../route-fixture/register.mjs";
-import { roles, original } from "./inputs.mjs";
+import { roles, original, candidate } from "./inputs.mjs";
 
 export { id, person, alt, org, other, shop, second, foreign };
 export const admin = id(310),
@@ -216,4 +216,60 @@ export async function control() {
     await pg.close();
     throw e;
   }
+}
+
+export async function install(db) {
+  const c = await db.pool.connect();
+  try {
+    await c.query("begin");
+    await c.query("set local borvat.fixture='shipping-native-test-v1'");
+    await c.query(candidate());
+    await c.query("commit");
+  } catch (e) {
+    await c.query("rollback");
+    throw e;
+  } finally {
+    c.release();
+  }
+}
+export async function protectedDB() {
+  const db = await control();
+  try {
+    await install(db);
+    return db;
+  } catch (e) {
+    await db.close();
+    throw e;
+  }
+}
+export const args = {
+  p_actor: person,
+  p_company: org,
+  p_store: shop,
+  p_mode: "barcode",
+  p_key: "00036000291452",
+};
+export async function check(
+  db,
+  overrides = {},
+  actor = person,
+  role = "authenticated",
+) {
+  const { p_actor, p_company, p_store, p_mode, p_key } = {
+    ...args,
+    ...overrides,
+  };
+  return db.as(
+    actor,
+    async (c) => {
+      const {
+        rows: [row],
+      } = await c.query(
+        "select public.seller_shipping_check_v1($1,$2,$3,$4,$5) as view",
+        [p_actor, p_company, p_store, p_mode, p_key],
+      );
+      return row.view;
+    },
+    role,
+  );
 }
