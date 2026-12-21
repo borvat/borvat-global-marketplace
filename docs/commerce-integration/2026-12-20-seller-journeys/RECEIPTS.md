@@ -44,3 +44,38 @@ The read-only transaction extracts only the seller's fields. Consultations need 
 | Same content transfer | 942,237 bytes | 942,237 bytes, 51 pages, maximum response 18,813 bytes |
 
 `statement-cost-a` preserves the per-run observations, equality check and zero writes. `statement-volume-a` and `statement-volume-b` used the paged path. The earlier unpaged control cannot process 5,000 orders. In the latter run the first page took 862.55 ms. Three unchanged refreshes were 193 bytes each. The oldest return still held €34.90 and €31.90 at a collection point was excluded. Order 5,001 required review. These measurements depend on a particular local machine and synthetic distribution. They establish neither a service target nor a field performance claim.
+
+## Keep the issuer selected when the order was accepted
+
+The owner made delegated invoicing optional. The [test accounting contract](../../../scripts/commerce-integration/lab/billing.mjs) provides two simulated document sources. A merchant may change the option for future orders. Every credit retains the source of the accepted portion. No real mandate, numbering series, tax invoice, payment instruction or charge is created.
+
+The [reader](../../../packages/commerce-server/test-invoicing.mjs) checks the sequence of acknowledged choices against the order creation audit. A merchant can change the option and receive an order in the same millisecond. Only the recorded sequence resolves that tie. A missing reader on a reopened store cannot send a delegated order down a legacy path. The earlier unconfigured checkout retains its original behavior.
+
+Before applying an acknowledgement the service checks the command, single document reference, seller, company, version, currency, merchandise and delivery amounts, and the original issue instant. A free delivery still needs a correct total. The service validates the issuer and any required previous documents again after waiting for a response, inside the application transaction. If an acknowledgement was saved but the application was interrupted, recovery uses the saved command. Discarding the command or selecting a new issuer on retry could duplicate a document.
+
+| Failure reproduced in a synthetic store | Effective check | Replay |
+| --- | --- | --- |
+| Reader disabled, retrospective assignment, later version swapped during response or missing acknowledgement history | Match the legal seller and exact assignment at acceptance, including sequence ties | `issuer-continuity-before`, `issuer-continuity-a` |
+| The separate payment simulator could accept an unscoped provider refund | Require the assigned issuer before submitting and before recording the result | `issuer-refund-before`, `issuer-refund-a` |
+| One extra cent, currency mismatch, unconfirmed shipping, additional or unrelated reference, or impossible date | Reject each before moving the portion to invoiced | `issuer-proof-before`, `issuer-proof-a` |
+| An altered invoice during receipt, replaced credit, missing or inconsistent application history | Match the archived document to its one command and audit on dependent operations | `issuer-dependent-before`, `issuer-dependent-a` |
+| A damaged invoice or credit with apparently correct arithmetic could leave a statement available | Withhold that company's figure in the complete, paged and operator views until reconciliation | `issuer-settlement-red`, `issuer-settlement-a` |
+| A disappeared original, wrong company or orphaned command could look like a complete zero | Check the portion state and account for unexplained commands | `company-complete-before`, `company-complete-a`, `resumed-company-basis` |
+
+A historical document with an intact identity but unresolved issue evidence can remain readable while its estimated charge is withheld. A contradictory source assignment blocks the affected register. A credit can block a settlement without adding or removing a counted original. Where tests restore evidence, they restore the known original fixture. An operator must never invent a replacement value.
+
+## One company allowance across two independently authenticated stores
+
+The [optional local reader](../../../packages/commerce-server/test-company-reader.mjs) examines distinct disposable databases. Each still enforces a unique legal company per seller. An operator supplies the complete fixed roster in this exercise. Every overview and export requires a current approved seller session for every member, the same company and one frozen observation time. The reader opens synchronous transactions in a stable order and checks for changes. A competing writer cannot slip between store reads. A suspended seller, missing grant, wrong company, invalid journal or clock disagreement yields no partial total.
+
+The overview contains store counts and costs. A store export includes its own reference and its absolute position within the company's week. Exporting requires the same revision and rechecking the complete set. There is no shared session, live account linking, browser endpoint or new stored ledger. The exercise assumes that the trusted roster is complete. It cannot prove beneficial ownership or independently discover a missing company member. A distributed deployment would need an approved company directory, permissions, per-issuer ordering and a consistent reporting cut-off.
+
+- Six delegated originals at one store and eight at another under the same company give fourteen. The first ten are free. The next four add €0.28. The second shop's export starts at position seven and omits the first shop's references.
+- The same six and eight under different legal companies each cost zero. Using the same catalogue or warehouse cannot combine them. An additional merchant-issued original does not consume any allowance. Replaying a command, downloading a CSV or correcting an invoice leaves the delegated count unchanged.
+- See the [issued-document tests](../../../tests/commerce-server/issuer-continuity.test.mjs), [company scenarios](../../../tests/commerce-server/issuer-company.test.mjs) and the [tier interpretation](../2026-12-15-receipts/INVOICES.md). These are engineering checks of the proposed pricing only.
+
+## Original issue volume
+
+`issuer-volume-a` ran 1,001 originals through one test seller. The estimated service amount increased from €33.55 at 1,000 to €33.57 at 1,001. One credit left it at €33.57. The next Monday opened with zero. Five complete register reads had a local median of 106.38 ms and wrote no audit entries.
+
+The first 5,000-original attempt stopped before producing an exit result. `resumed-issuer-volume` reran from an empty fixture with temporary files on a memory-backed filesystem. It verified 5,000 original documents across 100 pages and exported all 5,000 rows in 20 batches. Exactly 4,990 rows carried a nonzero price. The total was €113.55 and a different shop saw no documents. At 5,000 the first overview took 1,471.67 ms and the two warm reads took 1.47 and 1.05 ms. These timings describe one local exercise, including its storage choice. They cannot establish production capacity. The [invoice observations](evidence/invoices.json) keep the two runs separate.

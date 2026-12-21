@@ -1,0 +1,810 @@
+{
+  "scope": "Public research snapshots on 20 and 21 December 2026 UTC. Reference links, retrieval times, body sizes and hashes permit traceability without republishing the pages. A source may change after the retrieval. Only attributed statements in the reports represent findings. Blocked requests without a readable title are excluded.",
+  "public": {
+    "apple-compare": {
+      "url": "https://www.apple.com/nl/iphone/compare/",
+      "resolved": "https://www.apple.com/nl/iphone/compare/",
+      "when": "2026-12-20T17:41:36.138461+00:00",
+      "bytes": 2060780,
+      "sha256": "9f9eff575c3770f08841c41cd15357c8ea35d14596607f3a956c20c8d7299c29",
+      "title": "iPhone - Vergelijk alle modellen - Apple (NL)",
+      "length": 208788
+    },
+    "billit-fee": {
+      "url": "https://www.billit.eu/nl-be/prijzen/",
+      "resolved": "https://www.billit.eu/nl-be/prijzen/",
+      "when": "2026-12-21T02:50:22.404234+00:00",
+      "bytes": 158066,
+      "sha256": "966409f38accd55c626be28704ac7130b3ef02d6a05eb762456733d743c1f708",
+      "title": "Heldere prijzen, zonder verrassingen Prijzen",
+      "length": 12329
+    },
+    "bol-async": {
+      "url": "https://api.bol.com/retailer/public/Retailer-API/v10/functional/shared-api/process-status.html",
+      "resolved": "https://api.bol.com/retailer/public/Retailer-API/v10/functional/shared-api/process-status.html",
+      "when": "2026-12-21T01:27:08.578669+00:00",
+      "bytes": 70701,
+      "sha256": "d794a2248071359614219618b8ed4e705a9156ce8a9bdb49db006f72a327fcae",
+      "title": "Process Status | Documentation preview",
+      "length": 2594
+    },
+    "bol-be-fr": {
+      "url": "https://www.bol.com/be/fr/",
+      "resolved": "https://www.bol.com/be/fr/",
+      "when": "2026-12-20T21:24:30.732712+00:00",
+      "bytes": 875143,
+      "sha256": "75c4a74fdb9b1482f04f41971871d02aeaff89e92731c2f72e6f8f4e7eb0d47e",
+      "title": "Le magasin pour tout et tous | bol",
+      "length": 4157
+    },
+    "bol-be-nl": {
+      "url": "https://www.bol.com/be/nl/",
+      "resolved": "https://www.bol.com/be/nl/",
+      "when": "2026-12-20T21:24:30.732867+00:00",
+      "bytes": 924768,
+      "sha256": "25a03a60974e4426924b5add90136d16a03ed327a34bdb6aeb6afdc0a26b92e7",
+      "title": "De winkel van ons allemaal | bol",
+      "length": 4151
+    },
+    "bol-catalogue": {
+      "url": "https://www.bol.com/nl/nl/l/laptops/4770/",
+      "resolved": "https://www.bol.com/nl/nl/l/laptops/4770/",
+      "when": "2026-12-20T17:41:37.094004+00:00",
+      "bytes": 2254722,
+      "sha256": "2ae573db0958248e74b7e8dbe6e4c491cd7f848f62910d737a4c4abcc83ce372",
+      "title": "Laptop kopen? Alle Laptops online | bol | gaming laptops, zakelijke laptops, 2-in-1 laptops | bol",
+      "length": 23990
+    },
+    "bol-details": {
+      "url": "https://partnerplatform.bol.com/nl/idp/financien-pagina-verkoopaccount",
+      "resolved": "https://partnerplatform.bol.com/nl/idp/financien-pagina-verkoopaccount",
+      "when": "2026-12-21T00:27:07.652405+00:00",
+      "bytes": 315117,
+      "sha256": "6848f2c67b0220c5f9e48dcc5dcb79fd4fbd6b5ec4f523468a25e67958a162ef",
+      "title": "Financiën tabblad en factuurspecificatie | Partnerplatform",
+      "length": 3465
+    },
+    "bol-finan": {
+      "url": "https://partnerplatform.bol.com/nl/l2op/account-en-financien-beleid",
+      "resolved": "https://partnerplatform.bol.com/nl/l2op/account-en-financien-beleid",
+      "when": "2026-12-21T00:26:06.055179+00:00",
+      "bytes": 284851,
+      "sha256": "992c059bc333dcce6c80a159ec000f8a9df8cbac7e5b49d816d653dda78539e6",
+      "title": "Account & Financiën | Partnerplatform",
+      "length": 683
+    },
+    "bol-hulp": {
+      "url": "https://partnerplatform.bol.com/nl/idp/hulp-bij-een-klantvraag",
+      "resolved": "https://partnerplatform.bol.com/nl/idp/hulp-bij-een-klantvraag",
+      "when": "2026-12-20T19:48:35.637707+00:00",
+      "bytes": 309106,
+      "sha256": "8dfa6c925e1c151af3dd1f72203695e5d97f34eaa8ba83117a94ed807d070499",
+      "title": "Hulp bij een klantvraag door bol klantenservice | Partnerplatform",
+      "length": 2415
+    },
+    "bol-orders-api": {
+      "url": "https://api.bol.com/retailer/public/Retailer-API/v10/functional/retailer-api/orders-shipments.html",
+      "resolved": "https://api.bol.com/retailer/public/Retailer-API/v10/functional/retailer-api/orders-shipments.html",
+      "when": "2026-12-21T01:27:08.926469+00:00",
+      "bytes": 128801,
+      "sha256": "524c274c158150a59d09e2cfbcac31057e13129becf26266e5f21ab0f3b84d16",
+      "title": "Orders and Shipments | Documentation preview",
+      "length": 24237
+    },
+    "bol-orders-best": {
+      "url": "https://api.bol.com/retailer/public/Retailer-API/v10/functional/retailer-api/orders-best-practices.html",
+      "resolved": "https://api.bol.com/retailer/public/Retailer-API/v10/functional/retailer-api/orders-best-practices.html",
+      "when": "2026-12-21T01:27:08.606436+00:00",
+      "bytes": 78069,
+      "sha256": "516db734c78ec52a1f589d8348364eb4141f1c40f0f4939c443209ff25e73d1d",
+      "title": "Best practices - order process | Documentation preview",
+      "length": 7168
+    },
+    "bol-payout": {
+      "url": "https://partnerplatform.bol.com/nl/idp/uitbetaalmodel",
+      "resolved": "https://partnerplatform.bol.com/nl/idp/uitbetaalmodel",
+      "when": "2026-12-21T00:27:07.947365+00:00",
+      "bytes": 361846,
+      "sha256": "539727661986fc30332bf83a5a3fa6be7eef642cc28711c78becf1c4155986e7",
+      "title": "Het uitbetaalmodel | Partnerplatform",
+      "length": 5420
+    },
+    "bol-retailer-docs": {
+      "url": "https://api.bol.com/retailer/public/Retailer-API/index.html",
+      "resolved": "https://api.bol.com/retailer/public/Retailer-API/index.html",
+      "when": "2026-12-21T01:26:07.004245+00:00",
+      "bytes": 73459,
+      "sha256": "5885bf78453a4aa9fd184d7ebfa560094ddb494dfb9fd128e0508bf44673ee27",
+      "title": "Welcome to the bol Partner API | Documentation preview",
+      "length": 3011
+    },
+    "bol-sale": {
+      "url": "https://partnerplatform.bol.com/nl/idp/verkoopfactuur",
+      "resolved": "https://partnerplatform.bol.com/nl/idp/verkoopfactuur",
+      "when": "2026-12-21T00:26:27.171177+00:00",
+      "bytes": 332761,
+      "sha256": "0f3405f3561be785b8ad59a1bd073efc2f2e4449da521083cdf9f07b530d0d4a",
+      "title": "Verkoopfactuur | Partnerplatform",
+      "length": 7716
+    },
+    "bol-vragen-crm": {
+      "url": "https://partnerplatform.bol.com/nl/idp/klantvragen-beantwoorden-in-je-eigen-crm-systeem",
+      "resolved": "https://partnerplatform.bol.com/nl/idp/klantvragen-beantwoorden-in-je-eigen-crm-systeem",
+      "when": "2026-12-20T19:48:35.526170+00:00",
+      "bytes": 296808,
+      "sha256": "41c02514e669aa3b95c86bae464853d1d189c2c32a3f383df2ea906d9a21e3bb",
+      "title": "Klantvragen behandelen in je eigen CRM-systeem | Partnerplatform",
+      "length": 1754
+    },
+    "bol-vragen-score": {
+      "url": "https://partnerplatform.bol.com/nl/idp/klantvragen",
+      "resolved": "https://partnerplatform.bol.com/nl/idp/klantvragen",
+      "when": "2026-12-20T19:48:35.685675+00:00",
+      "bytes": 346025,
+      "sha256": "b9c656609e42372c9f9b99f3d707cd386b409527a1fec14b0733748c0ea92c8b",
+      "title": "Klantvragen | Partnerplatform",
+      "length": 4219
+    },
+    "bol-vragen": {
+      "url": "https://partnerplatform.bol.com/nl/idp/klantvragen-in-je-verkoopaccount",
+      "resolved": "https://partnerplatform.bol.com/nl/idp/klantvragen-in-je-verkoopaccount",
+      "when": "2026-12-20T19:48:36.493836+00:00",
+      "bytes": 324405,
+      "sha256": "cce3de8d341a5d63162576ad874364a1f56d87e334a1234b6436028cf08bc772",
+      "title": "Klantvragen behandelen in je verkoopaccount | Partnerplatform",
+      "length": 8156
+    },
+    "bol-vvb-order": {
+      "url": "https://partnerplatform.bol.com/nl/idp/bestelling-behandelen-via-vvb",
+      "resolved": "https://partnerplatform.bol.com/nl/idp/bestelling-behandelen-via-vvb",
+      "when": "2026-12-21T01:27:09.052131+00:00",
+      "bytes": 306970,
+      "sha256": "a90a0ad84932963c96d03b9df39a728d94d153bdb7b36caa0671d344b04e4529",
+      "title": "Bestelling behandelen via ‘Verzenden via bol' | Partnerplatform",
+      "length": 3761
+    },
+    "bol-vvb": {
+      "url": "https://partnerplatform.bol.com/nl/idp/veelgestelde-vragen-vvb",
+      "resolved": "https://partnerplatform.bol.com/nl/idp/veelgestelde-vragen-vvb",
+      "when": "2026-12-21T01:25:34.560814+00:00",
+      "bytes": 446556,
+      "sha256": "20b35cec23d8435c01bb9b5b5c2fd3df261ee9b4fb4354b3b55efae5fba8b7ea",
+      "title": "Veelgestelde vragen Verzenden via bol | Partnerplatform",
+      "length": 5751
+    },
+    "bol": {
+      "url": "https://partnerplatform.bol.com/nl/idp/koopblok",
+      "resolved": "https://partnerplatform.bol.com/nl/idp/koopblok",
+      "when": "2026-12-20T13:28:45.881877+00:00",
+      "bytes": 322543,
+      "sha256": "185f3d5ad42d4e23d25592c3bc2b5f6ac291c87463f7c81cbc9b634796a4443f",
+      "title": "Koopblok | Partnerplatform",
+      "length": 3575
+    },
+    "bolinvoice": {
+      "url": "https://partnerplatform.bol.com/nl/idp/factuur-voor-zakelijke-klanten",
+      "resolved": "https://partnerplatform.bol.com/nl/idp/factuur-voor-zakelijke-klanten",
+      "when": "2026-12-20T13:29:16.962687+00:00",
+      "bytes": 321281,
+      "sha256": "6f1c83927ac0845cb19e75757a894424e96b0aef1fc72ffc4a64738e08706fac",
+      "title": "Factuur voor zakelijke klanten | Partnerplatform",
+      "length": 6057
+    },
+    "bolrank": {
+      "url": "https://partnerplatform.bol.com/nl/idp/kwaliteitsscore",
+      "resolved": "https://partnerplatform.bol.com/nl/idp/kwaliteitsscore",
+      "when": "2026-12-20T13:29:44.335637+00:00",
+      "bytes": 375903,
+      "sha256": "73a1d9205304e9a8acb56ea3bc5dceed7591c6a2ac2890310f56c82e2e171716",
+      "title": "Kwaliteitsscore | Partnerplatform",
+      "length": 6231
+    },
+    "commission": {
+      "url": "https://commission.europa.eu/law/law-topic/consumer-protection-law/consumer-contract-law/consumer-rights-directive_en",
+      "resolved": "https://commission.europa.eu/law/law-topic/consumer-protection-law/consumer-contract-law/consumer-rights-directive_en",
+      "when": "2026-12-20T13:28:43.537472+00:00",
+      "bytes": 172195,
+      "sha256": "f6d6ef4056848d4a41e9007324defda2d079f470d9a938b2df048de71fbc1bbe",
+      "title": "Consumer rights directive - European Commission",
+      "length": 6399
+    },
+    "consumerde": {
+      "url": "https://www.verbraucherzentrale.de/wissen/vertraege-reklamation/kundenrechte/gewaehrleistung-des-haendlers-5057",
+      "resolved": "https://www.verbraucherzentrale.de/wissen/vertraege-reklamation/kundenrechte/alles-zu-gewaehrleistung-und-garantie-5057",
+      "when": "2026-12-20T13:29:45.298554+00:00",
+      "bytes": 941419,
+      "sha256": "097fb2c62000058735aaa2cb3171af5259768d03f3e9425467355499dd71e063",
+      "title": "Alles zu Gewährleistung und Garantie | Verbraucherzentrale.de",
+      "length": 26727
+    },
+    "coolblue-fr": {
+      "url": "https://www.coolblue.be/fr",
+      "resolved": "https://www.coolblue.be/fr",
+      "when": "2026-12-20T21:24:30.620175+00:00",
+      "bytes": 1442315,
+      "sha256": "bfac6dce45c8b287e194859c265cf7702143a6a65287e4774a3d1fe2efccf023",
+      "title": "Coolblue - Tout pour un sourire",
+      "length": 4865
+    },
+    "coolblue-list": {
+      "url": "https://www.coolblue.nl/laptops",
+      "resolved": "https://www.coolblue.nl/laptops",
+      "when": "2026-12-20T17:41:35.940773+00:00",
+      "bytes": 921906,
+      "sha256": "3ec6a62ab3e2762e0fffe2bd68759044adbc1a2f97f0dc6cb8f043e8d89782ec",
+      "title": "Laptop kopen? | Coolblue - Voor 23.59u, morgen in huis",
+      "length": 13744
+    },
+    "coolblue-nl": {
+      "url": "https://www.coolblue.be/nl",
+      "resolved": "https://www.coolblue.be/nl",
+      "when": "2026-12-20T21:24:30.639106+00:00",
+      "bytes": 1387078,
+      "sha256": "0c50fcc3855ae7a7202c11ed2666a045ca0f258603ededaf858f3caeaf0a9134",
+      "title": "Coolblue - Alles voor een glimlach",
+      "length": 4222
+    },
+    "de": {
+      "url": "https://www.gesetze-im-internet.de/bgb/__438.html",
+      "resolved": "https://www.gesetze-im-internet.de/bgb/__438.html",
+      "when": "2026-12-20T13:28:44.700939+00:00",
+      "bytes": 5870,
+      "sha256": "07cf7fb8ef9e97de935e72e60490c55d58c152c1ccaa3b2ee800a238f6968c55",
+      "title": "§ 438 BGB - Einzelnorm",
+      "length": 1544
+    },
+    "dhl-help": {
+      "url": "https://www.dhl.de/de/privatkunden/pakete-versenden/retoure.html",
+      "resolved": "https://www.dhl.de/de/privatkunden/pakete-versenden/retoure.html",
+      "when": "2026-12-20T23:25:37.004611+00:00",
+      "bytes": 206976,
+      "sha256": "5d71bb520acf207e9ea3f27cff051823505cdf3ef0af91d12cd9b0f678cf58c1",
+      "title": "Retouren schnell und einfach mit DHL versenden | DHL Suche starten Anmelden Abmelden Suche starten A",
+      "length": 8120
+    },
+    "eccbe": {
+      "url": "https://www.eccbelgium.be/themes/guarantee-and-warranty/legal-guarantee",
+      "resolved": "https://www.eccbe.eu/en/discover-your-rights/guarantee-and-warranty/two-year-legal-guarantee/",
+      "when": "2026-12-20T13:29:45.208304+00:00",
+      "bytes": 52258,
+      "sha256": "fe39bc8fa650e3a0450c7d820e8a71190fce3709cce500952ff9efa3d9757d07",
+      "title": "Two-year legal guarantee | ECC Belgium",
+      "length": 9538
+    },
+    "edpb-des": {
+      "url": "https://www.edpb.europa.eu/sme/learn-the-basics/data-protection-basics_en",
+      "resolved": "https://www.edpb.europa.eu/sme/learn-the-basics/data-protection-basics_en",
+      "when": "2026-12-20T19:48:36.786317+00:00",
+      "bytes": 51038,
+      "sha256": "94dc3fca23d2db9466b097355e7b779957d56b0f607f02396444b1cbc6903e47",
+      "title": "Data protection basics | Data protection guide for small business | European Data Protection Board",
+      "length": 9362
+    },
+    "eu-privacy": {
+      "url": "https://europa.eu/youreurope/business/governance-and-sustainability/digital-and-data-compliance/data-protection-gdpr/index_en.htm",
+      "resolved": "https://europa.eu/youreurope/business/governance-and-sustainability/digital-and-data-compliance/data-protection-gdpr/index_en.htm",
+      "when": "2026-12-20T19:48:37.000313+00:00",
+      "bytes": 165838,
+      "sha256": "a1b19105cb0d3da45297bcf08b83cb489b05b7e6a98d0f5197b080510e5ba66a",
+      "title": "Data protection under GDPR - Your Europe Open as an external link Open as an external link Open as a",
+      "length": 15956
+    },
+    "eu-safe": {
+      "url": "https://eur-lex.europa.eu/eli/reg/2023/988/oj/eng",
+      "resolved": "https://eur-lex.europa.eu/eli/reg/2023/988/oj/eng",
+      "when": "2026-12-20T23:03:18.419482+00:00",
+      "bytes": 723235,
+      "sha256": "139be4336848cb9ea8e0756800293ffe5d98595945238b70e85b30080d34e575",
+      "title": "Regulation - 2023/988 - EN - GPSR - EUR-Lex Log in English",
+      "length": 189858
+    },
+    "eu": {
+      "url": "https://europa.eu/youreurope/citizens/consumers/shopping/guarantees-returns/index_en.htm",
+      "resolved": "https://europa.eu/youreurope/citizens/consumers/shopping/guarantees/index_en.htm",
+      "when": "2026-12-20T13:28:45.168723+00:00",
+      "bytes": 175651,
+      "sha256": "2e21405de29efe8de94912439050284c0e7951126810cca27ae7cc0c656beefd",
+      "title": "Guarantees on goods bought in the EU - Your Europe Open Close Open Close Open as an external link Op",
+      "length": 8859
+    },
+    "euassets": {
+      "url": "https://commission.europa.eu/publications/high-resolution-vector-files-eu-notice-and-label-product-guarantees_en",
+      "resolved": "https://commission.europa.eu/publications/practical-guidelines-and-high-resolution-vector-files-eu-notice-and-label-product-guarantees_en",
+      "when": "2026-12-20T13:29:58.537904+00:00",
+      "bytes": 165154,
+      "sha256": "1453cf12c8c12bafdb33131c23272cea130870d69152d943781bedb809fd4da5",
+      "title": "Practical guidelines and High Resolution Vector files of the EU notice and label on product guarante",
+      "length": 1165
+    },
+    "eucompare": {
+      "url": "https://europa.eu/youreurope/business/dealing-with-customers/consumer-contracts-guarantees/eu-legal-guarantee-notice-and-garan-label/index_en.htm",
+      "resolved": "https://europa.eu/youreurope/business/selling-in-eu/consumer-contracts-guarantees/eu-legal-guarantee-notice-and-garan-label/index_en.htm",
+      "when": "2026-12-20T13:29:59.905121+00:00",
+      "bytes": 167037,
+      "sha256": "1192023a228b2bef71036803f1d7555d7c9382841d4a42c2a4582062e02d2058",
+      "title": "The EU legal guarantee notice and GARAN label: what a business needs to know - Your Europe Open Clos",
+      "length": 6580
+    },
+    "fr-insee-data": {
+      "url": "https://www.insee.fr/fr/information/3591226",
+      "resolved": "https://www.insee.fr/fr/information/3591226",
+      "when": "2026-12-21T02:50:22.151464+00:00",
+      "bytes": 55375,
+      "sha256": "81589731d21a8d0787030b64d231d7a62c486093c99912f5e0f8f4a984bc34b9",
+      "title": "Consulter et télécharger la base Sirene | Insee",
+      "length": 3610
+    },
+    "fr-insee-definition": {
+      "url": "https://www.insee.fr/fr/metadonnees/definition/c2047",
+      "resolved": "https://www.insee.fr/fr/metadonnees/definition/c2047",
+      "when": "2026-12-21T02:50:22.150506+00:00",
+      "bytes": 221062,
+      "sha256": "a521a49b30a148ca74a26e3176da0c3fc1e38c20bc02cbe2c06765ba232ee74c",
+      "title": "Numéro Siren | Insee",
+      "length": 660
+    },
+    "fr-insee-nic": {
+      "url": "https://xml.insee.fr/schema/2004/siret.html",
+      "resolved": "https://xml.insee.fr/schema/2004/siret.html",
+      "when": "2026-12-21T02:50:22.208657+00:00",
+      "bytes": 139468,
+      "sha256": "2e2083465f17f64a0579ce3c2d7152c515c72e6560e36bae798674d1b4a1ecf0",
+      "title": "SIREN, NIC et SIRET",
+      "length": 22123
+    },
+    "fr": {
+      "url": "https://www.service-public.fr/particuliers/vosdroits/F11094",
+      "resolved": "https://www.service-public.gouv.fr/particuliers/vosdroits/F11094",
+      "when": "2026-12-20T13:28:47.693291+00:00",
+      "bytes": 169436,
+      "sha256": "40b134b80725fde7d830f7b316c08b7b09595b9b893e40a811c9626fecd4a2df",
+      "title": "Achat d'un produit : garantie légale de conformité | Service Public",
+      "length": 25022
+    },
+    "garan": {
+      "url": "https://europa.eu/youreurope/citizens/consumers/shopping/commercial-guarantee-durability/index_en.htm",
+      "resolved": "https://europa.eu/youreurope/citizens/consumers/shopping/commercial-guarantee-durability/index_en.htm",
+      "when": "2026-12-20T13:29:58.419000+00:00",
+      "bytes": 142555,
+      "sha256": "b16e8f4899cf12b5ea419fd106de091fbaa9833868a2d90984c37fea71d3e5fc",
+      "title": "Commercial guarantee of durability - Your Europe Open as an external link Open as an external link",
+      "length": 1282
+    },
+    "guidelines": {
+      "url": "https://commission.europa.eu/document/download/3e4dbee6-8184-4256-923d-c52551c7e9f0_en?filename=Practical%20guidelines%20Harmonised%20Label%26Notice%20product%20guarantees_ARES%2027042026.pdf",
+      "resolved": "https://commission.europa.eu/document/download/3e4dbee6-8184-4256-923d-c52551c7e9f0_en?filename=Practical%20guidelines%20Harmonised%20Label%26Notice%20product%20guarantees_ARES%2027042026.pdf",
+      "when": "2026-12-20T13:31:16.050693+00:00",
+      "bytes": 3809519,
+      "sha256": "a3780399d4004a615e423f520f379fc3956fdbae9ca2c8c7455b5e1fe1585d1e",
+      "title": "Practical guidelines       for sellers and producers on the EU harmonised",
+      "length": 30220
+    },
+    "nl": {
+      "url": "https://www.consuwijzer.nl/garantie-reparatie-geld-terug/garantie",
+      "resolved": "https://consument.acm.nl/garantie-reparatie-geld-terug/garantie",
+      "when": "2026-12-20T13:28:46.336843+00:00",
+      "bytes": 75972,
+      "sha256": "4c4e64a13eeed05da9d304e4e1ef412815925cdd4dd8b982bb73d17df2678152",
+      "title": "Garantie | ACM ConsuWijzer",
+      "length": 15044
+    },
+    "peppol-be": {
+      "url": "https://docs.peppol.eu/poacc/billing/3.0/rules/ubl-peppol/PEPPOL-COMMON-R043/",
+      "resolved": "https://docs.peppol.eu/poacc/billing/3.0/rules/ubl-peppol/PEPPOL-COMMON-R043/",
+      "when": "2026-12-20T22:53:21.759671+00:00",
+      "bytes": 10921,
+      "sha256": "15ed4ab14590a7fb9e22434e15678964fd504bb65dc97a44e77cfd195fb8dab4",
+      "title": "Peppol BIS Billing 3.0 - May 2026 Release | Rules | PEPPOL-COMMON-R043",
+      "length": 1491
+    },
+    "peppol-common": {
+      "url": "https://docs.peppol.eu/poacc/billing/3.0/rules/ubl-peppol/",
+      "resolved": "https://docs.peppol.eu/poacc/billing/3.0/rules/ubl-peppol/",
+      "when": "2026-12-20T22:53:03.735601+00:00",
+      "bytes": 47074,
+      "sha256": "b16757f20c4cf45a4e642af3dd92498cd4c2f864b7d06cc01d59363ac9085178",
+      "title": "Peppol BIS Billing 3.0 - May 2026 Release | Rules",
+      "length": 24516
+    },
+    "peppol-reg": {
+      "url": "https://docs.peppol.eu/poacc/billing/3.0/codelist/eas/",
+      "resolved": "https://docs.peppol.eu/poacc/billing/3.0/codelist/eas/",
+      "when": "2026-12-20T22:53:03.674017+00:00",
+      "bytes": 22497,
+      "sha256": "e4e80bf20cf2436fb356a4e0c2dfcb014015ffe7ecf5e96d449db7578ccb0330",
+      "title": "Peppol BIS Billing 3.0 - May 2026 Release | Rules",
+      "length": 3823
+    },
+    "postnl-status": {
+      "url": "https://developer.postnl.nl/integration-with-postnl/api-overview/send-and-track/shippingstatus-webservice/",
+      "resolved": "https://developer.postnl.nl/integration-with-postnl/api-overview/send-and-track/shippingstatus-webservice/",
+      "when": "2026-12-20T23:25:36.104768+00:00",
+      "bytes": 102836,
+      "sha256": "8fb6cd3e2a1e7187fe912b41d04eb17d2c6ee773c68f66aa15ef3cbbb314deb6",
+      "title": "Shipping status webservice | PostNL",
+      "length": 3849
+    },
+    "postnl": {
+      "url": "https://developer.postnl.nl/integration-with-postnl/use-cases/track-and-trace/",
+      "resolved": "https://developer.postnl.nl/integration-with-postnl/use-cases/track-and-trace/",
+      "when": "2026-12-20T13:29:18.031922+00:00",
+      "bytes": 91391,
+      "sha256": "4c766bfd46a751576e3c091953cb4ed0b8dfd10f4ca99379899de4842839685e",
+      "title": "Use case API: Track and trace your parcels | PostNL",
+      "length": 3088
+    },
+    "reg-be-cbe": {
+      "url": "https://kbopub.economie.fgov.be/kbopub/zoeknummerform.html?lang=en",
+      "resolved": "https://kbopub.economie.fgov.be/kbopub/zoeknummerform.html?lang=en",
+      "when": "2026-12-20T17:02:07.050249+00:00",
+      "bytes": 9539,
+      "sha256": "50481524c200e188916b43890f18f43a3d81f1c8a9feaf7f270ed20698eead82",
+      "title": "Search in the Crossroads Bank for Enterprises (CBE) | CBE Public Search",
+      "length": 1799
+    },
+    "reg-de": {
+      "url": "https://www.handelsregister.de/rp_web/welcome.xhtml",
+      "resolved": "https://www.handelsregister.de/rp_web/welcome.xhtml",
+      "when": "2026-12-20T17:01:48.823495+00:00",
+      "bytes": 50248,
+      "sha256": "6f1c64f48296db57a53bbcce8d8df4ea1f18663a97ad93def1e830ca207aad19",
+      "title": "Registerportal | Startseite",
+      "length": 3990
+    },
+    "reg-eu-be": {
+      "url": "https://e-justice.europa.eu/topics/registers-business-insolvency-land/business-registers-eu-countries/be_en",
+      "resolved": "https://e-justice.europa.eu/topics/registers-business-insolvency-land/business-registers-eu-countries/be_en",
+      "when": "2026-12-20T17:02:05.881908+00:00",
+      "bytes": 68584,
+      "sha256": "a584e6234abde6d1de475aa0a4ad6e1c425494498611a6e58d66b58f141f48ab",
+      "title": "Business registers in EU countries | European e-Justice Portal",
+      "length": 7052
+    },
+    "reg-eu-de": {
+      "url": "https://e-justice.europa.eu/topics/registers-business-insolvency-land/business-registers-eu-countries/de_en",
+      "resolved": "https://e-justice.europa.eu/topics/registers-business-insolvency-land/business-registers-eu-countries/de_en",
+      "when": "2026-12-20T17:02:05.887645+00:00",
+      "bytes": 75026,
+      "sha256": "66c23525b2318c9f43722275f4599106681d5625b16bebfefd34ffd1abda6404",
+      "title": "Business registers in EU countries | European e-Justice Portal",
+      "length": 12356
+    },
+    "reg-eu-fr": {
+      "url": "https://e-justice.europa.eu/topics/registers-business-insolvency-land/business-registers-eu-countries/fr_en",
+      "resolved": "https://e-justice.europa.eu/topics/registers-business-insolvency-land/business-registers-eu-countries/fr_en",
+      "when": "2026-12-20T17:02:05.936965+00:00",
+      "bytes": 68615,
+      "sha256": "a208f53febdca042431b6020ef127613819fa27e1e4bffd29c812dbaab6514e8",
+      "title": "Business registers in EU countries | European e-Justice Portal",
+      "length": 7120
+    },
+    "reg-eu-nl": {
+      "url": "https://e-justice.europa.eu/topics/registers-business-insolvency-land/business-registers-eu-countries/nl_en",
+      "resolved": "https://e-justice.europa.eu/topics/registers-business-insolvency-land/business-registers-eu-countries/nl_en",
+      "when": "2026-12-20T17:02:05.861220+00:00",
+      "bytes": 68055,
+      "sha256": "c6efad9a1b34df8ff3d80920a739bc1f2db0a0e0d277c646bee016ad6dca329c",
+      "title": "Business registers in EU countries | European e-Justice Portal",
+      "length": 4752
+    },
+    "reg-eu": {
+      "url": "https://e-justice.europa.eu/topics/registers-business-insolvency-land/business-registers-eu-countries_en",
+      "resolved": "https://e-justice.europa.eu/topics/registers-business-insolvency-land/business-registers-eu-countries_en",
+      "when": "2026-12-20T17:01:48.180142+00:00",
+      "bytes": 61464,
+      "sha256": "21445363a3065836e1c0a63deefe32c3ac23054db99695ada6d5d942cae4554f",
+      "title": "Business registers in EU countries | European e-Justice Portal",
+      "length": 1469
+    },
+    "reg-fr-en": {
+      "url": "https://entreprendre.service-public.gouv.fr/vosdroits/F32135?lang=en",
+      "resolved": "https://entreprendre.service-public.gouv.fr/vosdroits/F32135?lang=en",
+      "when": "2026-12-20T17:01:46.940649+00:00",
+      "bytes": 135086,
+      "sha256": "bd294b420fb819375194612161960108ff243b008bb32e385ad3d0b35280267a",
+      "title": "How do I get a Siren number or a Siret? | Service Public Entreprendre",
+      "length": 7594
+    },
+    "reg-fr": {
+      "url": "https://entreprendre.service-public.gouv.fr/vosdroits/F32135",
+      "resolved": "https://entreprendre.service-public.gouv.fr/vosdroits/F32135",
+      "when": "2026-12-20T17:01:47.370063+00:00",
+      "bytes": 163931,
+      "sha256": "4826b651bba8d7cc3d4bb9fad7a8bf732638211499bce8794db1125f05dff131",
+      "title": "Comment obtenir un numéro Siren ou un Siret ? | Service Public Entreprendre",
+      "length": 11959
+    },
+    "reg-kvknl": {
+      "url": "https://www.kvk.nl/starten/kvk-nummer-alles-wat-je-moet-weten/",
+      "resolved": "https://www.kvk.nl/over-het-handelsregister/kvk-nummer-alles-wat-je-moet-weten/",
+      "when": "2026-12-20T17:02:07.784179+00:00",
+      "bytes": 233455,
+      "sha256": "2c7f9eab716193ba8266ffa7e1f3106fcd8f662c749279c4540daf4cbd2f18c7",
+      "title": "KVK-nummer: goed om te weten | KVK Ga naar de homepagina van kvk.nl",
+      "length": 3993
+    },
+    "reg-vat": {
+      "url": "https://europa.eu/youreurope/business/taxation/vat/check-vat-number-vies/index_en.htm",
+      "resolved": "https://europa.eu/youreurope/business/finance-and-tax/vat/check-vat-number-vies/index_en.htm",
+      "when": "2026-12-20T17:01:50.456241+00:00",
+      "bytes": 155802,
+      "sha256": "e11537ad25d914b8b6458a7c4bde7b076e76ba3a38cc945e2b034b856af4dd4e",
+      "title": "Check a VAT number (VIES) - Your Europe Open Close Open as an external link Open as an external link",
+      "length": 4137
+    },
+    "reg-xml": {
+      "url": "https://docs.peppol.eu/poacc/billing/3.0/files/PEPPOL-EN16931-UBL.sch",
+      "resolved": "https://docs.peppol.eu/poacc/billing/3.0/files/PEPPOL-EN16931-UBL.sch",
+      "when": "2026-12-20T23:03:18.164373+00:00",
+      "bytes": 94286,
+      "sha256": "f637444fab75a6da7e5004f94a6de8e71383ef5658dafe6c68925103b17ea148",
+      "title": "Rules for Peppol BIS 3.0 Billing",
+      "length": 23798
+    },
+    "return-be": {
+      "url": "https://www.coolblue.be/nl/klantenservice/retouren-en-ruilen",
+      "resolved": "https://www.coolblue.be/nl/klantenservice/retouren-en-ruilen",
+      "when": "2026-12-20T23:03:17.555962+00:00",
+      "bytes": 716512,
+      "sha256": "9a3cd45817ec7578c8ca0f8001f89d7b2c635039012afcc35f13c2d6633e26cf",
+      "title": "Ruilen en retourneren - Klantenservice | Coolblue - Alles voor een glimlach",
+      "length": 7341
+    },
+    "second-be-fr": {
+      "url": "https://www.coolblue.be/fr/deuxieme-chance",
+      "resolved": "https://www.coolblue.be/fr/deuxieme-chance",
+      "when": "2026-12-20T23:03:17.374643+00:00",
+      "bytes": 745138,
+      "sha256": "46cf7b501e113d6dba43779388ea4f668a2fa5e1d05b71968e8c229d7968a6ff",
+      "title": "Acheter des produits Deuxième Chance ? | Coolblue - avant 23 h 59, demain chez vous",
+      "length": 6062
+    },
+    "second-be-returns": {
+      "url": "https://www.coolblue.be/nl/klantenservice/retourneren",
+      "resolved": "https://www.coolblue.be/nl/klantenservice/retouren-en-ruilen",
+      "when": "2026-12-20T23:03:18.703803+00:00",
+      "bytes": 716512,
+      "sha256": "d0686756a20cad5df3c1ad6a98fc00003df169348d245e9f76c545bf747dfc8e",
+      "title": "Ruilen en retourneren - Klantenservice | Coolblue - Alles voor een glimlach",
+      "length": 7341
+    },
+    "second-be": {
+      "url": "https://www.coolblue.be/nl/tweedekans",
+      "resolved": "https://www.coolblue.be/nl/tweedekans",
+      "when": "2026-12-20T23:03:17.381647+00:00",
+      "bytes": 731474,
+      "sha256": "c4aa62c8fc95b8918b2ebdc34940d4c2e5c3979d0702ff3a59aca6630fa78fbe",
+      "title": "Tweedekans producten kopen? | Coolblue - Voor 23.59u, morgen in huis",
+      "length": 5559
+    },
+    "shop-inbox": {
+      "url": "https://help.shopify.com/en/manual/inbox/conversations",
+      "resolved": "https://help.shopify.com/en/manual/inbox/conversations",
+      "when": "2026-12-20T19:48:36.165229+00:00",
+      "bytes": 168978,
+      "sha256": "62ca46d59370e89ae9f500616b98a87a712399a9787ba507ef0fbce2767a7da9",
+      "title": "Shopify Help Center | Managing Shopify Inbox conversations",
+      "length": 18768
+    },
+    "shop-locale": {
+      "url": "https://help.shopify.com/en/manual/international/languages",
+      "resolved": "https://help.shopify.com/en/manual/international/languages",
+      "when": "2026-12-20T21:24:31.326151+00:00",
+      "bytes": 56267,
+      "sha256": "379206a5c3ccf18eff4bdd23d9acc40974a36db97c240f6f9300e94f6a70267b",
+      "title": "Shopify Help Center | Localization and translation",
+      "length": 2033
+    },
+    "shop-pay": {
+      "url": "https://help.shopify.com/en/manual/payments/shopify-payments/getting-paid-with-shopify-payments",
+      "resolved": "https://help.shopify.com/en/manual/payments/shopify-payments/payouts",
+      "when": "2026-12-21T00:26:05.894100+00:00",
+      "bytes": 65746,
+      "sha256": "b0c9b22c0e7f6dfcabb0a27d509c7cce53363728889e70dd1eaa7afadf585d0c",
+      "title": "Shopify Help Center | Getting paid with Shopify Payments",
+      "length": 1999
+    },
+    "shop-payout-details": {
+      "url": "https://help.shopify.com/en/manual/payments/shopify-payments/payouts/view-details",
+      "resolved": "https://help.shopify.com/en/manual/payments/shopify-payments/payouts/view-details",
+      "when": "2026-12-21T00:26:26.964937+00:00",
+      "bytes": 150269,
+      "sha256": "909f951bd66e8a85329bdf8653a52e1e7ed621fc99394735b993162df3302d2c",
+      "title": "Shopify Help Center | Viewing and exporting Shopify Payments payout details",
+      "length": 16674
+    },
+    "shop-payout-lower": {
+      "url": "https://help.shopify.com/en/manual/payments/shopify-payments/payouts/lower-or-missing-payouts",
+      "resolved": "https://help.shopify.com/en/manual/payments/shopify-payments/payouts/lower-or-missing-payouts",
+      "when": "2026-12-21T00:26:26.990611+00:00",
+      "bytes": 105881,
+      "sha256": "c11bf1141f8a5159cee573731bc106b5eb013ab30135ec2978e9fbf387ee4517",
+      "title": "Shopify Help Center | Troubleshooting lower or missing Shopify Payments payouts",
+      "length": 11001
+    },
+    "shop-payout": {
+      "url": "https://help.shopify.com/en/manual/payments/shopify-payments/getting-paid-with-shopify-payments/view-payouts",
+      "resolved": "https://help.shopify.com/en/manual/payments/shopify-payments/payouts",
+      "when": "2026-12-21T00:26:05.662741+00:00",
+      "bytes": 66842,
+      "sha256": "e9e1e07868df0f8e0ac307d1f794849aa8c987dd78ff572e79aeafa5651beb55",
+      "title": "Shopify Help Center | Getting paid with Shopify Payments",
+      "length": 2004
+    },
+    "shop-printer": {
+      "url": "https://apps.shopify.com/order-printer-pro",
+      "resolved": "https://apps.shopify.com/order-printer-pro",
+      "when": "2026-12-21T02:50:21.379176+00:00",
+      "bytes": 282473,
+      "sha256": "386d4694546a915b02f1d2a6f176f4707054a18f4347b14fbe03861794292425",
+      "title": "Order Printer Pro: PDF Invoice - Invoice generator for PDF invoices, quotes & packing slips. | Shopi",
+      "length": 10734
+    },
+    "shop-process": {
+      "url": "https://help.shopify.com/en/manual/fulfillment/managing-orders/returns/processing-returns",
+      "resolved": "https://help.shopify.com/en/manual/fulfillment/managing-orders/returns/processing-returns",
+      "when": "2026-12-20T23:03:17.035883+00:00",
+      "bytes": 107049,
+      "sha256": "4b8d7e35de18ed9eca992f485125a070c0d0cfa6cff070161258166e78a5d5e3",
+      "title": "Shopify Help Center | Processing and managing returns",
+      "length": 8950
+    },
+    "shop-search": {
+      "url": "https://help.shopify.com/en/manual/online-store/storefront-search/search-and-discovery-filters",
+      "resolved": "https://help.shopify.com/en/manual/online-store/storefront-search/search-and-discovery-filters",
+      "when": "2026-12-20T17:41:35.594327+00:00",
+      "bytes": 178707,
+      "sha256": "5c938e0b0a7b499438cb9db8d7b30e2895891704789b0b3e4c9d658559a8ece0",
+      "title": "Shopify Help Center | Adding filters with Shopify Search & Discovery",
+      "length": 22828
+    },
+    "shop-shipping-profiles": {
+      "url": "https://help.shopify.com/en/manual/fulfillment/setup/shipping-profiles",
+      "resolved": "https://help.shopify.com/en/manual/fulfillment/setup/shipping-profiles",
+      "when": "2026-12-21T01:25:34.233929+00:00",
+      "bytes": 55756,
+      "sha256": "c6a21349f3aaf23e214df8e7a56581eea07c884fd0d4e8c4be9b1ee088ed2bef",
+      "title": "Shopify Help Center | Shipping profiles",
+      "length": 2121
+    },
+    "shopify-organizations": {
+      "url": "https://help.shopify.com/en/manual/your-account/manage-orgs-and-stores",
+      "resolved": "https://help.shopify.com/en/manual/your-account/manage-orgs-and-stores",
+      "when": "2026-12-21T02:50:21.131930+00:00",
+      "bytes": 58260,
+      "sha256": "3240f101749280ce89eca5f93e915cb63b37922cdecc51bada39cdf8b47efd82",
+      "title": "Shopify Help Center | Managing stores and organizations",
+      "length": 1440
+    },
+    "shopify": {
+      "url": "https://help.shopify.com/en/manual/shopify-admin/productivity-tools/bulk-editing",
+      "resolved": "https://help.shopify.com/en/manual/shopify-admin/productivity-tools/bulk-editing",
+      "when": "2026-12-20T13:29:16.889454+00:00",
+      "bytes": 104561,
+      "sha256": "d04456ba3b980abcb17c133f024eeb4f79a285990155ce1e188f592ad8318fc0",
+      "title": "Shopify Help Center | Bulk editing",
+      "length": 9196
+    },
+    "shoplabels": {
+      "url": "https://help.shopify.com/en/manual/fulfillment/shopify-shipping/shipping-labels/printing-labels",
+      "resolved": "https://help.shopify.com/en/manual/fulfillment/fulfilling-orders/shipping-labels/buying-labels",
+      "when": "2026-12-20T13:29:44.709234+00:00",
+      "bytes": 66153,
+      "sha256": "6f32f438ac0e1c557586f78ba487432daa8285952b25f7dabdcbaf415ae7ce64",
+      "title": "Shopify Help Center | Buying shipping labels",
+      "length": 2163
+    },
+    "shopreturns": {
+      "url": "https://help.shopify.com/en/manual/fulfillment/managing-orders/returns/creating-returns",
+      "resolved": "https://help.shopify.com/en/manual/fulfillment/managing-orders/returns/creating-returns",
+      "when": "2026-12-20T13:29:17.426466+00:00",
+      "bytes": 95379,
+      "sha256": "6bcc7124fa8d4ca9fae49f1fd4154a06746c405d327aa98306362e5fcfdc052e",
+      "title": "Shopify Help Center | Creating returns and exchanges",
+      "length": 9356
+    },
+    "sustainability": {
+      "url": "https://commission.europa.eu/live-work-travel-eu/consumer-rights-and-complaints/sustainable-consumption_en",
+      "resolved": "https://commission.europa.eu/topics/consumers/consumer-rights-and-complaints/sustainable-consumption_en",
+      "when": "2026-12-20T13:29:43.786676+00:00",
+      "bytes": 174682,
+      "sha256": "294e2bf36cdd6dad6cd289f60b6de52e5de0a4447aacc5713a4b3d415722ac00",
+      "title": "Sustainable consumption - European Commission",
+      "length": 9379
+    },
+    "tan-router-search": {
+      "url": "https://tanstack.com/router/latest/docs/framework/react/guide/search-params",
+      "resolved": "https://tanstack.com/router/latest/docs/guide/search-params",
+      "when": "2026-12-20T21:24:31.458417+00:00",
+      "bytes": 383779,
+      "sha256": "0f836649eecbe2496fbc2fc5b7a3def5555aeda3aa553f2e061c65e1052fa294",
+      "title": "Search Params | TanStack Router Docs",
+      "length": 23941
+    },
+    "tan-split": {
+      "url": "https://tanstack.com/router/latest/docs/framework/react/guide/code-splitting",
+      "resolved": "https://tanstack.com/router/latest/docs/guide/code-splitting",
+      "when": "2026-12-20T20:36:18.059003+00:00",
+      "bytes": 303473,
+      "sha256": "5eb812b55d7ebfa1c88e9f6a9fe65dc99142848e2c0e60f7b3591bf31bcd1a2e",
+      "title": "Code Splitting | TanStack Router Docs",
+      "length": 10623
+    },
+    "vite-split": {
+      "url": "https://vite.dev/guide/features.html",
+      "resolved": "https://vite.dev/guide/features.html",
+      "when": "2026-12-20T20:36:17.869882+00:00",
+      "bytes": 275977,
+      "sha256": "868f1a4f0edcc95a1aaed33d9c389ae8e26f9c5ddf4da15c22149ac5be160c0c",
+      "title": "Features | Vite",
+      "length": 32864
+    },
+    "w3c-lang": {
+      "url": "https://www.w3.org/International/questions/qa-navigation-select",
+      "resolved": "https://www.w3.org/International/questions/qa-navigation-select",
+      "when": "2026-12-20T21:24:30.895872+00:00",
+      "bytes": 16434,
+      "sha256": "01b52b8139184ee8fd3bd9647e98e2a2a6565b967b97055542994e6169edb1be",
+      "title": "Using <select> to Link to Localized Content",
+      "length": 10186
+    },
+    "w3c-markup": {
+      "url": "https://www.w3.org/International/questions/qa-html-language-declarations",
+      "resolved": "https://www.w3.org/International/questions/qa-html-language-declarations",
+      "when": "2026-12-20T21:24:30.873280+00:00",
+      "bytes": 18741,
+      "sha256": "28b266a8a910b41f4ec5172f093bab0578c540f722ab0dcec38f759509b4f106",
+      "title": "Declaring language in HTML",
+      "length": 9797
+    },
+    "web-fonts": {
+      "url": "https://web.dev/articles/font-best-practices",
+      "resolved": "https://web.dev/articles/font-best-practices",
+      "when": "2026-12-20T20:36:18.696900+00:00",
+      "bytes": 167689,
+      "sha256": "9d782fc7e4769994ba0bd3a328802ca15af335a1f87b797cf9bf83c62cf3534e",
+      "title": "Best practices for fonts  |  Articles  |  web.dev X X GitHub Mastodon Bluesky Homepage",
+      "length": 19742
+    },
+    "web-js": {
+      "url": "https://web.dev/articles/reduce-javascript-payloads-with-code-splitting",
+      "resolved": "https://web.dev/articles/reduce-javascript-payloads-with-code-splitting",
+      "when": "2026-12-20T20:36:18.395187+00:00",
+      "bytes": 144751,
+      "sha256": "7e29af0b66051e61fcc020111b759d09c65fcd526e314a0501cbc5939e46392c",
+      "title": "Reduce JavaScript payloads with code splitting  |  Articles  |  web.dev X GitHub Homepage GitHub Lin",
+      "length": 5429
+    },
+    "web-vitals": {
+      "url": "https://web.dev/articles/vitals",
+      "resolved": "https://web.dev/articles/vitals",
+      "when": "2026-12-20T20:36:18.054341+00:00",
+      "bytes": 145230,
+      "sha256": "b88ecc48b8988a1307d69223f8abb888f3e62be79a2a41249358625e834a46c6",
+      "title": "Web Vitals  |  Articles  |  web.dev X GitHub LinkedIn Mastodon Bluesky Homepage",
+      "length": 13696
+    }
+  },
+  "notice": {
+    "url": "https://commission.europa.eu/document/download/dbd46ba2-77d2-4a74-ad52-120bc7bf02ea_en?filename=PNG%20and%20JPG.zip",
+    "sha256": "93b4ac17c0904a5cddbef51c590a22e23ab817f3ed034e27f3290f7f5bb7178a",
+    "saved": "2026-12-20T13:31:14.786499+00:00",
+    "entries": {
+      "de": {
+        "file": "apps/marketplace/public/guarantees/eu-de.png",
+        "member": "PNG/Legal guarantee_notice_DE.png",
+        "sha256": "1a9a521cca675709ddf0ec341d9d3d40b18dfb47756754b29cbfe38a5d6027b8"
+      },
+      "nl": {
+        "file": "apps/marketplace/public/guarantees/eu-nl.png",
+        "member": "PNG/Legal guarantee_notice_NL.png",
+        "sha256": "5b154e76ecd3b38c60f0f3d895336dee8a437f3a2f62a4f827af48d0d2502a7d"
+      },
+      "fr": {
+        "file": "apps/marketplace/public/guarantees/eu-fr.png",
+        "member": "PNG/Legal guarantee_notice_FR.png",
+        "sha256": "ab882f710545493e2fcbf47f3fe2a509b8b6c093c4a864c92ffc8d9b4ea2bdb1"
+      }
+    }
+  }
+}
