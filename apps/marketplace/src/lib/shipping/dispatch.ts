@@ -1,5 +1,6 @@
 // Read-only review of existing imports. There is deliberately no store,
 // mutation, queue operation, customer field or external credential here.
+import { instant, readWindow, startRead } from "./read-window";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { gtinKey } from "../../../../../packages/markets/gtin.mjs";
@@ -92,20 +93,8 @@ export function dispatchError(error: unknown): DispatchError {
   return "unavailable";
 }
 
-// Do not serialize the result to storage or accept a reconstructed cursor.
-// Both the wall clock and elapsed transport time can shorten the display.
-const windows = new WeakMap<Dispatch, { utc: number; elapsed: number }>();
-export function dispatchRemaining(view: Dispatch) {
-  const limit = windows.get(view);
-  return limit ? Math.min(limit.utc - Date.now(), limit.elapsed - performance.now()) : 0;
-}
-function freeze<T>(value: T): T {
-  if (value && typeof value === "object") {
-    for (const child of Object.values(value)) freeze(child);
-    Object.freeze(value);
-  }
-  return value;
-}
+const windows = readWindow<Dispatch>();
+export const dispatchRemaining = windows.remaining;
 function parameters(scope: Scope, selection?: DispatchSelection) {
   if (!guid.safeParse(scope.actor).success || !guid.safeParse(scope.company).success) stop();
   const base = { p_actor: scope.actor, p_company: scope.company };
@@ -155,12 +144,6 @@ function position(p: DispatchPage, group: (typeof buckets)[number]) {
   return -1;
 }
 type Entry = DispatchPage["entries"][number];
-function instant(value: string) {
-  const ms = Date.parse(value);
-  // PostgreSQL keeps a further three decimal places beyond Date.
-  const part = value.match(/\.(\d{1,6})(?:Z|[+-]\d\d:\d\d)$/)?.[1] ?? "";
-  return BigInt(ms) * 1000n + BigInt(part.padEnd(6, "0").slice(3));
-}
 function inOrder(a: Entry, b: Entry) {
   if (a.group !== b.group) return buckets.indexOf(a.group) < buckets.indexOf(b.group);
   const x = instant(a.ordered),
@@ -249,7 +232,7 @@ export async function readDispatch(
   selection?: DispatchSelection,
   signal?: AbortSignal,
 ): Promise<Dispatch> {
-  const start = { utc: Date.now(), elapsed: performance.now() };
+  const start = startRead();
   const args = parameters(scope, selection);
   const check = async () => {
     if (signal?.aborted) stop();
@@ -287,18 +270,9 @@ export async function readDispatch(
       stop("changed");
     exactPage(x, args, prev.page);
   } else if (x.page !== null) stop();
-  const ms = Date.parse(x.expires) - Date.parse(x.observed);
-  if (
-    !Number.isSafeInteger(ms) ||
-    ms < 1 ||
-    ms > 60000 ||
-    instant(x.expires) - instant(x.observed) > 60000000n
-  )
-    stop("expired");
-  const duration = Math.min(ms, Date.parse(x.expires) - start.utc);
-  windows.set(x, { utc: start.utc + duration, elapsed: start.elapsed + duration });
+  if (!windows.accept(x, start)) stop("expired");
   await check();
   if (!(dispatchRemaining(x) > 0) || (selection && !(dispatchRemaining(selection.previous) > 0)))
     stop("expired");
-  return freeze(x);
+  return x;
 }

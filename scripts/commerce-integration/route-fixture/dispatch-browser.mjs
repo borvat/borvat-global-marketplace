@@ -11,10 +11,17 @@ import {
   line,
 } from "../dispatch-lab/fixture.mjs";
 import { shop, second, foreign } from "./register.mjs";
+import {
+  protectedDB as openStore,
+  east as otherShop,
+} from "../shipping-lab/fixture.mjs";
+import { shippingPath, shippingRequest } from "../shipping-lab/bridge.mjs";
 export async function bridge(off = false) {
-  const state = { off, seen: [], error: null };
+  const state = { off, seen: [], storeReads: [], error: null };
+  let shops;
   const db = off ? null : await protectedDB();
   try {
+    shops = await openStore();
     if (db) {
       await examples(db, 117);
       await examples(db, 10, C.linked);
@@ -23,13 +30,35 @@ export async function bridge(off = false) {
     }
     const route = async (req, url, r, headers, s, report) => {
       try {
-        assert.ok(db && s.signedIn && req.method() === "POST");
+        assert.ok(s.signedIn && req.method() === "POST");
         assert.equal(
           req.headers().authorization,
           "Bearer local-user-simulation",
         );
         assert.equal(url.search, "");
         const args = req.postDataJSON();
+        if (url.pathname === shippingPath) {
+          state.storeReads.push(args);
+          report.reads.seller_shipping_check_v1 = state.storeReads.length;
+          const response = await shippingRequest(shops, person, args);
+          assert.equal(response.status, 200);
+          assert.doesNotMatch(
+            JSON.stringify(response.body),
+            /@|PRIVATE|customer|buyer|address|metadata|external_ref|last_error/i,
+          );
+          if (state.holdStore?.match(args)) {
+            const hold = state.holdStore;
+            hold.seen();
+            await hold.wait;
+          }
+          if (state.injectStore) state.injectStore(response);
+          return r.fulfill({
+            headers,
+            status: response.status,
+            json: response.body,
+          });
+        }
+        assert.ok(db);
         state.seen.push(args);
         report.reads.seller_dispatch_v1 = state.seen.length;
         const response = await dispatchRequest(db, person, args);
@@ -66,7 +95,9 @@ export async function bridge(off = false) {
     return {
       state,
       db,
-      matches: (url) => url.pathname === dispatchPath,
+      shops,
+      matches: (url) =>
+        url.pathname === dispatchPath || url.pathname === shippingPath,
       // Chromium logs the HTTP responses that this test deliberately
       // requires. Keep their exact diagnostics, once per verified SQL
       // failure, apart from application errors. No generic exclusions.
@@ -102,24 +133,23 @@ export async function bridge(off = false) {
         return false;
       },
       route,
-      close: async () => db?.close(),
+      close: async () => Promise.all([db?.close(), shops?.close()]),
     };
   } catch (e) {
-    await db?.close();
+    await Promise.all([db?.close(), shops?.close()]);
     throw e;
   }
 }
 
 export async function checkShipping({
   page,
-  s,
   origin,
   view,
   check,
   api,
   report,
 }) {
-  const { state, db } = api;
+  const { state, db, shops } = api;
   const from = "/seller/shipping";
   await page.goto(origin + "/auth?next=" + encodeURIComponent(from), {
     waitUntil: "domcontentloaded",
@@ -168,16 +198,46 @@ export async function checkShipping({
   const alert = main.getByRole("alert");
   await workspace.selectOption(west);
   await scan.waitFor();
-  const prior = report.reads.seller_store_facts_v1 ?? 0;
+  const readsBefore = { ...report.reads };
+  assert.equal(state.storeReads.length, 0);
+  assert.ok(!report.reads.catalog_skus && !report.reads.channel_ean_map);
+  await page.setViewportSize({ width: 320, height: 680 });
   await enter(scan, "036000291453");
   await alert.waitFor();
-  assert.equal(report.reads.seller_store_facts_v1 ?? 0, prior);
+  assert.equal(state.storeReads.length, 0);
   assert.equal(await main.locator("article").count(), 0);
   await enter(scan, "00036000291452");
   await text("€ 24,95").waitFor();
   await text("€ 27,95").waitFor();
-  assert.equal(report.reads.seller_store_facts_v1 - prior, 4);
+  assert.equal(state.storeReads.length, 1);
   const cards = main.locator("article");
+  const totals = Object.fromEntries(
+    Object.entries(report.reads)
+      .map(([k, v]) => [k, v - (readsBefore[k] ?? 0)])
+      .filter(([, n]) => n),
+  );
+  report.firstShipment = totals;
+  console.log("SCAN", JSON.stringify(totals));
+  {
+    assert.equal(totals.seller_shipping_check_v1, 1);
+    assert.ok(
+      !totals.seller_store_facts_v1 &&
+        !totals.catalog_skus &&
+        !totals.channel_ean_map,
+    );
+  }
+  {
+    await page.waitForFunction(
+      () => document.activeElement?.id === "shipping-item",
+    );
+    assert.deepEqual(totals, { seller_shipping_check_v1: 1 });
+    const bounds = await cards.first().boundingBox();
+    console.log("FIRST CARD", JSON.stringify(bounds));
+    assert.ok(
+      bounds.y < 680 - 96,
+      "At least the first 96px of the first observation should be visible",
+    );
+  }
   assert.equal(await cards.count(), 4);
   for (const name of ["Nederland", "België", "Duitsland", "Frankrijk"])
     assert.ok((await cards.allInnerTexts()).some((t) => t.includes(name)));
@@ -189,7 +249,30 @@ export async function checkShipping({
     await main.innerText(),
     /private@|support_email|2300|Vandenberg|16:00/i,
   );
+  assert.match(await cards.nth(2).innerText(), /Transitschema/);
+  assert.match(await cards.nth(3).innerText(), /offerte/);
+  await view("dispatch-borvat-phone");
+  await btn("FR · Frankrijk").click();
+  assert.equal(
+    await page.evaluate(() => document.activeElement?.id),
+    "market-FR",
+  );
+  await view("dispatch-borvat-jump");
+  await btn("Volgend artikel").click();
+  assert.equal(await scan.inputValue(), "");
+  assert.ok(await scan.evaluate((node) => document.activeElement === node));
+  assert.equal(await workspace.inputValue(), west);
+  assert.equal(await cards.count(), 0);
+  assert.equal(state.storeReads.length, 1);
+  await page.setViewportSize({ width: 1390, height: 995 });
+  await enter(scan, "036000291452");
+  await text("€ 24,95").waitFor();
+  assert.equal(state.storeReads.length, 2);
+  assert.equal(state.storeReads[1].p_key, "00036000291452");
   await view("dispatch-borvat-nl");
+  check(
+    "a 320 px scan focuses visible results, country shortcuts work and the next scan keeps only the shop and lookup type",
+  );
   check(
     "one exact GTIN reads the four store observations, two priced and two unconfirmed, without a shipping charge",
   );
@@ -212,14 +295,14 @@ export async function checkShipping({
     await view("dispatch-borvat-" + lang);
   }
   await languages.selectOption("nl");
-  assert.equal(report.reads.seller_store_facts_v1 - prior, 4);
+  assert.equal(state.storeReads.length, 2);
   check(
     "language changes retain only the chosen item without rereading or repricing the four observations",
   );
   const wait = Promise.withResolvers(),
     seen = Promise.withResolvers();
-  s.hold = {
-    match: (p) => p.p_store_id === shop && p.p_destination === "BE",
+  state.holdStore = {
+    match: (p) => p.p_store === shop,
     seen: seen.resolve,
     wait: wait.promise,
   };
@@ -261,7 +344,7 @@ export async function checkShipping({
   } finally {
     clearTimeout(deadline);
     wait.resolve();
-    delete s.hold;
+    delete state.holdStore;
   }
   await view("dispatch-borvat-east");
   assert.equal(
@@ -276,16 +359,64 @@ export async function checkShipping({
   check(
     "late store response cannot overwrite a second shop. Its own SKU lookup rejects an inactive article",
   );
-  s.missing = true;
+  state.injectStore = (response) => {
+    response.body.markets.pop();
+  };
   await btn("Opnieuw controleren").click();
   await alert.waitFor();
   assert.equal(await cards.count(), 0);
   await view("dispatch-borvat-held");
-  s.missing = false;
+  delete state.injectStore;
   await btn("Opnieuw controleren").click();
   await text("€ 11,95").waitFor();
+  await shops.run(
+    "update public.merchant_store_offer_prices set valid_to=statement_timestamp()+interval '2 seconds' where merchant_store_id=$1",
+    [otherShop.store],
+  );
+  await btn("Opnieuw controleren").click();
+  await cards.first().getByText(/Tot /).waitFor();
+  await alert.waitFor({ timeout: 5000 });
+  assert.match(await alert.innerText(), /verlopen/);
+  assert.equal(await cards.count(), 0);
+  assert.equal(await text("€ 11,95").count(), 0);
+  await btn("Opnieuw controleren").click();
+  await cards.nth(3).waitFor();
+  assert.ok(!(await cards.allInnerTexts()).some((t) => t.includes("€")));
+  assert.match(await cards.first().innerText(), /Instellingen gevonden/);
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  await alert.waitFor();
+  assert.equal(await cards.count(), 0);
+  await btn("Opnieuw controleren").click();
+  await cards.nth(3).waitFor();
+  await page.evaluate(() => window.dispatchEvent(new Event("offline")));
+  await alert.waitFor();
+  assert.equal(await cards.count(), 0);
+  assert.equal(new URL(page.url()).search, "");
+  assert.equal(
+    await page.evaluate(() =>
+      [...Object.values(localStorage), ...Object.values(sessionStorage)].some(
+        (x) =>
+          x.includes("036000291452") ||
+          x.includes("SKU-00000") ||
+          x.includes("Bureaulamp"),
+      ),
+    ),
+    false,
+  );
+  assert.ok(
+    !report.reads.catalog_skus &&
+      !report.reads.channel_ean_map &&
+      !report.reads.seller_store_facts_v1,
+  );
+  check(
+    "actual two-second price expiry, a hidden tab and offline state discard the result without a persistent scan history",
+  );
   await workspace.selectOption(north);
-  await text("Geen artikelen in deze catalogus.").waitFor();
+  await scan.waitFor();
+  assert.equal(await scan.inputValue(), "");
+  await enter(scan, "036000291452");
+  await alert.waitFor();
+  assert.match(await alert.innerText(), /Geen uniek/);
   assert.equal(await cards.count(), 0);
   assert.equal(state.seen.length, 0);
   check(

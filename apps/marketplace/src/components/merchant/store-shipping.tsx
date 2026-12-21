@@ -1,15 +1,15 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { ScanBarcode, RefreshCw, PackageOpen } from "lucide-react";
-import { warehouse, type RegisterItem } from "@/lib/catalog/warehouse-register";
-import { sameStore } from "@/lib/catalog/workspace-access";
+import { ScanBarcode, RefreshCw, PackageOpen, ClipboardCheck, Info } from "lucide-react";
 import {
-  shippingItem,
+  shippingKey,
   storeCheck,
+  shippingRemaining,
   type Lookup,
-  type StoreChecks,
+  type StoreCheck,
 } from "@/lib/shipping/store-check";
+import { watchShipping } from "./watch-shipping";
+import { shippingStep } from "./shipping-steps";
 import { supabase } from "@/integrations/supabase/client";
 import { action, primary, field, panel, type Choice } from "./frame";
 import type { Formats, Words } from "./formats";
@@ -22,7 +22,7 @@ const countries: Record<Destination, Words> = {
   FR: ["Frankrijk", "Frankreich", "France", "France", "فرنسا"],
 };
 type Shop = Choice & { f: Formats };
-type Request = { item: RegisterItem; method: Lookup; needle: string };
+type Request = Choice & { method: Lookup; needle: string; serial: number };
 function Reload({ f, run }: { f: Formats; run: () => void }) {
   return (
     <button type="button" className={action} onClick={run}>
@@ -37,8 +37,8 @@ function Reload({ f, run }: { f: Formats; run: () => void }) {
     </button>
   );
 }
-function Country({ row, f }: { row: StoreChecks[number]; f: Formats }) {
-  const { country, observed, price, until, conflict, tax, assignments } = row;
+function Country({ row, f }: { row: StoreCheck["markets"][number]; f: Formats }) {
+  const { country, price, until, conflict, tax, step } = row;
   const { t, amount, time } = f;
   const missing = t(
     "Niet bevestigd",
@@ -48,8 +48,16 @@ function Country({ row, f }: { row: StoreChecks[number]; f: Formats }) {
     "غير مؤكّد",
   );
   return (
-    <article className="flex min-w-0 flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
-      <h3 className="flex flex-wrap items-center gap-2 text-base font-extrabold">
+    <article
+      id={"market-" + country}
+      tabIndex={-1}
+      aria-labelledby={"country-" + country}
+      className="scroll-mt-32 flex min-w-0 flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4"
+    >
+      <h3
+        id={"country-" + country}
+        className="flex flex-wrap items-center gap-2 text-base font-extrabold"
+      >
         <span className="rounded-lg bg-blue-50 px-2 py-1 text-sm text-brand">{country}</span>
         {t(...countries[country])}
       </h3>
@@ -98,8 +106,18 @@ function Country({ row, f }: { row: StoreChecks[number]; f: Formats }) {
             {tax ? t("Goedgekeurd", "Freigegeben", "Approuvée", "Approved", "معتمد") : missing}
           </dd>
         </div>
-        <div>
-          <dt className="text-slate-600">
+        <div
+          className={
+            "rounded-lg p-2 " +
+            (step === "configured" ? "bg-blue-50 text-blue-950" : "bg-amber-50 text-amber-950")
+          }
+        >
+          <dt className="flex gap-1 items-center">
+            {step === "configured" ? (
+              <ClipboardCheck size={17} aria-hidden />
+            ) : (
+              <Info size={17} aria-hidden />
+            )}
             {t(
               "Verzendinstelling",
               "Versandeinstellung",
@@ -108,122 +126,174 @@ function Country({ row, f }: { row: StoreChecks[number]; f: Formats }) {
               "إعداد الشحن",
             )}
           </dt>
-          <dd className="font-bold">
-            {assignments.length
-              ? assignments.map(({ mode, origin }, i) => (
-                  <div className="mt-1" key={i}>
-                    <bdi>
-                      {origin ??
-                        t(
-                          "Locatie afgeschermd",
-                          "Standort geschützt",
-                          "Lieu masqué",
-                          "Location hidden",
-                          "الموقع محجوب",
-                        )}
-                    </bdi>
-                    <div className="text-xs font-medium text-slate-700">
-                      {mode === "merchant_fulfilled"
-                        ? t(
-                            "Door verkoper",
-                            "Durch Verkäufer",
-                            "Par le vendeur",
-                            "By seller",
-                            "بواسطة البائع",
-                          )
-                        : t(
-                            "Door BORVAT",
-                            "Durch BORVAT",
-                            "Par BORVAT",
-                            "By BORVAT",
-                            "بواسطة BORVAT",
-                          )}
-                    </div>
-                  </div>
-                ))
-              : missing}
-          </dd>
+          <dd className="font-bold">{t(...shippingStep[step])}</dd>
         </div>
       </dl>
-      <p className="mt-auto border-t border-slate-100 pt-2 text-xs font-medium text-slate-600">
-        <bdi>{time(observed)}</bdi> · Amsterdam
-      </p>
     </article>
   );
 }
-function Inspection({ f, member, scope, request }: { request: Request } & Shop) {
-  const { item, needle, method } = request;
-  const { t } = f;
-  const q = useQuery({
-    queryKey: ["merchant", "shipping", scope, item.sku, method, request.needle],
-    queryFn: () => storeCheck(supabase, scope, member, item, method, needle),
-    gcTime: 0,
-    retry: false,
-  });
-  const again = () => void q.refetch();
-  if (q.isFetching || q.isPending)
+
+type Status =
+  | { state: "reading" | "expired" | "unavailable" }
+  | { state: "ready"; view: StoreCheck };
+function focus(el: HTMLElement | null, block: ScrollLogicalPosition = "start") {
+  if (!el) return;
+  el.focus({ preventScroll: true });
+  el.scrollIntoView({ block, behavior: "instant" });
+}
+function Inspection({
+  f,
+  request,
+  again,
+  next,
+}: {
+  f: Formats;
+  request: Request;
+  again: () => void;
+  next: () => void;
+}) {
+  const { t, time } = f;
+  const [status, set] = useState<Status>({ state: "reading" });
+  const anchor = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    const { scope, member, method, needle } = request;
+    const close = (state: "expired" | "unavailable") => set({ state });
+    return watchShipping(
+      (signal) => storeCheck(supabase, scope, member, method, needle, signal),
+      shippingRemaining,
+      (view) => set({ state: "ready", view }),
+      close,
+      (error) =>
+        close(
+          error instanceof Error && error.message === "shipping_expired"
+            ? "expired"
+            : "unavailable",
+        ),
+    );
+  }, [request]);
+
+  useEffect(() => {
+    if (status.state !== "ready" || !status.view.item || !anchor.current) return;
+    // Do not steal focus after the person has moved to other controls.
+    const active = document.activeElement;
+    if (active && active !== document.body && !active.closest("#shipping-scan")) return;
+    const result = document.getElementById("market-NL");
+    if (
+      window.innerWidth < 640 ||
+      (result && result.getBoundingClientRect().top > window.innerHeight - 118)
+    )
+      focus(anchor.current);
+  }, [status]);
+
+  if (status.state === "reading")
     return (
       <p role="status">
         {t(
-          "Winkel en landen controleren…",
-          "Shop und Länder werden geprüft…",
-          "Vérification de la boutique et des pays…",
-          "Checking store and countries…",
-          "جارٍ التحقق من المتجر والبلدان…",
+          "Vier landen controleren…",
+          "Vier Länder werden geprüft…",
+          "Vérification de quatre pays…",
+          "Checking four countries…",
+          "جارٍ التحقق من أربعة بلدان…",
         )}
       </p>
     );
+  const repeat = <Reload f={f} run={again} />;
+  if (status.state !== "ready" || !status.view.item)
+    return (
+      <div className={panel + " space-y-3"}>
+        <p role="alert">
+          {status.state === "expired"
+            ? t(
+                "Controle verlopen. Controleer het artikel opnieuw.",
+                "Prüfung abgelaufen. Artikel erneut prüfen.",
+                "Résultat expiré. Vérifiez à nouveau l’article.",
+                "The result expired. Check the item again.",
+                "انتهت صلاحية النتيجة. تحقّق من الصنف مجدداً.",
+              )
+            : status.state === "ready"
+              ? t(
+                  "Geen uniek actief artikel gevonden. Controleer de code, de verpakking en het gekozen type.",
+                  "Kein eindeutiger aktiver Artikel. Code, Packung und Suchart prüfen.",
+                  "Aucun article actif unique. Vérifiez le code, l’emballage et le type choisi.",
+                  "No unique active item. Check the code, pack and selected type.",
+                  "لم نجد صنفاً نشطاً واحداً مطابقاً. راجع الرمز والعبوة ونوع البحث.",
+                )
+              : t(
+                  "Controle niet beschikbaar. Controleer je toegang of probeer het later opnieuw.",
+                  "Prüfung nicht verfügbar. Zugriff prüfen oder später erneut versuchen.",
+                  "Vérification indisponible. Vérifiez vos accès ou réessayez plus tard.",
+                  "Check unavailable. Verify access or try again later.",
+                  "الفحص غير متاح. راجع صلاحياتك أو أعد المحاولة لاحقاً.",
+                )}
+        </p>
+        {repeat}
+      </div>
+    );
+
+  const { item, markets, observed } = status.view;
   return (
     <section className="space-y-3" aria-labelledby="shipping-item">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div role="status">
-          <h2 id="shipping-item" className="text-xl font-extrabold">
+        <div role="status" className="min-w-0 [overflow-wrap:anywhere]">
+          <h2
+            className="scroll-mt-32 text-xl font-extrabold"
+            id="shipping-item"
+            tabIndex={-1}
+            ref={anchor}
+          >
             <bdi>{item.title}</bdi>
           </h2>
           <p className="text-sm">
-            <bdi>{member.store_name}</bdi> · <bdi>{item.code}</bdi>
-            {method === "barcode" && (
+            <bdi>{request.member.store_name}</bdi> · <bdi dir="ltr">{item.code}</bdi>
+            {request.method === "barcode" && (
               <>
                 {" "}
-                · GTIN <bdi dir="ltr">{needle}</bdi>
+                · GTIN <bdi dir="ltr">{request.needle}</bdi>
               </>
             )}
           </p>
         </div>
-        <Reload f={f} run={again} />
+        <button type="button" className={action} onClick={next}>
+          <ScanBarcode size={17} aria-hidden />
+          {t("Volgend artikel", "Nächster Artikel", "Article suivant", "Next item", "الصنف التالي")}
+        </button>
       </div>
-      {q.isSuccess ? (
-        <>
-          <p className="text-sm text-slate-700">
-            {t(
-              "Momentopname per land. Een verzendinstelling bevestigt geen bestemming, verzendkosten of bezorgdatum.",
-              "Einzelaufnahme je Land. Die Einstellung bestätigt weder Liefergebiet noch Versandkosten oder Liefertermin.",
-              "Relevé distinct par pays. Ce réglage ne confirme ni la zone desservie, ni le tarif de livraison, ni la date d’arrivée.",
-              "Separate snapshot per country. A setting does not confirm destination coverage, shipping charges or arrival date.",
-              "قراءة منفصلة لكل بلد. إعداد الشحن لا يؤكّد تغطية الوجهة أو تكلفة الشحن أو تاريخ الوصول.",
-            )}
-          </p>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {q.data.map((row) => (
-              <Country key={row.country} row={row} f={f} />
-            ))}
-          </div>
-        </>
-      ) : (
-        <p className={panel} role="alert">
-          {t(
-            "Niet alle landen konden worden gecontroleerd. De winkelservice is mogelijk niet beschikbaar. Controleer het artikel opnieuw.",
-            "Nicht alle Länder konnten geprüft werden. Der Shopdienst ist eventuell nicht verfügbar. Artikel erneut prüfen.",
-            "Vérification incomplète. Le service de la boutique est peut-être indisponible. Vérifiez à nouveau l’article.",
-            "Couldn’t check every country. The store service may be unavailable. Check the item again.",
-            "تعذّر فحص جميع البلدان. قد تكون خدمة المتجر غير متاحة. تحقّق من الصنف مجدداً.",
-          )}
+      <p className="text-sm text-slate-700">
+        {t(
+          "Alleen instellingen. Bezorging, verzendkosten en aankomstdatum zijn niet bevestigd.",
+          "Nur Einstellungen. Zustellung, Versandkosten und Ankunftsdatum sind unbestätigt.",
+          "Paramètres uniquement. Livraison, frais d’envoi et date d’arrivée restent à confirmer.",
+          "Settings only. Delivery coverage, shipping charges and arrival date are unconfirmed.",
+          "هذه إعدادات فقط. إمكانية التوصيل وأجرة الشحن وموعد الوصول غير مؤكدة.",
+        )}
+      </p>
+      <div className="grid grid-cols-4 gap-1 sm:hidden">
+        {markets.map((m) => (
+          <button
+            type="button"
+            key={m.country}
+            className={action + " justify-center"}
+            aria-label={m.country + " · " + t(...countries[m.country])}
+            onClick={() => focus(document.getElementById("market-" + m.country))}
+          >
+            {m.country}
+          </button>
+        ))}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {markets.map((row) => (
+          <Country key={row.country} row={row} f={f} />
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-slate-700">
+          <bdi>{time(observed)}</bdi> · Amsterdam
         </p>
-      )}
+        {repeat}
+      </div>
     </section>
   );
 }
-
 export function StoreShipping({ scope, member, f }: Shop) {
   const { t } = f;
   const [method, choose] = useState<Lookup>("barcode");
@@ -231,46 +301,22 @@ export function StoreShipping({ scope, member, f }: Shop) {
   const input = useRef<HTMLInputElement>(null);
   const [request, open] = useState<Request | null>(null);
   const [warning, warn] = useState(false);
-  const registration = useQuery({
-    queryKey: ["merchant", "shipping-register", scope],
-    queryFn: () => warehouse(supabase, scope, false),
-    gcTime: 0,
-    retry: false,
-  });
-  const register = registration.data;
-  if (registration.isFetching || registration.isPending)
-    return (
-      <p role="status">
-        {t(
-          "Catalogus ophalen…",
-          "Katalog wird geladen…",
-          "Chargement du catalogue…",
-          "Loading catalogue…",
-          "جارٍ تحميل الكتالوج…",
-        )}
-      </p>
-    );
-  if (registration.isError || !register || !sameStore(member, register.shop))
-    return (
-      <div className={panel + " space-y-3"}>
-        <p role="alert">
-          {t(
-            "Catalogus niet beschikbaar. Controleer je toegang.",
-            "Katalog nicht verfügbar. Berechtigung prüfen.",
-            "Catalogue indisponible. Vérifiez vos droits.",
-            "Catalogue unavailable. Check your permissions.",
-            "الكتالوج غير متاح. راجع الصلاحيات.",
-          )}
-        </p>
-        <Reload f={f} run={() => void registration.refetch()} />
-      </div>
-    );
-  const matched = request && shippingItem(register, request.method, request.needle);
-  const current = request && matched && JSON.stringify(matched) === JSON.stringify(request.item);
+  const serial = useRef(0);
   const reset = () => {
     warn(false);
     open(null);
   };
+  function inspect() {
+    const key = shippingKey(method, query);
+    warn(!key);
+    open(key ? { scope, member, needle: query.trim(), method, serial: ++serial.current } : null);
+    input.current?.select();
+  }
+  function next() {
+    reset();
+    change("");
+    focus(input.current, "center");
+  }
   return (
     <>
       <section className={panel + " space-y-3"} aria-labelledby="shipping-search">
@@ -298,95 +344,91 @@ export function StoreShipping({ scope, member, f }: Shop) {
             )}
           </Link>
         </div>
-        {!register.items.length ? (
-          <p role="status">
-            {t(
-              "Geen artikelen in deze catalogus.",
-              "Keine Artikel in diesem Katalog.",
-              "Ce catalogue est vide.",
-              "No items in this catalogue.",
-              "لا توجد أصناف في الكتالوج.",
-            )}
-          </p>
-        ) : (
-          <form
-            className="grid items-end gap-3 sm:grid-cols-[minmax(9rem,0.6fr)_minmax(12rem,1.3fr)_auto]"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const item = shippingItem(register, method, query);
-              warn(!item);
-              open(item ? { item, method, needle: query.trim() } : null);
-              input.current?.select();
-            }}
-          >
-            <label className="min-w-0 text-sm font-bold">
-              {t("Zoeken met", "Suchen mit", "Rechercher par", "Look up by", "البحث بواسطة")}
-              <select
-                className={field}
-                value={method}
-                onChange={(e) => {
-                  choose(e.currentTarget.value === "sku" ? "sku" : "barcode");
-                  change("");
-                  reset();
-                }}
-              >
-                <option value="barcode">GTIN / EAN</option>
-                <option value="sku">SKU</option>
-              </select>
-            </label>
-            <label className="min-w-0 text-sm font-bold">
-              {method === "barcode"
-                ? t(
-                    "Scan of typ de barcode",
-                    "Barcode scannen oder eingeben",
-                    "Scannez ou saisissez le code-barres",
-                    "Scan or enter barcode",
-                    "امسح الباركود أو أدخله",
-                  )
-                : t(
-                    "Volledige SKU",
-                    "Vollständige SKU",
-                    "SKU complet",
-                    "Complete SKU",
-                    "رمز SKU الكامل",
-                  )}
-              <input
-                ref={input}
-                dir="ltr"
-                type="text"
-                autoComplete="off"
-                autoCapitalize="none"
-                inputMode={method === "barcode" ? "numeric" : "text"}
-                maxLength={method === "barcode" ? 40 : 500}
-                aria-invalid={warning}
-                aria-describedby={warning ? "shipping-code" : undefined}
-                value={query}
-                className={field}
-                onChange={(e) => {
-                  change(e.currentTarget.value);
-                  reset();
-                }}
-              />
-            </label>
-            <button type="submit" className={primary + " min-h-12"}>
-              <ScanBarcode size={18} aria-hidden />
-              {t("Controleren", "Prüfen", "Vérifier", "Check", "تحقّق")}
-            </button>
-          </form>
-        )}
-        {(warning || (!!request && !current)) && (
+        <form
+          id="shipping-scan"
+          className="grid items-end gap-3 sm:grid-cols-[minmax(9rem,0.6fr)_minmax(12rem,1.3fr)_auto]"
+          onSubmit={(e) => {
+            e.preventDefault();
+            inspect();
+          }}
+        >
+          <label className="min-w-0 text-sm font-bold">
+            {t("Zoeken met", "Suchen mit", "Rechercher par", "Look up by", "البحث بواسطة")}
+            <select
+              className={field}
+              value={method}
+              onChange={(e) => {
+                choose(e.currentTarget.value === "sku" ? "sku" : "barcode");
+                change("");
+                reset();
+              }}
+            >
+              <option value="barcode">GTIN / EAN</option>
+              <option value="sku">SKU</option>
+            </select>
+          </label>
+          <label className="min-w-0 text-sm font-bold">
+            {method === "barcode"
+              ? t(
+                  "Scan of typ de barcode",
+                  "Barcode scannen oder eingeben",
+                  "Scannez ou saisissez le code-barres",
+                  "Scan or enter barcode",
+                  "امسح الباركود أو أدخله",
+                )
+              : t(
+                  "Volledige SKU",
+                  "Vollständige SKU",
+                  "SKU complet",
+                  "Complete SKU",
+                  "رمز SKU الكامل",
+                )}
+            <input
+              ref={input}
+              dir="ltr"
+              type="text"
+              autoComplete="off"
+              autoCapitalize="none"
+              inputMode={method === "barcode" ? "numeric" : "text"}
+              maxLength={method === "barcode" ? 40 : 121}
+              aria-invalid={warning}
+              aria-describedby={warning ? "shipping-code" : undefined}
+              value={query}
+              className={field}
+              onChange={(e) => {
+                change(e.currentTarget.value);
+                reset();
+              }}
+            />
+          </label>
+          <button type="submit" className={primary + " min-h-12"}>
+            <ScanBarcode size={18} aria-hidden />
+            {t("Controleren", "Prüfen", "Vérifier", "Check", "تحقّق")}
+          </button>
+        </form>
+        {warning && (
           <p role="alert" id="shipping-code" className="text-sm font-bold text-red-800">
-            {t(
-              "Geen uniek actief artikel gevonden. Controleer de code, de verpakking en het gekozen type.",
-              "Kein eindeutiger aktiver Artikel. Code, Verpackung und Suchtyp prüfen.",
-              "Aucun article actif unique. Vérifiez le code, l’emballage et le type choisi.",
-              "No unique active item. Check the code, pack and selected type.",
-              "لم نجد صنفاً نشطاً واحداً مطابقاً. راجع الرمز والعبوة ونوع البحث.",
-            )}
+            {method === "barcode"
+              ? t(
+                  "Controleer de barcode en het controlecijfer. Kies SKU voor een eigen artikelcode.",
+                  "Barcode und Prüfziffer prüfen. Für eigene Artikelcodes SKU wählen.",
+                  "Vérifiez le code-barres et sa clé. Sélectionnez SKU pour votre propre référence.",
+                  "Check the barcode and check digit. Choose SKU for an internal code.",
+                  "راجع الباركود ورقم التحقق. اختر SKU لرمز الصنف الداخلي.",
+                )
+              : t(
+                  "Gebruik maximaal 120 letters (A–Z), cijfers en . / _ -. Begin met een letter of cijfer.",
+                  "Maximal 120 Zeichen (A–Z, Ziffern und . / _ -). Mit Buchstabe oder Ziffer beginnen.",
+                  "120 caractères maximum (A–Z, chiffres et . / _ -). Commencez par une lettre ou un chiffre.",
+                  "Use up to 120 letters (A–Z), digits and . / _ -. Start with a letter or digit.",
+                  "استخدم حتى ١٢٠ حرفاً لاتينياً أو رقماً أو . / _ - وابدأ بحرف أو رقم.",
+                )}
           </p>
         )}
       </section>
-      {request && current && <Inspection f={f} scope={scope} member={member} request={request} />}
+      {request && (
+        <Inspection f={f} key={request.serial} request={request} again={inspect} next={next} />
+      )}
     </>
   );
 }
