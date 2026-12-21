@@ -1,7 +1,8 @@
 /** Derive seller-scoped EUR estimates only from the test checkout's own
  * confirmed order, parcel, return and accounting observations. */
 import { createHash } from "node:crypto";
-import { statementPartsLimit } from "../markets/statement-pages.mjs";
+import { statementInputs } from "./statement-inputs.mjs";
+import { wasReferred } from "./support.mjs";
 import { statementPages } from "./statement-pages.mjs";
 import { settlement } from "../markets/settlement.mjs";
 import { testCredit } from "../markets/test-credit.mjs";
@@ -353,7 +354,7 @@ export function sellerStatementPages(
         proofs,
         at,
         false,
-        statementPartsLimit,
+        statementInputs(store, token, shop, at),
       ),
     (shop) =>
       JSON.stringify([
@@ -435,22 +436,35 @@ function shopStatement(
   proofs,
   asOf,
   operator = false,
-  limit = 2000,
+  inputs = null,
 ) {
   // An unshared dispute must protect its ticket too. Read only the current
   // state for the calculation. The seller's own inbox remains role-filtered.
   const statuses = store.db
-    .prepare(`SELECT seller AS sellerId, offer_id AS offerId, topic, state, due_at AS dueAt
+    .prepare(`SELECT seller AS sellerId, offer_id AS offerId, topic, state, due_at AS dueAt,
+     ${wasReferred} AS referred
     FROM support_events e WHERE order_id=? AND seller=? AND NOT EXISTS(
       SELECT 1 FROM support_events n WHERE n.order_id=e.order_id AND n.offer_id=e.offer_id
       AND n.version>e.version)`);
-  const rows = store.db
-    .prepare(
-      `SELECT o.id,o.body,p.company FROM portions p JOIN orders o ON o.id=p.order_id
-     WHERE p.seller=? ORDER BY o.created DESC,o.id LIMIT ?`,
-    )
-    .all(shop.seller, limit + 1);
-  ensure(rows.length <= limit);
+  const rows =
+    inputs?.rows ??
+    store.db
+      .prepare(
+        `SELECT o.id,o.body,p.company FROM portions p JOIN orders o ON o.id=p.order_id
+     WHERE p.seller=? ORDER BY o.created DESC,o.id LIMIT 2001`,
+      )
+      .all(shop.seller);
+  if (!inputs) ensure(rows.length <= 2000);
+  // An isolated database that assigns an issuer on order creation must
+  // retain its reader after a restart. Missing bindings are evidence gaps.
+  if (rows.length && !store.testInvoicing)
+    ensure(
+      !store.db
+        .prepare(
+          "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='test_invoice_bindings'",
+        )
+        .get(),
+    );
   const historyOnly =
     !store.testMailbox &&
     store.db
@@ -462,15 +476,20 @@ function shopStatement(
     tasks = [];
   for (const row of rows) {
     ensure(row.company === shop.company);
-    const order = operator
-      ? store.reviewPortion(token, row.id, shop.seller)
-      : store.order(token, row.id);
+    const body = JSON.parse(row.body);
+    const cases = statuses.all(row.id, shop.seller);
+    const order = inputs
+      ? inputs.read(row, body, cases)
+      : operator
+        ? store.reviewPortion(token, row.id, shop.seller)
+        : store.order(token, row.id);
     const [part] = order.portions;
     ensure(
       order.portions.length === 1 &&
         part.sellerId === shop.seller &&
         part.company === shop.company,
     );
+    if (part.references.invoice?.testIssuer) ensure(store.testInvoicing);
     if (
       order.cancellationRequested ||
       ["reservation_rejected", "cancelled"].includes(part.state)
@@ -492,13 +511,7 @@ function shopStatement(
       if (part.withdrawals && part.testReturnScan)
         Object.assign(part, readReturnScan(store, row.id, part, order.lines));
     }
-    const fact = settlementOrder(
-      { ...order, cases: statuses.all(order.id, shop.seller) },
-      JSON.parse(row.body),
-      shop,
-      proofs,
-      asOf,
-    );
+    const fact = settlementOrder({ ...order, cases }, body, shop, proofs, asOf);
     sales.push(fact);
     const add = (kind) =>
       tasks.push({ order: order.id, kind, at: order.createdAt });

@@ -112,6 +112,8 @@ export function statementPages(store, authorize, load, inputs) {
       valid(saved, at) &&
       saved.key === key &&
       saved.receiver === receiver &&
+      saved.invoicing === store.testInvoicing &&
+      saved.scans === store.testReturnScans &&
       saved.mailbox === store.testMailbox
     )
       return saved;
@@ -131,6 +133,8 @@ export function statementPages(store, authorize, load, inputs) {
       at,
       until,
       receiver,
+      invoicing: store.testInvoicing,
+      scans: store.testReturnScans,
       mailbox: store.testMailbox,
       day: shopDay(at),
     };
