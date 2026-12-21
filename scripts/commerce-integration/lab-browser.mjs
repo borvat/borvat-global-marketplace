@@ -33,12 +33,14 @@ import { once } from "node:events";
 import { checkImagesOn } from "./shop-navigation.mjs";
 const returnDelay = process.argv.includes("--return-delay");
 const returnTest = returnDelay || process.argv.includes("--return-carrier");
+const statementCheck = process.argv.includes("--statement-pages");
 const lostReceipt = process.argv.includes("--receipt-loss");
 const receiptReview = lostReceipt || process.argv.includes("--receipt-review");
 const shopChange = process.argv.includes("--shop-change");
 const merchantHelp = process.argv.includes("--support");
 const questions = process.argv.includes("--questions");
 const merchantCheck =
+  statementCheck ||
   returnTest ||
   receiptReview ||
   shopChange ||
@@ -167,6 +169,7 @@ try {
     merchantCheck
       ? [
           "--merchants",
+          ...(statementCheck ? ["--statement-pages"] : []),
           ...(receiptReview ? ["--receipt-review"] : []),
           ...(returnTest
             ? [returnDelay ? "--return-delay" : "--return-carrier"]
@@ -194,7 +197,9 @@ try {
   );
   exited = once(child, "exit");
   const [hello] = await Promise.race([
-    once(child, "message", { signal: AbortSignal.timeout(20000) }),
+    once(child, "message", {
+      signal: AbortSignal.timeout(statementCheck ? 60000 : 20000),
+    }),
     exited,
   ]);
   assert.equal(hello?.ready, true);
@@ -216,6 +221,18 @@ try {
       dir,
       tab,
       signIn,
+      shot,
+      pass,
+      watch: (page) => (active = page),
+    });
+  } else if (statementCheck) {
+    evidence.scope =
+      "Extracted team lab. Synthetic delegated issuer, split receipt weeks and a hold on a previously settled order. No real payment.";
+    const { statementJourney } = await import("./statement-pages-browser.mjs");
+    evidence.statement = await statementJourney({
+      tab,
+      enter,
+      origin,
       shot,
       pass,
       watch: (page) => (active = page),

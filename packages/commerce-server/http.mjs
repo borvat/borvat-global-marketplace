@@ -507,9 +507,14 @@ export function createCommerceHandler({
         return response({
           offers: store.operatorOffers(token),
           ...(weeklyPreview &&
-            store.identity(token)?.role === "seller" && { weeklyPreview: true }),
+            store.identity(token)?.role === "seller" && {
+              weeklyPreview: true,
+            }),
           ...(merchantDesk &&
-            testMerchants.enabled(token) && { merchantDesk: true }),
+            testMerchants.enabled(token) && {
+              merchantDesk: true,
+              ...(statements && { statementPages: true }),
+            }),
           priceSheets: priceSheets(store, token),
           ...(matching && { matches: testCatalog.list(token) }),
           ...(annual && { annual: testYear.list(token) }),

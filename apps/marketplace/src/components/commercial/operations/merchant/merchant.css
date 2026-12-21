@@ -816,7 +816,7 @@
 .md-stock-search {
   margin: 18px 0 12px;
 }
-.md-stock-search label {
+.md-stock-search :is(label, .md-trace-input) {
   flex: 1 1 270px;
   display: flex;
   align-items: center;
@@ -838,7 +838,7 @@
   color: var(--md-sub);
   opacity: 1;
 }
-.md-stock-search label:focus-within {
+.md-stock-search :is(label, .md-trace-input):focus-within {
   outline: 2px solid var(--md-blue);
 }
 .md-stock-search input:focus {
@@ -997,6 +997,15 @@
   .md-operator .md-spread > span:first-child {
     width: 100%;
   }
+}
+.md-trace-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 720;
+  margin-block-start: 18px;
+}
+.md-trace-label + .md-stock-search {
+  margin-block-start: 6px;
 }
 .md-trace-search .md-trace,
 .md-trace-search > p {

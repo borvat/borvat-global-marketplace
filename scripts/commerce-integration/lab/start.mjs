@@ -38,6 +38,11 @@ if (
 )
   throw Error("Choose one merchant hand-in exercise.");
 const returnExample = returnDelay ? "delayed" : returnTest ? "timely" : null;
+const statementCheck = process.argv.includes("--statement-pages");
+if (statementCheck && (!merchantCheck || receiptReview || returnExample))
+  throw Error(
+    "Run start-merchants.mjs --statement-pages as a separate exercise.",
+  );
 const annualCheck = process.argv.includes("--year-check");
 const expiredCheck = process.argv.includes("--late-capture");
 const shortfallCheck = process.argv.includes("--shortfall");
@@ -57,7 +62,14 @@ if (
   throw Error("Choose one lab exercise.");
 const lab = setupLab(
   JSON.parse(readFileSync(new URL("catalog.json", root), "utf8")),
-  { inviteThird: true, merchantCheck, dayCheck, catalogCheck, shortfallCheck },
+  {
+    inviteThird: true,
+    merchantCheck,
+    statementCheck,
+    dayCheck,
+    catalogCheck,
+    shortfallCheck,
+  },
 );
 const host = "127.0.0.1";
 const origin = "http://" + host + ":4175";
@@ -72,6 +84,7 @@ const handler = createCommerceHandler({
     testMerchants: await prepareMerchants(lab, {
       receiptReview,
       returnExample,
+      statementCheck,
     }),
   }),
   ...((catalogCheck || merchantCheck) && { testCatalog: lab.catalogReview }),
@@ -206,7 +219,9 @@ try {
       );
       if (merchantCheck)
         console.log(
-          "Verkopers · demo-a · 20 ontvangsten · EUR 100,00 − EUR 50,00 · test",
+          statementCheck
+            ? "Verkopers · demo-a · 112 bestellingen · 16 dec EUR 50,00 · 23 dec EUR 450,00 · test"
+            : "Verkopers · demo-a · 20 ontvangsten · EUR 100,00 − EUR 50,00 · test",
         );
       if (expiredCheck)
         console.log("Late testbetaling · admin → appeals · EUR 89,00");

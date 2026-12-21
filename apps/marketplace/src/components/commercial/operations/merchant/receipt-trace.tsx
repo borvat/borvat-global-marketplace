@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { CalendarClock, ChevronRight, Search, X } from "lucide-react";
 import type { SettlementSummary } from "../../../../lib/commercial/merchant-desk";
 import { useShopText } from "../../shop/i18n";
@@ -104,6 +104,7 @@ export function ReceiptTrace({ s, order, showOrder }: { order: string } & Props)
 }
 
 export function TraceSearch({ s, showOrder }: Props) {
+  const inputId = useId();
   const [query, search] = useState(""),
     [count, limit] = useState(3);
   const { t } = useMerchant(),
@@ -117,10 +118,14 @@ export function TraceSearch({ s, showOrder }: Props) {
   }
   return (
     <div className="md-trace-search">
+      <label htmlFor={inputId} className="md-trace-label">
+        {t("traceSearch")}
+      </label>
       <div className="md-stock-search">
-        <label>
+        <div className="md-trace-input">
           <Search aria-hidden size={19} />
           <input
+            id={inputId}
             data-testid="trace-search"
             autoComplete="off"
             type="search"
@@ -129,10 +134,9 @@ export function TraceSearch({ s, showOrder }: Props) {
               search(e.target.value);
               limit(3);
             }}
-            aria-label={t("traceSearch")}
-            placeholder={t("traceSearch")}
+            placeholder={t("traceNumber")}
           />
-        </label>
+        </div>
         {query && (
           <button
             type="button"

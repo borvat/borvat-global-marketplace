@@ -461,6 +461,13 @@ export const lexicon = {
     "بانتظار القيد المحاسبي",
   ],
   more: ["Meer tonen", "Mehr anzeigen", "Afficher plus", "Show more", "عرض المزيد"],
+  checkingStatement: [
+    "We controleren alle bestellingen, retouren en uitbetalingen.",
+    "Wir prüfen alle Bestellungen, Retouren und Auszahlungen.",
+    "Nous vérifions toutes les commandes, les retours et les versements.",
+    "Checking all orders, returns and payouts.",
+    "نتحقق من جميع الطلبات والمرتجعات والدفعات.",
+  ],
   unavailable: [
     "De bedragen moeten opnieuw worden gecontroleerd. Vernieuw het overzicht.",
     "Die Beträge müssen erneut geprüft werden. Aktualisiere die Übersicht.",
@@ -894,6 +901,7 @@ export const lexicon = {
     "Find order, parcel or return",
     "ابحث برقم الطلب أو الطرد أو المرتجع",
   ],
+  traceNumber: ["Nummer", "Nummer", "Numéro", "Reference", "الرقم"],
   receiptTrace: [
     "Van ontvangst tot uitbetaling",
     "Vom Empfang zur Auszahlung",
