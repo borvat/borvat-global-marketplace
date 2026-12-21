@@ -36,6 +36,7 @@ import { feeTerms, sellerStatement } from "./seller-statement.mjs";
 import { matchesCredit, CREDIT_RULE } from "../markets/test-credit.mjs";
 import {
   actionScope,
+  assignedIssuer,
   buyerOptions,
   changed,
   isSeriesAction,
@@ -1720,12 +1721,16 @@ export class CommerceStore {
       if (!verified) fail("SHIPPING_ACCOUNTING_BINDING_REQUIRED", 409);
       commandPayload.deliveryCharge = verified;
     }
-    if (this.testInvoicing && (action === "invoice" || action === "credit")) {
-      commandPayload.invoiceSource = this.testInvoicing.intent(
-        orderId,
-        sellerId,
-        portion.company,
-      );
+    const documentAction = ["invoice", "credit", "receipt", "refund"].includes(
+      action,
+    );
+    const issuer = (references) =>
+      documentAction
+        ? assignedIssuer(this, orderId, sellerId, portion.company, references)
+        : null;
+    const acceptedIssuer = documentAction ? issuer(parse(portion.refs)) : null;
+    if (acceptedIssuer && (action === "invoice" || action === "credit")) {
+      commandPayload.invoiceSource = acceptedIssuer;
     }
     // Freeze original dependencies on replay; only external command metadata can advance asynchronously.
     const frozen = oldCommand
@@ -1794,17 +1799,21 @@ export class CommerceStore {
         .prepare("SELECT * FROM portions WHERE order_id=? AND seller=?")
         .get(orderId, sellerId);
       const currentRefs = parse(current.refs);
+      // Re-read inside the application transaction. A completed native
+      // command is recoverable independently of the local state change.
+      if (
+        documentAction &&
+        (current.company !== portion.company ||
+          canonical(issuer(currentRefs)) !== canonical(acceptedIssuer))
+      )
+        fail("INVOICE_ROUTE_REQUIRED", 409);
       if (result.state === "completed") {
         const native = result.result.native;
         if (!native || typeof native !== "object")
           fail("NATIVE_EVIDENCE_MISSING", 502);
         if (frozen.invoiceSource) {
-          this.testInvoicing?.verify(frozen.invoiceSource, native.testIssuer);
-          if (
-            !this.testInvoicing ||
-            !result.result.references.includes(native.reference)
-          )
-            fail("INVOICE_ROUTE_REQUIRED", 409);
+          if (!this.testInvoicing) fail("INVOICE_ROUTE_REQUIRED", 409);
+          this.testInvoicing.confirm(action, intent.id, frozen, result.result);
         }
         if (batch && !result.result.references.includes(native.reference))
           fail("DISPATCH_EVIDENCE_INVALID", 502);
